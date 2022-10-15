@@ -1,0 +1,36 @@
+{% extends 'base_finance.html' %}
+{% load widget_tweaks %}
+
+
+{% block content %}
+<div class="row"  style="padding-left:35px">
+
+    {% include 'messages.html' %}
+    
+    <h1 class="col-md-12 mt-3">Hello landry</h1>  
+    <br> 
+
+    <div class="col-md-3  mt-3">
+        <form action="{% url 'index_md_finance' %}" method="POST">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group {% if field.errors %}has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                {% render_field field class="form-control" %}
+                <div class="invalid-feedback">{{ field.errors|first }}</div>
+                <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+            </div>
+            {% endfor %}
+            <div class="wrapper-login-btn">
+                <button type="submit" class="btn btn-success btn-sm">Calculer</button>
+            </div>
+        </form>
+    </div>
+    
+    <div class="col-md-9  mt-3">
+
+    </div>
+</div>
+
+{% endblock %}
+

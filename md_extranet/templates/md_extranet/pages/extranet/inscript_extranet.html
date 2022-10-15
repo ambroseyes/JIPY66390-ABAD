@@ -1,0 +1,69 @@
+{% extends 'base_extranet.html' %}
+
+
+{% block title %}
+    LISTE DES INSCRIPTIONS EXTRANETS 
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <h1 class="text-center">LISTE DES INSCRIPTIONS EXTRANETS </h1>
+    <div class="col-md-12 mb-2">
+        {% include 'messages.html' %}
+    </div>
+
+    <div class="col-md-12">
+        <table class="table table-hover table-bordered">
+            <thead class="table-success">
+              <tr>
+                <th scope="col">Nom</th>
+                <th scope="col">Email</th>
+                <th scope="col">Inscrit ?</th>
+              </tr>
+            </thead>
+        
+            <tbody>
+                {% for proprio in proprios %}
+                <tr>
+                    <td>{{ proprio.name }}</td>
+                    <td>{{ proprio.email }}</td>
+                    <td>
+                        {% if proprio.extranet_infos.iscription  %}
+                            <form action="{% url 'desinscrireExtranet' proprio.id %}"
+                                method="POST">
+
+                                {% csrf_token %}
+                                <button type="submit" 
+                                    class="btn btn-success btn-sm">
+                                    Se désinscrire
+                                </button>
+                            </form>
+                        {% else %}
+                            <form action="{% url 'inscription_extranet' proprio.id %}"
+                                method="POST">
+                        
+                                {% csrf_token %}
+                                <button type="submit" 
+                                    class="btn btn-success btn-sm">
+                                    S'inscrire
+                                </button>
+                            </form>
+                        {% endif %}  
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">
+                        <p style="color:red; text-align:center">Pas de données</p>
+                    </td>
+                </tr>
+                {% endfor %}
+              
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+
+

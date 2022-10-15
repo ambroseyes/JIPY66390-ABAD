@@ -1,0 +1,70 @@
+:root { 
+  --blanc: #ffffff;
+  --couleur-texte-simple: #919499;
+  --deep-sea: #008464b2;
+  --desert-storm: #f8f8f8;
+  --grand-titre: #008464;
+  --grey: #919499;
+  --grey---sombre: #333333;
+  --gris50: #c4c4c480;
+  --mist-gray: #c4c4c4;
+  --noir: #000000;
+  --teal-blue: #034b5e;
+  --vert: #2db36f;
+ 
+  --font-size-l: 16px;
+  --font-size-m: 14px;
+  --font-size-s: 12px;
+  --font-size-xl: 18px;
+  --font-size-xxl: 30px;
+ 
+  --font-family-poppins: "Poppins", Helvetica;
+  --font-family-roboto: "Roboto", Helvetica;
+}
+.poppins-medium-14 {
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-m);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.poppins-medium-12 {
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-s);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.poppins-medium-16 {
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-l);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.x14-regular {
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-m);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.poppins-semi-bold-white-16px {
+  color: var(--blanc);
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-l);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.roboto-medium-mountain-mist-18px {
+  color: var(--couleur-texte-simple);
+  font-family: var(--font-family-roboto);
+  font-size: var(--font-size-xl);
+  font-style: normal;
+  font-weight: 500;
+}

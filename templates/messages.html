@@ -1,0 +1,10 @@
+{% if messages %}
+    {% for message in messages %}
+        {% if message.tags == 'error' %}
+            {% include 'code-messages/error.html' %}
+        {% endif %}
+        {% if message.tags == 'success' %}
+            {% include 'code-messages/success.html' %}
+        {% endif %}
+    {% endfor %}
+{% endif %}

@@ -1,0 +1,62 @@
+
+from django import forms
+from django.contrib.auth.models import User
+
+from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
+
+
+
+class LoginForm(forms.Form):
+    email = forms.CharField(label="E-mail", widget=forms.EmailInput)
+    password = forms.CharField(label="Mot de passe",widget=forms.PasswordInput)
+
+
+
+class UserEntrepriseForm(forms.ModelForm):
+    email = forms.CharField(label="E-mail", widget=forms.EmailInput)
+    password = forms.CharField(label="Mot de passe",widget=forms.PasswordInput)
+    password2 = forms.CharField(label='Confirmer le mot de passe')
+    class Meta:
+        model = EntrepriseUserImmo
+        fields = ['numero_siret', 'nom_entreprise', 'nom_representant',
+                'numero_tva_entrep', 'fax_entrep', 'numero_tel1', 'numero_tel2',
+                'email', 'password', 'password2', 'adresse', 'cplt_adresse']
+        
+
+    def clean_password2(self):
+        cd = self.cleaned_data
+        if cd['password'] != cd['password2']:
+            raise forms.ValidationError('Les deux mots de passe ne correspondent pas')
+        return cd['password2']
+
+
+
+class UserEtablissementForm(forms.ModelForm):
+    password2 = forms.CharField(label='Confirmer le mot de passe',
+                                widget=forms.PasswordInput)
+    class Meta:
+        model = EtablissementUserImmo
+        fields = ['numero_siren', 'nom_etabl', 'nom_representant_etabl',
+                'numero_tva_etabl', 'fax_etabl', 'numero_tel1', 'numero_tel2',
+                'email', 'password', 'password2', 'adresse', 'cplt_adresse']
+
+    def clean_password2(self):
+        cd = self.cleaned_data
+        if cd['password'] != cd['password2']:
+            raise forms.ValidationError('Mot de passe non correspondant')
+        return cd['password2']
+
+
+class UserParticularForm(forms.ModelForm):
+    password2 = forms.CharField(label='Confirmer le mot de passe',
+                                widget=forms.PasswordInput)
+    class Meta:
+        model = UserImmoNoPro
+        fields = ['nom_complet', 'code_postal', 'numero_tel1', 'numero_tel2',
+                'email', 'password', 'password2', 'adresse', 'cplt_adresse']
+
+    def clean_password2(self):
+        cd = self.cleaned_data
+        if cd['password'] != cd['password2']:
+            raise forms.ValidationError('Mot de passe non correspondant')
+        return cd['password2']

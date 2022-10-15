@@ -1,0 +1,276 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>Documentation de Django &#8212; Documentation Django 3.2.11.dev</title>
+    <link rel="stylesheet" href="_static/default.css" type="text/css" />
+    <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+    <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+    <script type="text/javascript" src="_static/jquery.js"></script>
+    <script type="text/javascript" src="_static/underscore.js"></script>
+    <script type="text/javascript" src="_static/doctools.js"></script>
+    <script type="text/javascript" src="_static/language_data.js"></script>
+    <script type="text/javascript" src="_static/translations.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Recherche" href="search.html" />
+    <link rel="next" title="Premiers pas" href="intro/index.html" />
+    <link rel="prev" title="Sommaire de la documentation Django" href="contents.html" />
+
+
+
+ 
+<script src="templatebuiltins.js"></script>
+<script>
+(function($) {
+    if (!django_template_builtins) {
+       // templatebuiltins.js missing, do nothing.
+       return;
+    }
+    $(document).ready(function() {
+        // Hyperlink Django template tags and filters
+        var base = "ref/templates/builtins.html";
+        if (base == "#") {
+            // Special case for builtins.html itself
+            base = "";
+        }
+        // Tags are keywords, class '.k'
+        $("div.highlight\\-html\\+django span.k").each(function(i, elem) {
+             var tagname = $(elem).text();
+             if ($.inArray(tagname, django_template_builtins.ttags) != -1) {
+                 var fragment = tagname.replace(/_/, '-');
+                 $(elem).html("<a href='" + base + "#" + fragment + "'>" + tagname + "</a>");
+             }
+        });
+        // Filters are functions, class '.nf'
+        $("div.highlight\\-html\\+django span.nf").each(function(i, elem) {
+             var filtername = $(elem).text();
+             if ($.inArray(filtername, django_template_builtins.tfilters) != -1) {
+                 var fragment = filtername.replace(/_/, '-');
+                 $(elem).html("<a href='" + base + "#" + fragment + "'>" + filtername + "</a>");
+             }
+        });
+    });
+})(jQuery);</script>
+
+  </head><body>
+
+    <div class="document">
+  <div id="custom-doc" class="">
+    <div id="hd">
+      <h1><a href="#">Documentation Django 3.2.11.dev</a></h1>
+      <div id="global-nav">
+        <a title="Home page" href="#">Home</a>  |
+        <a title="Table of contents" href="contents.html">Table of contents</a>  |
+        <a title="Global index" href="genindex.html">Index</a>  |
+        <a title="Module index" href="py-modindex.html">Modules</a>
+      </div>
+      <div class="nav">
+    &laquo; <a href="contents.html" title="Sommaire de la documentation Django">previous</a>
+     |
+    <a title="Documentation Django 3.2.11.dev" href="#" accesskey="U">up</a>
+   |
+    <a href="intro/index.html" title="Premiers pas">next</a> &raquo;</div>
+    </div>
+
+    <div id="bd">
+      <div id="yui-main">
+        <div class="yui-b">
+          <div class="yui-g" id="index">
+            
+  <div class="section" id="s-django-documentation">
+<span id="django-documentation"></span><h1>Documentation de Django<a class="headerlink" href="#django-documentation" title="Lien permanent vers ce titre">¶</a></h1>
+<p class="rubric">Tout ce que vous devez savoir sur Django.</p>
+<div class="section" id="s-first-steps">
+<span id="s-index-first-steps"></span><span id="first-steps"></span><span id="index-first-steps"></span><h2>Premiers pas<a class="headerlink" href="#first-steps" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django ou la programmation sont nouveaux pour vous&nbsp;? C’est le bon endroit pour démarrer&nbsp;!</p>
+<ul class="simple">
+<li><strong>Pour commencer&nbsp;:</strong> <a class="reference internal" href="intro/overview.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="intro/install.html"><span class="doc">Installation</span></a></li>
+<li><strong>Tutoriel&nbsp;:</strong> <a class="reference internal" href="intro/tutorial01.html"><span class="doc">1ère partie&nbsp;: requêtes et réponses</span></a> | <a class="reference internal" href="intro/tutorial02.html"><span class="doc">2ème partie&nbsp;: les modèles et le site d’administration</span></a> | <a class="reference internal" href="intro/tutorial03.html"><span class="doc">3ème partie&nbsp;: vues et gabarits</span></a> | <a class="reference internal" href="intro/tutorial04.html"><span class="doc">4ème partie&nbsp;: formulaires et vues génériques</span></a> | <a class="reference internal" href="intro/tutorial05.html"><span class="doc">5ème partie&nbsp;: tests</span></a> | <a class="reference internal" href="intro/tutorial06.html"><span class="doc">6ème partie&nbsp;: fichiers statiques</span></a> | <a class="reference internal" href="intro/tutorial07.html"><span class="doc">7ème partie&nbsp;: personnalisation du site d’administration</span></a></li>
+<li><strong>Tutoriels avancés&nbsp;:</strong> <a class="reference internal" href="intro/reusable-apps.html"><span class="doc">Comment écrire des applications réutilisables</span></a> | <a class="reference internal" href="intro/contributing.html"><span class="doc">Écriture de votre premier correctif pour Django</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-getting-help">
+<span id="getting-help"></span><h2>Obtenir de l’aide<a class="headerlink" href="#getting-help" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Des problèmes&nbsp;? Nous aimerions vous aider&nbsp;!</p>
+<ul class="simple">
+<li>Essayez la <a class="reference internal" href="faq/index.html"><span class="doc">FAQ</span></a> – elle contient des réponses à de nombreuses questions courantes.</li>
+<li>En recherche d’informations spécifiques&nbsp;? Essayez <a class="reference internal" href="genindex.html"><span class="std std-ref">Index</span></a>, <a class="reference internal" href="py-modindex.html"><span class="std std-ref">Index du module</span></a> ou la <a class="reference internal" href="contents.html"><span class="doc">table des matières détaillée</span></a>.</li>
+<li>Rien trouvé ? Lisez <a class="reference internal" href="faq/help.html"><span class="doc">FAQ&nbsp;: Obtenir de l’aide</span></a> pour des informations sur la recherche de soutien et sur la manière de poser des questions à la communauté.</li>
+<li>Signalez des anomalies de Django dans notre <a class="reference external" href="https://code.djangoproject.com/">système de tickets</a> (en anglais).</li>
+</ul>
+</div>
+<div class="section" id="s-how-the-documentation-is-organized">
+<span id="how-the-documentation-is-organized"></span><h2>Organisation de la documentation<a class="headerlink" href="#how-the-documentation-is-organized" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django possède une documentation abondante. Un aperçu général de la façon dont elle est structurée peut aider à trouver ce que l’on cherche&nbsp;:</p>
+<ul class="simple">
+<li><a class="reference internal" href="intro/index.html"><span class="doc">Les tutoriels</span></a> vous conduisent par la main à travers une série d’étapes en vue de la création d’une application Web. Commencez par là si vous débutez avec Django ou avec le développement d’applications Web. Consultez également les «&nbsp;<a class="reference internal" href="#index-first-steps"><span class="std std-ref">Premiers pas</span></a>&nbsp;».</li>
+<li><a class="reference internal" href="topics/index.html"><span class="doc">Les guides thématiques</span></a> abordent des thèmes et concepts clés d’un point de vue général et fournissent des informations et explications détaillées sur les éléments fondamentaux.</li>
+<li><a class="reference internal" href="ref/index.html"><span class="doc">Les guides de référence</span></a> contiennent des références techniques pour les API et autres aspects de la machinerie Django. Ils présentent son fonctionnement et la manière de l’exploiter en partant du principe que les concepts clés de base sont maîtrisés.</li>
+<li><a class="reference internal" href="howto/index.html"><span class="doc">Les guides pratiques</span></a> sont des marches à suivre. Vous êtes guidé pas-à-pas dans la résolution de problèmes et de scénarios classiques. Les connaissances requises sont plus élevées que pour les tutoriels et le fonctionnement de base de Django doit être compris.</li>
+</ul>
+</div>
+<div class="section" id="s-the-model-layer">
+<span id="the-model-layer"></span><h2>La couche des modèles<a class="headerlink" href="#the-model-layer" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django présente une couche d’abstraction (les «&nbsp;modèles&nbsp;») pour structurer et manipuler les données de votre application Web. Pour en savoir plus, voyez ci-dessous&nbsp;:</p>
+<ul class="simple">
+<li><strong>Modèles&nbsp;:</strong> <a class="reference internal" href="topics/db/models.html"><span class="doc">Introduction aux modèles</span></a> | <a class="reference internal" href="ref/models/fields.html"><span class="doc">Les types de champs</span></a>  | <a class="reference internal" href="ref/models/indexes.html"><span class="doc">Index</span></a> | <a class="reference internal" href="ref/models/options.html"><span class="doc">Les options Meta</span></a> | <a class="reference internal" href="ref/models/class.html"><span class="doc">La classe Model</span></a></li>
+<li><strong>QuerySets&nbsp;:</strong> <a class="reference internal" href="topics/db/queries.html"><span class="doc">Création de requêtes</span></a> | <a class="reference internal" href="ref/models/querysets.html"><span class="doc">Référence des méthodes QuerySet</span></a> | <a class="reference internal" href="ref/models/lookups.html"><span class="doc">Expressions de recherche</span></a></li>
+<li><strong>Instances des modèles&nbsp;:</strong> <a class="reference internal" href="ref/models/instances.html"><span class="doc">Méthodes des instances</span></a> | <a class="reference internal" href="ref/models/relations.html"><span class="doc">Accès aux objets liés</span></a></li>
+<li><strong>Migrations&nbsp;:</strong> <a class="reference internal" href="topics/migrations.html"><span class="doc">Introduction aux migrations</span></a> | <a class="reference internal" href="ref/migration-operations.html"><span class="doc">Référence des opérations</span></a> | <a class="reference internal" href="ref/schema-editor.html"><span class="doc">Édition de schéma</span></a> | <a class="reference internal" href="howto/writing-migrations.html"><span class="doc">Écriture de migrations</span></a></li>
+<li><strong>Avancé&nbsp;:</strong> <a class="reference internal" href="topics/db/managers.html"><span class="doc">Managers</span></a> | <a class="reference internal" href="topics/db/sql.html"><span class="doc">SQL brut</span></a> | <a class="reference internal" href="topics/db/transactions.html"><span class="doc">Transactions</span></a> | <a class="reference internal" href="topics/db/aggregation.html"><span class="doc">Aggrégation</span></a> | <a class="reference internal" href="topics/db/search.html"><span class="doc">Recherche</span></a> | <a class="reference internal" href="howto/custom-model-fields.html"><span class="doc">Champs personnalisés</span></a> | <a class="reference internal" href="topics/db/multi-db.html"><span class="doc">Base de données multiples</span></a> | <a class="reference internal" href="howto/custom-lookups.html"><span class="doc">Expressions de recherche personnalisées</span></a> | <a class="reference internal" href="ref/models/expressions.html"><span class="doc">Expressions de requêtes</span></a> | <a class="reference internal" href="ref/models/conditional-expressions.html"><span class="doc">Expressions conditionelles</span></a> | <a class="reference internal" href="ref/models/database-functions.html"><span class="doc">Fonctions de base de données</span></a></li>
+<li><strong>Autre&nbsp;:</strong> <a class="reference internal" href="ref/databases.html"><span class="doc">Bases de données prises en charge</span></a> | <a class="reference internal" href="howto/legacy-databases.html"><span class="doc">Bases de données existantes</span></a> | <a class="reference internal" href="howto/initial-data.html"><span class="doc">Données initiales</span></a> | <a class="reference internal" href="topics/db/optimization.html"><span class="doc">Optimisation des accès aux bases de données</span></a> | <a class="reference internal" href="ref/contrib/postgres/index.html"><span class="doc">Fonctionnalités spécifiques à PostgreSQL</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-the-view-layer">
+<span id="the-view-layer"></span><h2>La couche des vues<a class="headerlink" href="#the-view-layer" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django possède le concept des «&nbsp;vues&nbsp;» qui englobe la logique responsable du traitement des requêtes des utilisateurs et le renvoi des réponses. Trouvez tout ce qu’il faut savoir sur les vues au travers des liens ci-dessous&nbsp;:</p>
+<ul class="simple">
+<li><strong>Les bases&nbsp;:</strong> <a class="reference internal" href="topics/http/urls.html"><span class="doc">URLconfs</span></a> | <a class="reference internal" href="topics/http/views.html"><span class="doc">Les fonctions Vue</span></a> | <a class="reference internal" href="topics/http/shortcuts.html"><span class="doc">Raccourcis</span></a> | <a class="reference internal" href="topics/http/decorators.html"><span class="doc">Décorateurs</span></a> | <a class="reference internal" href="topics/async.html"><span class="doc">Prise en charge du code asynchrone</span></a></li>
+<li><strong>Référence&nbsp;:</strong> <a class="reference internal" href="ref/views.html"><span class="doc">Vues incluses</span></a> | <a class="reference internal" href="ref/request-response.html"><span class="doc">Les objets requête-réponse</span></a> | <a class="reference internal" href="ref/template-response.html"><span class="doc">Les objets TemplateResponse</span></a></li>
+<li><strong>Téléchargement de fichiers&nbsp;:</strong> <a class="reference internal" href="topics/http/file-uploads.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="ref/files/file.html"><span class="doc">Les objets fichiers</span></a> | <a class="reference internal" href="ref/files/storage.html"><span class="doc">L’API de stockage</span></a> | <a class="reference internal" href="topics/files.html"><span class="doc">Gestion des fichiers</span></a> | <a class="reference internal" href="howto/custom-file-storage.html"><span class="doc">Stockage personnalisé</span></a></li>
+<li><strong>Vues fondées sur les classes&nbsp;:</strong> <a class="reference internal" href="topics/class-based-views/index.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="topics/class-based-views/generic-display.html"><span class="doc">Vues d’affichages incluses</span></a> | <a class="reference internal" href="topics/class-based-views/generic-editing.html"><span class="doc">Vues d’édition incluses</span></a> | <a class="reference internal" href="topics/class-based-views/mixins.html"><span class="doc">Utilisation des mixins</span></a> | <a class="reference internal" href="ref/class-based-views/index.html"><span class="doc">Référence de l’API</span></a> | <a class="reference internal" href="ref/class-based-views/flattened-index.html"><span class="doc">Sommaire général</span></a></li>
+<li><strong>Avancé&nbsp;:</strong> <a class="reference internal" href="howto/outputting-csv.html"><span class="doc">Production de CSV</span></a> | <a class="reference internal" href="howto/outputting-pdf.html"><span class="doc">Production de PDF</span></a></li>
+<li><strong>Middleware&nbsp;:</strong> <a class="reference internal" href="topics/http/middleware.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="ref/middleware.html"><span class="doc">Classes middleware incluses</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-the-template-layer">
+<span id="the-template-layer"></span><h2>La couche des gabarits<a class="headerlink" href="#the-template-layer" title="Lien permanent vers ce titre">¶</a></h2>
+<p>La couche des gabarits fournit une syntaxe adaptée aux concepteurs Web pour le rendu des informations à présenter aux utilisateurs. Pour apprendre comment les concepteurs Web peuvent utiliser cette syntaxe et comment elle peut être étendue par les programmeurs, lisez&nbsp;:</p>
+<ul class="simple">
+<li><strong>Les bases&nbsp;:</strong> <a class="reference internal" href="topics/templates.html"><span class="doc">Aperçu</span></a></li>
+<li><strong>Pour les concepteurs&nbsp;:</strong> <a class="reference internal" href="ref/templates/language.html"><span class="doc">Aperçu du langage</span></a> | <a class="reference internal" href="ref/templates/builtins.html"><span class="doc">Balises et filtres inclus</span></a> | <a class="reference internal" href="ref/contrib/humanize.html"><span class="doc">Humanisation</span></a></li>
+<li><strong>Pour les programmeurs&nbsp;:</strong> <a class="reference internal" href="ref/templates/api.html"><span class="doc">L’API des gabarits</span></a> | <a class="reference internal" href="howto/custom-template-tags.html"><span class="doc">Balises et filtres personnalisés</span></a> | <a class="reference internal" href="howto/custom-template-backend.html"><span class="doc">Moteur de gabarit personnalisé</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-forms">
+<span id="forms"></span><h2>Formulaires<a class="headerlink" href="#forms" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django fournit un cadre applicatif riche pour faciliter la création de formulaires et la manipulation des données de formulaires.</p>
+<ul class="simple">
+<li><strong>Les bases&nbsp;:</strong> <a class="reference internal" href="topics/forms/index.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="ref/forms/api.html"><span class="doc">L’API des formulaires</span></a> | <a class="reference internal" href="ref/forms/fields.html"><span class="doc">Champs inclus</span></a> | <a class="reference internal" href="ref/forms/widgets.html"><span class="doc">Composants inclus</span></a></li>
+<li><strong>Avancé:</strong> <a class="reference internal" href="topics/forms/modelforms.html"><span class="doc">Formulaires pour modèles</span></a> | <a class="reference internal" href="topics/forms/media.html"><span class="doc">Intégration de médias</span></a> | <a class="reference internal" href="topics/forms/formsets.html"><span class="doc">Jeux de formulaires</span></a> | <a class="reference internal" href="ref/forms/validation.html"><span class="doc">Personnalisation de la validation</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-the-development-process">
+<span id="the-development-process"></span><h2>Le processus de développement<a class="headerlink" href="#the-development-process" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Apprendre comment différents composants et outils peuvent vous aider à développer et à tester les applications Django&nbsp;:</p>
+<ul class="simple">
+<li><strong>Paramètres&nbsp;:</strong> <a class="reference internal" href="topics/settings.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="ref/settings.html"><span class="doc">Liste complète des paramètres (settings)</span></a></li>
+<li><strong>Applications&nbsp;:</strong> <a class="reference internal" href="ref/applications.html"><span class="doc">Aperçu</span></a></li>
+<li><strong>Exceptions&nbsp;:</strong> <a class="reference internal" href="ref/exceptions.html"><span class="doc">Aperçu</span></a></li>
+<li><strong>django-admin et manage.py:</strong> <a class="reference internal" href="ref/django-admin.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="howto/custom-management-commands.html"><span class="doc">Ajout de commandes personnalisées</span></a></li>
+<li><strong>Tests&nbsp;:</strong> <a class="reference internal" href="topics/testing/index.html"><span class="doc">Introduction</span></a> | <a class="reference internal" href="topics/testing/overview.html"><span class="doc">Écriture et exécution des tests</span></a> | <a class="reference internal" href="topics/testing/tools.html"><span class="doc">Outils de recherche inclus</span></a> | <a class="reference internal" href="topics/testing/advanced.html"><span class="doc">Sujets avancés</span></a></li>
+<li><strong>Déploiment&nbsp;:</strong> <a class="reference internal" href="howto/deployment/index.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="howto/deployment/wsgi/index.html"><span class="doc">Serveurs WSGI</span></a> | <a class="reference internal" href="howto/deployment/asgi/index.html"><span class="doc">Serveurs ASGI</span></a> | <a class="reference internal" href="howto/static-files/deployment.html"><span class="doc">Déploiement des fichiers statiques</span></a> | <a class="reference internal" href="howto/error-reporting.html"><span class="doc">Suivi des erreurs de code par courriel</span></a> | <a class="reference internal" href="howto/deployment/checklist.html"><span class="doc">Contrôles avant déploiement</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-the-admin">
+<span id="the-admin"></span><h2>L’administration<a class="headerlink" href="#the-admin" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Trouvez tout ce qu’il faut savoir sur l’interface d’administration automatique, l’une des fonctionnalités les plus populaires de Django&nbsp;:</p>
+<ul class="simple">
+<li><a class="reference internal" href="ref/contrib/admin/index.html"><span class="doc">Le site d’administration</span></a></li>
+<li><a class="reference internal" href="ref/contrib/admin/actions.html"><span class="doc">Les actions d’administration</span></a></li>
+<li><a class="reference internal" href="ref/contrib/admin/admindocs.html"><span class="doc">Le générateur de documentation dans l’administration</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-security">
+<span id="security"></span><h2>Sécurité<a class="headerlink" href="#security" title="Lien permanent vers ce titre">¶</a></h2>
+<p>La sécurité est un sujet d’importance capitale dans le développement d’applications Web et Django offre plusieurs outils et mécanismes de protection&nbsp;:</p>
+<ul class="simple">
+<li><a class="reference internal" href="topics/security.html"><span class="doc">Aperçu de la sécurité</span></a></li>
+<li><a class="reference internal" href="releases/security.html"><span class="doc">Alertes de sécurité publiées pour Django</span></a></li>
+<li><a class="reference internal" href="ref/clickjacking.html"><span class="doc">Protection contre le clickjacking</span></a></li>
+<li><a class="reference internal" href="ref/csrf.html"><span class="doc">Protection contre la falsification de requêtes inter-sites (CSRF)</span></a></li>
+<li><a class="reference internal" href="topics/signing.html"><span class="doc">La signature cryptographique</span></a></li>
+<li><a class="reference internal" href="ref/middleware.html#security-middleware"><span class="std std-ref">Intergiciel de sécurité</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-internationalization-and-localization">
+<span id="internationalization-and-localization"></span><h2>Internationalisation et régionalisation<a class="headerlink" href="#internationalization-and-localization" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django contient un cadre applicatif robuste pour gérer l’internationalisation et la régionalisation dans le développement d’applications multilingues et pour différentes régions du monde&nbsp;:</p>
+<ul class="simple">
+<li><a class="reference internal" href="topics/i18n/index.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="topics/i18n/translation.html"><span class="doc">Internationalisation</span></a> | <a class="reference internal" href="topics/i18n/translation.html#how-to-create-language-files"><span class="std std-ref">Régionalisation</span></a> | <a class="reference internal" href="topics/i18n/formatting.html"><span class="doc">Régionalisation de la mise en forme d’interfaces Web et de la saisie dans les formulaires</span></a></li>
+<li><a class="reference internal" href="topics/i18n/timezones.html"><span class="doc">Fuseaux horaires</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-performance-and-optimization">
+<span id="performance-and-optimization"></span><h2>Performance et optimisations<a class="headerlink" href="#performance-and-optimization" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Il existe une variété de techniques et d’outils pour aider à rendre votre code plus performant, plus rapide et moins gourmand en ressources système.</p>
+<ul class="simple">
+<li><a class="reference internal" href="topics/performance.html"><span class="doc">Aperçu de la performance et des optimisations</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-geographic-framework">
+<span id="geographic-framework"></span><h2>Cadre applicatif géographique<a class="headerlink" href="#geographic-framework" title="Lien permanent vers ce titre">¶</a></h2>
+<p><a class="reference internal" href="ref/contrib/gis/index.html"><span class="doc">GeoDjango</span></a> se veut un cadre applicatif Web géographique de classe mondiale. Son but est de faciliter au maximum la création d’application Web GIS et l’exploitation du potentiel de données géolocalisées.</p>
+</div>
+<div class="section" id="s-common-web-application-tools">
+<span id="common-web-application-tools"></span><h2>Outils d’usage courant pour les applications Web<a class="headerlink" href="#common-web-application-tools" title="Lien permanent vers ce titre">¶</a></h2>
+<p>Django fournit plusieurs outils fréquemment utilisés dans le développement d’applications Web&nbsp;:</p>
+<ul class="simple">
+<li><strong>Authentification&nbsp;:</strong> <a class="reference internal" href="topics/auth/index.html"><span class="doc">Aperçu</span></a> | <a class="reference internal" href="topics/auth/default.html"><span class="doc">Utilisation du système d’authentification</span></a> | <a class="reference internal" href="topics/auth/passwords.html"><span class="doc">Gestion des mots de passe</span></a> | <a class="reference internal" href="topics/auth/customizing.html"><span class="doc">Personnalisation de l’authentification</span></a> | <a class="reference internal" href="ref/contrib/auth.html"><span class="doc">Référence de l’API</span></a></li>
+<li><a class="reference internal" href="topics/cache.html"><span class="doc">Gestion des caches</span></a></li>
+<li><a class="reference internal" href="topics/logging.html"><span class="doc">Journalisation</span></a></li>
+<li><a class="reference internal" href="topics/email.html"><span class="doc">Envoi de courriels</span></a></li>
+<li><a class="reference internal" href="ref/contrib/syndication.html"><span class="doc">Flux de syndication (RSS/Atom)</span></a></li>
+<li><a class="reference internal" href="topics/pagination.html"><span class="doc">Pagination</span></a></li>
+<li><a class="reference internal" href="ref/contrib/messages.html"><span class="doc">Infrastructure de messages</span></a></li>
+<li><a class="reference internal" href="topics/serialization.html"><span class="doc">Sérialisation</span></a></li>
+<li><a class="reference internal" href="topics/http/sessions.html"><span class="doc">Sessions</span></a></li>
+<li><a class="reference internal" href="ref/contrib/sitemaps.html"><span class="doc">Sitemaps</span></a></li>
+<li><a class="reference internal" href="ref/contrib/staticfiles.html"><span class="doc">Gestion de fichiers statiques</span></a></li>
+<li><a class="reference internal" href="ref/validators.html"><span class="doc">Validation de données</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-other-core-functionalities">
+<span id="other-core-functionalities"></span><h2>Autres fonctionnalités essentielles<a class="headerlink" href="#other-core-functionalities" title="Lien permanent vers ce titre">¶</a></h2>
+<p>En savoir plus sur quelques autres fonctionnalités essentielles de l’infrastructure Django&nbsp;:</p>
+<ul class="simple">
+<li><a class="reference internal" href="topics/conditional-view-processing.html"><span class="doc">Traitement de contenu conditionnel</span></a></li>
+<li><a class="reference internal" href="ref/contrib/contenttypes.html"><span class="doc">Types de contenus et relations génériques</span></a></li>
+<li><a class="reference internal" href="ref/contrib/flatpages.html"><span class="doc">Pages statiques</span></a></li>
+<li><a class="reference internal" href="ref/contrib/redirects.html"><span class="doc">Redirections</span></a></li>
+<li><a class="reference internal" href="topics/signals.html"><span class="doc">Signaux</span></a></li>
+<li><a class="reference internal" href="topics/checks.html"><span class="doc">Infrastructure de vérifications systèmes</span></a></li>
+<li><a class="reference internal" href="ref/contrib/sites.html"><span class="doc">L’infrastructure des sites</span></a></li>
+<li><a class="reference internal" href="ref/unicode.html"><span class="doc">Unicode et Django</span></a></li>
+</ul>
+</div>
+<div class="section" id="s-the-django-open-source-project">
+<span id="the-django-open-source-project"></span><h2>Le projet libre Django<a class="headerlink" href="#the-django-open-source-project" title="Lien permanent vers ce titre">¶</a></h2>
+<p>En savoir plus sur le processus de développement du projet Django lui-même et sur la manière d’y contribuer&nbsp;:</p>
+<ul class="simple">
+<li><strong>Communauté&nbsp;:</strong> <a class="reference internal" href="internals/contributing/index.html"><span class="doc">Comment s’impliquer</span></a> | <a class="reference internal" href="internals/release-process.html"><span class="doc">Le processus de publication</span></a> | <a class="reference internal" href="internals/organization.html"><span class="doc">Structure des équipes</span></a> | <a class="reference internal" href="internals/git.html"><span class="doc">Le dépôt du code source de Django</span></a> | <a class="reference internal" href="internals/security.html"><span class="doc">La politique de sécurité</span></a> | <a class="reference internal" href="internals/mailing-lists.html"><span class="doc">Les listes de diffusion</span></a></li>
+<li><strong>Philosophie conceptuelle&nbsp;:</strong> <a class="reference internal" href="misc/design-philosophies.html"><span class="doc">Aperçu</span></a></li>
+<li><strong>Documentation:</strong> <a class="reference internal" href="internals/contributing/writing-documentation.html"><span class="doc">À propos de cette documentation</span></a></li>
+<li><strong>Distribution par des tierces-parties&nbsp;:</strong> <a class="reference internal" href="misc/distributions.html"><span class="doc">Aperçu</span></a></li>
+<li><strong>Évolution de Django:</strong> <a class="reference internal" href="misc/api-stability.html"><span class="doc">Stabilité de l’API</span></a> | <a class="reference internal" href="releases/index.html"><span class="doc">Notes de publication et instructions de mises à jour</span></a> | <a class="reference internal" href="internals/deprecation.html"><span class="doc">Processus d’obsolescence</span></a></li>
+</ul>
+</div>
+</div>
+
+
+          </div>
+        </div>
+      </div>
+      
+        
+      
+    </div>
+
+    <div id="ft">
+      <div class="nav">
+    &laquo; <a href="contents.html" title="Sommaire de la documentation Django">previous</a>
+     |
+    <a title="Documentation Django 3.2.11.dev" href="#" accesskey="U">up</a>
+   |
+    <a href="intro/index.html" title="Premiers pas">next</a> &raquo;</div>
+    </div>
+  </div>
+
+      <div class="clearer"></div>
+    </div>
+  </body>
+</html>

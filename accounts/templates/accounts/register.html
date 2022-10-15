@@ -1,0 +1,37 @@
+{% extends 'base_accounts.html' %}
+
+{% load widget_tweaks %}
+
+{% block title %}
+Créer un compte
+{% endblock %}
+
+{% block content %}
+<div class="wrapper-login">
+    <div style="display: flex; 
+                flex-direction: column; width: 550px; 
+                justify-content: center; align-items: center; 
+                background-color: #fff; margin-top: 150px;">
+
+        <!-- {% include 'messages.html' %} -->
+        
+        {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+            <form action="{% url 'accounts_register' %}" method="POST">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                    {% render_field field class="form-control" %}
+                    <div class="invalid-feedback">{{ field.errors|first }}</div>
+                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                </div>
+                {% endfor %}
+                <div class="wrapper-login-btn">
+                    <button type="submit" class="btn btn-success btn-sm">Enregitrer</button>
+                    <a href="{% url 'accounts_login' %}" class="btn btn-link">Se connecter</a>
+                </div>
+            </form>
+        {% endwith %}
+    </div>
+</div>
+{% endblock %}

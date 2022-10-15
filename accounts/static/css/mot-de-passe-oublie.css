@@ -1,0 +1,287 @@
+/* screen - mot-de-passe-oublie */
+
+.mot-de-passe-oublie {
+  align-items: flex-start;
+  background-color: var(--desert-storm);
+  border: 1px none;
+  display: flex;
+  height: 1024px;
+  overflow: hidden;
+  width: 1440px;
+}
+
+.mot-de-passe-oublie .group-container {
+  align-items: flex-start;
+  background: linear-gradient(180deg, rgb(5, 230, 149) 0.07%, rgb(2.46, 137.58, 88.94) 84.79%, rgb(2, 121, 92.44) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 82px;
+  margin-left: -10px;
+  margin-top: -423px;
+  min-height: 1533px;
+  padding: 116px 96px;
+  width: 1465px;
+}
+
+.mot-de-passe-oublie .overlap-group4 {
+  align-self: center;
+  border-radius: 30px;
+  height: 752px;
+  margin-right: 5.0px;
+  margin-top: 443px;
+  position: relative;
+  width: 640px;
+}
+
+.mot-de-passe-oublie .rectangle-1 {
+  background-color: var(--blanc);
+  border: 1px none;
+  border-radius: 30px;
+  height: 752px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform: rotate(180deg);
+  width: 640px;
+}
+
+.mot-de-passe-oublie .overlap-group {
+  border-radius: 14px;
+  height: 124px;
+  left: 50px;
+  position: absolute;
+  top: 423px;
+  width: 545px;
+}
+
+.mot-de-passe-oublie .group-1760 {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  left: 106px;
+  min-height: 54px;
+  position: absolute;
+  top: 35px;
+  width: 247px;
+}
+
+.mot-de-passe-oublie .contacter-le-service-client {
+  color: #98a0b2;
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  letter-spacing: 0;
+  min-height: 27px;
+}
+
+.mot-de-passe-oublie .phone {
+  color: var(--mist-gray);
+  font-weight: 500;
+  min-height: 21px;
+}
+
+.mot-de-passe-oublie .rectangle-9 {
+  border: 1.3px solid;
+  border-color: var(--gris50);
+  border-radius: 14px;
+  box-shadow: 0px 10px 15px #96969614;
+  height: 124px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 545px;
+}
+
+.mot-de-passe-oublie .group-1759 {
+  align-items: flex-start;
+  background-color: #98a0b233;
+  border-radius: 28px;
+  display: flex;
+  height: 56px;
+  justify-content: flex-end;
+  left: 34px;
+  min-width: 56px;
+  padding: 16px;
+  position: absolute;
+  top: 34px;
+}
+
+.mot-de-passe-oublie .call {
+  height: 23px;
+  width: 23px;
+}
+
+.mot-de-passe-oublie .mot-de-passe-oubli {
+  color: var(--teal-blue);
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-xxl);
+  font-weight: 700;
+  left: 167px;
+  letter-spacing: 0;
+  position: absolute;
+  top: 32px;
+}
+
+.mot-de-passe-oublie .sil-vous-plat-entr {
+  color: var(--mist-gray);
+  font-weight: 500;
+  left: 144px;
+  position: absolute;
+  text-align: center;
+  top: 96px;
+  width: 352px;
+}
+
+.mot-de-passe-oublie .overlap-group1 {
+  align-items: flex-start;
+  background-color: var(--blanc);
+  border: 2px solid;
+  border-color: var(--deep-sea);
+  border-radius: 14px;
+  box-shadow: 0px 10px 15px #2980971a;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  left: 48px;
+  min-height: 221px;
+  padding: 34px 32px;
+  position: absolute;
+  top: 160px;
+  width: 545px;
+}
+
+.mot-de-passe-oublie .flex-row {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  margin-left: 2px;
+  min-width: 427px;
+}
+
+.mot-de-passe-oublie .overlap-group2 {
+  align-items: center;
+  background-color: var(--deep-sea);
+  border-radius: 28px;
+  display: flex;
+  height: 56px;
+  min-width: 56px;
+  padding: 0 16px;
+}
+
+.mot-de-passe-oublie .message {
+  height: 24px;
+  width: 24px;
+}
+
+.mot-de-passe-oublie .flex-col {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 54px;
+  width: 355px;
+}
+
+.mot-de-passe-oublie .modification-par-email {
+  color: var(--teal-blue);
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  letter-spacing: 0;
+  min-height: 27px;
+}
+
+.mot-de-passe-oublie .nous-allons-vous-ren {
+  color: var(--mist-gray);
+  font-weight: 500;
+  min-height: 21px;
+}
+
+.mot-de-passe-oublie .overlap-group-1 {
+  align-items: flex-start;
+  background-color: #f5f7fb;
+  border: 1px solid;
+  border-color: var(--gris50);
+  border-radius: 14px;
+  display: flex;
+  height: 65px;
+  min-width: 480px;
+  padding: 21px 29px;
+}
+
+.mot-de-passe-oublie .adresse-email {
+  color: var(--mist-gray);
+  font-weight: 400;
+  min-height: 21px;
+}
+
+.mot-de-passe-oublie .group-4 {
+  align-items: flex-start;
+  cursor: pointer;
+  display: flex;
+  height: 65px;
+  left: 50px;
+  min-width: 547px;
+  position: absolute;
+  top: 589px;
+}
+
+.mot-de-passe-oublie .overlap-group3 {
+  align-items: flex-end;
+  background-color: var(--vert);
+  border-radius: 14px;
+  display: flex;
+  height: 65px;
+  min-width: 545px;
+  padding: 20px 147px;
+}
+
+.mot-de-passe-oublie .envoyer-le-lien-de-rcupration {
+  letter-spacing: 0;
+  min-height: 24px;
+  min-width: 251px;
+  text-align: center;
+}
+
+.mot-de-passe-oublie .group-14 {
+  align-items: center;
+  display: flex;
+  height: 24px;
+  left: 55px;
+  min-width: 179px;
+  position: absolute;
+  top: 686px;
+}
+
+.mot-de-passe-oublie .akar-iconsarrow-back-thick-fill {
+  height: 24px;
+  width: 24px;
+}
+
+.mot-de-passe-oublie .retour-la-connexion {
+  color: var(--mist-gray);
+  font-weight: 500;
+  margin-bottom: 1.0px;
+  min-height: 21px;
+  min-width: 153px;
+}
+
+.mot-de-passe-oublie .group-3 {
+  align-items: center;
+  display: flex;
+  gap: 711px;
+  min-width: 1270px;
+}
+
+.mot-de-passe-oublie .conditions-dutilisa {
+  letter-spacing: 0;
+  margin-bottom: 1.0px;
+  min-height: 21px;
+  width: 453px;
+}
+
+.mot-de-passe-oublie .social-media-icons {
+  height: 24px;
+  width: 104px;
+}

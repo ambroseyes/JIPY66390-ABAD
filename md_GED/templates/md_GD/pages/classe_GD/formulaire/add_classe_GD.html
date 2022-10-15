@@ -1,0 +1,42 @@
+{% extends 'base_GED.html' %}
+{% load widget_tweaks %}
+
+
+{% block title %}
+      AJOUTER DES CLASSEURS GED    
+{% endblock %}
+
+
+{% block content %}
+<div class="row">
+    <h1 class="text-center">AJOUTER DES CLASSEURS GED</h1>
+
+
+    <div class="col-md-4"></div>
+    <div class="col-md-4">
+        {% include 'messages.html' %}
+        
+        {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+            <form action="{% url 'add_classGD' %}" method="POST">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                    {% render_field field class="form-control" %}
+                    <div class="invalid-feedback">{{ field.errors|first }}</div>
+                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                </div>
+                {% endfor %}
+                <div class="wrapper-login-btn">
+                    <button type="submit" class="btn btn-success btn-sm">Enregitrer</button>
+                    <a href="{% url 'list_classGD' %}" class="btn btn-link">Annuler</a>
+                </div>
+            </form>
+        {% endwith %}
+    </div>
+    <div class="col-md-4"></div>
+</div>
+{% endblock %}
+
+
+

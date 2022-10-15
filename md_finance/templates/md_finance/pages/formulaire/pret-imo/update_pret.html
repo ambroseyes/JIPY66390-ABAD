@@ -1,0 +1,126 @@
+{% extends 'base_finance.html' %}
+{% load widget_tweaks %}
+
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3" style="padding:75px">
+        <div class="nav flex-column nav-pills" id="v-pills-tab" 
+            role="tablist" 
+            aria-orientation="vertical">
+
+            <a class="nav-link active" id="v-pills-home-tab" 
+                data-toggle="pill" href="#v-pills-home" 
+                role="tab" aria-controls="v-pills-home" 
+                aria-selected="true">Informations principales</a>
+
+            <a class="nav-link" id="v-pills-messages-tab" 
+                data-toggle="pill" href="#v-pills-messages" 
+                role="tab" aria-controls="v-pills-messages" 
+                aria-selected="false">Comptabilisation</a>
+            
+          </div>
+    </div>
+
+    <div class="col-md-6" style="padding:75px">
+        <div class="tab-content" id="v-pills-tabContent">
+            {% include 'messages.html' %}
+
+            {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+            <form action="{% url 'update_pret_immo' pret.id %}" method="POST">
+
+                {% csrf_token %}
+                <div class="tab-pane fade show active" id="v-pills-home" role="tabpanel" aria-labelledby="v-pills-home-tab">
+                    
+        
+                    <div class="form-group {% if form_pret.proprio.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.proprio.id_for_label }}">{{form_pret.proprio.label}}</label>
+                        {% render_field form_pret.proprio class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.proprio.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.proprio.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.code.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.code.id_for_label }}">{{form_pret.code.label}}</label>
+                        {% render_field form_pret.code class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.code.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.code.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.designation.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.designation.id_for_label }}">{{form_pret.designation.label}}</label>
+                        {% render_field form_pret.designation class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.designation.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.designation.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.montant.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.montant.id_for_label }}">{{form_pret.montant.label}}</label>
+                        {% render_field form_pret.montant class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.montant.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.montant.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.date_pret.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.date_pret.id_for_label }}">{{form_pret.date_pret.label}}</label>
+                        {% render_field form_pret.date_pret class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.date_pret.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.date_pret.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.taux_interet.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.taux_interet.id_for_label }}">{{form_pret.taux_interet.label}}</label>
+                        {% render_field form_pret.taux_interet class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.taux_interet.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.taux_interet.help_text|safe }}</small>
+                    </div>
+                    <div class="form-group {% if form_pret.duree_pret.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.duree_pret.id_for_label }}">{{form_pret.duree_pret.label}}</label>
+                        {% render_field form_pret.duree_pret class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.duree_pret.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.duree_pret.help_text|safe }}</small>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="v-pills-messages" role="tabpanel" aria-labelledby="v-pills-messages-tab">
+
+                    <div class="form-group {% if form_pret.cpt_comptable_capital.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.cpt_comptable_capital.id_for_label }}">{{form_pret.cpt_comptable_capital.label}}</label>
+                        {% render_field form_pret.cpt_comptable_capital class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.cpt_comptable_capital.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.cpt_comptable_capital.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.cpt_comptable_interet.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.cpt_comptable_interet.id_for_label }}">{{form_pret.cpt_comptable_interet.label}}</label>
+                        {% render_field form_pret.cpt_comptable_interet class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.cpt_comptable_interet.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.cpt_comptable_interet.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.cpt_comptable_frais.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.cpt_comptable_frais.id_for_label }}">{{form_pret.cpt_comptable_frais.label}}</label>
+                        {% render_field form_pret.cpt_comptable_frais class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.cpt_comptable_frais.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.cpt_comptable_frais.help_text|safe }}</small>
+                    </div>
+
+                    <div class="form-group {% if form_pret.cpt_comptable_assur_empr.errors %}has-error{% endif %}">
+                        <label for="{{ form_pret.cpt_comptable_assur_empr.id_for_label }}">{{form_pret.cpt_comptable_assur_empr.label}}</label>
+                        {% render_field form_pret.cpt_comptable_assur_empr class="form-control" %}
+                        <div class="invalid-feedback">{{ form_pret.cpt_comptable_assur_empr.errors|first }}</div>
+                        <small class="form-text text-muted">{{ form_pret.cpt_comptable_assur_empr.help_text|safe }}</small>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" type=submit>Modifier</button>
+            </form>
+            {% endwith %}
+        </div>
+    </div>
+
+    
+</div>
+
+{% endblock %}
+

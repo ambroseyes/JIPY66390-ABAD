@@ -1,0 +1,75 @@
+{% extends 'base_GED.html' %}
+{% load widget_tweaks %}
+
+
+{% block title %}
+      MODIFIER DES CLASSEURS GED    
+{% endblock %}
+
+
+{% block content %}
+<div class="row">
+    <h1 class="col-md-12 text-center">MODIFIER DES CLASSEURS GED</h1>
+
+    <div class="col-md-4 mt-3">
+        {% include 'messages.html' %}
+        
+        {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+            <form action="{% url 'update_classGD' classe_GED.id %}" method="POST">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                    {% render_field field class="form-control" %}
+                    <div class="invalid-feedback">{{ field.errors|first }}</div>
+                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                </div>
+                {% endfor %}
+                <div class="wrapper-login-btn">
+                    <button type="submit" class="btn btn-success btn-sm">Modifier</button>
+                    <a href="{% url 'list_classGD' %}" class="btn btn-link">Annuler</a>
+                </div>
+            </form>
+        {% endwith %}
+    </div>
+    <div class="col-md-8 mt-3">
+        <h3>Liste des fichiers associés</h3>
+        <table class="table table-hover table-bordered">
+            <thead class="table-success">
+              <tr>
+                <th scope="col">N°</th>
+                <th scope="col">Nom du fichier</th>
+                <th scope="col">Détails</th>
+              </tr>
+            </thead>
+        
+            <tbody>
+                {% for doc in classe_GED.documents.all %}
+                <tr>
+                    <th scope="row">{{ forloop.counter }}</th>
+                    <td>
+                        <a href="{{ doc.fichier.url }}">
+                            {{ doc.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <a href="{% url 'update_docGD' doc.id %}">Détail</a>
+                        <a href="{% url 'supprimer_docGD' doc.id %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">
+                        <p style="color:red; text-align:center">Pas de données</p>
+                    </td>
+                </tr>
+                {% endfor %}
+              
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+
+

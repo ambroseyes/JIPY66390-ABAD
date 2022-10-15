@@ -1,0 +1,53 @@
+{% extends 'base_reg.html' %}
+
+{% load widget_tweaks %}
+
+{% block title %}
+    AJOUTER MANDAT
+{% endblock %}
+
+{% block content %}
+<div class="wrapper-login">
+    {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+        <div class="login">
+
+            {% include 'messages.html' %}
+
+            {% if is_proj %}
+                <h1>Ajouter un projet de mandat</h1>
+            {% else %}
+                <h1>Ajouter un mandat</h1>
+            {% endif %}
+            <form action="{% if is_proj %}
+                        {% url 'add_proj_mandat_reg' %}
+                    {% else %}
+                        {% url 'add_mandat_reg' %}
+                    {% endif %}" method="POST">
+
+                {% csrf_token %}
+
+                {% for field in form_info_princ %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                    {% render_field field class="form-control" %}
+                    <div class="invalid-feedback">{{ field.errors|first }}</div>
+                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                </div>
+                {% endfor %}
+                {% for field in form_autr_info %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                    {% render_field field class="form-control" %}
+                    <div class="invalid-feedback">{{ field.errors|first }}</div>
+                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                </div>
+                {% endfor %}
+
+                <div class="wrapper-login-btn">
+                    <button type="submit" class="btn btn-success btn-sm">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    {% endwith %}
+</div>
+{% endblock %}

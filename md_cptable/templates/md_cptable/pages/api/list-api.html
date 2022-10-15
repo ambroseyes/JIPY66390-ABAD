@@ -1,0 +1,68 @@
+{% extends 'base_cptable.html' %}
+
+
+{% block title %}
+    LISTE DES CLÉS DES APIs 
+{% endblock %}
+
+{% block content %}
+<div class="row">
+
+    <h1 class="text-center">
+        LISTE DES CLÉS DES APIs BANCAIRES
+    </h1>
+
+    <div class="col-md-12 mb-2">
+        {% include 'messages.html' %}
+    </div>
+
+    <div class="col-md-12 mb-2" 
+        style="display:flex; justify-content:flex-end;">
+        <a class="btn btn-primary btn-sm" 
+            href="{% url 'add_APIs' %}">
+            Ajouter
+        </a>
+    </div>
+
+    <div class="col-md-12">
+        <table class="table table-hover table-bordered">
+            <thead class="table-success">
+              <tr>
+                <th scope="col">N°</th>
+                <th scope="col">Clé privé</th>
+                <th scope="col">Clé publique</th>
+                <th scope="col">Détails</th>
+              </tr>
+            </thead>
+        
+            <tbody>
+                {% for cle in api_bancs %}
+                <tr>
+                    <th scope="row">{{ forloop.counter }}</th>
+                    <td>{{ cle.cle_public }}</td>
+                    <td>{{ cle.cle_privee }}</td>
+                    <td>
+                        <a href="{% url 'update_APIs' cle.id %}">Détail</a>
+                        <a href="{% url 'supprimer_APIs' cle.id %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10">
+                        <p style="color:red; text-align:center">Pas de données</p>
+                    </td>
+                </tr>
+                {% endfor %}
+              
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+

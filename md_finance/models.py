@@ -1,0 +1,114 @@
+from enum import unique
+from django.db import models
+from django.contrib.auth.models import User
+from django.core.validators import MinValueValidator, MaxValueValidator
+
+
+from md_cptable.models import FICHE_COMPTE_COMPTABLE
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_IMMEUBLE_locat, FICHE_PROPRIETAIRE_locat
+from md_syndic.models import FICHE_COPROPRIETE
+
+
+
+
+class FICHE_PRET_IMMOBILIER(models.Model):
+    #============================= COMPTABILITÉ ===========================================================================
+    cpt_comptable_capital = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
+        on_delete=models.CASCADE, 
+        related_name='fiches_pret_immo_cap', 
+        verbose_name="Compte comptable capital",
+        null=True, blank=True)
+        
+    cpt_comptable_interet = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
+        on_delete=models.CASCADE,
+        related_name='fiches_pret_immo_inter',
+        verbose_name="Compte comptable intérêts",
+        null=True, blank=True)
+
+    cpt_comptable_frais = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
+        on_delete=models.CASCADE,
+        related_name='fiches_pret_immo_frais', 
+        verbose_name="Compte comptable frais",
+        null=True, blank=True)
+
+    cpt_comptable_assur_empr = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
+        on_delete=models.CASCADE,
+        related_name='fiches_pret_immo_empr', 
+        verbose_name="Compte comptable assurance emprunteur",
+        null=True, blank=True)
+
+    #============================= BIEN LIÉ AU FINANCE ======================================================================
+    bien = models.ForeignKey(FICHE_BIEN_LOCATIVE_locat, on_delete=models.CASCADE,
+        related_name='fiches_pret_immo_bien',
+        null=True, blank=True)
+
+    immeuble = models.ForeignKey(FICHE_IMMEUBLE_locat, on_delete=models.CASCADE,
+        related_name='fiches_pret_immo_immeub',
+        null=True, blank=True)
+
+    copropriete = models.ForeignKey(FICHE_COPROPRIETE, on_delete=models.CASCADE,
+        related_name='fiches_pret_immo_copro',
+        null=True, blank=True)
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, 
+            verbose_name="Autheur", db_index=True)
+
+    proprio = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.CASCADE, 
+        verbose_name="Propriétaire")
+    code = models.CharField("Code", max_length=200, unique=True,
+        error_messages={'unique':"Ce code existe déjà"})
+    designation = models.CharField("Désignation", max_length=200, unique=True, 
+        error_messages={'unique':"Cette désignation existe déjà"})
+    montant = models.DecimalField("Montant", max_digits=10, decimal_places=2)
+    date_pret = models.DateField("Date du pret", auto_now=False, auto_now_add=False)
+    taux_interet = models.CharField("Taux d'intéret", max_length=50,
+        help_text="exemple: 12%, 1.123%, etc...")
+    duree_pret = models.CharField("Durée du pret", max_length=20, 
+        help_text="exemple: 12jr, 02mois, 5ans, etc...")
+
+    def __str__(self):
+        return f"Fiche pret {self.code}--{self.designation}"
+ 
+
+
+
+class FICHE_ECHEANCE(models.Model):
+    pret_immo = models.ForeignKey(
+        FICHE_PRET_IMMOBILIER, 
+        on_delete=models.CASCADE, 
+        related_name="echeances",
+        verbose_name="Pret immobilier",
+    )
+    numero_echeance = models.IntegerField(
+        "Numéro écheance", validators=[
+        MinValueValidator(0),
+        MaxValueValidator(99999999999999999999999)
+    ],
+    unique=True,
+    error_messages={'unique':"Ce numéro existe déjà"})   
+    date_echeance = models.DateField("Date d'écheance", 
+                                    auto_now=False, 
+                                    auto_now_add=False)
+    capital = models.DecimalField("Capital", 
+        max_digits=10, decimal_places=3)
+    interet = models.DecimalField("Intéret", 
+        max_digits=10, decimal_places=3)
+    assurance = models.IntegerField("Assurance", validators=[
+            MinValueValidator(0),
+            MaxValueValidator(99999999999999999999999)
+        ])
+    echeance = models.IntegerField("Écheance", validators=[
+            MinValueValidator(0),
+            MaxValueValidator(99999999999999999999999)
+        ])
+    capital_restant = models.DecimalField("Capital restant", 
+        max_digits=10, decimal_places=3)
+    is_regle = models.BooleanField("Échéance réglée ?", default=False)
+
+    def __str__(self):
+        return f"Numéro d'écheance {self.numero_echeance}"
+ 
+
+
+
+

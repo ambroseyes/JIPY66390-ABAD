@@ -1,0 +1,55 @@
+/* screen - pop-up-de-validation */
+
+.pop-up-de-validation {
+  align-items: flex-start;
+  background-color: var(--blanc);
+  border: 1px none;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 276px;
+  overflow: hidden;
+  padding: 14.4px 24px;
+  width: 386px;
+}
+
+#overlay-pop-up-de-validation {
+  background-color: var(--blanc);
+}
+
+.overlay .pop-up-de-validation {
+  background-color: #00000000;
+}
+
+.pop-up-de-validation .overlap-group {
+  align-self: center;
+  height: 117px;
+  margin-right: 9.74px;
+  position: relative;
+  width: 182px;
+}
+
+.pop-up-de-validation .thumbs-up {
+  height: 57px;
+  left: 64px;
+  position: absolute;
+  top: 60px;
+  width: 63px;
+}
+
+.pop-up-de-validation .illustration {
+  height: 74px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 182px;
+}
+
+.pop-up-de-validation .un-mail-vous-a-t-e {
+  color: #222222;
+  font-weight: 500;
+  min-height: 72px;
+  text-align: center;
+  width: 330px;
+}

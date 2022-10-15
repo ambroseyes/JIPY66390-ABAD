@@ -1,0 +1,264 @@
+/* screen - connexion */
+
+.connexion {
+  align-items: flex-start;
+  background-color: var(--desert-storm);
+  border: 1px none;
+  display: flex;
+  height: 1024px;
+  overflow: hidden;
+  width: 1440px;
+}
+
+.connexion .overlap-group3 {
+  height: 2049px;
+  margin-left: -362px;
+  margin-top: -423px;
+  position: relative;
+  width: 1817px;
+}
+
+.connexion .bg {
+  background: linear-gradient(180deg, rgb(5, 230, 149) 0.07%, rgb(2.46, 137.58, 88.94) 84.79%, rgb(2, 121, 92.44) 100%);
+  border: 1px none;
+  height: 1533px;
+  left: 352px;
+  mix-blend-mode: overlay;
+  opacity: 0.3;
+  position: absolute;
+  top: 0;
+  width: 1465px;
+}
+
+.connexion .overlap-group1 {
+  border-radius: 30px;
+  height: 654px;
+  left: 762px;
+  position: absolute;
+  top: 608px;
+  width: 640px;
+}
+
+.connexion .rectangle-1 {
+  background-color: var(--blanc);
+  border: 1px none;
+  border-radius: 30px;
+  height: 654px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform: rotate(180deg);
+  width: 640px;
+}
+
+.connexion .title {
+  color: var(--grand-titre);
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-xxl);
+  font-weight: 700;
+  left: 237px;
+  letter-spacing: 0;
+  position: absolute;
+  text-align: center;
+  top: 169px;
+}
+
+.connexion .group-4 {
+  align-items: flex-start;
+  cursor: pointer;
+  display: flex;
+  height: 65px;
+  left: 44px;
+  min-width: 547px;
+  position: absolute;
+  top: 510px;
+}
+
+.connexion .overlap-group {
+  align-items: flex-end;
+  background-color: var(--vert);
+  border-radius: 14px;
+  display: flex;
+  height: 65px;
+  min-width: 545px;
+  padding: 20px 228px;
+}
+
+.connexion .connexion-1 {
+  letter-spacing: 0;
+  min-height: 24px;
+  min-width: 88px;
+  text-align: center;
+}
+
+.connexion .group-1 {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  left: 806px;
+  min-height: 241px;
+  position: absolute;
+  top: 792px;
+  width: 554px;
+}
+
+.connexion .email {
+  color: var(--couleur-texte-simple);
+  font-weight: 500;
+  min-height: 21px;
+}
+
+.connexion .overlap-group-1 {
+  border-radius: 14px;
+  height: 65px;
+  margin-top: 15px;
+  position: relative;
+  width: 552px;
+}
+
+.connexion .andrey165gmailcom {
+  color: var(--grey---sombre);
+  font-weight: 500;
+  left: 34px;
+  position: absolute;
+  top: 22px;
+}
+
+.connexion .rectangle {
+  border: 1.3px solid;
+  border-color: var(--gris50);
+  border-radius: 14px;
+  height: 65px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 552px;
+}
+
+.connexion .group-10 {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 15px;
+  min-height: 102px;
+  width: 556px;
+}
+
+.connexion .mot-de-passe {
+  color: var(--couleur-texte-simple);
+  font-weight: 500;
+  min-height: 21px;
+}
+
+.connexion .overlap-group1-1 {
+  border-radius: 14px;
+  height: 65px;
+  position: relative;
+  width: 552px;
+}
+
+.connexion .number {
+  color: var(--grey---sombre);
+  font-weight: 400;
+  left: 34px;
+  position: absolute;
+  top: 22px;
+}
+
+.connexion .frame-7455 {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  gap: 275px;
+  margin-top: 5px;
+  width: fit-content;
+}
+
+.connexion .x-de {
+  color: var(--couleur-texte-simple);
+  font-weight: 500;
+  margin-top: -1.00px;
+  text-decoration: underline;
+  width: fit-content;
+}
+
+.connexion .iconbar-eye {
+  height: 20px;
+  left: 1307px;
+  position: absolute;
+  top: 968px;
+  width: 20px;
+}
+
+.connexion .overlap-group2 {
+  border-radius: 30px;
+  height: 101px;
+  left: 806px;
+  position: absolute;
+  top: 653px;
+  width: 552px;
+}
+
+.connexion .rectangle-2 {
+  background-color: #f1fbf7;
+  border: 1px none;
+  border-radius: 30px;
+  height: 101px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform: rotate(180deg);
+  width: 552px;
+}
+
+.connexion .group-1755 {
+  align-items: center;
+  display: flex;
+  gap: 22px;
+  height: 75px;
+  left: 31px;
+  min-width: 492px;
+  position: absolute;
+  top: 13px;
+}
+
+.connexion .group {
+  height: 75px;
+  width: 103px;
+}
+
+.connexion .surname {
+  color: var(--grand-titre);
+  font-family: var(--font-family-poppins);
+  font-size: var(--font-size-m);
+  font-weight: 500;
+  height: 49px;
+  letter-spacing: 0.28px;
+  line-height: 18px;
+  margin-bottom: 0.9px;
+  width: 364px;
+}
+
+.connexion .group-3 {
+  align-items: center;
+  display: flex;
+  gap: 711px;
+  height: 24px;
+  left: 448px;
+  min-width: 1270px;
+  position: absolute;
+  top: 1393px;
+}
+
+.connexion .conditions-dutilisa {
+  letter-spacing: 0;
+  margin-bottom: 1.0px;
+  min-height: 21px;
+  width: 453px;
+}
+
+.connexion .social-media-icons {
+  height: 24px;
+  width: 104px;
+}

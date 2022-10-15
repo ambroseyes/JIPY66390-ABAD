@@ -1,0 +1,30 @@
+from django.urls import path
+from django.contrib.auth import views as auth_views
+
+from accounts import views
+
+
+urlpatterns = [
+    path('', views.accounts_login, name="accounts_login"),
+    path('XXL-IMMO', views.accounts_login, name="accounts_login"),
+    path('logout/', views.accounts_logout, name="accounts_logout"),
+    path('creer-comptes/', views.accounts_register, name="accounts_register"),
+
+    #================================================================================================================================
+    #================================================================================================================================
+    #===========================RÉINITIALISER LE MOT DE PASSE OU CHANGER=============================================
+
+    path('reinitialiser-mot-de-passe/',auth_views.PasswordResetView.as_view(
+        template_name="reset_password/password_reset_form.html"
+    ),name='password_reset'),
+    path('reinitialiser-mot-de-passe/fait/',auth_views.PasswordResetDoneView.as_view(
+        template_name="reset_password/password_reset_done.html"
+    ),name='password_reset_done'),
+    path('reinitialiser-mot-de-passe/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
+        template_name="reset_password/password_reset_confirm.html"
+        ), name='password_reset_confirm'),
+    path('reinitialisation/reuissi/',auth_views.PasswordResetCompleteView.as_view(
+        template_name="reset_password/password_reset_complete.html"
+    ), name='password_reset_complete'),
+
+]

@@ -1,0 +1,233 @@
+from django.shortcuts import render
+from django.shortcuts import redirect, get_object_or_404
+from django.views.generic.base import TemplateResponseMixin, View
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.views.decorators.csrf import csrf_exempt
+
+from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateForm
+from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
+
+
+@csrf_exempt
+@login_required(login_url="accounts_login")
+def index_md_finance(request):
+    context = dict()
+    context['form'] = CalculPretForm()
+    return render(request, 'md_finance/pages/index.html', context)
+
+
+class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+    form_pret = PretImmoForm
+    template_name = "md_finance/pages/formulaire/pret-imo/add_pret.html"
+    context = dict()
+
+    def get(self, request, *args, **kwargs):
+        self.context['form_pret'] = self.form_pret()
+        
+        return render(request, self.template_name, self.context)
+
+
+    def post(self, request, *args, **kwargs):
+        form_pret = self.form_pret(request.POST)
+
+        if form_pret.is_valid():
+            pret = form_pret.save(commit=False)
+            pret.user = request.user
+            pret.save()
+
+            messages.success(request, "Pret ajouter avec success")
+            return redirect('ajouter_pret_md_finance')
+
+        self.context['form_pret'] = form_pret
+        return render(request, self.template_name, self.context)
+
+
+class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+    form_pret = PretImmoForm
+    template_name = "md_finance/pages/formulaire/pret-imo/update_pret.html"
+    context = dict()
+    pret = None
+
+    def get_model(self, request, pret_id):
+        try:
+            self.pret = FICHE_PRET_IMMOBILIER.objects.get(
+                id=pret_id,
+                user = request.user
+            )
+            return self.pret
+        except FICHE_PRET_IMMOBILIER.DoesNotExist:
+            pass
+
+
+    def get(self, request, pret_id, *args, **kwargs):
+        self.pret = self.get_model(request, pret_id)
+        self.context['form_pret'] = self.form_pret(instance=self.pret)
+        self.context['pret'] = self.pret
+        
+        return render(request, self.template_name, self.context)
+
+
+    def post(self, request, pret_id, *args, **kwargs):
+        self.pret = self.get_model(request, pret_id)
+        form_pret = self.form_pret(
+            instance=self.pret,
+            data = request.POST
+        )
+
+        if form_pret.is_valid():
+            form_pret.save()
+
+            messages.success(request, "Pret modifier avec success")
+            return redirect('update_pret_immo', self.pret.id)
+
+        self.context['form_pret'] = form_pret
+        return render(request, self.template_name, self.context)
+
+
+class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+
+    pret = None
+
+    def get_model(self, request, pret_id):
+        try:
+            self.pret = FICHE_PRET_IMMOBILIER.objects.get(
+                id=pret_id,
+                user = request.user
+            )
+            return self.pret
+        except FICHE_PRET_IMMOBILIER.DoesNotExist:
+            pass
+
+
+    def get(self, request, pret_id, *args, **kwargs):
+        self.pret = self.get_model(request, pret_id)
+        self.pret.delete()
+        messages.error(request, "Pret supprimer avec success")
+        return redirect('index_md_finance')
+
+
+#===================================================================================
+#===================================================================================
+#===========================CRUD ECHEANCE IMMO======================================
+#===================================================================================
+
+class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+    form_echeance = EcheanceForm
+    template_name = "md_finance/pages/formulaire/echeance-immo/add_echeance.html"
+    context = dict()
+    pret=None
+
+    def get_model(self, request, pret_id):
+        try:
+            self.pret = FICHE_PRET_IMMOBILIER.objects.get(
+                id = pret_id,
+                user = request.user,
+            )
+            return self.pret
+        except FICHE_PRET_IMMOBILIER.DoesNotExist:
+            pass
+
+
+    def get(self, request, pret_id, *args, **kwargs):
+        self.pret = self.get_model(request, pret_id)
+        self.context['form_echeance'] = self.form_echeance()
+        self.context['pret'] = self.pret
+        
+        return render(request, self.template_name, self.context)
+
+
+    def post(self, request, pret_id, *args, **kwargs):
+        self.pret = self.get_model(request, pret_id)
+        form_echeance = self.form_echeance(request.POST)
+
+        if form_echeance.is_valid():
+            echeance = form_echeance.save(commit=False)
+            echeance.pret_immo = self.pret
+            echeance.save()
+
+            messages.success(request, f"Echeance ajouter avec success dans <b>{self.pret.designation}</b>")
+            return redirect('ajouter_echeance', self.pret.id)
+
+        self.context['form_echeance'] = form_echeance
+        return render(request, self.template_name, self.context)
+
+
+
+class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+    form_echeance = UpdateForm
+    template_name = "md_finance/pages/formulaire/echeance-immo/update_echeance.html"
+    context = dict()
+    echeance = None
+
+    def get_model(self, request, echean_id):
+        try:
+            self.echeance = FICHE_ECHEANCE.objects.get(
+                id=echean_id,
+                pret_immo__user = request.user,
+            )
+            return self.echeance
+        except FICHE_ECHEANCE.DoesNotExist:
+            pass
+
+
+    def get(self, request, echean_id, *args, **kwargs):
+        self.echeance = self.get_model(request, echean_id)
+
+        self.context['form_echeance'] = self.form_echeance(instance=self.echeance)
+        self.context['echeance'] = self.echeance
+        
+        return render(request, self.template_name, self.context)
+
+
+    def post(self, request, echean_id, *args, **kwargs):
+        self.echeance = self.get_model(request, echean_id)
+        form_echeance = self.form_echeance(
+            instance=self.echeance,
+            data = request.POST
+        )
+
+        if form_echeance.is_valid():
+            form_echeance.save()
+
+            messages.success(request, "Echéance modifier avec success")
+            return redirect('update_echeance_immo', self.echeance.id)
+
+        self.context['form_echeance'] = form_echeance
+        return render(request, self.template_name, self.context)
+
+
+
+class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+
+    echeance = None
+
+    def get_model(self, request, echean_id):
+        try:
+            self.echeance = FICHE_ECHEANCE.objects.get(
+                id=echean_id,
+                pret_immo__user = request.user,
+            )
+            return self.echeance
+        except FICHE_ECHEANCE.DoesNotExist:
+            pass
+
+
+    def get(self, request, echean_id, *args, **kwargs):
+        self.echeance = self.get_model(request, echean_id)
+        self.echeance.delete()
+        messages.error(request, "Écheance supprimer avec success")
+        return redirect('index_md_finance')
+
+
+
+
+
+
+
+
+
+
+
+

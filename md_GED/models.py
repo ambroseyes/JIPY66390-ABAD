@@ -1,0 +1,99 @@
+from django.db import models
+from django.contrib.auth.models import User
+
+from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_CONTACT_locat, 
+                                FICHE_CONTRAT_BAIL_locat, FICHE_IMMEUBLE_locat, 
+                                FICHE_PROPRIETAIRE_locat)
+from md_syndic.models import FICHE_COPROPRIETE
+
+
+
+class FICHE_CLASSEUR(models.Model):
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE,
+        verbose_name="Autheur", 
+        db_index=True
+    )
+    
+    name = models.CharField(
+        "Nom du classeur", 
+        max_length=200,
+        unique=True,
+        error_messages={"unique":"Ce classeur existe déjà"}
+    )
+
+    def __str__(self):
+        return f"classeur -- {self.name}"
+
+#==========================================================================
+#==========================================================================
+#=============INFOS POUR AUTRES ENVOIS DE DOCUMENT=========================
+#==========================================================================
+#==========================================================================
+class FICHE_AUTRE_USER(models.Model):
+    designation = models.CharField("Désignation", max_length=200)
+    email = models.EmailField("Email")
+
+    def __str__(self):
+        return f"Document de -- {self.designation}"
+
+
+
+class FICHE_DOCUMENT(models.Model):
+    classeur = models.ForeignKey(
+        FICHE_CLASSEUR, 
+        on_delete=models.DO_NOTHING, 
+        related_name="documents", 
+        verbose_name="Classeur lié", 
+        blank=True, 
+        null=True
+    )
+    name = models.CharField(
+        "Nom du document", 
+        max_length=200,
+        unique=True,
+        error_messages={"unique":"Un document avec ce nom existe déjà"}
+    )
+    fichier = models.FileField("Fichier à envoyer", upload_to="moduleGED/")
+    document_interne = models.BooleanField(default=False)
+
+    #==================================================================================================================================
+    #================== OBJET_DE_LIAISON ==============================================================================================
+    bien = models.ForeignKey(FICHE_BIEN_LOCATIVE_locat, on_delete=models.DO_NOTHING,
+        related_name='documents_bien', verbose_name="Bien lié", blank=True, null=True)
+    copropriete = models.ForeignKey(FICHE_COPROPRIETE, on_delete=models.DO_NOTHING,
+        related_name='documents_copro', verbose_name="Copropriété lié", blank=True, null=True)
+    proprietaire = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.DO_NOTHING,
+        related_name='documents_proprio', verbose_name="Propriétaire lié", blank=True, null=True)
+    contact = models.ForeignKey(FICHE_CONTACT_locat, on_delete=models.DO_NOTHING,
+        related_name='documents_contact', verbose_name="Contact lié", blank=True, null=True)
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.DO_NOTHING,
+        related_name='documents_bail', verbose_name="Contrat de bail lié", blank=True, null=True)
+    immeuble = models.ForeignKey(FICHE_IMMEUBLE_locat, on_delete=models.CASCADE,
+        related_name='documents_immeub', verbose_name="Immeuble lié", blank=True, null=True)
+    
+
+    autre_user = models.ForeignKey(
+        FICHE_AUTRE_USER, 
+        related_name='documents_autre',
+        blank=True, 
+        null=True, 
+        on_delete=models.DO_NOTHING
+    )
+    
+
+    def __str__(self):
+        return f"document -- {self.name}"
+
+
+
+
+
+
+
+
+
+
+
+
+
