@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     'md_GED.apps.MdGedConfig',
     'md_finance.apps.MdFinanceConfig',
     'md_travaux.apps.MdTravauxConfig',
+    'md_transaction.apps.MdTransactionConfig',
     'md_syndic.apps.MdSyndicConfig',
     'md_locative.apps.MdLocativeConfig',
 ]
