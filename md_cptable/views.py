@@ -6,6 +6,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 
+
+
 from md_cptable.forms import (
     ClasseComptableForm, CompteComptableForm, 
     JournalComptableForm, OperationDiverseForm, 

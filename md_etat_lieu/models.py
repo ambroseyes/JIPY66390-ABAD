@@ -46,11 +46,13 @@ class FICHE_DESCRIPTION_LOCATION(models.Model):
 
 
 
+
 class FICHE_REDACTION_ETAT_LIEUX(models.Model):
     CHOICES = (
         ('entrée', 'Entrée'),
         ('sortie', 'Sortie')
     )
+    
     type_etat_lieux = models.CharField(max_length=50, 
             choices=CHOICES, default='entrée')
     date = models.DateField()

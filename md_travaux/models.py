@@ -694,7 +694,6 @@ class COMMONFIELD_DEMANDE_DEVIS(models.Model):
         blank=True
     )
     
-    
     class Meta:
         abstract=True
 

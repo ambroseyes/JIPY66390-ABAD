@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 
+
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_reg.forms import AutreInfosForm, ProjetMandatForm, MandatForm
 from md_reg.models import FICHE_PROJET_MANDAT

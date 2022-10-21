@@ -9,6 +9,8 @@ from django.views.decorators.csrf import csrf_exempt
 
 from accounts.forms import LoginForm, UserEntrepriseForm
 
+
+
 @csrf_exempt
 def accounts_login(request):
     if request.method == 'POST':

@@ -9,3 +9,7 @@ admin.site.register(EntrepriseUserImmo)
 admin.site.register(EtablissementUserImmo)
 admin.site.register(UserImmoNoPro)
 admin.site.register(Module)
+
+
+
+

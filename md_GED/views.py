@@ -7,8 +7,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.utils.text import slugify
 
-from md_GED.forms import ClasseGDForm, DocumentGDForm
 
+from md_GED.forms import ClasseGDForm, DocumentGDForm
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 
 
@@ -133,7 +133,6 @@ class ListDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
         docs_GD = FICHE_DOCUMENT.objects.all()
         self.context['docs_GD'] = docs_GD
         return render(request, self.template_name, self.context)
-
 
 
 class CreateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):

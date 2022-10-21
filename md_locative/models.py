@@ -34,7 +34,6 @@ class FICHE_LOCATION_locat(models.Model):
         return self.name
 
 
-
 class FICHE_FOURNISSEUR(models.Model):
     name = models.CharField("Nom de l'artisan", max_length=200)
 

@@ -17,7 +17,6 @@ def index_md_finance(request):
     context['form'] = CalculPretForm()
     return render(request, 'md_finance/pages/index.html', context)
 
-
 class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     form_pret = PretImmoForm
     template_name = "md_finance/pages/formulaire/pret-imo/add_pret.html"
@@ -108,7 +107,6 @@ class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         return redirect('index_md_finance')
 
 
-#===================================================================================
 #===================================================================================
 #===========================CRUD ECHEANCE IMMO======================================
 #===================================================================================

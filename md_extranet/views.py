@@ -181,6 +181,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         return redirect("inscription_extranet")
 
 
+
 class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     context = dict()
     template_name = "md_extranet/pages/extranet/inscript_extranet.html"
@@ -195,7 +196,7 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         except:
             pass
     
-
+    
     def post(self, request, user_id, *args, **kwoargs):
         user = self.get_model(request, user_id)
         user.extranet_infos.iscription = False
