@@ -75,6 +75,3 @@ class FICHE_EXTRANET(models.Model):
 
 
 
-
-
-

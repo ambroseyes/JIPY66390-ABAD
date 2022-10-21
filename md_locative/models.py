@@ -1,5 +1,5 @@
-from enum import unique
 from django.db import models
+from django.contrib.auth.models import User
 
 from md_extranet.models import FICHE_EXTRANET
 
@@ -39,6 +39,7 @@ class FICHE_CONTACT_locat(models.Model):
 class FICHE_BIEN_LOCATIVE_locat(models.Model):
     designation = models.CharField("Désignation du bien", 
         max_length=200)
+    
 
     def __str__(self):
         return self.designation
@@ -73,23 +74,9 @@ class FICHE_CONTRAT_BAIL_locat(models.Model):
 #====================================================================================================================================
 #====================================== EXTRANET ====================================================================================
 #====================================================================================================================================
-class Commun_Infos_Extranet(models.Model):
-    login = models.CharField(
-        "Login ", 
-        max_length=10,
-        unique=True,
-        error_messages={'unique':'Login existe déjà'},
-        null=True,
-        blank=True
-    )
-    password = models.CharField(
-        "Mot de passe", 
-        max_length=10,
-        unique=True,
-        error_messages={'unique':'Password existe déjà'},
-        null=True,
-        blank=True
-    )
+
+
+class Commun_Infos_Extranet(User):
     iscription = models.BooleanField(default=False)
     email_envoye = models.BooleanField(default=False)
 
@@ -98,10 +85,16 @@ class Commun_Infos_Extranet(models.Model):
 
 
 class FICHE_INFOS_PROPRIETAIRE_EXTRANET(Commun_Infos_Extranet):
-    proprietaire = models.OneToOneField(FICHE_PROPRIETAIRE_locat, 
-        on_delete=models.CASCADE, related_name='extranet_infos')
-    extranet = models.ForeignKey(FICHE_EXTRANET, on_delete=models.CASCADE, 
-        related_name='users_proprio')
+    proprietaire = models.OneToOneField(
+        FICHE_PROPRIETAIRE_locat, 
+        on_delete=models.CASCADE, 
+        related_name='extranet_infos'
+    )
+    extranet = models.ForeignKey(
+        FICHE_EXTRANET, 
+        on_delete=models.CASCADE, 
+        related_name='users_proprio'
+    )
 
     def __str__(self):
         return f"Extranet du propriétaire -- {self.proprietaire}"

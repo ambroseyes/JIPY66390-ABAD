@@ -1,17 +1,18 @@
-from unicodedata import name
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
-from django.core.mail import send_mail
+#from django.core.mail import send_mail
+from templated_mail.mail import BaseEmailMessage
 from py_essentials import simpleRandom as sr
 
 
 from md_extranet.forms import ExtranetForm
 
 from md_extranet.models import FICHE_EXTRANET
+from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 
 
@@ -154,18 +155,26 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     
 
     def post(self, request, user_id, *args, **kwoargs):
-        self.extranet = FICHE_EXTRANET.objects.first()
         user = self.get_model(request, user_id)
-        user.extranet_infos.login = user.email
-        user.extranet_infos.password = sr.randomString(10)
+        if user.extranet_infos:
+            user.extranet_infos.iscription = True
+            send_email_extranet(
+                request, 
+                user
+            )
+        else:
+            self.extranet = FICHE_EXTRANET.objects.first()
+            user.extranet_infos.username = user.email
+            user.extranet_infos.password = sr.randomString(10)
 
-        extranet_url = request.build_absolute_uri()
-        title = f"Informations de connexion à votre extranet"
-        message = f"Login : {user.extranet_infos.login} \n\n"\
-                  f"Password : {user.extranet_infos.password}\n\n"\
-                  f"Url : {extranet_url}\n\n"
-        send_mail(title, message, 'lndronana@gmail.com', [user.email])
-        user.extranet_infos.iscription = True
+            #================send email
+            send_email_extranet(
+                request, 
+                user
+            )
+            user.extranet_infos.iscription = True
+            user.extranet_infos.email_envoye = True
+        
         user.extranet_infos.save()
 
         messages.success(request, "Inscription réussis avec success")
@@ -189,14 +198,12 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, user_id, *args, **kwoargs):
         user = self.get_model(request, user_id)
-        user.extranet_infos.login = None
-        user.extranet_infos.password = None
         user.extranet_infos.iscription = False
         user.extranet_infos.save()
 
-        title = f"Informations de Désinscription à votre extranet"
-        message = f"L'administrateur vous a désincrit à l'extranet"
-        send_mail(title, message, 'lndronana@gmail.com', [user.email])
+        BaseEmailMessage(
+            template_name='email/desinscrip_extra.html').send(to=[user.email]
+        )
 
         messages.error(request, "Désinscription réussis avec success")
         return redirect("inscription_extranet")

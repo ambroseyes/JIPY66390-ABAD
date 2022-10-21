@@ -1,0 +1,52 @@
+<html lang="fr">
+    {% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="XXL-IMMO votre logiciel de gestion facile"/>
+    <meta property="og:title" content="XXL-IMMO votre logiciel de gestion facile"/>
+    <meta property="og:url" content="/" />
+    <meta property="og:image" content="{% static 'images_root/icon2/favicon2.ico' %}"/>
+    <link rel="stylesheet" href="{% static 'css_root/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css_root/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css_root/fontawesome.css' %}">
+    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+    <script src="{% static 'js_root/htmx.min.js' %}"></script>
+    <title>
+        XXL-IMMO | MD_EXTRANET | 
+        {% block title %}
+          
+        {% endblock %}
+    </title>
+</head>
+<body>
+
+    <div class="container">
+
+        {% block subject %}
+            INFORMATIONS DE CONNECTIONS À L'EXTRANET
+        {% endblock %}
+
+        {% block html_body %}
+
+            {% load static %}
+            <div style="height: 250px;display: flex;justify-content: center;
+                align-items: center; width: 100%;">
+                <img style="height: 250px; width: 250px;display: flex;
+                    position: relative;justify-content: center; 
+                    align-items: center;" 
+                    href="http://127.0.0.1:8000/static/images_root/extra.jpg"/>
+            </div>
+            <h1>Vous informations de connections</h1>
+            <h4>Login : {{ username }}</h4>
+            <h4>Password : {{ password }}</h4>
+            <h4>Lien : {{ url }}</h4>
+
+        {% endblock %}
+    </div>
+    
+    <script src="{% static 'js_root/jquery.min.js' %}"></script>
+    <script src="{% static 'js_root/bootstrap.min.js' %}"></script>
+</body>
+</html>
