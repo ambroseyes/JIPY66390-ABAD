@@ -2,12 +2,14 @@ from django.db import models
 from django.contrib.auth.models import User
 
 from md_locative.models import (
+    FICHE_FOURNISSEUR,
     FICHE_BIEN_LOCATIVE_locat, 
     FICHE_IMMEUBLE_locat, 
     FICHE_LOCATAIRE_locat, 
     FICHE_LOCATION_locat, 
     FICHE_PROPRIETAIRE_locat
 )
+from md_syndic.models import FICHE_COPROPRIETE
 
 class FICHE_EQUIPEMENT(models.Model):
     date_installation = models.DateField(
@@ -51,10 +53,11 @@ class FICHE_EQUIPEMENT_GESTION_LOCATIVE(FICHE_EQUIPEMENT):
     )
     
     location = models.ForeignKey(
-        "FICHE_BIEN", 
+        FICHE_BIEN_LOCATIVE_locat, 
         on_delete=models.CASCADE,
         null=True,
         blank=True,
+        related_name='location_equimt_infos',
     )
     
     def __str__(self) -> str:
@@ -64,10 +67,11 @@ class FICHE_EQUIPEMENT_GESTION_LOCATIVE(FICHE_EQUIPEMENT):
 
 class FICHE_EQUIPEMENT_COPROPRIETE(FICHE_EQUIPEMENT):
     coproprio = models.ForeignKey(
-        "Copropriété", 
+        FICHE_COPROPRIETE, 
         on_delete=models.CASCADE,
         null=True,
         blank=True,
+        related_name='coproprio_equimt_infos',
     )
 
     def __str__(self) -> str:
@@ -109,7 +113,8 @@ class FICHE_PHOTO_SINISTRE(models.Model):
     )
     sinsitre = models.ForeignKey(
         "FICHE_SINISTRE", 
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name='sinsitre_photo_infos',
     )
     
     def __str__(self) -> str:
@@ -129,7 +134,8 @@ class FICHE_CARNET_BORD(models.Model):
     )
     sinsitre = models.ForeignKey(
         "FICHE_SINISTRE", 
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name='sinsitre_carnet_infos',
     )
 
     def __str__(self) -> str:
@@ -149,7 +155,8 @@ class FICHE_TYPE_INCIDENT(models.Model):
     )
     sinsitre = models.ForeignKey(
         "FICHE_SINISTRE", 
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name='sinsitre_incident_infos',
     )
 
     def __str__(self) -> str:
@@ -203,19 +210,23 @@ class FICHE_SINISTRE(models.Model):
     )
     user = models.ForeignKey(
         User, 
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name='locataire_sinistre_infos',
     )
     proprietaire = models.ForeignKey(
         FICHE_PROPRIETAIRE_locat, 
-        on_delete=models.CASCADE
+        on_delete=models.DO_NOTHING,
+        related_name='proprio_sinistre_infos',
     )
     location = models.ForeignKey(
         FICHE_LOCATION_locat, 
-        on_delete=models.CASCADE
+        on_delete=models.DO_NOTHING,
+        related_name='location_sinistre_infos',
     )
     bien = models.ForeignKey(
         FICHE_BIEN_LOCATIVE_locat, 
-        on_delete=models.CASCADE
+        on_delete=models.DO_NOTHING,
+        related_name='bien_sinistre_infos',
     )
 
     def __str__(self) -> str:
@@ -260,6 +271,7 @@ class FICHE_INTERVENTION(models.Model):
         verbose_name="Bien sur lequel intervenir",
         null=True,
         blank=True,
+        related_name='bien_interv_infos',
     )
     lieu_interv_imm = models.ForeignKey(
         FICHE_IMMEUBLE_locat, 
@@ -267,6 +279,7 @@ class FICHE_INTERVENTION(models.Model):
         verbose_name="Immeuble sur lequel intervenir",
         null=True,
         blank=True,
+        related_name='immeuble_interv_infos',
     )
     lieu_interv_locat = models.ForeignKey(
         FICHE_LOCATAIRE_locat, 
@@ -274,21 +287,25 @@ class FICHE_INTERVENTION(models.Model):
         verbose_name="Locataire sur lequel intervenir",
         null=True,
         blank=True,
+        related_name='locataire_interv_infos',
     )
     dossier_travaux = models.ForeignKey(
         "FICHE_DOSSIER_TRAVAUX", 
         on_delete=models.CASCADE,
-        verbose_name="Dossier travaux"
+        verbose_name="Dossier travaux",
+        related_name='dossier_travaux_interv_infos',
     )
     sinistre = models.ForeignKey(
         FICHE_SINISTRE, 
         on_delete=models.CASCADE,
-        verbose_name="Sinistre"
+        verbose_name="Sinistre",
+        related_name='sinistre_interv_infos',
     )
     ordre_service = models.ForeignKey(
         "FICHE_ORDRE_SERVICE", 
         on_delete=models.CASCADE,
-        verbose_name="Ordre de service"
+        verbose_name="Ordre de service",
+        related_name='ordre_service_interv_infos',
     )
     
     def __str__(self) -> str:
@@ -349,16 +366,19 @@ class FICHE_ORDRE_SERVICE(models.Model):
     dossier_travaux = models.ForeignKey(
         "FICHE_DOSSIER_TRAVAUX", 
         on_delete=models.CASCADE,
-        verbose_name="Dossier travaux"
+        verbose_name="Dossier travaux",
+        related_name='dossier_travaux_orde_serv_infos',
     )
     sinistre = models.ForeignKey(
         "FICHE_SINISTRE", 
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name='sinistre_orde_serv_infos',
     )
     user = models.ForeignKey(
         User, 
         on_delete=models.CASCADE,
-        verbose_name="Autheur"
+        verbose_name="Autheur",
+        related_name='user_orde_serv_infos',
     )
     
 
@@ -408,32 +428,37 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
     type_travaux = models.ForeignKey(
         "FICHE_TYPE_TRAVAUX", 
         on_delete=models.DO_NOTHING,
-        verbose_name="Type de travaux"
+        verbose_name="Type de travaux",
+        related_name='type_travo_dossier_travaux_infos',
     )
     user = models.ForeignKey(User, 
         on_delete=models.CASCADE,
-        verbose_name="Autheur"
+        verbose_name="Autheur",
+        related_name='user_dossier_travaux_infos',
     )
     proprietaire = models.ForeignKey(
         FICHE_PROPRIETAIRE_locat, 
         on_delete=models.DO_NOTHING,
         verbose_name="Propriétaire",
         null=True,
-        blank=True
+        blank=True,
+        related_name='proprio_dossier_travaux_infos',
     )
     location = models.ForeignKey(
         FICHE_LOCATION_locat, 
         on_delete=models.DO_NOTHING,
         verbose_name="Location",
         null=True,
-        blank=True
+        blank=True,
+        related_name='proprio_dossier_travaux_infos',
     )
     bien = models.ForeignKey(
         FICHE_BIEN_LOCATIVE_locat, 
         on_delete=models.DO_NOTHING,
         verbose_name="Bien",
         null=True,
-        blank=True
+        blank=True,
+        related_name='proprio_dossier_travaux_infos',
     )
     description_travaux = models.CharField(
         "Description", 
@@ -448,7 +473,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
     )
     
     class Meta:
-        index_together = (('id', 'designation',),)
+        index_together = (('id',),)
     
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
@@ -466,13 +491,14 @@ class FICHE_PHOTO(models.Model):
         upload_to="dossier-travaux"
     )
     dossier_travaux = models.ForeignKey(
-        "FICHE_DOSSIER_TRAVAUX", 
-        on_delete=models.DO_NOTHING,
-        verbose_name="Dossier travaux"
+        FICHE_DOSSIER_TRAVAUX, 
+        on_delete=models.CASCADE,
+        verbose_name="Dossier travaux",
+        related_name='dossier_travaux_photos',
     )
 
     class Meta:
-        index_together = (('id', 'designation'),)
+        index_together = (('id',),)
 
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
@@ -487,7 +513,7 @@ class FICHE_TYPE_TRAVAUX(models.Model):
     )
 
     class Meta:
-        index_together = (('id', 'designation'),)
+        index_together = (('id', ),)
     
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
@@ -495,11 +521,11 @@ class FICHE_TYPE_TRAVAUX(models.Model):
 
 class FICHE_AUTRE_INFOS(models.Model):
     artisan = models.ForeignKey(
-        "FICHE_FOURNISSEUR", 
+        FICHE_FOURNISSEUR, 
         on_delete=models.DO_NOTHING
     )
     sinistre = models.ForeignKey(
-        "FICHE_SINISTRE", 
+        FICHE_SINISTRE, 
         on_delete=models.DO_NOTHING
     )
     montant_ht = models.DecimalField(
@@ -534,9 +560,10 @@ class FICHE_AUTRE_INFOS(models.Model):
         blank=True,
     )
     dossier_travaux = models.ForeignKey(
-        "FICHE_DOSSIER_TRAVAUX", 
+        FICHE_DOSSIER_TRAVAUX, 
         on_delete=models.CASCADE,
-        verbose_name="Dossier travaux"
+        verbose_name="Dossier travaux",
+        related_name='dossier_travaux_infos',
     )
 
     class Meta:
@@ -555,11 +582,8 @@ class COMMONFIELD_PROPOSITION(models.Model):
     reference_devis = models.CharField(
         "Réference du devis", 
         max_length=250,
-        unique=True
-    )
-    fournisseur = models.ForeignKey(
-        "FICHE_FOURNISSEUR", 
-        on_delete=models.CASCADE
+        unique=True,
+        db_index=True
     )
     montant_ht = models.DecimalField(
         "Montant HT", 
@@ -607,32 +631,45 @@ class COMMONFIELD_PROPOSITION(models.Model):
     )
 
     class Meta:
-        abstrat=True
+        abstract=True
 
 
 
 
 class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):
     dossier_travaux = models.ForeignKey(
-        "FICHE_DOSSIER_TRAVAUX", 
+        FICHE_DOSSIER_TRAVAUX, 
         on_delete=models.CASCADE,
-        verbose_name="Dossier travaux"
+        verbose_name="Dossier travaux",
+        related_name='dossier_travaux_demande_avis',
     )
-    
+    fournisseur = models.ForeignKey(
+        FICHE_FOURNISSEUR, 
+        on_delete=models.DO_NOTHING,
+        related_name='fournisseur_proposition_travo',
+    )
+
     class Meta:
-        index_together = (('id', 'reference_devis'),)
+        index_together = (('id',),)
         
     def __str__(self):
         return f"{self.id}-proposition dossier travaux"
 
 class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):
     sinistre = models.ForeignKey(
-        "FICHE_SINISTRE", 
+        FICHE_SINISTRE, 
         on_delete=models.CASCADE,
-        verbose_name="Sinistre"
+        verbose_name="Sinistre",
+        related_name='sinistre_propositions',
     )
+    fournisseur = models.ForeignKey(
+        FICHE_FOURNISSEUR, 
+        on_delete=models.DO_NOTHING,
+        related_name='fournisseur_propositions_sinistre',
+    )
+
     class Meta:
-        index_together = (('id', 'reference_devis'),)
+        index_together = (('id',),)
         
     def __str__(self):
         return f"{self.id}-proposition sinistre"
@@ -656,10 +693,7 @@ class COMMONFIELD_DEMANDE_DEVIS(models.Model):
         null=True,
         blank=True
     )
-    fournisseur = models.ForeignKey(
-        "FICHE_FOURNISSEUR", 
-        on_delete=models.DO_NOTHING,
-    )
+    
     
     class Meta:
         abstract=True
@@ -670,6 +704,12 @@ class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):
     sinistre = models.ForeignKey(
         "FICHE_SINISTRE", 
         on_delete=models.CASCADE,
+        related_name='sinistre_demandes_avis',
+    )
+    fournisseur = models.ForeignKey(
+        FICHE_FOURNISSEUR, 
+        on_delete=models.DO_NOTHING,
+        related_name='fournisseur_demandes_avis_sinistre',
     )
 
     class Meta:
@@ -685,6 +725,12 @@ class FICHE_DEMANDE_AVIS_TRAVAUX(COMMONFIELD_DEMANDE_DEVIS):
     dossier_travaux = models.ForeignKey(
         "FICHE_DOSSIER_TRAVAUX", 
         on_delete=models.CASCADE,
+        related_name='dossier_travaux_demandes_avis',
+    )
+    fournisseur = models.ForeignKey(
+        FICHE_FOURNISSEUR, 
+        on_delete=models.DO_NOTHING,
+        related_name='fournisseur_demandes_avis_travo',
     )
 
     class Meta:
