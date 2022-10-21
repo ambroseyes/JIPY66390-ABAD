@@ -27,6 +27,20 @@ class FICHE_LOCATAIRE_locat(models.Model):
     def __str__(self):
         return self.name
 
+class FICHE_LOCATION_locat(models.Model):
+    name = models.CharField("Nom de la location", max_length=200)
+
+    def __str__(self):
+        return self.name
+
+
+
+class FICHE_FOURNISSEUR(models.Model):
+    name = models.CharField("Nom de l'artisan", max_length=200)
+
+    def __str__(self):
+        return self.name
+
 
 
 class FICHE_CONTACT_locat(models.Model):

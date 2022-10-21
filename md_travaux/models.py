@@ -1,5 +1,13 @@
 from django.db import models
+from django.contrib.auth.models import User
 
+from md_locative.models import (
+    FICHE_BIEN_LOCATIVE_locat, 
+    FICHE_IMMEUBLE_locat, 
+    FICHE_LOCATAIRE_locat, 
+    FICHE_LOCATION_locat, 
+    FICHE_PROPRIETAIRE_locat
+)
 
 class FICHE_EQUIPEMENT(models.Model):
     date_installation = models.DateField(
@@ -69,7 +77,11 @@ class FICHE_EQUIPEMENT_COPROPRIETE(FICHE_EQUIPEMENT):
 
 class FICHE_TYPE_EQUIPEMENT(models.Model):
     code = models.CharField("Code", max_length=50)
-    desigantion = models.CharField("Désigantion", max_length=250)
+    desigantion = models.CharField(
+        "Désigantion", 
+        max_length=250,
+        db_index=True
+    )
 
     def __str__(self) -> str:
         return f"{self.id}-{self.code}-{self.desigantion}"
@@ -88,7 +100,8 @@ class FICHE_NUMEROTATION_ORDRE_SERVICE(models.Model):
 class FICHE_PHOTO_SINISTRE(models.Model):
     desigantion = models.CharField(
         "Désignation", 
-        max_length=250
+        max_length=250,
+        db_index=True
     )
     upload = models.ImageField(
         "Image", 
@@ -104,9 +117,19 @@ class FICHE_PHOTO_SINISTRE(models.Model):
 
 
 class FICHE_CARNET_BORD(models.Model):
+    date = models.DateField(
+        "Date", 
+        auto_now=False, 
+        auto_now_add=False
+    )
     desigantion = models.TextField(
         "Entrez votre texte", 
-        max_length=250
+        max_length=250,
+        db_index=True
+    )
+    sinsitre = models.ForeignKey(
+        "FICHE_SINISTRE", 
+        on_delete=models.CASCADE
     )
 
     def __str__(self) -> str:
@@ -114,57 +137,561 @@ class FICHE_CARNET_BORD(models.Model):
 
 
 
-
 class FICHE_TYPE_INCIDENT(models.Model):
-    Fields
+    designation = models.CharField(
+        "Désignation", 
+        max_length=250,
+        db_index=True
+    )
+    upload = models.ImageField(
+        "Image", 
+        upload_to="type-incident/%d-%M-%Y"
+    )
+    sinsitre = models.ForeignKey(
+        "FICHE_SINISTRE", 
+        on_delete=models.CASCADE
+    )
+
+    def __str__(self) -> str:
+        return f"{self.id}-{self.desigantion}"
 
 
 
 class FICHE_SINISTRE(models.Model):
-    Fields
+    STATUTS = (
+        ('ouvert','Ouvert'),
+        ('fermer','Fermé/Cloturé'),
+    )
+    NATURE_INCIDENT = (
+        ('administratif', 'Administratif'),
+        ('technique', 'Technique')
+    )
 
+    desigantion = models.CharField(
+        "Désignation", 
+        max_length=250,
+        db_index=True
+    )
+    date = models.DateField(
+        "Date", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    statut = models.CharField(
+        "Statut", 
+        max_length=200,
+        choices=STATUTS,
+    )
+    nature_incident = models.CharField(
+        "Nature de l'incident", 
+        max_length=250,
+        choices=NATURE_INCIDENT,
+    )
+    type_incident = models.ForeignKey(
+        "FICHE_TYPE_INCIDENT", 
+        on_delete=models.CASCADE
+    )
+    detail = models.TextField(
+        "Détail",
+        null=True,
+        blank=True,
+    )
+    infos_pour_interv = models.TextField(
+        "Informations pour intervantion",
+        null=True,
+        blank=True,
+    )
+    user = models.ForeignKey(
+        User, 
+        on_delete=models.CASCADE
+    )
+    proprietaire = models.ForeignKey(
+        FICHE_PROPRIETAIRE_locat, 
+        on_delete=models.CASCADE
+    )
+    location = models.ForeignKey(
+        FICHE_LOCATION_locat, 
+        on_delete=models.CASCADE
+    )
+    bien = models.ForeignKey(
+        FICHE_BIEN_LOCATIVE_locat, 
+        on_delete=models.CASCADE
+    )
+
+    def __str__(self) -> str:
+        return f"{self.id} sinistre-{self.desigantion}"
 
 
 class FICHE_INTERVENTION(models.Model):
-    Fields
+
+    STATUTS = (
+        ('prevision','Prévision'),
+        ('planifie','Planifié'),
+        ('en_cours','En cours'),
+        ('terminee','Terminée'),
+        ('retardee','Retardée'),
+        ('annulee','Annulée'),
+    )
+    date_interv = models.DateField(
+        "Date intervantion", 
+        auto_now=False, 
+        auto_now_add=False,
+        db_index=True
+    )
+    description = models.TextField(
+        "Description",
+    )
+    observations = models.TextField(
+        "Observations",
+    )
+    statut = models.CharField(
+        "Statut", 
+        max_length=200,
+        choices=STATUTS,
+    )
+    infos_pour_interv = models.TextField(
+        "Informations pour intervantion",
+        null=True,
+        blank=True,
+    )
+    lieu_interv_bien = models.ForeignKey(
+        FICHE_BIEN_LOCATIVE_locat, 
+        on_delete=models.CASCADE,
+        verbose_name="Bien sur lequel intervenir",
+        null=True,
+        blank=True,
+    )
+    lieu_interv_imm = models.ForeignKey(
+        FICHE_IMMEUBLE_locat, 
+        on_delete=models.CASCADE,
+        verbose_name="Immeuble sur lequel intervenir",
+        null=True,
+        blank=True,
+    )
+    lieu_interv_locat = models.ForeignKey(
+        FICHE_LOCATAIRE_locat, 
+        on_delete=models.CASCADE,
+        verbose_name="Locataire sur lequel intervenir",
+        null=True,
+        blank=True,
+    )
+    dossier_travaux = models.ForeignKey(
+        "FICHE_DOSSIER_TRAVAUX", 
+        on_delete=models.CASCADE,
+        verbose_name="Dossier travaux"
+    )
+    sinistre = models.ForeignKey(
+        FICHE_SINISTRE, 
+        on_delete=models.CASCADE,
+        verbose_name="Sinistre"
+    )
+    ordre_service = models.ForeignKey(
+        "FICHE_ORDRE_SERVICE", 
+        on_delete=models.CASCADE,
+        verbose_name="Ordre de service"
+    )
+    
+    def __str__(self) -> str:
+        return f"{self.id}-intervention"
 
 
 
 class FICHE_ORDRE_SERVICE(models.Model):
-    Fields
+    date_creation = models.DateField(
+        "Date de création", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    designation = models.CharField(
+        "Désignation", 
+        max_length=250,
+        db_index=True
+    )
+    numero_os = models.IntegerField(
+        "Numéro OS", 
+        db_index=True
+    )
+    montant_os = models.IntegerField(
+        "Montant OS", 
+        db_index=True
+    )
+    date_deb_travaux = models.DateField(
+        "Date début des travaux", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    date_fin_travaux = models.DateField(
+        "Date de fin des travaux", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    date_validation = models.DateField(
+        "Date de validation des travaux", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    notes = models.TextField(
+        "Notes",
+        null=True,
+        blank=True,
+    )
+    email_destinataire = models.CharField(
+        "Email du destinataire", 
+        max_length=250,
+        unique=True,
+        db_index=True
+    )
+    detail_ordre_service = models.TextField(
+        "Détail sur l'ordre service",
+        null=True,
+        blank=True,
+    )
+    dossier_travaux = models.ForeignKey(
+        "FICHE_DOSSIER_TRAVAUX", 
+        on_delete=models.CASCADE,
+        verbose_name="Dossier travaux"
+    )
+    sinistre = models.ForeignKey(
+        "FICHE_SINISTRE", 
+        on_delete=models.CASCADE
+    )
+    user = models.ForeignKey(
+        User, 
+        on_delete=models.CASCADE,
+        verbose_name="Autheur"
+    )
+    
+
+    def __str__(self) -> str:
+        return f"{self.id}-{self.designation}"
 
 
 
 class FICHE_DOSSIER_TRAVAUX(models.Model):
-    Fields
+    STATUTS = (
+        ('prevision','Prévision'),
+        ('en_attente','En attente'),
+        ('en_cours','En cours'),
+        ('terminee','Terminée'),
+    )
+    reference_travaux = models.CharField(
+        "Réference travaux", 
+        max_length=250,
+        unique=True,
+        db_index=True
+    )
+    designation = models.CharField(
+        "Désignation", 
+        max_length=250,
+        unique=True,
+        db_index=True
+    )
+    fin_travaux = models.BooleanField(
+        "Fin des travaux",
+        default=False
+    )
+    date_deb = models.DateField(
+        "Date de début", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    date_fin = models.DateField(
+        "Date de début", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    statut = models.CharField(
+        "Statut",
+        max_length=200,
+        choices=STATUTS
+    )
+    type_travaux = models.ForeignKey(
+        "FICHE_TYPE_TRAVAUX", 
+        on_delete=models.DO_NOTHING,
+        verbose_name="Type de travaux"
+    )
+    user = models.ForeignKey(User, 
+        on_delete=models.CASCADE,
+        verbose_name="Autheur"
+    )
+    proprietaire = models.ForeignKey(
+        FICHE_PROPRIETAIRE_locat, 
+        on_delete=models.DO_NOTHING,
+        verbose_name="Propriétaire",
+        null=True,
+        blank=True
+    )
+    location = models.ForeignKey(
+        FICHE_LOCATION_locat, 
+        on_delete=models.DO_NOTHING,
+        verbose_name="Location",
+        null=True,
+        blank=True
+    )
+    bien = models.ForeignKey(
+        FICHE_BIEN_LOCATIVE_locat, 
+        on_delete=models.DO_NOTHING,
+        verbose_name="Bien",
+        null=True,
+        blank=True
+    )
+    description_travaux = models.CharField(
+        "Description", 
+        max_length=250, 
+        null=True, 
+        blank=True
+    )
+    infos_en_indisp_cplt = models.CharField(
+        "Infos indispensable complémentaire", 
+        max_length=250, 
+        null=True, blank=True
+    )
+    
+    class Meta:
+        index_together = (('id', 'designation',),)
+    
+    def __str__(self) -> str:
+        return f"{self.id}-{self.designation}"
 
 
 
 class FICHE_PHOTO(models.Model):
-    Fields
+    desigantion = models.CharField(
+        "Désignation", 
+        max_length=250,
+        unique=True
+    )
+    upload = models.ImageField(
+        "Votre image", 
+        upload_to="dossier-travaux"
+    )
+    dossier_travaux = models.ForeignKey(
+        "FICHE_DOSSIER_TRAVAUX", 
+        on_delete=models.DO_NOTHING,
+        verbose_name="Dossier travaux"
+    )
+
+    class Meta:
+        index_together = (('id', 'designation'),)
+
+    def __str__(self) -> str:
+        return f"{self.id}-{self.designation}"
 
 
 
 class FICHE_TYPE_TRAVAUX(models.Model):
-    Fields
+    designation = models.CharField(
+        "Nom de la catégorie", 
+        max_length=250,
+        unique=True
+    )
 
+    class Meta:
+        index_together = (('id', 'designation'),)
+    
+    def __str__(self) -> str:
+        return f"{self.id}-{self.designation}"
 
 
 class FICHE_AUTRE_INFOS(models.Model):
-    Fields
+    artisan = models.ForeignKey(
+        "FICHE_FOURNISSEUR", 
+        on_delete=models.DO_NOTHING
+    )
+    sinistre = models.ForeignKey(
+        "FICHE_SINISTRE", 
+        on_delete=models.DO_NOTHING
+    )
+    montant_ht = models.DecimalField(
+        "Montant HT",
+        max_digits=10, 
+        decimal_places=2
+    )
+    tva = models.DecimalField(
+        "TVA", 
+        max_digits=10, 
+        decimal_places=2
+    )
+    montant_ttc = models.DecimalField(
+        "Montant TTC", 
+        max_digits=10, 
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    acomptes = models.DecimalField(
+        "Acomptes", 
+        max_digits=10, 
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    reste_payer = models.DecimalField(
+        "Reste à payer",
+        max_digits=10, 
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    dossier_travaux = models.ForeignKey(
+        "FICHE_DOSSIER_TRAVAUX", 
+        on_delete=models.CASCADE,
+        verbose_name="Dossier travaux"
+    )
+
+    class Meta:
+        index_together = (('id',),)
+
+    def __str__(self):
+        return f"{self.dossier_travaux}--infos supplémentaire"
+    
+
+class COMMONFIELD_PROPOSITION(models.Model):
+    date = models.DateField(
+        "Date", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    reference_devis = models.CharField(
+        "Réference du devis", 
+        max_length=250,
+        unique=True
+    )
+    fournisseur = models.ForeignKey(
+        "FICHE_FOURNISSEUR", 
+        on_delete=models.CASCADE
+    )
+    montant_ht = models.DecimalField(
+        "Montant HT", 
+        max_length=250,
+        max_digits=10, 
+        decimal_places=2,
+    )
+    tva = models.DecimalField(
+        "TVA", 
+        max_length=250,
+        max_digits=10, 
+        decimal_places=2,
+    )
+    montant_ttc = models.DecimalField(
+        "Montant TTC", 
+        max_length=250,
+        max_digits=10, 
+        decimal_places=2,
+    )
+    fin_validite = models.DateField(
+        "Fin de validité", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    detail = models.TextField(
+        "Détail",
+        null=True,
+        blank=True
+    )
+    appreciation_glob_prop = models.BooleanField(
+        "Appréciation gloable",
+        default=False
+    )
+    point_negatif = models.CharField(
+        "Point négatif", 
+        max_length=250,
+        null=True,
+        blank=True
+    )
+    point_positif = models.CharField(
+        "Point positf", 
+        max_length=250,
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        abstrat=True
 
 
 
-class FICHE_PROPOSITION(models.Model):
-    Fields
+
+class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):
+    dossier_travaux = models.ForeignKey(
+        "FICHE_DOSSIER_TRAVAUX", 
+        on_delete=models.CASCADE,
+        verbose_name="Dossier travaux"
+    )
+    
+    class Meta:
+        index_together = (('id', 'reference_devis'),)
+        
+    def __str__(self):
+        return f"{self.id}-proposition dossier travaux"
+
+class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):
+    sinistre = models.ForeignKey(
+        "FICHE_SINISTRE", 
+        on_delete=models.CASCADE,
+        verbose_name="Sinistre"
+    )
+    class Meta:
+        index_together = (('id', 'reference_devis'),)
+        
+    def __str__(self):
+        return f"{self.id}-proposition sinistre"
 
 
 
-class FICHE_DEMANDE_AVIS(models.Model):
-    Fields
+
+class COMMONFIELD_DEMANDE_DEVIS(models.Model):
+    date = models.DateField(
+        "Date", 
+        auto_now=False, 
+        auto_now_add=False
+    )
+    libelle = models.CharField(
+        "Libelle", 
+        max_length=250,
+        unique=True
+    )
+    detail = models.TextField(
+        "Détail",
+        null=True,
+        blank=True
+    )
+    fournisseur = models.ForeignKey(
+        "FICHE_FOURNISSEUR", 
+        on_delete=models.DO_NOTHING,
+    )
+    
+    class Meta:
+        abstract=True
 
 
 
+class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):
+    sinistre = models.ForeignKey(
+        "FICHE_SINISTRE", 
+        on_delete=models.CASCADE,
+    )
+
+    class Meta:
+        index_together = (('id', 'libelle'),)
+        
+    def __str__(self):
+        return f"{self.id}-demande dévis sinistre"
+
+
+
+
+class FICHE_DEMANDE_AVIS_TRAVAUX(COMMONFIELD_DEMANDE_DEVIS):
+    dossier_travaux = models.ForeignKey(
+        "FICHE_DOSSIER_TRAVAUX", 
+        on_delete=models.CASCADE,
+    )
+
+    class Meta:
+        index_together = (('id', 'libelle'),)
+        
+    def __str__(self):
+        return f"{self.id}-demande dévis dossier travaux"
 
 
 
