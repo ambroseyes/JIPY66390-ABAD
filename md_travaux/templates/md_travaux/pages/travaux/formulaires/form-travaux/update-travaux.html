@@ -1,0 +1,77 @@
+{% extends 'base_travaux.html' %}
+{% load widget_tweaks %}
+
+
+{% block title %}
+      MODIFIER DES DOSSIERS TRAVAUX   
+{% endblock %}
+
+
+{% block content %}
+<div class="row">
+    <h1 class="col-md-12 text-center">MODIFIER DES DOSSIERS TRAVAUX</h1>
+
+    <div class="col-md-12 mt-3">
+        {% include 'messages.html' %}
+        
+        {% if form.errors %}
+            <div class="col-md-12 mt-3">
+                <div class="alert alert-danger" role="alert">
+                    <p class="text-center">Certains champs sont érronés</p>
+                </div>
+            </div>
+        {% endif %}
+            
+
+        {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+            <form action="{% url 'update_dossier_travaux' form.instance.id %}" 
+                enctype="multipart/form-data"
+                method="POST">
+
+                {% csrf_token %}
+
+                <div class="row">
+                    {% for field in form %}
+                    
+                    {% if field == form.fin_travaux %}
+                        <div class="col-md-4 form-group {% if field.errors %}has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                            {% render_field field class="form-control" %}
+                            <div class="invalid-feedback">{{ field.errors|first }}</div>
+                            <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                        </div>
+                    {% else %}
+                        <div class="col-md-4 form-group {% if field.errors %}has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                            {% render_field field class="form-control" %}
+                            <div class="invalid-feedback">{{ field.errors|first }}</div>
+                            <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                        </div>
+                    {% endif %}
+                        
+                    {% endfor %}
+                </div>
+
+                
+                <div class="wrapper-login-btn">
+                    <button type="submit" 
+                        class="btn btn-success btn-sm">
+                        Modifier
+                    </button>   
+                    <a 
+                        href="{% url 'liste_dossier_travaux' %}" 
+                        class="btn btn-link">
+                        Annuler
+                    </a>
+                </div>
+            </form>
+        {% endwith %}
+    </div>
+    <div class="col-md-8 mt-3">
+        
+    </div>
+</div>
+{% endblock %}
+
+
+

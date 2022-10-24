@@ -1,5 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
+import uuid
+
 
 from md_locative.models import (
     FICHE_FOURNISSEUR,
@@ -10,6 +12,8 @@ from md_locative.models import (
     FICHE_PROPRIETAIRE_locat
 )
 from md_syndic.models import FICHE_COPROPRIETE
+
+
 
 class FICHE_EQUIPEMENT(models.Model):
     date_installation = models.DateField(
@@ -416,7 +420,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
         auto_now_add=False
     )
     date_fin = models.DateField(
-        "Date de début", 
+        "Date de fin", 
         auto_now=False, 
         auto_now_add=False
     )

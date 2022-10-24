@@ -11,6 +11,7 @@ urlpatterns = [
     path('XXL-IMMO/md_cptable/', include('md_cptable.urls')),
     path('XXL-IMMO/md_GED/', include('md_GED.urls')),
     path('XXL-IMMO/md_extranet/', include('md_extranet.urls')),
+    path('XXL-IMMO/md_travaux/', include('md_travaux.urls')),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

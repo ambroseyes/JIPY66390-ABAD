@@ -1,0 +1,73 @@
+{% extends 'base_travaux.html' %}
+
+
+{% block title %}
+      LISTE DES DOSSIERS TRAVAUX 
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <h1 class="text-center">LISTE DES DOSSIERS TRAVAUX </h1>
+    <div class="col-md-12 mb-2">
+        {% include 'messages.html' %}
+    </div>
+
+    <div class="col-md-12 mb-2" 
+        style="display:flex; justify-content:flex-end;">
+        
+        {% if extranets %}
+            
+        {% else %}
+            <a class="btn btn-primary btn-sm" 
+                href="{% url 'add_dossier_travaux' %}">
+                Ajouter
+            </a>
+        {% endif %}
+            
+        
+    </div>
+
+    <div class="col-md-12">
+        <table class="table table-hover table-bordered">
+            <thead class="table-success">
+              <tr>
+                <th scope="col">N°</th>
+                <th scope="col">Réference travaux</th>
+                <th scope="col">Désignation</th>
+                <th scope="col">Date de début</th>
+                <th scope="col">Date de fin</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Détails</th>
+              </tr>
+            </thead>
+        
+            <tbody>
+                {% for travo in travaux %}
+                <tr>
+                    <th scope="row">{{ forloop.counter }}</th>
+                    <td>{{ travo.reference_travaux }}</td>
+                    <td>{{ travo.designation }}</td>
+                    <td>{{ travo.date_deb }}</td>
+                    <td>{{ travo.date_fin }}</td>
+                    <td>{{ travo.statut }}</td>
+                    <td>
+                        <a href="{% url 'update_dossier_travaux' travo.id %}">Détail</a>
+                        <a href="{% url 'supprimer_dossier_travaux' travo.id %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <p style="color:red; text-align:center">Pas de données</p>
+                    </td>
+                </tr>
+                {% endfor %}
+              
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+
+

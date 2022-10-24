@@ -1,0 +1,53 @@
+from django import forms
+
+
+from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+
+
+
+
+class DossierTravauxForm(forms.ModelForm):
+    date_deb = forms.DateField(label="Date de début", 
+        widget=forms.TextInput(attrs={'type':'date'}))
+    date_fin = forms.DateField(label="Date de fin", 
+        widget=forms.TextInput(attrs={'type':'date'}))
+
+    class Meta:
+        model = FICHE_DOSSIER_TRAVAUX
+        fields = [
+            'reference_travaux', 'designation',
+            'date_deb', 'date_fin', 'fin_travaux',
+            'statut', 'type_travaux', 'proprietaire', 'location',
+            'bien', 'description_travaux', 'infos_en_indisp_cplt'
+        ]
+    
+    def clean_date_fin(self):
+        date_deb = self.cleaned_data["date_deb"]
+        date_fin = self.cleaned_data["date_fin"]
+        print(date_fin > date_deb)
+        if date_deb > date_fin:
+            raise forms.ValidationError("La date de fin doit etre supérieur ou égale à la date de début")
+        
+        return date_fin
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

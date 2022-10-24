@@ -20,7 +20,7 @@ class ProjetMandatForm(forms.ModelForm):
         date_deb = self.cleaned_data["date_deb"]
         date_fin = self.cleaned_data["date_fin"]
         if date_deb > date_fin:
-            raise forms.ValidationError("La date de fin doit etre supérieur à celle de début")
+            raise forms.ValidationError("La date de fin doit etre supérieur ou égale à celle de début")
         
         return date_fin
 

@@ -29,7 +29,7 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     context = dict()
     template_name = "md_extranet/pages/extranet/list_extranet.html"
 
-    def get(self, request, *args, **kwoargs):
+    def get(self, request, *args, **kwargs):
         extranets = FICHE_EXTRANET.objects.all()
         self.context['extranets'] = extranets
         return render(request, self.template_name, self.context)
@@ -42,12 +42,12 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_extranet/pages/extranet/formulaire/add_extranet.html"
 
 
-    def get(self, request, *args, **kwoargs):
+    def get(self, request, *args, **kwargs):
         self.context['form'] = self.form()
         return render(request, self.template_name, self.context)
 
 
-    def post(self, request, *args, **kwoargs):
+    def post(self, request, *args, **kwargs):
         form = self.form(request.POST, request.FILES)
 
         if form.is_valid():
@@ -79,7 +79,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             pass
 
 
-    def get(self, request, extra_id, *args, **kwoargs):
+    def get(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
 
         self.context['form'] = self.form(instance=self.extranet)
@@ -87,7 +87,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
     
 
-    def post(self, request, extra_id, *args, **kwoargs):
+    def post(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
         form = self.form(
             instance=self.extranet, 
@@ -118,7 +118,7 @@ class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             pass
 
 
-    def get(self, request, extra_id, *args, **kwoargs):
+    def get(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
         if self.extranet.image_logo:
             self.extranet.image_logo.close()
@@ -147,14 +147,14 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         except:
             pass
 
-    def get(self, request, *args, **kwoargs):
+    def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
         proprios = FICHE_PROPRIETAIRE_locat.objects.all()
         self.context['proprios'] = proprios
         return render(request, self.template_name, self.context)
     
 
-    def post(self, request, user_id, *args, **kwoargs):
+    def post(self, request, user_id, *args, **kwargs):
         user = self.get_model(request, user_id)
         if user.extranet_infos:
             user.extranet_infos.iscription = True
@@ -197,7 +197,7 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             pass
     
     
-    def post(self, request, user_id, *args, **kwoargs):
+    def post(self, request, user_id, *args, **kwargs):
         user = self.get_model(request, user_id)
         user.extranet_infos.iscription = False
         user.extranet_infos.save()

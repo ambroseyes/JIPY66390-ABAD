@@ -1,4 +1,4 @@
-<html lang="en">
+<html lang="fr">
     {% load static %}
 <head>
     <meta charset="UTF-8">
@@ -8,10 +8,18 @@
     <meta property="og:title" content="XXL-IMMO votre logiciel de gestion facile"/>
     <meta property="og:url" content="/" />
     <meta property="og:image" content="{% static 'images_root/icon2/favicon2.ico' %}"/>
+    <link rel="shortcut icon" type="image/png" href="https://animaproject.s3.amazonaws.com/home/favicon.png"/>
+
     <link rel="stylesheet" href="{% static 'css_root/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/all.min.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/fontawesome.css' %}">
     <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+
+
+    <link rel="stylesheet" type="text/css" href="{% static 'css/connexion.css'%}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'css/styleguide.css'%}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'css/globals.css'%}" />
+
     <title>
         XXL-IMMO | 
         {% block title %}
@@ -19,7 +27,7 @@
         {% endblock %}
     </title>
 </head>
-<body>
+<body style="margin: 0; background: #f5f5f5">
 
     {% block content %}
           

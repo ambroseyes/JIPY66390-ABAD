@@ -1,3 +1,117 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
+from django.views.generic.base import TemplateResponseMixin, View
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib import messages
+from md_travaux.forms import DossierTravauxForm
 
-# Create your views here.
+from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+
+
+
+@csrf_exempt
+@login_required(login_url="accounts_login")
+def index_TRAVAUX(request):
+    return render(request, "md_travaux/index.html")
+
+
+#========================================================================================
+#=======================CRUD DOSSSIER TRVAUX============================================
+#========================================================================================
+class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+    context = dict()
+    template_name = "md_travaux/pages/travaux/list_travaux.html"
+
+    def get(self, request, *args, **kwoargs):
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.all()
+        return render(request, self.template_name, self.context)
+
+
+
+class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+    form = DossierTravauxForm
+    context = dict()
+    template_name = "md_travaux/pages/travaux/formulaires/form-travaux/add-travaux.html"
+
+
+    def get(self, request, *args, **kwargs):
+        self.context['form'] = self.form()
+        return render(request, self.template_name, self.context)
+
+
+    def post(self, request, *args, **kwargs):
+        form = self.form(request.POST)
+
+        if form.is_valid():
+            dossier_travo = form.save(commit=False)
+            dossier_travo.user = request.user
+            dossier_travo.save()
+
+            messages.success(request, "Dossier travaux crée avec success")
+            return redirect("liste_dossier_travaux")
+
+        self.context['form'] = form
+        return render(request, self.template_name, self.context)
+
+
+class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+    form = DossierTravauxForm
+    context = dict()
+    template_name = "md_travaux/pages/travaux/formulaires/form-travaux/update-travaux.html"
+    d_travo = None
+
+    def get_model(self, request, id):
+        try:
+            self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
+                id=id,
+                user=request.user
+            )
+            return self.d_travo
+        except:
+            pass
+
+
+    def get(self, request, id, *args, **kwargs):
+        self.d_travo = self.get_model(request, id)
+
+        self.context['form'] = self.form(instance=self.d_travo)
+        return render(request, self.template_name, self.context)
+    
+
+    def post(self, request, id, *args, **kwargs):
+        self.d_travo = self.get_model(request, id)
+        form = self.form(
+            instance=self.d_travo, 
+            data=request.POST
+        )
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Dossier travaux modifier avec success")
+            return redirect("liste_dossier_travaux")
+
+        self.context['form'] = form
+        return render(request, self.template_name, self.context)
+
+
+class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+
+    d_travo = None
+
+    def get_model(self, request, id):
+        try:
+            self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
+                id=id,
+                user=request.user
+            )
+            return self.d_travo
+        except:
+            pass
+
+
+    def get(self, request, id, *args, **kwargs):
+        self.d_travo = self.get_model(request, id)
+        self.d_travo.delete()
+        messages.error(request, "Dossier travaux supprimer avec success")
+        return redirect("liste_dossier_travaux")    

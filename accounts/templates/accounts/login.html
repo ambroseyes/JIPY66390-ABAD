@@ -1,33 +1,79 @@
 {% extends 'base_accounts.html' %}
 
+{% load static %}
 {% load widget_tweaks %}
 
 {% block title %}
-    Créer un compte
+    Se connecter
 {% endblock %}
 
 {% block content %}
-<div class="wrapper-login">
-    {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
-        <div class="login">
-            {% include 'messages.html' %}
-            <form action="{% url 'accounts_login' %}" method="POST">
-                {% csrf_token %}
-                {% for field in form %}
-                <div class="form-group {% if field.errors %}has-error{% endif %}">
-                    <label for="{{ field.id_for_label }}">{{field.label}} *</label>
-                    {% render_field field class="form-control" %}
-                    <div class="invalid-feedback">{{ field.errors|first }}</div>
-                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
-                </div>
-                {% endfor %}
-                <div class="wrapper-login-btn">
-                    <button type="submit" class="btn btn-success btn-sm">Login</button>
-                    <a href="{% url 'accounts_register' %}" class="btn btn-link">Créer un compte</a>
-                    <a href="{% url 'password_reset' %}" class="btn btn-link">Mot de passe oublié</a>
-                </div>
-            </form>
+
+<div class="container-center-horizontal">
+    <div class="connexion screen">
+      <div class="overlap-group3">
+        <div class="overlap-group1">
+          <div class="rectangle-1"></div>
+          <h1 class="title">Connexion</h1>
+          
         </div>
-    {% endwith %}
-</div>
+        <div class="group-1">
+            {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
+                {% include 'messages.html' %}
+                <form action="{% url 'accounts_login' %}" method="POST">
+
+                    {% csrf_token %}
+
+                    <div class="overlap-group-1">
+                        {% for field in form %}
+                            <div class="form-group {% if field.errors %}has-error{% endif %}">
+                                <label for="{{ field.id_for_label }}">{{field.label}}</label>
+                                {% render_field field class="form-control" %}
+                                <div class="invalid-feedback">{{ field.errors|first }}</div>
+                                <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+
+                    <div class="frame-7455 poppins-medium-12">
+                        <a href="{% url 'accounts_register' %}">
+                            <p class="x-de valign-text-middle">Pas encore de compte ?</p> 
+                        </a>
+                        <a href="{% url 'password_reset' %}">
+                            <p class="x-de valign-text-middle">Mot de passe oublié ?</p> 
+                        </a> 
+                    </div>
+
+                    <div class="d-grid gap-2 col-6 mt-3 mx-auto">
+                      <button class="btn btn-primary" type="button">Se connecter</button>
+                    </div>
+                    
+                </form>
+            {% endwith %}
+            
+
+        
+
+        <div class="overlap-group2">
+          <div class="rectangle-2"></div>
+          <div class="group-1755">
+            <img class="group" src="{% static 'images/group2x.svg' %}" alt="Group" />
+            <p class="surname valign-text-middle">
+              Le logiciel de gestion immobilière par exellence. Gérer des biens n’a jamais été aussi
+              facile.<br />Découvrer
+              XXL-immo
+            </p>
+          </div>
+        </div>
+        <div class="group-3">
+          <div class="conditions-dutilisa roboto-medium-mountain-mist-18px">
+            Conditions d’utilisation&nbsp;&nbsp;|&nbsp;&nbsp;FAQs&nbsp;&nbsp;|&nbsp;&nbsp;Contact-nous
+          </div>
+          <img class="social-media-icons" src="{% static 'images/social-media-icons@2x.svg' %}" alt="Social media icons" />
+        </div>
+      </div>
+    </div>
+  </div>
+
 {% endblock %}

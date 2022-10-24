@@ -5,14 +5,14 @@
   background-color: var(--desert-storm);
   border: 1px none;
   display: flex;
-  height: 1024px;
+  height: 1000px;
   overflow: hidden;
-  width: 1440px;
+  width: 1400px;
 }
 
 .mot-de-passe-oublie .group-container {
   align-items: flex-start;
-  background: linear-gradient(180deg, rgb(5, 230, 149) 0.07%, rgb(2.46, 137.58, 88.94) 84.79%, rgb(2, 121, 92.44) 100%);
+  background-color: #f5f5f5;
   display: flex;
   flex-direction: column;
   gap: 82px;
@@ -81,17 +81,7 @@
   min-height: 21px;
 }
 
-.mot-de-passe-oublie .rectangle-9 {
-  border: 1.3px solid;
-  border-color: var(--gris50);
-  border-radius: 14px;
-  box-shadow: 0px 10px 15px #96969614;
-  height: 124px;
-  left: 0;
-  position: absolute;
-  top: 0;
-  width: 545px;
-}
+
 
 .mot-de-passe-oublie .group-1759 {
   align-items: flex-start;
@@ -169,28 +159,10 @@
   padding: 0 16px;
 }
 
-.mot-de-passe-oublie .message {
-  height: 24px;
-  width: 24px;
-}
 
-.mot-de-passe-oublie .flex-col {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 54px;
-  width: 355px;
-}
 
-.mot-de-passe-oublie .modification-par-email {
-  color: var(--teal-blue);
-  font-family: var(--font-family-poppins);
-  font-size: var(--font-size-xl);
-  font-weight: 600;
-  letter-spacing: 0;
-  min-height: 27px;
-}
+
+
 
 .mot-de-passe-oublie .nous-allons-vous-ren {
   color: var(--mist-gray);
@@ -198,23 +170,8 @@
   min-height: 21px;
 }
 
-.mot-de-passe-oublie .overlap-group-1 {
-  align-items: flex-start;
-  background-color: #f5f7fb;
-  border: 1px solid;
-  border-color: var(--gris50);
-  border-radius: 14px;
-  display: flex;
-  height: 65px;
-  min-width: 480px;
-  padding: 21px 29px;
-}
 
-.mot-de-passe-oublie .adresse-email {
-  color: var(--mist-gray);
-  font-weight: 400;
-  min-height: 21px;
-}
+
 
 .mot-de-passe-oublie .group-4 {
   align-items: flex-start;
@@ -227,22 +184,6 @@
   top: 589px;
 }
 
-.mot-de-passe-oublie .overlap-group3 {
-  align-items: flex-end;
-  background-color: var(--vert);
-  border-radius: 14px;
-  display: flex;
-  height: 65px;
-  min-width: 545px;
-  padding: 20px 147px;
-}
-
-.mot-de-passe-oublie .envoyer-le-lien-de-rcupration {
-  letter-spacing: 0;
-  min-height: 24px;
-  min-width: 251px;
-  text-align: center;
-}
 
 .mot-de-passe-oublie .group-14 {
   align-items: center;
@@ -278,10 +219,35 @@
   letter-spacing: 0;
   margin-bottom: 1.0px;
   min-height: 21px;
-  width: 453px;
+  width: 400px;
 }
 
 .mot-de-passe-oublie .social-media-icons {
-  height: 24px;
-  width: 104px;
+  height: 20px;
+  width: 100px;
+}
+
+.mot-de-passe-oublie .form-control {
+  border: 1.3px solid;
+  border-color: var(--gris50);
+  border-radius: 14px;
+  height: 65px;
+  left: 5;
+  position:absolute;
+  top: 5;
+  width: 480px;
+}
+
+
+.mot-de-passe-oublie .btn-primary {
+  background-color: #169b68;
+  border: 1.3px solid;
+  border-color: var(--gris50);
+  border-radius: 14px;
+  height: 65px;
+  left: 5;
+  position:absolute;
+  top: 5;
+  width: 540px;
+
 }
