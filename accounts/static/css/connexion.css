@@ -1,203 +1,189 @@
-/* screen - connexion */
-
-
-.connexion .overlap-group3 {
-  height: 1200px;
-  margin-left: -400px;
-  margin-top: -480px;
-  position: relative;
-  width: 1700px;
-}
-
-
-
-.connexion .overlap-group1 {
-  border-radius: 30px;
-  height: 654px;
-  left: 762px;
-  position: absolute;
-  top: 608px;
-  width: 640px;
-}
-
-.connexion .rectangle-1 {
-  background-color:#ffffff;
-  border: 1px none;
-  border-radius: 30px;
-  height: 570px;
-  left: 0;
-  position: absolute;
-  top: 0;
-  transform: rotate(180deg);
-  width: 640px;
-}
-
-.connexion .title {
-  color: var(--grand-titre);
-  font-family: var(--font-family-poppins);
-  font-size: var(--font-size-xxl);
-  font-weight: 700;
-  left: 237px;
-  letter-spacing: 0;
-  position: absolute;
-  text-align: center;
-  top: 169px;
-}
-
-
-.connexion .group-1 {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  left: 806px;
-  min-height: 241px;
-  position: absolute;
-  top: 792px;
-  width: 554px;
-}
-
-
-
-.connexion .overlap-group-1 {
-  border-radius: 14px;
-  height: 80px;
-  margin-top: 15px;
-  position: relative;
-  width: 552px;
-}
-
-
-.connexion .form-control {
-  border: 1.3px solid;
-  border-color: var(--gris50);
-  border-radius: 14px;
-  height: 65px;
-  left: 5;
-  position:absolute;
-  top: 5;
-  width: 550px;
-}
-
-.connexion .group-10 {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 15px;
-  min-height: 102px;
-  width: 556px;
-}
-
-
-
-
-.connexion .frame-7455 {
-  align-items: flex-start;
-  border: 1px none;
-  display: flex;
-  gap: 275px;
-  margin-top: 5px;
-  width: fit-content;
-}
-
-
-
-
-.connexion .overlap-group2 {
-  border-radius: 30px;
-  height: 101px;
-  left: 806px;
-  position: absolute;
-  top: 653px;
-  width: 552px;
-}
-
-.connexion .rectangle-2 {
-  background-color: #f1fbf7;
-  border: 1px none;
-  border-radius: 30px;
-  height: 101px;
-  left: 0;
-  position: absolute;
-  top: 0;
-  transform: rotate(180deg);
-  width: 552px;
-}
-
-.connexion .group-1755 {
-  align-items: center;
-  display: flex;
-  gap: 22px;
-  height: 75px;
-  left: 31px;
-  min-width: 492px;
-  position: absolute;
-  top: 13px;
-}
-
-.connexion .group {
-  height: 75px;
-  width: 103px;
-}
-
-.connexion .surname {
-  color: var(--grand-titre);
-  font-family: var(--font-family-poppins);
-  font-size: var(--font-size-m);
-  font-weight: 500;
-  height: 49px;
-  letter-spacing: 0.28px;
-  line-height: 18px;
-  margin-bottom: 0.9px;
-  width: 364px;
-}
-
-.connexion .group-3 {
-  align-items: center;
-  display: flex;
-  gap: 711px;
-  height: 24px;
-  left: 480px;
-  min-width: 1270px;
-  position: absolute;
-  top: 1300px;
-}
-
-.connexion .conditions-dutilisa {
-  letter-spacing: 0;
-  margin-bottom: 1.0px;
-  height: 21px;
-  width: auto;
-}
-
-.connexion .social-media-icons {
-  height: 24px;
-  width: auto;
-  }
-
-
-
-
-.connexion .btn-primary {
-  background-color: #169b68;
-  border: 1.3px solid;
-  border-color: var(--gris50);
-  border-radius: 14px;
-  height: 65px;
-  left: 5px;
-  top: 5px;
-  width: 400px;
-
-
-}
-
-.gap-2{
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-.d-grid{
-  
-}
+        /* screen - connexion */
+        
+        body {
+            margin: 0;
+            background: #fff;
+        }
+        
+        .wrapper {
+            position: relative;
+            min-height: 100vh;
+            width: 100%;
+        }
+        
+        .connexion .overlap-group3 {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #fff;
+            padding: 45px;
+            border-radius: 15px;
+            position: relative;
+            width: 450px;
+            box-shadow: 5px 5px 16px -10px grey, -5px 5px 16px -10px grey;
+        }
+        
+        .connexion .overlap-group1 {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px 5px;
+            width: 100%;
+        }
+        
+        .connexion .rectangle-1 {}
+        
+        .connexion .title {
+            color: var(--grand-titre);
+            font-family: var(--font-family-poppins);
+            font-weight: bold;
+            font-size: var(--font-size-xxl);
+        }
+        
+        .connexion .group-1 {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .connexion .overlap-group-1 {
+            width: 100%;
+        }
+        
+        .connexion .form-control {
+            border-color: var(--gris50);
+            position: relative;
+            max-width: -webkit-fill-available;
+            font-family: 'Poppins';
+        }
+        
+        .connexion .group-10 {}
+        
+        .connexion .frame-7455 {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0px;
+        }
+        
+        .connexion .overlap-group2 {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 25px 15px;
+            background-color: aliceblue;
+            border-radius: 15px;
+        }
+        
+        .connexion .rectangle-2 {
+            background-color: #f1fbf7;
+        }
+        
+        .connexion .group-1755 {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .connexion .group {
+            height: 102px;
+            width: 115px;
+        }
+        
+        .connexion .surname {
+            color: var(--grand-titre);
+            font-family: var(--font-family-poppins);
+            font-size: var(--font-size-m);
+            line-height: 21px;
+        }
+        
+        .connexion .group-3 {}
+        
+        .connexion .conditions-dutilisa {
+            letter-spacing: 0;
+            margin-bottom: 1.0px;
+            height: 21px;
+            width: auto;
+        }
+        
+        .connexion .social-media-icons {
+            height: 24px;
+            width: auto;
+        }
+        
+        .connexion .btn-primary {
+            font-family: var(--font-family-poppins);
+            background-color: #169b68;
+            border: 1.3px solid;
+            border-color: var(--gris50);
+            border-radius: 14px;
+            height: 25px;
+            width: 100%;
+            position: relative;
+        }
+        
+        .gap-2 {}
+        
+        .message-error-login {
+            position: relative;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .form-control.is-invalid,
+        .was-validated .form-control:invalid {
+            border-color: #dc3545 !important;
+        }
+        
+        .connexion .btn-primary:focus {
+            background-color: #169b68;
+        }
+        
+        .d-grid {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            max-width: -webkit-fill-available;
+        }
+        
+        .wrapper-footer-account {
+            position: relative;
+            display: flex;
+            width: auto;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0px 25px;
+        }
+        
+        .form-login {
+            position: relative;
+            width: 100%;
+        }
+        
+        .btn-compt p {
+            padding: 7px;
+        }
+        
+        .btn-reset-password p {
+            padding: 7px;
+        }
+        
+        .btn-compt p:hover,
+        .btn-reset-password p:hover {
+            color: #169b68;
+        }
+        
+        .btn-compt:focus p,
+        .btn-reset-password :focus p {
+            color: #169b68;
+        }

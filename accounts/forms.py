@@ -7,8 +7,18 @@ from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoN
 
 
 class LoginForm(forms.Form):
-    email = forms.CharField(label="E-mail", widget=forms.EmailInput)
-    password = forms.CharField(label="Mot de passe",widget=forms.PasswordInput)
+    email = forms.CharField(
+        label="E-mail", 
+        widget=forms.EmailInput(
+            attrs={'placeholder': 'Entrez votre email'}
+        )
+    )
+    password = forms.CharField(
+        label="Mot de passe", 
+        widget=forms.PasswordInput(
+            attrs={'placeholder': 'Entrez votre mot de passe'}
+        )
+    )
 
 
 

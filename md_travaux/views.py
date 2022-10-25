@@ -17,7 +17,7 @@ def index_TRAVAUX(request):
 
 
 #========================================================================================
-#=======================CRUD DOSSSIER TRVAUX============================================
+#=======================CRUD DOSSSIER TRAVAUX============================================
 #========================================================================================
 class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     context = dict()
@@ -96,6 +96,108 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
 class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+
+    d_travo = None
+
+    def get_model(self, request, id):
+        try:
+            self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
+                id=id,
+                user=request.user
+            )
+            return self.d_travo
+        except:
+            pass
+
+
+    def get(self, request, id, *args, **kwargs):
+        self.d_travo = self.get_model(request, id)
+        self.d_travo.delete()
+        messages.error(request, "Dossier travaux supprimer avec success")
+        return redirect("liste_dossier_travaux")    
+
+
+
+#========================================================================================
+#=======================CRUD DEMANDE DEVS================================================
+#========================================================================================
+class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
+    context = dict()
+    template_name = "md_travaux/pages/travaux/list_travaux.html"
+
+    def get(self, request, *args, **kwoargs):
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.all()
+        return render(request, self.template_name, self.context)
+
+
+
+class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
+    form = DossierTravauxForm
+    context = dict()
+    template_name = "md_travaux/pages/travaux/formulaires/form-travaux/add-travaux.html"
+
+
+    def get(self, request, *args, **kwargs):
+        self.context['form'] = self.form()
+        return render(request, self.template_name, self.context)
+
+
+    def post(self, request, *args, **kwargs):
+        form = self.form(request.POST)
+
+        if form.is_valid():
+            dossier_travo = form.save(commit=False)
+            dossier_travo.user = request.user
+            dossier_travo.save()
+
+            messages.success(request, "Dossier travaux crée avec success")
+            return redirect("liste_dossier_travaux")
+
+        self.context['form'] = form
+        return render(request, self.template_name, self.context)
+
+
+class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
+    form = DossierTravauxForm
+    context = dict()
+    template_name = "md_travaux/pages/travaux/formulaires/form-travaux/update-travaux.html"
+    d_travo = None
+
+    def get_model(self, request, id):
+        try:
+            self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
+                id=id,
+                user=request.user
+            )
+            return self.d_travo
+        except:
+            pass
+
+
+    def get(self, request, id, *args, **kwargs):
+        self.d_travo = self.get_model(request, id)
+
+        self.context['form'] = self.form(instance=self.d_travo)
+        return render(request, self.template_name, self.context)
+    
+
+    def post(self, request, id, *args, **kwargs):
+        self.d_travo = self.get_model(request, id)
+        form = self.form(
+            instance=self.d_travo, 
+            data=request.POST
+        )
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Dossier travaux modifier avec success")
+            return redirect("liste_dossier_travaux")
+
+        self.context['form'] = form
+        return render(request, self.template_name, self.context)
+
+
+class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
     d_travo = None
 
