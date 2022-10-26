@@ -21,7 +21,9 @@
     <link rel="stylesheet" type="text/css" href="{% static 'css/styleguide.css'%}" />
     <link rel="stylesheet" type="text/css" href="{% static 'css/globals.css'%}" />
     <link rel="stylesheet" type="text/css" href="{% static 'css/mobile.css'%}" />
-
+    <link rel="stylesheet" type="text/css" href="{% static 'css/mot-de-passe-oublie.css'%}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'css/pop-up-de-validation.css'%}" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css">
     <title>
         XXL-IMMO | {% block title %} {% endblock %}
     </title>
@@ -29,14 +31,62 @@
 
 <body>
 
+    <script>
+        window.theme = {
+            primaryColor: "#1890ff",
+            secondaryColor: "#1890ff",
+            successColor: "#52c41a",
+            warningColor: "#faad14",
+            errorColor: "#f5222d",
+        };
+        window.globalTheme = {
+            palette: {
+                primary: {
+                    main: "#1976d2",
+                },
+                secondary: {
+                    main: "#9c27b0",
+                },
+                error: {
+                    main: "#d32f2f",
+                },
+                warning: {
+                    main: "#ed6c02",
+                },
+                info: {
+                    main: "#0288d1",
+                },
+                success: {
+                    main: "#2e7d32",
+                },
+                text: {
+                    primary: "rgba(0, 0, 0, 0.87)",
+                },
+            },
+            typography: {
+                fontSize: 14,
+            },
+            shape: {
+                borderRadius: 4,
+            },
+        };
+    </script>
+
     <div class="wrapper">
         {% block content %} {% endblock %}
     </div>
-    <div class="wrapper-footer-account">
-        <div class="conditions-dutilisa roboto-medium-mountain-mist-18px">
-            Conditions d’utilisation&nbsp;&nbsp;|&nbsp;&nbsp;FAQs&nbsp;&nbsp;|&nbsp;&nbsp;Contact-nous
+    <div class="footer">
+        <div class="wrapper-footer-account">
+            <div class="conditions-dutilisa roboto-medium-mountain-mist-18px">
+                Conditions d’utilisation&nbsp;&nbsp;|&nbsp;&nbsp;FAQs&nbsp;&nbsp;|&nbsp;&nbsp;Contact-nous
+            </div>
+            <div class="icons social-media-icons">
+                <a class="link-icon" href="http://www.facebook.com"><i class="fa fa-facebook"></i></a>
+                <a class="link-icon" href="http://www.twitter.com"><i class="fa fa-twitter"></i></a>
+                <a class="link-icon" href="http://www.instagram.com"><i class="fa fa-instagram"></i></a>
+                <a class="link-icon" href="http://www.instagram.com"><i class="fa fa-linkedin"></i></a>
+            </div>
         </div>
-        <img class="social-media-icons" src="{% static 'images/social-media-icons@2x.svg' %}" alt="Social media icons" />
     </div>
 
     <script src="{% static 'js_root/jquery.min.js' %}"></script>

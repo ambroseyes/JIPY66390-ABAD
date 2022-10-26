@@ -19,7 +19,17 @@ li {
     flex-direction: column;
     justify-content: center;
     width: 100%;
-    min-height: 96vh;
+    min-height: 91%;
+    align-items: center;
+}
+
+.fa {
+    font-size: 25px !important;
+    color: var(--grey);
+}
+
+.link-icon {
+    padding: 0px 5px;
 }
 
 .container-center-horizontal>* {

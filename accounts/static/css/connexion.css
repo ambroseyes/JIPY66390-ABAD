@@ -21,7 +21,7 @@
             border-radius: 15px;
             position: relative;
             width: 450px;
-            box-shadow: 5px 5px 16px -10px grey, -5px 5px 16px -10px grey;
+            box-shadow: 0px 0px 30px #96969659;
         }
         
         .connexion .overlap-group1 {
@@ -103,6 +103,7 @@
             font-family: var(--font-family-poppins);
             font-size: var(--font-size-m);
             line-height: 21px;
+            margin-left: 25px;
         }
         
         .connexion .group-3 {}
@@ -125,9 +126,11 @@
             border: 1.3px solid;
             border-color: var(--gris50);
             border-radius: 14px;
-            height: 25px;
             width: 100%;
             position: relative;
+            font-weight: 200;
+            padding: 7px;
+            font-family: var(--font-family-poppins);
         }
         
         .gap-2 {}
@@ -156,19 +159,29 @@
             max-width: -webkit-fill-available;
         }
         
-        .wrapper-footer-account {
+        .footer {
+            position: relative;
+            width: 100%;
+        }
+        
+        .footer .wrapper-footer-account {
             position: relative;
             display: flex;
-            width: auto;
+            width: 100%;
             justify-content: space-between;
             align-items: center;
-            padding: 0px 25px;
+            padding: 25px 0px;
         }
         
         .form-login {
             position: relative;
             width: 100%;
         }
+        
+        .social-media-icons {
+    margin-right: 15px;
+    height: 20px;
+}
         
         .btn-compt p {
             padding: 7px;

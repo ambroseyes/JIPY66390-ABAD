@@ -1,6 +1,7 @@
 
 from django import forms
 from django.contrib.auth.models import User
+from django.contrib.auth.forms import PasswordResetForm
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 
@@ -17,6 +18,16 @@ class LoginForm(forms.Form):
         label="Mot de passe", 
         widget=forms.PasswordInput(
             attrs={'placeholder': 'Entrez votre mot de passe'}
+        )
+    )
+
+class UserPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super(UserPasswordResetForm, self).__init__(*args, **kwargs)
+    email = forms.CharField(
+        label="E-mail", 
+        widget=forms.EmailInput(
+            attrs={'placeholder': 'Entrez votre email'}
         )
     )
 

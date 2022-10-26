@@ -2,6 +2,7 @@ from django.urls import path
 from django.contrib.auth import views as auth_views
 
 from accounts import views
+from accounts.forms import UserPasswordResetForm
 
 
 urlpatterns = [
@@ -14,9 +15,14 @@ urlpatterns = [
     #================================================================================================================================
     #===========================RÉINITIALISER LE MOT DE PASSE OU CHANGER=============================================
 
-    path('reinitialiser-mot-de-passe/',auth_views.PasswordResetView.as_view(
-        template_name="reset_password/password_reset_form.html"
-    ),name='password_reset'),
+    path(
+        'reinitialiser-mot-de-passe/',
+        auth_views.PasswordResetView.as_view(
+            template_name="reset_password/password_reset_form.html",
+            form_class=UserPasswordResetForm
+        ),
+        name='password_reset'
+    ),
     path('reinitialiser-mot-de-passe/fait/',auth_views.PasswordResetDoneView.as_view(
         template_name="reset_password/password_reset_done.html"
     ),name='password_reset_done'),
