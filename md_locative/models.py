@@ -114,10 +114,16 @@ class FICHE_INFOS_PROPRIETAIRE_EXTRANET(Commun_Infos_Extranet):
 
 
 class FICHE_INFOS_LOCATAIRE_EXTRANET(Commun_Infos_Extranet):
-    locataire = models.OneToOneField(FICHE_LOCATAIRE_locat, 
-        on_delete=models.CASCADE, related_name='extranet_infos')
-    extranet = models.ForeignKey(FICHE_EXTRANET, on_delete=models.CASCADE, 
-        related_name='users_locataire')
+    locataire = models.OneToOneField(
+        FICHE_LOCATAIRE_locat, 
+        on_delete=models.CASCADE, 
+        related_name='extranet_infos'
+    )
+    extranet = models.ForeignKey(
+        FICHE_EXTRANET, 
+        on_delete=models.CASCADE, 
+        related_name='users_locataire'
+    )
 
     def __str__(self):
         return f"Extranet du locataire -- {self.proprietaire}"

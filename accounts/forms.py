@@ -1,7 +1,7 @@
 
 from django import forms
-from django.contrib.auth.models import User
-from django.contrib.auth.forms import PasswordResetForm
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 
@@ -30,6 +30,24 @@ class UserPasswordResetForm(PasswordResetForm):
             attrs={'placeholder': 'Entrez votre email'}
         )
     )
+
+
+class UserPasswordConfirmForm(SetPasswordForm):
+    new_password1 = forms.CharField( 
+        widget=forms.PasswordInput(
+            attrs={'placeholder': 'Entrez votre nouveau mot de passe'}
+        )
+    )
+
+    new_password2 = forms.CharField(
+        widget=forms.PasswordInput(
+            attrs={'placeholder': 'Confirmer votre mot de passe'}
+        )
+    )
+
+    class Meta:
+        model = get_user_model()
+        fields = ['new_password1', 'new_password2']
 
 
 

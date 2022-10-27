@@ -7,6 +7,7 @@
 .screen a {
     display: contents;
     text-decoration: none;
+    font-family: 'Poppins';
 }
 
 .invalid-feedback,
@@ -63,6 +64,13 @@ li {
     pointer-events: none;
 }
 
+.overlay.animate-disappear {
+    animation: reveal 0.3s ease-in-out 1 reverse forwards;
+    display: block;
+    opacity: 1;
+    pointer-events: none;
+}
+
 .overlay.animate-disappear * {
     pointer-events: none;
 }
@@ -78,4 +86,8 @@ li {
 *,
 html {
     box-sizing: content-box;
+}
+
+input:focus {
+    outline: none;
 }

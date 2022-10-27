@@ -197,6 +197,7 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
+
 class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
     d_travo = None
