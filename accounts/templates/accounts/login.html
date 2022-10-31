@@ -1,4 +1,13 @@
-{% extends 'base_accounts.html' %} {% load static %} {% load widget_tweaks %} {% block title %} Se connecter {% endblock %} {% block content %}
+{% extends 'base_accounts.html' %} 
+
+{% load static %} 
+{% load widget_tweaks %} 
+
+{% block title %} 
+Connectez vous
+{% endblock %} 
+
+{% block content %}
 
 <div class="container-center-horizontal">
     <div class="connexion screen">
@@ -31,7 +40,8 @@
                     <div class="overlap-group-1">
                         {% for field in form %}
                         <div class="form-group {% if field.errors %}has-error{% endif %}">
-                            <label for="{{ field.id_for_label }}">{{field.label}}</label> {% render_field field class="form-control"%}
+                            <label for="{{ field.id_for_label }}">{{field.label}}</label> 
+                            {% render_field field class="form-control"%}
                             <div class="invalid-feedback">{{ field.errors|first }}</div>
                             <small class="form-text text-muted">{{ field.help_text|safe }}</small>
                         </div>
@@ -43,7 +53,7 @@
                     </div>
 
                     <div class="frame-7455 poppins-medium-12">
-                        <a href="{% url 'accounts_register' %}" class="btn-compt">
+                        <a href="{% url 'accounts_register_index' %}" class="btn-compt">
                             <p class="x-de valign-text-middle">Pas encore de compte ?</p>
                         </a>
                         <a href="{% url 'password_reset' %}" class="btn-reset-password">

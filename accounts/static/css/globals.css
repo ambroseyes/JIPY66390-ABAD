@@ -75,6 +75,16 @@ li {
     pointer-events: none;
 }
 
+.wrapper-icon-close {
+    max-width: 100%;
+    width: 100%;
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 15px 15px;
+}
+
 .valign-text-middle {
     display: flex;
     flex-direction: row;
@@ -88,6 +98,60 @@ html {
     box-sizing: content-box;
 }
 
-input:focus {
-    outline: none;
+.wrapper-field-inline {
+    position: relative;
+    width: 100%;
+    display: flex;
+    max-width: 100%;
+    justify-content: space-between;
+}
+
+.wrapper-field-group {
+    position: relative;
+    width: 100%;
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+}
+
+.field-50 {
+    width: -webkit-fill-available;
+    max-width: -webkit-fill-available;
+}
+
+.field {
+    width: -webkit-fill-available;
+    max-width: -webkit-fill-available;
+}
+
+.form-register {
+    position: relative;
+    width: 45%;
+}
+
+.frame-btn {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 15px;
+}
+
+.mrigth {
+    margin-right: 4px;
+}
+
+.mleft {
+    margin-left: 4px;
+}
+
+.wrapper-phone-field {
+    position: relative;
+    display: flex;
+}
+
+.wrapper-phone-field select {
+    width: 15%;
 }

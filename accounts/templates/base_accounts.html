@@ -42,7 +42,9 @@
       type="text/css"
       href="{% static 'css/pop-up-conditions-generale-d-inscription-en-tant-que-entreprise.css' %}"
     />
+
     <link rel="stylesheet" type="text/css" href="{% static 'css/creation-de-compte.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'css/creation-de-compte-nom-professionnel.css' %}" />
 
 
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css">
@@ -97,6 +99,7 @@
     <div class="wrapper">
         {% block content %} {% endblock %}
     </div>
+
     <div class="footer">
         <div class="wrapper-footer-account">
             <div class="conditions-dutilisa roboto-medium-mountain-mist-18px">
@@ -111,8 +114,55 @@
         </div>
     </div>
 
+
+    <!-- Modal -->
+<div class="modal fade" id="modal-footer" aria-hidden="true">
+    <div class="modal-dialog modal-md" role="document">
+      <div class="spinner" id="spinner">
+          <div class="spinner-border text-primary" role="status">
+              <span class="sr-only">Loading...</span>
+          </div>
+      </div>
+      <div class="modal-content">
+        <div class="pop-up-conditions-generale-d-inscription-en-tant-que-professionnel screen">
+            <div class="frame-7653">
+              <div class="frame-7652">
+                <div class="frame-2373">
+                  <div class="wrapper-icon-close">
+                    <img class="icon-close" src="{% static 'images/frame-7683@1x.svg' %}" alt="icon-close" />
+                  </div>
+                  <div class="frame-7684">
+                    <p class="conditions-gnrales poppins-semi-bold-deep-sea-24px">
+                      Conditions générales d’utilisation:<br />Inscription en tant que proféssionnel
+                    </p>
+                    <p class="lorem-ipsum-dolor-si poppins-medium-mine-shaft-14px">
+                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Senectus feugiat dolor in nibh sed rhoncus.
+                      Adipiscing odio in lacus, mauris risus. Mauris urna a enim lobortis tincidunt turpis. Nulla mi tristique
+                      aliquet habitant nunc, quam dictumst. Non in dictumst in lobortis. Quisque amet laoreet tellus, amet,
+                      aliquet. Pharetra sollicitudin sagittis id et tortor id sagittis, sit blandit.<br /><br />Elit, morbi
+                      arcu convallis cras. Amet diam elementum facilisis ut tortor. Adipiscing etiam sit euismod nulla at
+                      cursus cursus nisl. Viverra neque, nunc et, leo dolor varius leo ullamcorper morbi. Tortor sed venenatis
+                      sagittis, in odio justo est id cursus. Ornare diam et in semper quis. Faucibus amet tempus, egestas
+                      mattis vitae lacus. Rutrum donec mi felis nulla enim vitae lacus, quam enim. Augue nisl fames nibh
+                      libero lectus vel nam.<br /><br />Eget velit lorem vestibulum arcu lectus pellentesque. Convallis
+                      imperdiet auctor pellentesque malesuada sollicitudin. Id neque gravida integer mollis netus ullamcorper
+                      dolor. Mattis velit id sem bibendum quis urna nunc at. Ante mi molestie amet mauris ultricies imperdiet
+                      platea. Posuere molestie sed donec volutpat ultricies sem commodo mollis enim. Sed enim feugiat sagittis
+                      risus at sed sit. Morbi a adipiscing ultricies pellentesque ultrices netus enim. Fermentum quam in hac
+                      velit morbi malesuada velit dolor.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+      </div>
+    </div>
+  </div>
+
     <script src="{% static 'js_root/jquery.min.js' %}"></script>
     <script src="{% static 'js_root/bootstrap.min.js' %}"></script>
+    <script src="{% static 'js/accounts.js' %}"></script>
 </body>
 
 </html>

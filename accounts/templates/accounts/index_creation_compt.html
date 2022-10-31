@@ -1,0 +1,99 @@
+{% extends 'base_accounts.html' %} 
+
+
+{% load static %} 
+{% load widget_tweaks %} 
+
+
+{% block title %} 
+
+{% endblock %} 
+
+
+{% block content %}
+<div class="creation-de-compte screen">
+    <div class="frame-7653">
+      <div class="frame-7652">
+        <div class="frame-7646">
+          <div class="logotext-group">
+            <div class="logologo">
+              <img class="logo" src="{% static 'images/logo-6@2x.svg' %}" alt="logo" />
+              <p class="text valign-text-middle poppins-medium-deep-sea-10px">
+                Le logiciel de gestion immobilière par exellence. Gérer des biens n’a jamais été aussi facile.<br />Découvrer
+                XXL-immo
+              </p>
+            </div>
+          </div>
+          <div class="frame-2373">
+            <p class="cration-de-compte-tape-01 poppins-semi-bold-deep-sea-24px">Création de compte : étape 01</p>
+            <p class="et-profitez-dun-ess poppins-semi-bold-mine-shaft-14px">
+              Et profitez d&#39;un essai gratuit pendant 07 jours sans engagement. 🎁
+            </p>
+            <p class="tes-vous-un-non-p poppins-semi-bold-mine-shaft-14px">
+              Êtes-vous un non - proféssionnel, un établissement ou une entreprise ? Veuillez sélectionner pour
+              continuer l’enregistrement
+            </p>
+          </div>
+        </div>
+        <div class="frame-7647">
+          <div class="frame-761">
+            <div class="frame-7649">
+              <div 
+                  class="particulier poppins-medium-mine-shaft-20px" 
+                  id="modal-particulier"
+                  title="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam">
+                Particulier
+              </div>
+              <img class="vector-134" src="{% static 'images/vector-134@2x.svg' %}" alt="Vector 134" />
+              <p class="lorem-ipsum-dolor-si poppins-normal-mine-shaft-14px">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam
+              </p>
+              <a href="{% url 'accounts_register_particulier' %}">
+                <div class="frame-7650">
+                  <div class="inscrivez-vous-1">inscrivez-vous</div>
+                </div>
+              </a>
+            </div>
+          </div>
+          <div class="frame-761">
+            <div class="frame-7649">
+              <div id="modal-pro"
+                  class="profssionnel poppins-medium-mine-shaft-20px" 
+                  title="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam">
+                  Professionnel
+              </div>
+              <img class="vector-134" src="{% static 'images/vector-134@2x.svg' %}" alt="Vector 134" />
+              <p class="lorem-ipsum-dolor-si-1 poppins-normal-mine-shaft-14px">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam
+              </p>
+              <a href="{% url 'accounts_register_pro' %}">
+                <div class="frame-765">
+                  <div class="inscrivez-vous">inscrivez-vous</div>
+                </div>
+              </a>
+            </div>
+          </div>
+          <div class="frame-761">
+            <div class="frame-7649">
+              <div 
+                  class="entreprise poppins-medium-mine-shaft-20px" 
+                  id="modal-entrep"
+                  title="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam">
+                Entreprise                
+              </div>
+              <img class="vector-134" src="{% static 'images/vector-134@2x.svg' %}" alt="Vector 134" />
+              <p class="lorem-ipsum-dolor-si-2 poppins-normal-mine-shaft-14px">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam
+              </p>
+              <a href="{% url 'accounts_register_entrep' %}">
+                <div class="frame-765">
+                  <div class="inscrivez-vous">inscrivez-vous</div>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</div>
+{% endblock %}

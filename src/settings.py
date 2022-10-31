@@ -29,6 +29,7 @@ INSTALLED_APPS = [
 
     #=================XXL-IMMO LIBRARY
     'widget_tweaks',
+    "phonenumber_field",
     #=================XXL-IMMO APPS
     'md_reg.apps.MdRegConfig',
     'md_cptable.apps.MdCptableConfig',

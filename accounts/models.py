@@ -2,7 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.text import slugify
-
+from phonenumber_field.modelfields import PhoneNumberField
 
 #override username(max_length, help_text), email(_unique) and password(max_length, help_text)
 #User._meta.get_field('username').validators[1].limit_value = 150
@@ -19,32 +19,77 @@ class UserImmoInfos(User):
     is_superuser = None
     last_name = None
     is_superuser = None
-    adresse = models.CharField(max_length = 150, verbose_name="Adresse")
-    cplt_adresse = models.TextField(verbose_name="Complément adresse", null=True, blank=True)
-    numero_tel1 = models.PositiveIntegerField(verbose_name="Numéro de télephone 1", 
-                unique=True, db_index=True, 
-                error_messages={'unique':"Ce numéro est déjà pris en compte"})
-    numero_tel2 = models.PositiveIntegerField(verbose_name="Numéro de télephone 2", 
-                    unique=True, error_messages={'unique':"Ce numéro est déjà pris en compte"})
+
+    adresse = models.CharField(
+        max_length = 150, 
+        verbose_name="Adresse",
+        help_text="Entrez votre adresse"
+    )
+    code_postal = models.CharField(
+        max_length = 15, 
+        verbose_name="Code postal",
+        help_text="Entrez votre code postal"
+    )
+    cplt_adresse = models.TextField(
+        verbose_name="Complément adresse", 
+        null=True, blank=True,
+        help_text="Complément adresse")
+    numero_tel1 = PhoneNumberField(
+        verbose_name="Numéro de télephone", 
+        unique=True, db_index=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de télephone"
+    )
+    numero_tel2 = PhoneNumberField(
+        verbose_name="Portable", 
+        unique=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de portable"
+    )
+    
+    actived = models.BooleanField(
+        "Accepter les conditions d'utilisations", 
+        default=False,
+    )
 
     class Meta:
         abstract = True
     
 
 class EntrepriseUserImmo(UserImmoInfos):
-    numero_siret = models.CharField(max_length = 150, 
-            verbose_name="Numéro de siret", unique=True, db_index=True,  
-            error_messages={'unique':"Ce numéro est déjà prise en compte"})
-    numero_tva_entrep = models.CharField(max_length = 150, db_index=True, 
-            verbose_name="Numéro de la tva")
-    nom_entreprise = models.CharField(max_length = 150, db_index=True, 
-            verbose_name="Nom de l'entreprise", unique=True,
-            error_messages={'unique':"Ce nom est déjà pris en compte"})
-    nom_representant = models.CharField(max_length = 150, db_index=True, 
-            verbose_name="Nom du representant")
-    fax_entrep = models.CharField(max_length = 150, 
-            verbose_name="Numéro de fax", unique=True, db_index=True, 
-            error_messages={'unique':"Ce fax est déjà prise en compte"})
+    numero_siret = models.CharField(
+        max_length = 150, 
+        verbose_name="Numéro de siret", unique=True, db_index=True,  
+        error_messages={'unique':"Ce numéro est déjà prise en compte"},
+        help_text="Numéro de siret"
+    )
+    numero_tva_entrep = models.CharField(
+        max_length = 150, db_index=True, 
+        verbose_name="Numéro de la tva",
+        help_text="Numéro de la tva"
+    )
+    nom_entreprise = models.CharField(
+        max_length = 150, db_index=True, 
+        verbose_name="Nom de l'entreprise", unique=True,
+        error_messages={'unique':"Ce nom est déjà pris en compte"},
+        help_text="Nom de l'entreprise"
+    )
+    nom_representant = models.CharField(
+        max_length = 150, db_index=True, 
+        verbose_name="Nom du representant",
+        help_text="Nom du representant"
+    )
+    email_entrep = models.CharField(
+        max_length = 150, db_index=True, 
+        verbose_name="Email de l'entreprise",
+        help_text="Email de l'entreprise"
+    )
+    fax_entrep = models.CharField(
+        max_length = 150, 
+        verbose_name="Numéro de fax", unique=True, db_index=True, 
+        error_messages={'unique':"Ce fax est déjà prise en compte"},
+        help_text="Numéro de fax"
+    )
     
     def __str__(self):
         return f"Entreprise : {self.nom_entreprise}"
@@ -52,32 +97,86 @@ class EntrepriseUserImmo(UserImmoInfos):
 
 
 class EtablissementUserImmo(UserImmoInfos):
-    numero_siren = models.CharField(max_length = 150, 
-            verbose_name="Numéro de siren", unique=True, db_index=True, 
-            error_messages={'unique':"Ce numéro est déjà prise en compte"})
-    numero_tva_etabl = models.CharField(max_length = 150, db_index=True, 
-            verbose_name="Numéro de la tva")
-    nom_etabl = models.CharField(max_length = 150, 
-            verbose_name="Nom de l'entreprise", unique=True, db_index=True, 
-            error_messages={'unique':"Ce nom est déjà pris en compte"})
-    nom_representant_etabl = models.CharField(max_length = 150, db_index=True, 
+    numero_siren = models.CharField(
+        max_length = 150, 
+        verbose_name="Numéro de siren", 
+        unique=True, db_index=True, 
+        error_messages={'unique':"Ce numéro est déjà prise en compte"},
+        help_text="Votre numéro de siren"
+    )
+    numero_tva_etabl = models.CharField(
+        max_length = 150, db_index=True, 
+        verbose_name="Numéro de la tva",
+        help_text="Votre numéro de la tva"
+    )
+    nom_etabl = models.CharField(
+        max_length = 150, 
+        verbose_name="Nom de l'entreprise", 
+        unique=True, db_index=True, 
+        error_messages={'unique':"Ce nom est déjà pris en compte"},
+        help_text="Nom de l'entreprise"
+    )
+    nom_representant_etabl = models.CharField(
+        max_length = 150, db_index=True, 
             verbose_name="Nom du representant",
+            help_text="Nom du representant",
             error_messages={'unique':"Ce nom est déjà pris en compte"})
-    fax_etabl = models.CharField(max_length = 150, db_index=True,
-            verbose_name="Numéro de fax", unique=True,
-            error_messages={'unique':"Ce fax est déjà prise en compte"})
+    fax_etabl = models.CharField(
+        max_length = 150, db_index=True,
+        verbose_name="Numéro de fax", unique=True,
+        error_messages={'unique':"Ce fax est déjà prise en compte"},
+        help_text="Numéro de fax"
+    )
+
 
     def __str__(self):
         return f"Etablissement : {self.nom_etabl}"
 
 
 class UserImmoNoPro(UserImmoInfos):
-    nom_complet = models.CharField(max_length = 150, db_index=True, 
-        verbose_name="Nom complet")
-    code_postal = models.CharField(max_length = 15, verbose_name="Code postal")
+    nom = models.CharField(
+        max_length = 200, 
+        db_index=True, 
+        verbose_name="Nom",
+        help_text="Votre nom"
+    )
+    prenom = models.CharField(
+        max_length = 150, 
+        db_index=True, 
+        verbose_name="Prénom",
+        help_text="Entrez votre prénom"
+    )
+
+    adresse = models.CharField(
+        max_length = 150, 
+        verbose_name="Adresse",
+        help_text="Entrez votre adresse"
+    )
+    cplt_adresse = models.TextField(
+        verbose_name="Complément adresse", 
+        null=True, blank=True,
+        help_text="Complément adresse")
+    numero_tel1 = models.PositiveIntegerField(
+        verbose_name="Numéro de télephone", 
+        unique=True, db_index=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de télephone"
+    )
+    numero_tel2 = models.PositiveIntegerField(
+        verbose_name="Portable", 
+        unique=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de portable"
+    )
+    
+    actived = models.BooleanField(
+        "Accepter les conditions d'utilisations", 
+        default=False,
+    )
+   
 
     def __str__(self):
-        return f"Particulier : {self.nom_complet}"
+        return f"Particulier : {self.nom}"
 
 
 class Module(models.Model):
@@ -112,6 +211,36 @@ class Module(models.Model):
         super().save(*args, **kwargs)
 
 
+
+class ConditionUser(models.Model):
+
+    CHOIX_USER = (
+        ('pro', 'Professionnel'),
+        ('part', 'Particulier'),
+        ('entrep', 'Entreprise'),
+    )
+
+    type_user = models.CharField(
+        verbose_name="Type d'utilisateur",
+        max_length=200,
+        choices=CHOIX_USER,
+        unique=True
+    )
+    
+    description = models.TextField(
+        verbose_name="Condition d'utilisation",
+        unique=True
+    )
+
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('-created',)
+
+
+    def __str__(self):
+        return f"Condition pour - {self.type_user}"
 
 
 

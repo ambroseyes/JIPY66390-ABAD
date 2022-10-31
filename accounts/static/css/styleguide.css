@@ -17,6 +17,26 @@
     --font-size-xl: 15px;
     --font-size-xxl: 30px;
     --font-family-poppins: "Poppins";
+    --black-squeeze: #f1fbf7;
+    --blanc: #ffffff;
+    --couleur-texte-simple: #919499;
+    --grand-titre: #008464;
+    --grey: #919499;
+    --grey---sombre: #333333;
+    --gris50: #c4c4c480;
+    --noir: #000000;
+    --rouge: #f53f46;
+    --tropical-rain-forest: #169668;
+    --vert: #2db36f;
+    --white-lilac: #f5f7fb;
+    --font-size-l: 22px;
+    --font-size-m: 14px;
+    --font-size-s: 13px;
+    --font-size-xl: 24px;
+    --font-size-xs: 12px;
+    --font-size-xxs: 10px;
+    --font-size-xxxs: 8px;
+    --font-family-poppins: "Poppins";
 }
 
 .poppins-medium-14 {
@@ -62,7 +82,7 @@
 .roboto-medium-mountain-mist-18px {
     color: var(--couleur-texte-simple);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-xl);
+    font-size: 15px;
     font-style: normal;
     font-weight: 500;
     margin-left: 15px;
@@ -129,7 +149,7 @@
 .poppins-semi-bold-mine-shaft-14px {
     color: var(--grey---sombre);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-m);
+    font-size: 15px;
     font-style: normal;
     font-weight: 600;
 }
@@ -140,6 +160,11 @@
     font-size: var(--font-size-l);
     font-style: normal;
     font-weight: 600;
+    padding: 15px 7px;
+    width: 100%;
+    background: var(--black-squeeze);
+    border-radius: 15px;
+    margin: 25px 0px 15px;
 }
 
 .poppins-semi-bold-deep-sea-24px {
@@ -167,9 +192,9 @@
 }
 
 .poppins-medium-deep-sea-10px {
-    color: var(--grand-titre);
+    color: var(--grand-titre) !important;
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-xxs);
+    font-size: 15px;
     font-style: normal;
     font-weight: 500;
 }
@@ -193,7 +218,7 @@
 .poppins-semi-bold-mine-shaft-12px {
     color: var(--grey---sombre);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-xs);
+    font-size: 15px;
     font-style: normal;
     font-weight: 600;
 }

@@ -9,7 +9,27 @@ urlpatterns = [
     path('', views.accounts_login, name="accounts_login"),
     path('XXL-IMMO', views.accounts_login, name="accounts_login"),
     path('logout/', views.accounts_logout, name="accounts_logout"),
-    path('creer-comptes/', views.accounts_register, name="accounts_register"),
+
+    path(
+        'creation-comptes/', 
+        views.accounts_register_index, 
+        name="accounts_register_index"
+    ),
+    path(
+        'creer-comptes/particulier', 
+        views.accounts_register_particulier, 
+        name="accounts_register_particulier"
+    ),
+    path(
+        'creer-comptes/pro', 
+        views.accounts_register_pro, 
+        name="accounts_register_pro"
+    ),
+    path(
+        'creer-comptes/entreprise', 
+        views.accounts_register_entrep, 
+        name="accounts_register_entrep"
+    ),
 
     #================================================================================================================================
     #================================================================================================================================

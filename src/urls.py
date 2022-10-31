@@ -3,8 +3,12 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from accounts import views
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('XXL-IMMO/home', views.landing_page, name="landing_page"),
+
     path('', include('accounts.urls')),
     path('XXL-IMMO/md_reg/', include('md_reg.urls')),
     path('XXL-IMMO/md_finance/', include('md_finance.urls')),
