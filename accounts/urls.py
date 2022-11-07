@@ -17,17 +17,17 @@ urlpatterns = [
     ),
     path(
         'creer-comptes/particulier', 
-        views.accounts_register_particulier, 
+        views.AccountsRegisterParticulier.as_view(), 
         name="accounts_register_particulier"
     ),
     path(
         'creer-comptes/pro', 
-        views.accounts_register_pro, 
+        views.AccountsRegisterPro.as_view(), 
         name="accounts_register_pro"
     ),
     path(
         'creer-comptes/entreprise', 
-        views.accounts_register_entrep, 
+        views.AccountsRegisterEntrep.as_view(), 
         name="accounts_register_entrep"
     ),
 

@@ -89,15 +89,8 @@ class FICHE_CONTRAT_BAIL_locat(models.Model):
 #====================================================================================================================================
 
 
-class Commun_Infos_Extranet(User):
-    iscription = models.BooleanField(default=False)
-    email_envoye = models.BooleanField(default=False)
 
-    class Meta:
-        abstract=True
-
-
-class FICHE_INFOS_PROPRIETAIRE_EXTRANET(Commun_Infos_Extranet):
+class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):
     proprietaire = models.OneToOneField(
         FICHE_PROPRIETAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -109,11 +102,19 @@ class FICHE_INFOS_PROPRIETAIRE_EXTRANET(Commun_Infos_Extranet):
         related_name='users_proprio'
     )
 
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name="proprio_infos"
+    )
+    iscription = models.BooleanField(default=False)
+    email_envoye = models.BooleanField(default=False)
+
     def __str__(self):
         return f"Extranet du propriétaire -- {self.proprietaire}"
 
 
-class FICHE_INFOS_LOCATAIRE_EXTRANET(Commun_Infos_Extranet):
+class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):
     locataire = models.OneToOneField(
         FICHE_LOCATAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -125,15 +126,31 @@ class FICHE_INFOS_LOCATAIRE_EXTRANET(Commun_Infos_Extranet):
         related_name='users_locataire'
     )
 
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name="locataire_infos"
+    )
+    iscription = models.BooleanField(default=False)
+    email_envoye = models.BooleanField(default=False)
+
     def __str__(self):
-        return f"Extranet du locataire -- {self.proprietaire}"
+        return f"Extranet du locataire -- {self.locataire}"
 
 
-class FICHE_INFOS_CONTACT_EXTRANET(Commun_Infos_Extranet):
+class FICHE_INFOS_CONTACT_EXTRANET(models.Model):
     contact = models.OneToOneField(FICHE_CONTACT_locat, 
         on_delete=models.CASCADE, related_name='extranet_infos')
     extranet = models.ForeignKey(FICHE_EXTRANET, on_delete=models.CASCADE, 
         related_name='users_contact')
+    
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name="contact_infos"
+    )
+    iscription = models.BooleanField(default=False)
+    email_envoye = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Extranet du contact -- {self.proprietaire}"

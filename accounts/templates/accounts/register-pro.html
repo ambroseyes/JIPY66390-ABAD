@@ -164,6 +164,19 @@
                     </div>
                 </div>
 
+                <div class="row">
+                    <div class="poppins-semi-bold-mine-shaft-22px">
+                        Conditions d'utilisation
+                    </div>
+                    <div class="wrapper-field-group">
+                        <div class="form-group {% if form.actived.errors %}has-error{% endif %}">
+                            <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
+                            {% render_field form.actived class="form-control field" %}
+                            <div class="invalid-feedback">{{ form.actived.errors|first }}</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="frame-btn">
                     <button type="submit" class="frame-7665 terminer poppins-semi-bold-white-16px">Terminer</button>
                 </div>

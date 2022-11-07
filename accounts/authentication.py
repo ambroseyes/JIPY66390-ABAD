@@ -7,17 +7,17 @@ class EmailAuthBackend(object):
     """
     Authentification utilisant une adresse email
     """
-    def authenticate(self, request, cls_model, username=None, password=None):
+    def authenticate(self, request, username=None, password=None):
         try:
-            user = cls_model.objects.get(email=username)
+            user = User.objects.get(email=username)
             if user.check_password(password):
                 return user
             return None
-        except cls_model.DoesNotExist:
+        except User.DoesNotExist:
             return None
 
-    def get_user(self, cls_model, user_id):
+    def get_user(self, user_id):
         try:
-            return cls_model.objects.get(pk=user_id)
-        except cls_model.DoesNotExist:
+            return User.objects.get(pk=user_id)
+        except User.DoesNotExist:
             return None

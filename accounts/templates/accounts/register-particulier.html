@@ -66,15 +66,20 @@
                         
                         <div class="form-group {% if form.numero_tel1.errors %}has-error{% endif %}">
                             <label for="{{ form.numero_tel1.id_for_label }}">{{form.numero_tel1.label}}</label> 
-                            {% render_field form.numero_tel1 class="form-control field" placeholder=form.numero_tel1.help_text %}
+                            <div class="wrapper-phone-field">
+                                {% render_field form.numero_tel1 class="form-control field" placeholder=form.numero_tel1.help_text %}
+                            </div>
                             <div class="invalid-feedback">{{ form.numero_tel1.errors|first }}</div>
                         </div>
                         <div class="form-group {% if form.numero_tel2.errors %}has-error{% endif %}">
                             <label for="{{ form.numero_tel2.id_for_label }}">{{form.numero_tel2.label}}</label> 
-                            {% render_field form.numero_tel2 class="form-control field" placeholder=form.numero_tel2.help_text %}
+                            <div class="wrapper-phone-field">
+                                {% render_field form.numero_tel2 class="form-control field" placeholder=form.numero_tel2.help_text %}
+                            </div>
                             <div class="invalid-feedback">{{ form.numero_tel2.errors|first }}</div>
                         </div>
                     </div>
+                    
                 </div>
 
                 <div class="row">
@@ -123,6 +128,19 @@
                             <div class="invalid-feedback">{{ form.password2.errors|first }}</div>
                         </div>
                         
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="poppins-semi-bold-mine-shaft-22px">
+                        Conditions d'utilisation
+                    </div>
+                    <div class="wrapper-field-group">
+                        <div class="form-group {% if form.actived.errors %}has-error{% endif %}">
+                            <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
+                            {% render_field form.actived class="form-control field" %}
+                            <div class="invalid-feedback">{{ form.actived.errors|first }}</div>
+                        </div>
                     </div>
                 </div>
 

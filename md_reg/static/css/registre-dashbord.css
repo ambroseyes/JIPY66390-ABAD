@@ -1,0 +1,655 @@
+*,
+html,
+body,
+label,
+div,
+a,
+h1,
+h2,
+p {
+    font-family: 'Poppins';
+}
+
+
+/* screen - gestion-de-registre-dashbord */
+
+.gestion-de-registre-dashbord {}
+
+.gestion-de-registre-dashbord .header {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 100px;
+}
+
+.gestion-de-registre-dashbord .wrapper-logo_setting_content {
+    position: relative;
+    display: flex;
+    width: 100%;
+}
+
+.gestion-de-registre-dashbord .wrapper-logo_text {}
+
+.gestion-de-registre-dashbord .category {}
+
+.gestion-de-registre-dashbord .frame-7839 {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.gestion-de-registre-dashbord .frame-783 {
+    position: relative;
+    padding: 0px 7px;
+    color: #444;
+}
+
+.gestion-de-registre-dashbord .agenda {}
+
+.gestion-de-registre-dashbord .x {}
+
+.gestion-de-registre-dashbord .messagerie {}
+
+.gestion-de-registre-dashbord .x-1 {}
+
+.gestion-de-registre-dashbord .to-do-list {}
+
+.gestion-de-registre-dashbord .x-2 {}
+
+.gestion-de-registre-dashbord .appel-de-loyer {}
+
+.gestion-de-registre-dashbord .x-3 {}
+
+.gestion-de-registre-dashbord .ged {}
+
+.gestion-de-registre-dashbord .x-4 {}
+
+.gestion-de-registre-dashbord .frame-7731 {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    background-color: aqua;
+}
+
+.gestion-de-registre-dashbord .frame-7731:hover {
+    transform: scale(1.05);
+}
+
+.gestion-de-registre-dashbord .annonces {}
+
+.gestion-de-registre-dashbord .wrapper-search_accou {}
+
+.gestion-de-registre-dashbord .wrapper-search-user {}
+
+.gestion-de-registre-dashbord .icon-search {
+    height: 18px;
+    min-width: 18px;
+}
+
+.gestion-de-registre-dashbord .rechercher-ici {}
+
+.gestion-de-registre-dashbord .wrapper-account {}
+
+.gestion-de-registre-dashbord .border {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 100%;
+    padding: 0px 100px;
+}
+
+.gestion-de-registre-dashbord .border-1 {
+    width: 250px;
+    background: aqua;
+    height: 350px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.gestion-de-registre-dashbord .wrapper-bo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.gestion-de-registre-dashbord .wrapper-module-name {}
+
+.gestion-de-registre-dashbord .registre {}
+
+.gestion-de-registre-dashbord .wrapper-module-function {}
+
+.gestion-de-registre-dashbord .frame-7850 {}
+
+.gestion-de-registre-dashbord .frame-7850:hover {}
+
+.gestion-de-registre-dashbord .wrapper-dashboard-registre {}
+
+.gestion-de-registre-dashbord .dashbord-icon {}
+
+.gestion-de-registre-dashbord .tableau-de-bord {}
+
+.gestion-de-registre-dashbord .frame-7851 {
+    transition: all 0.2s ease;
+}
+
+.gestion-de-registre-dashbord .frame-7851:hover {}
+
+.gestion-de-registre-dashbord .x-de-mandat {
+    transition: all 0.2s ease;
+}
+
+.gestion-de-registre-dashbord .x-de-mandat:hover {
+    color: #2DB36F
+}
+
+.gestion-de-registre-dashbord .frame-7852 {}
+
+.gestion-de-registre-dashbord .frame-7852:hover {}
+
+.gestion-de-registre-dashbord .wrapper-support {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.gestion-de-registre-dashbord .wrapper {}
+
+.gestion-de-registre-dashbord .fa-q-icon {}
+
+.gestion-de-registre-dashbord .fa-q {}
+
+.gestion-de-registre-dashbord .assist-icon {}
+
+.gestion-de-registre-dashbord .assistance {}
+
+.gestion-de-registre-dashbord .wrapper-body_1 {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+.gestion-de-registre-dashbord .wrapper-1 {}
+
+.gestion-de-registre-dashbord .derniers-mandats-enregistrer {}
+
+.gestion-de-registre-dashbord .rectangle-4206-1 {}
+
+.gestion-de-registre-dashbord .wrapper-last_mandat_list {}
+
+.gestion-de-registre-dashbord .sub-wrapper-mandat {
+    box-shadow: 0 6px 20px 0 rgb(0 0 0 / 20%);
+}
+
+.gestion-de-registre-dashbord .sub-wrapper-mandat:hover {
+    background-color: #F5F7FB
+}
+
+.gestion-de-registre-dashbord .wrapper-mandat_number {}
+
+.gestion-de-registre-dashbord .n-8 {}
+
+.gestion-de-registre-dashbord .span1 {}
+
+.gestion-de-registre-dashbord .mandat {}
+
+.gestion-de-registre-dashbord .frame-7709 {}
+
+.gestion-de-registre-dashbord .nom-du-mandat {}
+
+.gestion-de-registre-dashbord .phone {}
+
+.gestion-de-registre-dashbord .frame-7768 {}
+
+.gestion-de-registre-dashbord .adresse-du-mandat {}
+
+.gestion-de-registre-dashbord .observation {}
+
+.gestion-de-registre-dashbord .date-de-fin {
+    letter-spacing: -0.40px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .n-8-1 {
+    letter-spacing: -0.60px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7709-1 {
+    align-items: center;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gestion-de-registre-dashbord .magna-aliquet {
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .phone-1 {
+    letter-spacing: -0.40px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7767 {
+    align-items: flex-start;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0px 25px 0px 0px;
+}
+
+.gestion-de-registre-dashbord .mattis-adipiscing-ul {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .lorem-ipsum-dolor-si {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .phone-2 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .n-8-2 {
+    letter-spacing: -0.60px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7709-2 {
+    align-items: center;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gestion-de-registre-dashbord .magna-aliquet-1 {
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .phone-3 {
+    letter-spacing: -0.40px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .mattis-adipiscing-ul-1 {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .lorem-ipsum-dolor-si-1 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .phone-4 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .n-8-3 {
+    letter-spacing: -0.60px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7709-3 {
+    align-items: center;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gestion-de-registre-dashbord .magna-aliquet-2 {
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .phone-5 {
+    letter-spacing: -0.40px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .mattis-adipiscing-ul-2 {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .lorem-ipsum-dolor-si-2 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .phone-6 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .n-8-4 {
+    letter-spacing: -0.60px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7709-4 {
+    align-items: center;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gestion-de-registre-dashbord .magna-aliquet-3 {
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .phone-7 {
+    letter-spacing: -0.40px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .mattis-adipiscing-ul-3 {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .lorem-ipsum-dolor-si-3 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .phone-8 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .n-8-5 {
+    letter-spacing: -0.60px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7709-5 {
+    align-items: center;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gestion-de-registre-dashbord .magna-aliquet-4 {
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .phone-9 {
+    letter-spacing: -0.40px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .mattis-adipiscing-ul-4 {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .lorem-ipsum-dolor-si-4 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .phone-10 {
+    align-self: stretch;
+    letter-spacing: -0.40px;
+}
+
+.gestion-de-registre-dashbord .wrapper-2 {
+    align-items: center;
+    /* background-color: var(--gallery); */
+    border: 1px none;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+}
+
+.gestion-de-registre-dashbord .registres-ayont-expirs {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .rectangle-4206 {
+    background-color: #00a406;
+    border: 1px none;
+    border-radius: 10px;
+    height: 6px;
+    min-width: 60px;
+}
+
+.gestion-de-registre-dashbord .wrapper-3 {
+    align-items: center;
+    background-color: var(--blanc);
+    border-color: var(--grey---sombre);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    transition: all 0.2s ease;
+    width: 324px;
+    box-shadow: 0 6px 20px 0 rgb(0 0 0 / 20%);
+    margin: 5px 0px;
+}
+
+.gestion-de-registre-dashbord .wrapper-3:hover {
+    background-color: #F5F7FB
+}
+
+.gestion-de-registre-dashbord .number_of_expired_mandat {
+    align-items: center;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gestion-de-registre-dashbord .frame-7767-1 {
+    align-items: flex-start;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-right: -4.00px;
+    padding: 0px 14px 0px 0px;
+    width: 308px;
+}
+
+.gestion-de-registre-dashbord .frame-7845 {
+    align-items: flex-start;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .nombre-de-mandats-ayant-expirs {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .consulter-les {
+    letter-spacing: -0.50px;
+    width: 294px;
+}
+
+.gestion-de-registre-dashbord .number {
+    color: var(--grand-titre);
+    font-family: var(--font-family-poppins);
+    font-size: var(--font-size-xxxl);
+    font-weight: 600;
+    letter-spacing: -0.90px;
+    margin-left: -22px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .projet-de-mandat {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .rectangle-4206-2 {
+    background-color: #f65354;
+    border: 1px none;
+    border-radius: 10px;
+    height: 6px;
+    min-width: 60px;
+}
+
+.gestion-de-registre-dashbord .crer-un-projet-de-mandat {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7768-1 {
+    align-items: flex-start;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gestion-de-registre-dashbord .crer-un-projet-de-m {
+    align-self: stretch;
+}
+
+.gestion-de-registre-dashbord .transformer-un-projet-en-mandat {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7768-2 {
+    align-items: flex-start;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gestion-de-registre-dashbord .validez-un-projet-en {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .registre-de-mandat {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .rectangle-4206-3 {
+    background-color: #dc75f9;
+    border: 1px none;
+    border-radius: 10px;
+    height: 6px;
+    min-width: 60px;
+}
+
+.gestion-de-registre-dashbord .ajouter-un-nouveau-mandat {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .explain {
+    align-items: flex-start;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gestion-de-registre-dashbord .crer-un-projet-de-m-1 {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .faire-une-rservation {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7768-3 {
+    align-items: flex-start;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gestion-de-registre-dashbord .rserver-un-numro-d {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}
+
+.gestion-de-registre-dashbord .solde-de-mandat-existant {
+    letter-spacing: -0.60px;
+    margin-top: -1.00px;
+    width: fit-content;
+}
+
+.gestion-de-registre-dashbord .frame-7768-4 {
+    align-items: flex-start;
+    align-self: stretch;
+    border: 1px none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gestion-de-registre-dashbord .reprenez-la-liste-de {
+    align-self: stretch;
+    letter-spacing: -0.50px;
+    margin-top: -1.00px;
+}

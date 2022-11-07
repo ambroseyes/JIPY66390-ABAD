@@ -7,7 +7,12 @@ from phonenumber_field.widgets import PhoneNumberPrefixWidget
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 
+User = get_user_model()
 
+class UserForm(forms.ModelForm):
+    class Meta:
+        model=User
+        fields=['email', 'password']
 
 class LoginForm(forms.Form):
     email = forms.CharField(
@@ -87,24 +92,6 @@ class UserEntrepriseForm(forms.ModelForm):
         )
     )
 
-    numero_tel1 = PhoneNumberField(
-        label='Numéro de télephone',
-        region="FR",
-        help_text='Votre numéro de télephone',
-        widget=PhoneNumberPrefixWidget(
-            initial="FR",
-        ),
-
-    )
-
-    numero_tel2 = PhoneNumberField(
-        label='Numéro portable',
-        region="FR",
-        help_text='Votre numéro portable',
-        widget=PhoneNumberPrefixWidget(
-            initial="FR",
-        ),
-    )
 
     class Meta:
         model = EntrepriseUserImmo
@@ -114,7 +101,8 @@ class UserEntrepriseForm(forms.ModelForm):
                 'fax_entrep', 'email_entrep', 
                 'numero_tel1', 'numero_tel2',
                 'email', 'password', 'password2', 
-                'code_postal', 'adresse', 'cplt_adresse'
+                'code_postal', 'adresse', 'cplt_adresse',
+                'actived',
             ]
         
 
@@ -159,29 +147,20 @@ class UserParticularForm(forms.ModelForm):
         )
     )
 
-    numero_tel1 = PhoneNumberField(
-        label='Numéro de télephone',
-        region="FR",
-        help_text='Votre numéro de télephone',
-        widget=PhoneNumberPrefixWidget(
-            initial="FR",
-        ),
-
+    password2 = forms.CharField(
+        label='Confirmer le mot de passe',
+        widget=forms.PasswordInput(
+            attrs={
+                'placeholder':'Confirmer votre mot de passe'
+            }
+        )
     )
 
-    numero_tel2 = PhoneNumberField(
-        label='Numéro portable',
-        region="FR",
-        help_text='Votre numéro portable',
-        widget=PhoneNumberPrefixWidget(
-            initial="FR",
-        ),
-    )
 
     class Meta:
         model = UserImmoNoPro
         fields = [
-            'nom', 'prenom', 'email',
+            'nom', 'prenom', 'email', 
             'password', 'password2', 
             'adresse', 'code_postal',
             'cplt_adresse', 'numero_tel1',
@@ -231,24 +210,6 @@ class UserEtablissementForm(forms.ModelForm):
             }
         )
     )
-    numero_tel1 = PhoneNumberField(
-        label='Numéro de télephone',
-        region="FR",
-        help_text='Votre numéro de télephone',
-        widget=PhoneNumberPrefixWidget(
-            initial="FR",
-        ),
-
-    )
-
-    numero_tel2 = PhoneNumberField(
-        label='Numéro portable',
-        region="FR",
-        help_text='Votre numéro portable',
-        widget=PhoneNumberPrefixWidget(
-            initial="FR",
-        ),
-    )
     
     class Meta:
         model = EtablissementUserImmo
@@ -258,7 +219,8 @@ class UserEtablissementForm(forms.ModelForm):
             'numero_tva_etabl', 'fax_etabl', 
             'numero_tel1', 'numero_tel2',
             'email', 'password', 'password2', 
-            'code_postal','adresse', 'cplt_adresse'
+            'code_postal','adresse', 'cplt_adresse',
+            'actived'
         ]
 
     def clean_password2(self):

@@ -22,7 +22,7 @@ def index_mandat_reg(request):
 
     context['projet_mandats'] = projet_mandats
     context['mandats'] = mandats
-    return render(request, 'md_registre/pages/list-mandat.html', context)
+    return render(request, 'md_registre/index.html', context)
 
 
 #==========================================================================

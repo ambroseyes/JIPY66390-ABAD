@@ -121,6 +121,7 @@ html {
 
 .field {
     width: -webkit-fill-available;
+    font-family: 'Poppins';
     max-width: -webkit-fill-available;
 }
 
@@ -154,4 +155,8 @@ html {
 
 .wrapper-phone-field select {
     width: 15%;
+}
+
+.invalid-feedback {
+    display: block;
 }

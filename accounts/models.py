@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.text import slugify
 from phonenumber_field.modelfields import PhoneNumberField
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 #override username(max_length, help_text), email(_unique) and password(max_length, help_text)
 #User._meta.get_field('username').validators[1].limit_value = 150
@@ -34,13 +35,13 @@ class UserImmoInfos(User):
         verbose_name="Complément adresse", 
         null=True, blank=True,
         help_text="Complément adresse")
-    numero_tel1 = PhoneNumberField(
+    numero_tel1 = models.PositiveBigIntegerField(
         verbose_name="Numéro de télephone", 
         unique=True, db_index=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
         help_text="Entrez votre numéro de télephone"
     )
-    numero_tel2 = PhoneNumberField(
+    numero_tel2 = models.PositiveBigIntegerField(
         verbose_name="Portable", 
         unique=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
@@ -56,7 +57,12 @@ class UserImmoInfos(User):
         abstract = True
     
 
-class EntrepriseUserImmo(UserImmoInfos):
+class EntrepriseUserImmo(models.Model):
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name="entrep"
+    )
     numero_siret = models.CharField(
         max_length = 150, 
         verbose_name="Numéro de siret", unique=True, db_index=True,  
@@ -90,13 +96,49 @@ class EntrepriseUserImmo(UserImmoInfos):
         error_messages={'unique':"Ce fax est déjà prise en compte"},
         help_text="Numéro de fax"
     )
+    adresse = models.CharField(
+        max_length = 150, 
+        verbose_name="Adresse",
+        help_text="Entrez votre adresse"
+    )
+    code_postal = models.CharField(
+        max_length = 15, 
+        verbose_name="Code postal",
+        help_text="Entrez votre code postal"
+    )
+    cplt_adresse = models.TextField(
+        verbose_name="Complément adresse", 
+        null=True, blank=True,
+        help_text="Complément adresse")
+    numero_tel1 = models.PositiveBigIntegerField(
+        verbose_name="Numéro de télephone", 
+        unique=True, db_index=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de télephone"
+    )
+    numero_tel2 = models.PositiveBigIntegerField(
+        verbose_name="Portable", 
+        unique=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de portable"
+    )
+    
+    actived = models.BooleanField(
+        "Accepter les conditions d'utilisations", 
+        default=False,
+    )
     
     def __str__(self):
         return f"Entreprise : {self.nom_entreprise}"
 
 
 
-class EtablissementUserImmo(UserImmoInfos):
+class EtablissementUserImmo(models.Model):
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name="etabl"
+    )
     numero_siren = models.CharField(
         max_length = 150, 
         verbose_name="Numéro de siren", 
@@ -127,13 +169,49 @@ class EtablissementUserImmo(UserImmoInfos):
         error_messages={'unique':"Ce fax est déjà prise en compte"},
         help_text="Numéro de fax"
     )
+    adresse = models.CharField(
+        max_length = 150, 
+        verbose_name="Adresse",
+        help_text="Entrez votre adresse"
+    )
+    code_postal = models.CharField(
+        max_length = 15, 
+        verbose_name="Code postal",
+        help_text="Entrez votre code postal"
+    )
+    cplt_adresse = models.TextField(
+        verbose_name="Complément adresse", 
+        null=True, blank=True,
+        help_text="Complément adresse")
+    numero_tel1 = models.PositiveBigIntegerField(
+        verbose_name="Numéro de télephone", 
+        unique=True, db_index=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de télephone"
+    )
+    numero_tel2 = models.PositiveBigIntegerField(
+        verbose_name="Portable", 
+        unique=True, 
+        error_messages={'unique':"Ce numéro est déjà pris en compte"},
+        help_text="Entrez votre numéro de portable"
+    )
+    
+    actived = models.BooleanField(
+        "Accepter les conditions d'utilisations", 
+        default=False,
+    )
 
 
     def __str__(self):
         return f"Etablissement : {self.nom_etabl}"
 
 
-class UserImmoNoPro(UserImmoInfos):
+class UserImmoNoPro(models.Model):
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name="particulier"
+    )
     nom = models.CharField(
         max_length = 200, 
         db_index=True, 
@@ -152,21 +230,27 @@ class UserImmoNoPro(UserImmoInfos):
         verbose_name="Adresse",
         help_text="Entrez votre adresse"
     )
+    code_postal = models.CharField(
+        max_length = 15, 
+        verbose_name="Code postal",
+        help_text="Entrez votre code postal"
+    )
     cplt_adresse = models.TextField(
         verbose_name="Complément adresse", 
         null=True, blank=True,
         help_text="Complément adresse")
-    numero_tel1 = models.PositiveIntegerField(
+
+    numero_tel1 = models.PositiveSmallIntegerField(
         verbose_name="Numéro de télephone", 
         unique=True, db_index=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de télephone"
+        help_text="Entrez votre numéro de télephone",
     )
-    numero_tel2 = models.PositiveIntegerField(
+    numero_tel2 = models.PositiveSmallIntegerField(
         verbose_name="Portable", 
         unique=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de portable"
+        help_text="Entrez votre numéro de portable",
     )
     
     actived = models.BooleanField(
@@ -182,10 +266,13 @@ class UserImmoNoPro(UserImmoInfos):
 class Module(models.Model):
     entrep_user = models.ManyToManyField(EntrepriseUserImmo, blank=True, 
         verbose_name="Liste des utilisateurs entreprises")
+
     etabl_user = models.ManyToManyField(EtablissementUserImmo, 
      blank=True, verbose_name="Liste des utilisateurs établissement")
+
     particulier_user = models.ManyToManyField(UserImmoNoPro, blank=True, 
         verbose_name="Liste des utilisateurs particuliers")
+        
     name_module = models.CharField(max_length = 150, unique=True, 
         verbose_name="Nom du module", db_index=True,
         error_messages={'unique':"Ce module existe déjà"})
