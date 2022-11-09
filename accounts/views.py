@@ -1,12 +1,12 @@
 from django.shortcuts import redirect, render
 from django.shortcuts import render
 from django.contrib.auth import login, logout, authenticate
-from accounts.authentication import EmailAuthBackend
-from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateResponseMixin, View
+from accounts.utility.function import send_email_login
+
 
 from accounts.forms import (
     LoginForm, 
@@ -15,12 +15,8 @@ from accounts.forms import (
     UserParticularForm, 
     UserForm
 )
-from accounts.models import UserImmoNoPro
 
 
-@csrf_exempt
-def landing_page(request):
-    return render(request, "accounts/index_creation_compt.html")
 
 
 @csrf_exempt
@@ -34,17 +30,15 @@ def accounts_login(request):
         form = LoginForm(request.POST)
         if form.is_valid():
             cd = form.cleaned_data
-
-            #call custom authenticate function
             user = authenticate(
                 request,
                 username=cd['email'], 
                 password=cd['password']
             )
+            
             if user is not None:
                 login(request, user)
-                messages.success(request, "Bien venu")
-                return redirect('index_reg')
+                return redirect('index_annones')
             else:
                 messages.error(request, "Données incorrectes")
                 redirect('accounts_login')
@@ -52,8 +46,6 @@ def accounts_login(request):
         form = LoginForm()
 
     return render(request, 'accounts/login.html', {'form': form})
-
-
 
 
 class AccountsRegisterParticulier(TemplateResponseMixin, View):
@@ -65,13 +57,12 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
 
     def get(self, request, *args, **kwargs):
         self.context['form'] = self.form()
-        self.context['form_user'] = self.form_user()
         return render(request, self.template_name, self.context)
 
     def post(self, request, *args, **kwargs):
         form_user = self.form_user(request.POST)
         form = self.form(request.POST)
-
+        
         if form_user.is_valid() and form.is_valid():
             new_user = form_user.save(commit=False)
             new_user.username = form.cleaned_data['email']
@@ -81,12 +72,12 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
             particulier = form.save(commit=False)
             particulier.user = new_user
             particulier.save()
-
+            send_email_login(request, new_user)
             messages.success(
                 request, 
-                "Votre compte a été crée avec succès<br> <b>Merci de vous connecter</b>"
+                "Votre compte <b>PARTICULIER</b>  a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
             )
-            return redirect('accounts_login')
+            return redirect('accounts_register_particulier')
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -119,11 +110,13 @@ class AccountsRegisterEntrep(TemplateResponseMixin, View):
             entrep.user = new_user
             entrep.save()
 
+            send_email_login(request, new_user)
             messages.success(
                 request, 
-                "Votre compte a été crée avec succès<br> <b>Merci de vous connecter</b>"
+                "Votre compte <b>ENTREPRISE</b> a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
             )
-            return redirect('accounts_login')
+
+            return redirect('accounts_register_entrep')
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -155,11 +148,12 @@ class AccountsRegisterPro(TemplateResponseMixin, View):
             pro.user = new_user
             pro.save()
 
+            send_email_login(request, new_user)
             messages.success(
                 request, 
-                "Votre compte a été crée avec succès<br> <b>Merci de vous connecter</b>"
+                "Votre compte <b>PRO</b> a été crée avec succès<br> <b>Merci de vous connecter</b>"
             )
-            return redirect('accounts_login')
+            return redirect('accounts_register_pro')
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)

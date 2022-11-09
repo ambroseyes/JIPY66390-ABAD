@@ -5604,7 +5604,6 @@
     /* screen - connexion */
     .wrapper {
         position: relative;
-        min-height: 100vh;
         width: 100%;
     }
     .connexion .overlap-group3 {
@@ -6076,8 +6075,6 @@
     /* screen - connexion */
     .wrapper {
         position: relative;
-        min-height: 100vh;
-        width: 100%;
     }
     .connexion .overlap-group3 {
         background-color: #fff;

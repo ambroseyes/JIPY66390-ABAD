@@ -13,6 +13,7 @@
 .invalid-feedback,
 li {
     font-family: 'Poppins';
+    color: #444;
 }
 
 .container-center-horizontal {
@@ -20,7 +21,7 @@ li {
     flex-direction: column;
     justify-content: center;
     width: 100%;
-    min-height: 91%;
+    min-height: 100vh;
     align-items: center;
 }
 

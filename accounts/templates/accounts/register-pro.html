@@ -145,10 +145,10 @@
                         Informations de connexion
                     </div>
                     <div class="wrapper-field-group">
-                        <div class="form-group {% if form.email.errors %}has-error{% endif %}">
+                        <div class="form-group {% if form_user.email.errors %}has-error{% endif %}">
                             <label for="{{ form.email.id_for_label }}">{{form.email.label}}</label> 
                             {% render_field form.email class="form-control field" %}
-                            <div class="invalid-feedback">{{ form.email.errors|first }}</div>
+                            <div class="invalid-feedback">{{ form_user.email.errors|first }}</div>
                         </div>
                         <div class="form-group {% if form.password.errors %}has-error{% endif %}">
                             <label for="{{ form.password.id_for_label }}">{{form.password.label}}</label> 
@@ -168,10 +168,12 @@
                     <div class="poppins-semi-bold-mine-shaft-22px">
                         Conditions d'utilisation
                     </div>
-                    <div class="wrapper-field-group">
+                    <div class="wrapper-field-line">
                         <div class="form-group {% if form.actived.errors %}has-error{% endif %}">
-                            <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
-                            {% render_field form.actived class="form-control field" %}
+                            <div class="cu">
+                                {% render_field form.actived class="form-control field" %}
+                                <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
+                            </div>
                             <div class="invalid-feedback">{{ form.actived.errors|first }}</div>
                         </div>
                     </div>

@@ -141,7 +141,7 @@
 .poppins-medium-mountain-mist-12px {
     color: var(--couleur-texte-simple);
     font-family: var(--font-family-poppins);
-    font-size: 15px;
+    font-size: 12px;
     font-style: normal;
     font-weight: 500;
 }
@@ -215,10 +215,4 @@
     font-weight: 400;
 }
 
-.poppins-semi-bold-mine-shaft-12px {
-    color: var(--grey---sombre);
-    font-family: var(--font-family-poppins);
-    font-size: 15px;
-    font-style: normal;
-    font-weight: 600;
-}
+.poppins-semi-bold-mine-shaft-12px {align-items: flex-start;display: flex;gap: 10px;padding: 4px 0px;width: 100%;font-family: 'Poppins';font-weight: bold;}

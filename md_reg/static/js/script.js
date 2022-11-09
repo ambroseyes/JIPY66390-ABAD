@@ -11,17 +11,4 @@ $(document).ready(function() {
         $('.sidenav').toggleClass('active-sidebar');
     });
 
-
-    $('.wrapper-logos').slick({
-        dots: true,
-        infinite: true,
-        autoplay: true,
-        autoplaySpeed: 2000,
-        centerMode: true,
-        variableWidth: true
-    });
-
-
-
-
 });

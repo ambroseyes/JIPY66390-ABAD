@@ -1,0 +1,37 @@
+{% load static %}
+
+{% for mand in mandats %}
+    <tr>
+        <th scope="row">
+            {{mand.numero_projet_mandat}}--{{mand.id}}
+        </th>
+        <td>{{mand.proprio_mandat.name}}</td>
+        <td>{{mand.adress_mandat}}</td>
+        <td>{{mand.date_deb|date:"d/m/Y"}}</td>
+        <td>{{mand.date_fin|date:"d/m/Y"}}</td>
+        <td class="tab-op">
+            <div class="frame-774-1">
+                <a hx-target="#dialog" hx-get="{% url 'modifier_mandat_reg' mand.id %}">
+                    <div class="frame-7666">
+                        <img class="iconly-light-outline-edit" src="{% static 'img/iconly-light-outline-edit-1@2x.svg' %}" alt="Iconly/Light-Outline/Edit" />
+                        <div class="modifi-3 poppins-semi-bold-deep-sea-10px">modifié</div>
+                    </div>
+                </a>
+            </div>
+            <div class="frame-774-1">
+                <a hx-target="#dialog" hx-get="{% url 'supprimer_mandat_reg' mand.id %}">
+                    <div class="frame-7666-1">
+                        <img class="delete" src="{% static 'img/delete@2x.svg' %}" alt="Delete" />
+                        <div class="supprimer-3 poppins-semi-bold-salmon-pearl-10px">supprimer</div>
+                    </div>
+                </a>
+            </div>
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="6">
+            <p style="color:red; text-align:center">Pas de données</p>
+        </td>
+    </tr>
+    {% endfor %}

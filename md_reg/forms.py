@@ -32,16 +32,6 @@ class ProjetMandatForm(forms.ModelForm):
         except KeyError:
             raise forms.ValidationError("Sélectionner un propriétaire")
         
-
-    def clean_adress_mandat(self):
-        try :
-            proprio_mandat = self.cleaned_data["proprio_mandat"]
-            adress_mandat = self.cleaned_data["adress_mandat"]
-            if proprio_mandat.adress != adress_mandat:
-                raise forms.ValidationError("Adresse pas identique à celle du propriétaire sélectionner")
-            return adress_mandat
-        except KeyError:
-            raise forms.ValidationError("")
         
 
 
@@ -53,8 +43,12 @@ class MandatForm(forms.ModelForm):
 
     class Meta:
         model = FICHE_PROJET_MANDAT
-        fields = ['proprio_mandat', 'adress_mandat','date_deb',
-                    'date_fin', 'observations']
+        fields = [
+            'numero_projet_mandat', 
+            'proprio_mandat', 'adress_mandat',
+            'date_deb','date_fin', 
+            'observations'
+        ]
     
     def clean_date_fin(self):
         date_deb = self.cleaned_data["date_deb"]
@@ -71,17 +65,6 @@ class MandatForm(forms.ModelForm):
             return proprio_mandat
         except KeyError:
             raise forms.ValidationError("Sélectionner un propriétaire")
-        
-
-    def clean_adress_mandat(self):
-        try :
-            proprio_mandat = self.cleaned_data["proprio_mandat"]
-            adress_mandat = self.cleaned_data["adress_mandat"]
-            if proprio_mandat.adress != adress_mandat:
-                raise forms.ValidationError("Adresse pas identique à celle du propriétaire sélectionner")
-            return adress_mandat
-        except KeyError:
-            raise forms.ValidationError("")
 
 
 class AutreInfosForm(forms.ModelForm):

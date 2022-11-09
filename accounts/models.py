@@ -2,7 +2,8 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.text import slugify
-from phonenumber_field.modelfields import PhoneNumberField
+#from phonenumber_field.modelfields import PhoneNumberField
+from django.core.validators import RegexValidator
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 #override username(max_length, help_text), email(_unique) and password(max_length, help_text)
@@ -15,47 +16,20 @@ User._meta.get_field('email').error_messages = {
 User._meta.get_field('password').help_text = 'Il doit contenir au moins 8 caractères.<br> Ne doit pas etre courant.<br> doit etre alphanuméric'
 
 
-class UserImmoInfos(User):
-    first_name = None
-    is_superuser = None
-    last_name = None
-    is_superuser = None
+phone_regex = RegexValidator(
+    regex=r'^\+?1?\d{9,15}$', 
+    message="Le numéro de téléphone doit être saisi au format : '+237699806665'. Jusqu'à 15 chiffres autorisés."
+)
 
-    adresse = models.CharField(
-        max_length = 150, 
-        verbose_name="Adresse",
-        help_text="Entrez votre adresse"
-    )
-    code_postal = models.CharField(
-        max_length = 15, 
-        verbose_name="Code postal",
-        help_text="Entrez votre code postal"
-    )
-    cplt_adresse = models.TextField(
-        verbose_name="Complément adresse", 
-        null=True, blank=True,
-        help_text="Complément adresse")
-    numero_tel1 = models.PositiveBigIntegerField(
-        verbose_name="Numéro de télephone", 
-        unique=True, db_index=True, 
-        error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de télephone"
-    )
-    numero_tel2 = models.PositiveBigIntegerField(
-        verbose_name="Portable", 
-        unique=True, 
-        error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de portable"
-    )
-    
-    actived = models.BooleanField(
-        "Accepter les conditions d'utilisations", 
-        default=False,
-    )
+numero_siret_regex = RegexValidator(
+    regex=r'^\+?1?\d{14,14}$', 
+    message="Le numéro de siret doit avoir 15 chiffres autorisés."
+)
 
-    class Meta:
-        abstract = True
-    
+numero_siren_regex = RegexValidator(
+    regex=r'^\+?1?\d{9,9}$', 
+    message="Le numéro de siren doit avoir 09 chiffres autorisés."
+)
 
 class EntrepriseUserImmo(models.Model):
     user = models.OneToOneField(
@@ -63,14 +37,14 @@ class EntrepriseUserImmo(models.Model):
         on_delete=models.CASCADE, 
         related_name="entrep"
     )
-    numero_siret = models.CharField(
-        max_length = 150, 
+    numero_siret = models.PositiveSmallIntegerField(
         verbose_name="Numéro de siret", unique=True, db_index=True,  
         error_messages={'unique':"Ce numéro est déjà prise en compte"},
-        help_text="Numéro de siret"
+        help_text="Numéro de siret",
+        validators=[numero_siret_regex]
     )
     numero_tva_entrep = models.CharField(
-        max_length = 150, db_index=True, 
+        max_length = 14, db_index=True, 
         verbose_name="Numéro de la tva",
         help_text="Numéro de la tva"
     )
@@ -91,10 +65,11 @@ class EntrepriseUserImmo(models.Model):
         help_text="Email de l'entreprise"
     )
     fax_entrep = models.CharField(
-        max_length = 150, 
+        max_length = 15, 
         verbose_name="Numéro de fax", unique=True, db_index=True, 
         error_messages={'unique':"Ce fax est déjà prise en compte"},
-        help_text="Numéro de fax"
+        help_text="Numéro de fax",
+        validators=[phone_regex]
     )
     adresse = models.CharField(
         max_length = 150, 
@@ -110,17 +85,22 @@ class EntrepriseUserImmo(models.Model):
         verbose_name="Complément adresse", 
         null=True, blank=True,
         help_text="Complément adresse")
-    numero_tel1 = models.PositiveBigIntegerField(
+
+    numero_tel1 = models.CharField(
         verbose_name="Numéro de télephone", 
         unique=True, db_index=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de télephone"
+        help_text="Entrez votre numéro de télephone",
+        validators=[phone_regex],
+        max_length=15
     )
-    numero_tel2 = models.PositiveBigIntegerField(
+    numero_tel2 = models.CharField(
         verbose_name="Portable", 
         unique=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de portable"
+        help_text="Entrez votre numéro de portable",
+        validators=[phone_regex],
+        max_length=15
     )
     
     actived = models.BooleanField(
@@ -144,10 +124,11 @@ class EtablissementUserImmo(models.Model):
         verbose_name="Numéro de siren", 
         unique=True, db_index=True, 
         error_messages={'unique':"Ce numéro est déjà prise en compte"},
-        help_text="Votre numéro de siren"
+        help_text="Votre numéro de siren",
+        validators=[numero_siren_regex]
     )
     numero_tva_etabl = models.CharField(
-        max_length = 150, db_index=True, 
+        max_length = 14, db_index=True, 
         verbose_name="Numéro de la tva",
         help_text="Votre numéro de la tva"
     )
@@ -164,10 +145,11 @@ class EtablissementUserImmo(models.Model):
             help_text="Nom du representant",
             error_messages={'unique':"Ce nom est déjà pris en compte"})
     fax_etabl = models.CharField(
-        max_length = 150, db_index=True,
+        max_length = 15, db_index=True,
         verbose_name="Numéro de fax", unique=True,
         error_messages={'unique':"Ce fax est déjà prise en compte"},
-        help_text="Numéro de fax"
+        help_text="Numéro de fax",
+        validators=[phone_regex]
     )
     adresse = models.CharField(
         max_length = 150, 
@@ -183,17 +165,22 @@ class EtablissementUserImmo(models.Model):
         verbose_name="Complément adresse", 
         null=True, blank=True,
         help_text="Complément adresse")
-    numero_tel1 = models.PositiveBigIntegerField(
+
+    numero_tel1 = models.CharField(
         verbose_name="Numéro de télephone", 
         unique=True, db_index=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de télephone"
+        help_text="Entrez votre numéro de télephone",
+        validators=[phone_regex],
+        max_length=15
     )
-    numero_tel2 = models.PositiveBigIntegerField(
+    numero_tel2 = models.CharField(
         verbose_name="Portable", 
         unique=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
-        help_text="Entrez votre numéro de portable"
+        help_text="Entrez votre numéro de portable",
+        validators=[phone_regex],
+        max_length=15
     )
     
     actived = models.BooleanField(
@@ -219,14 +206,14 @@ class UserImmoNoPro(models.Model):
         help_text="Votre nom"
     )
     prenom = models.CharField(
-        max_length = 150, 
+        max_length = 200, 
         db_index=True, 
         verbose_name="Prénom",
         help_text="Entrez votre prénom"
     )
 
     adresse = models.CharField(
-        max_length = 150, 
+        max_length = 200, 
         verbose_name="Adresse",
         help_text="Entrez votre adresse"
     )
@@ -240,17 +227,21 @@ class UserImmoNoPro(models.Model):
         null=True, blank=True,
         help_text="Complément adresse")
 
-    numero_tel1 = models.PositiveSmallIntegerField(
+    numero_tel1 = models.CharField(
         verbose_name="Numéro de télephone", 
         unique=True, db_index=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
         help_text="Entrez votre numéro de télephone",
+        validators=[phone_regex],
+        max_length=15
     )
-    numero_tel2 = models.PositiveSmallIntegerField(
+    numero_tel2 = models.CharField(
         verbose_name="Portable", 
         unique=True, 
         error_messages={'unique':"Ce numéro est déjà pris en compte"},
         help_text="Entrez votre numéro de portable",
+        validators=[phone_regex],
+        max_length=15
     )
     
     actived = models.BooleanField(

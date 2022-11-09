@@ -6,11 +6,31 @@ from md_reg import views
 urlpatterns = [
     path(
         '', 
-        views.index_mandat_reg, 
+        views.index_md_reg, 
         name='index_reg'
     ),
 
+    path(
+        'liste-projects-mandat', 
+        views.liste_projet_mandat, 
+        name='liste_projet_mandat'
+    ),
+
+    path(
+        'liste-mandat', 
+        views.liste_mandat, 
+        name='liste_mandat'
+    ),
+
+
+
     #=================CRUD PROJECT DE MANDAT DE  GESTION====================
+    path(
+        'porjets-mandat', 
+        views.index_md_reg_projet_mandats, 
+        name='index_md_reg_projet_mandats'
+    ),
+
     path(
         'projet-mandat/ajouter', 
         views.add_proj_mandat_reg, 
@@ -23,17 +43,23 @@ urlpatterns = [
         name='modifier_proj_mandat_reg'
     ),
     
-    path('projet-mandat/<int:projet_id>/supprimer', 
-        views.proj_supprimer_mandat_reg, 
+    path('projet-mandat/<int:pk>/supprimer', 
+        views.DeleteProjetMandatView.as_view(), 
         name='proj_supprimer_mandat_reg'
     ),
 
-    path('projet-mandat/<int:projet_id>/transforme-mandat', 
-        views.transform_projet_mandat_en_mandat, 
+    path('projet-mandat/<int:pk>/transforme-mandat', 
+        views.TransformProjetMandatView.as_view(), 
         name='transform_projet_mandat_en_mandat'
     ),
 
     #=================CRUD MANDAT DE GESTION================================
+    path(
+        'mandats', 
+        views.index_md_reg_mandats, 
+        name='index_md_reg_mandats'
+    ),
+
     path(
         'mandat/ajouter', 
         views.add_mandat_reg, 
@@ -48,7 +74,7 @@ urlpatterns = [
     
     path(
         'mandat/<int:pk>/supprimer/', 
-        views.supprimer_mandat_reg, 
+        views.DeleteMandatView.as_view(), 
         name='supprimer_mandat_reg'
     ),
 

@@ -1,0 +1,76 @@
+/* screen - wrapper-mandat-list-filter */
+
+.wrapper-mandat-list-filter {
+  align-items: flex-start;
+  background-color: var(--blanc);
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100vh;
+  min-height: 135px;
+  min-width: 85.0px;
+  padding: 8px;
+  width: 100%;
+}
+
+.wrapper-mandat-list-filter .wrapper-filter-header {
+  align-items: center;
+  align-self: stretch;
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-color: var(--couleur-texte-simple);
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0px;
+}
+
+.wrapper-mandat-list-filter .filtre {
+  letter-spacing: -0.60px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrapper-mandat-list-filter .close-icon {
+  cursor: pointer;
+  height: 8.8px;
+  min-width: 8.79px;
+}
+
+.wrapper-mandat-list-filter .radio-mandat-ayant-expire {
+  align-items: center;
+  border: 1px none;
+  display: flex;
+  gap: 8px;
+  position: relative;
+  width: fit-content;
+}
+
+.wrapper-mandat-list-filter .check {
+  height: 10px;
+  left: 0;
+  position: absolute;
+  top: 2px;
+}
+
+.wrapper-mandat-list-filter .vente {
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrapper-mandat-list-filter .location {
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrapper-mandat-list-filter .colocation {
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}

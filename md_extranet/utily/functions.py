@@ -1,7 +1,6 @@
 from templated_mail.mail import BaseEmailMessage
 
 
-
 def send_email_extranet(request, user):
     BaseEmailMessage(
         context={

@@ -1,0 +1,229 @@
+/* screen - wrappermandatlistfilter */
+
+.wrappermandatlistfilter {
+  align-items: flex-start;
+  background-color: var(--blanc);
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100vh;
+  min-height: 318px;
+  min-width: 212.0px;
+  padding: 8px;
+  width: 100%;
+}
+
+#overlay-wrappermandatlistfilter {
+  background-color: var(--blanc);
+}
+
+.overlay .wrappermandatlistfilter {
+  background-color: #00000000;
+}
+
+#overlay-wrappermandatlistfilter .wrappermandatlistfilter {
+  left: 1052px;
+  top: 178px;
+}
+
+#overlay-wrappermandatlistfilter .container-center-horizontal {
+  justify-content: normal;
+}
+
+.wrappermandatlistfilter .wrapper-filter-header {
+  align-items: center;
+  align-self: stretch;
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-color: var(--couleur-texte-simple);
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0px;
+}
+
+.wrappermandatlistfilter .filtre {
+  letter-spacing: -0.60px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .close-icon {
+  cursor: pointer;
+  height: 8.8px;
+  min-width: 8.8px;
+}
+
+.wrappermandatlistfilter .radio {
+  align-items: center;
+  border: 1px none;
+  display: flex;
+  gap: 8px;
+  position: relative;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .check {
+  height: 10px;
+  left: 0;
+  position: absolute;
+  top: 1px;
+}
+
+.wrappermandatlistfilter .mandat-ayant-expirs {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .check-1 {
+  height: 10px;
+  left: 0;
+  position: absolute;
+  top: 7px;
+}
+
+.wrappermandatlistfilter .frame-7634 {
+  align-items: center;
+  background-color: var(--white-lilac);
+  border: 0.5px solid;
+  border-color: var(--mist-gray);
+  border-radius: 4px;
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  padding: 6px 8px;
+}
+
+.wrappermandatlistfilter .frame-7681 {
+  align-items: center;
+  border: 1px none;
+  border-radius: 2px;
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.wrappermandatlistfilter .slectionner-un-propritaire {
+  background-color: transparent;
+  border: 0;
+  height: 12px;
+  letter-spacing: -0.40px;
+  line-height: normal;
+  min-width: 102px;
+  padding: 0;
+}
+
+.wrappermandatlistfilter .slectionner-un-propritaire::placeholder {
+  color: #91949999;
+}
+
+.wrappermandatlistfilter .frame-7687 {
+  height: 9px;
+  min-width: 12px;
+}
+
+.wrappermandatlistfilter .wrapper-select {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .wrapper-radio {
+  align-items: center;
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-color: var(--couleur-texte-simple);
+  display: flex;
+  padding: 4px 0px;
+  width: 196px;
+}
+
+.wrappermandatlistfilter .date-de-dbut-1 {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .subwrapper-enter_date {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0px 0px 0px 10px;
+  width: 196px;
+}
+
+.wrappermandatlistfilter .subwrapper {
+  align-items: center;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  justify-content: space-between;
+}
+
+.wrappermandatlistfilter .de {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .subsubwrapper-enter_date {
+  align-items: center;
+  background-color: var(--white-lilac);
+  border: 0.5px solid;
+  border-color: var(--mist-gray);
+  border-radius: 4px;
+  display: flex;
+  gap: 10px;
+  padding: 6px 8px;
+  width: 140px;
+}
+
+.wrappermandatlistfilter .date-de-dbut {
+  background-color: transparent;
+  border: 0;
+  flex: 1;
+  height: 12px;
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -0.50px;
+  min-width: 124px;
+  padding: 0;
+}
+
+.wrappermandatlistfilter .date-de-dbut::placeholder {
+  color: #91949999;
+}
+
+.wrappermandatlistfilter .text-1 {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .date-de-fin {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .de-1 {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  width: fit-content;
+}
+
+.wrappermandatlistfilter .text-2 {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  width: fit-content;
+}

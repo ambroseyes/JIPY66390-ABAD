@@ -75,7 +75,8 @@
     border: 1px none;
     display: flex;
     gap: 10px;
-    width: fit-content;
+    color: #fff;
+    font-weight: bold;
 }
 
 .acceuil .agenda {
@@ -166,11 +167,9 @@
 }
 
 .acceuil .annonces {
-    letter-spacing: 0;
-    line-height: normal;
-    margin-top: -2.00px;
     text-align: center;
-    width: fit-content;
+    color: #fff;
+    font-weight: bold;
 }
 
 .acceuil .wrapper-search_accou {
@@ -197,9 +196,7 @@
     position: relative;
 }
 
-.form-inputs .form-control {
-    height: 30px;
-}
+.form-inputs .form-control {}
 
 .form-inputs .form-control:focus {
     box-shadow: none;
@@ -240,12 +237,8 @@
 .acceuil .title {
     color: var(--grey---sombre);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-xxxxl);
+    font-size: 20px;
     font-weight: 600;
-    letter-spacing: -1.20px;
-    line-height: normal;
-    margin-top: -1.00px;
-    width: fit-content;
 }
 
 .acceuil .wrapper-boddy {
@@ -259,17 +252,34 @@
     padding: 0px 100px;
 }
 
+.crer-un-compte a {
+    text-decoration: none;
+    font-size: 15px;
+    color: #fff;
+    height: inherit;
+    width: inherit;
+}
+
+.crer-un-compte:focus a {
+    color: #fff;
+}
+
+.poppins-light-black-16px {
+    font-weight: normal;
+}
+
+.poppins-semi-bold-black-16px {
+    font-weight: bold;
+}
+
 .acceuil .slide_container {
     background-color: #f1fbf780;
-    border: 1px none;
-    height: 323px;
     max-width: 100%;
     overflow: hidden;
     width: 100%;
 }
 
 .acceuil .container-container {
-    height: 323px;
     position: relative;
     width: 100%;
     background-image: url("../img/icon-container-1@1x.svg");
@@ -288,10 +298,11 @@
     align-items: center;
     border: 1px none;
     display: flex;
-    height: 323px;
+    height: max-content;
     padding: 0px 50px;
     position: relative;
     width: -webkit-fill-available;
+    position: relative;
 }
 
 .acceuil .subwrapper-slide-text-contet {
@@ -316,18 +327,14 @@
 .acceuil .gestion-locative {
     color: var(--vert);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-xxxxl);
+    font-size: 25px;
     font-weight: 600;
-    letter-spacing: -1.20px;
-    line-height: normal;
-    margin-top: -1.00px;
-    width: fit-content;
 }
 
 .acceuil .un-logiciel-de-gesti {
     color: var(--grey---sombre);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-l);
+    font-size: 15px;
     font-weight: 500;
     letter-spacing: -0.60px;
     line-height: normal;
@@ -344,7 +351,6 @@
     justify-content: center;
     padding: 4px 8px;
     transition: all 0.2s ease;
-    width: fit-content;
 }
 
 .acceuil .button:hover {
@@ -352,10 +358,8 @@
 }
 
 .acceuil .crer-un-compte {
-    letter-spacing: -0.60px;
-    line-height: normal;
-    margin-top: -1.00px;
-    width: fit-content;
+    color: #fff;
+    font-weight: bolder;
 }
 
 .acceuil .wrapper-remarque {
@@ -363,7 +367,7 @@
     border: 1px none;
     display: flex;
     gap: 20px;
-    width: fit-content;
+    padding: 25px 0px;
 }
 
 .acceuil .frame-779 {
@@ -409,11 +413,12 @@
 }
 
 .acceuil .nos-partenaires {
-    letter-spacing: -0.80px;
     line-height: normal;
-    margin-top: -1.00px;
     text-align: center;
     width: fit-content;
+    font-weight: bolder;
+    font-size: 25px;
+    padding: 15px 0px;
 }
 
 .acceuil .subwrapper-partenaires {
@@ -437,12 +442,10 @@
 
 .acceuil .wrapper-logos {
     align-items: center;
-    border: 1px solid aliceblue;
     display: flex;
     justify-content: space-between;
-    width: 75%;
+    width: 100%;
     padding: 15px 0px;
-    background-color: aliceblue;
 }
 
 .acceuil .dossiercom {
@@ -539,14 +542,14 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    width: fit-content;
+    width: 100%;
+    max-width: 100%;
 }
 
 .acceuil .annonces-faites-par {
-    letter-spacing: -0.80px;
     line-height: normal;
-    margin-top: -1.00px;
-    width: fit-content;
+    width: -webkit-fill-available;
+    font-size: 20px;
 }
 
 .acceuil .rectangle-4207 {
@@ -688,6 +691,7 @@
     justify-content: center;
     padding: 2px 8px;
     width: fit-content;
+    color: red;
 }
 
 .acceuil .vente {
@@ -1022,7 +1026,6 @@
 }
 
 .acceuil .x600-charges-comprises-12 {
-    letter-spacing: -0.64px;
     line-height: normal;
     width: fit-content;
 }
@@ -1050,6 +1053,7 @@
     letter-spacing: -0.64px;
     line-height: normal;
     width: fit-content;
+    color: green;
 }
 
 .acceuil .image-34-1 {
@@ -1156,7 +1160,6 @@
 
 .acceuil .wrapper-avis {
     align-items: flex-start;
-    align-self: stretch;
     border: 1px none;
     display: flex;
     flex-direction: column;
@@ -1175,10 +1178,8 @@
 }
 
 .acceuil .name {
-    letter-spacing: -0.80px;
-    line-height: normal;
-    margin-top: -1.00px;
-    width: fit-content;
+    font-size: 20px;
+    font-weight: bold;
 }
 
 .acceuil .span1 {
@@ -1201,7 +1202,6 @@
     border: 1px none;
     display: flex;
     gap: 28px;
-    height: 230px;
     width: 100%;
     max-width: -webkit-fill-available;
     max-width: 100%;
@@ -1245,11 +1245,10 @@
 .acceuil .vous-aussi-partagez {
     color: var(--grey---sombre);
     font-family: var(--font-family-poppins);
-    font-size: var(--font-size-l);
     font-weight: 400;
-    letter-spacing: -0.60px;
     line-height: normal;
     width: 156px;
+    font-size: 15px;
 }
 
 .acceuil .button-1 {
@@ -1272,13 +1271,9 @@
 
 .acceuil .laisser-un-commentaire {
     color: var(--blanc);
-    font-family: var(--font-family-poppins);
-    font-size: var(--font-size-l);
-    font-weight: 400;
-    letter-spacing: -0.60px;
-    line-height: normal;
-    margin-top: -1.00px;
-    width: fit-content;
+    font-family: 'Poppins';
+    font-size: 15px;
+    font-weight: bold;
 }
 
 .acceuil .wrapper-avis_user {
@@ -1311,9 +1306,7 @@
 }
 
 .acceuil .is-be-upon-sang-fond {
-    align-self: stretch;
-    letter-spacing: -0.60px;
-    line-height: normal;
+    font-size: 15px;
 }
 
 .acceuil .icon-star {
@@ -1323,10 +1316,14 @@
 
 .acceuil .wrapper-avis_user_information {
     align-items: center;
-    align-self: stretch;
     border: 1px none;
     display: flex;
     gap: 8px;
+    font-family: 'Poppins';
+    font-size: 15px;
+    padding: 7px 0px;
+    width: -webkit-fill-available;
+    max-width: -webkit-fill-available;
 }
 
 .acceuil .image-1 {
@@ -1384,7 +1381,6 @@
     position: relative;
     align-items: center;
     background-color: #2e2e2e;
-    border: 1px none;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1406,6 +1402,8 @@
     margin-top: 25px;
     width: 100%;
     max-width: 100%;
+    color: #fff;
+    font-weight: bold;
 }
 
 .acceuil .xxl-immo-tous-droits-rservs-2022 {
@@ -1505,7 +1503,7 @@
     border: 1px none;
     display: flex;
     width: 100%;
-    padding: 15px 0px;
+    padding: 15px 0px 0px;
 }
 
 .acceuil .passer-la-page-de {
@@ -1530,7 +1528,6 @@
 }
 
 .acceuil .passer-la-page-dannonce {
-    line-height: normal;
     margin: 0;
     width: 100%;
     padding: 15px 0px;

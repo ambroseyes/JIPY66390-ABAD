@@ -47,7 +47,7 @@
                             
                                 {% if field.errors %}
                                     <li>
-                                        <b>{{ field.label }} : </b> 
+                                        <b>Le champ {{ field.label }} : </b> 
                                         {{ field.errors|first }}
                                     </li>
                                 {% endif %}
@@ -93,9 +93,10 @@
                             {% render_field form.fax_entrep class="form-control field" placeholder=form.fax_entrep.help_text %}
                             <div class="invalid-feedback">{{ form.fax_entrep.errors|first }}</div>
                         </div>
-                        <div class="form-group mleft field-50 {% if form.email_entrep.errors %}has-error{% endif %}">
-                            <label for="{{ form.email_entrep.id_for_label }}">{{form.email_entrep.label}}</label> 
+                        <div class="form-group mleft field-50 {% if form.email_entrep.errors %}has-error{% endif %}"> 
+                            <label for="{{ form.email_entrep.id_for_label }}">{{form.email_entrep.label}}</label>
                             {% render_field form.email_entrep class="form-control field" placeholder=form.email_entrep.help_text %}
+                               
                             <div class="invalid-feedback">{{ form.email_entrep.errors|first }}</div>
                         </div>
                     </div>
@@ -150,10 +151,10 @@
                         Informations de connexion
                     </div>
                     <div class="wrapper-field-group">
-                        <div class="form-group {% if form.email.errors %}has-error{% endif %}">
+                        <div class="form-group {% if form_user.email.errors %}has-error{% endif %}">
                             <label for="{{ form.email.id_for_label }}">{{form.email.label}}</label> 
                             {% render_field form.email class="form-control field"%}
-                            <div class="invalid-feedback">{{ form.email.errors|first }}</div>
+                            <div class="invalid-feedback">{{ form_user.email.errors|first }}</div>
                         </div>
                         <div class="form-group {% if form.password.errors %}has-error{% endif %}">
                             <label for="{{ form.password.id_for_label }}">{{form.password.label}}</label> 
@@ -168,14 +169,17 @@
                         
                     </div>
                 </div>
+
                 <div class="row">
                     <div class="poppins-semi-bold-mine-shaft-22px">
                         Conditions d'utilisation
                     </div>
-                    <div class="wrapper-field-group">
+                    <div class="wrapper-field-line">
                         <div class="form-group {% if form.actived.errors %}has-error{% endif %}">
-                            <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
-                            {% render_field form.actived class="form-control field" %}
+                            <div class="cu">
+                                {% render_field form.actived class="form-control field" %}
+                                <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
+                            </div>
                             <div class="invalid-feedback">{{ form.actived.errors|first }}</div>
                         </div>
                     </div>

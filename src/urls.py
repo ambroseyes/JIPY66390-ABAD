@@ -7,9 +7,9 @@ from accounts import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('XXL-IMMO/home', views.landing_page, name="landing_page"),
 
     path('', include('accounts.urls')),
+    path('XXL-IMMO/', include('annonces.urls')),
     path('XXL-IMMO/md_reg/', include('md_reg.urls')),
     path('XXL-IMMO/md_finance/', include('md_finance.urls')),
     path('XXL-IMMO/md_cptable/', include('md_cptable.urls')),

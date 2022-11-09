@@ -1,0 +1,752 @@
+/* screen - creation-d-un-mandat-infos-personnelles */
+
+.creation-d-un-mandat-infos-personnelles {
+  align-items: flex-start;
+  background-color: var(--baby-powder);
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 720px;
+  min-width: 1279px;
+  width: 100%;
+}
+
+.creation-d-un-mandat-infos-personnelles .header {
+  align-items: center;
+  background-color: var(--vert);
+  border-style: none;
+  display: flex;
+  height: 52px;
+  justify-content: space-between;
+  padding: 10px 8px;
+  width: 1279px;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-logo_setting_content {
+  align-items: center;
+  border: 1px none;
+  display: flex;
+  gap: 14px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-logo_text {
+  height: 32px;
+  min-width: 127px;
+}
+
+.creation-d-un-mandat-infos-personnelles .category {
+  cursor: pointer;
+  height: 22px;
+  min-width: 22px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7839 {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  gap: 14px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-783 {
+  align-items: center;
+  border: 1px none;
+  display: flex;
+  gap: 10px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .agenda {
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .x {
+  height: 5.52px;
+  min-width: 6.27px;
+}
+
+.creation-d-un-mandat-infos-personnelles .messagerie {
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .x-1 {
+  height: 5.52px;
+  min-width: 6.27px;
+}
+
+.creation-d-un-mandat-infos-personnelles .to-do-list {
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .x-2 {
+  height: 5.52px;
+  min-width: 6.27px;
+}
+
+.creation-d-un-mandat-infos-personnelles .appel-de-loyer {
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .x-3 {
+  height: 5.52px;
+  min-width: 6.27px;
+}
+
+.creation-d-un-mandat-infos-personnelles .ged {
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .x-4 {
+  height: 5.52px;
+  min-width: 6.27px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7731 {
+  align-items: flex-start;
+  background-color: var(--green);
+  border: 2px none;
+  border-radius: 74px;
+  cursor: pointer;
+  display: flex;
+  mix-blend-mode: screen;
+  padding: 4px 8px;
+  transition: all 0.2s ease;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7731:hover {
+  transform: scale(1.05);
+}
+
+.creation-d-un-mandat-infos-personnelles .annonces {
+  letter-spacing: 0;
+  line-height: normal;
+  margin-top: -2.00px;
+  text-align: center;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-search_accou {
+  align-items: center;
+  border: 1px none;
+  display: flex;
+  gap: 8px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-search-user {
+  align-items: center;
+  background-color: var(--eucalyptus);
+  border: 1px none;
+  border-radius: 4px;
+  display: flex;
+  gap: 14px;
+  height: 32px;
+  mix-blend-mode: screen;
+  padding: 0px 6px;
+  width: 180px;
+}
+
+.creation-d-un-mandat-infos-personnelles .icon-search {
+  height: 18px;
+  min-width: 18px;
+}
+
+.creation-d-un-mandat-infos-personnelles .rechercher-ici {
+  letter-spacing: -0.60px;
+  line-height: normal;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-account {
+  height: 22px;
+  min-width: 21.71px;
+}
+
+.creation-d-un-mandat-infos-personnelles .border {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex: 1;
+  gap: 24px;
+  padding: 28px 40px;
+  width: 1279px;
+}
+
+.creation-d-un-mandat-infos-personnelles .border-1 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-border_top {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-module-name {
+  align-items: flex-start;
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-color: var(--couleur-texte-simple);
+  display: flex;
+  gap: 10px;
+  padding: 6px 0px;
+  width: 140px;
+}
+
+.creation-d-un-mandat-infos-personnelles .registre {
+  letter-spacing: -0.70px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-module-function {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7850 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  border-radius: 2px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 8px;
+  transition: all 0.2s ease;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7850:hover {
+  background-color: #D7F5E9
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-dashboard-registre {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  gap: 8px;
+  height: 15px;
+  width: 124px;
+}
+
+.creation-d-un-mandat-infos-personnelles .dashbord-icon {
+  height: 14px;
+  min-width: 14px;
+}
+
+.creation-d-un-mandat-infos-personnelles .tableau-de-bord {
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7851 {
+  align-items: flex-start;
+  background-color: var(--black-squeeze);
+  border: 1px none;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  padding: 6px 10px 6px 23px;
+  transition: all 0.2s ease;
+  width: 140px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7851:hover {
+  background-color: #F1FBF7
+}
+
+.creation-d-un-mandat-infos-personnelles .x-de-mandat {
+  cursor: pointer;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+  transition: all 0.2s ease;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .x-de-mandat:hover {
+  color: #2DB36F
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7852 {
+  align-items: flex-start;
+  border: 1px none;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  padding: 4px 10px 4px 23px;
+  transition: all 0.2s ease;
+  width: 140px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7852:hover {
+  background-color: #F1FBF7
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper-support {
+  align-items: flex-start;
+  align-self: stretch;
+  border-color: var(--couleur-texte-simple);
+  border-top-style: solid;
+  border-top-width: 0.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0px 0px;
+}
+
+.creation-d-un-mandat-infos-personnelles .wrapper {
+  align-items: center;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  gap: 8px;
+}
+
+.creation-d-un-mandat-infos-personnelles .fa-q-icon {
+  height: 16px;
+  min-width: 16px;
+}
+
+.creation-d-un-mandat-infos-personnelles .fa-q {
+  flex: 1;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -0.50px;
+}
+
+.creation-d-un-mandat-infos-personnelles .assist-icon {
+  height: 14.22px;
+  min-width: 16px;
+}
+
+.creation-d-un-mandat-infos-personnelles .assistance {
+  flex: 1;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7757 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0px 24px;
+  width: 1020px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7853 {
+  align-items: center;
+  align-self: stretch;
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-color: var(--couleur-texte-simple);
+  display: flex;
+  padding: 6px 0px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7772 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0px 24px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7329 {
+  align-items: center;
+  align-self: stretch;
+  border-bottom-style: solid;
+  border-bottom-width: 0.5px;
+  border-color: var(--grey---sombre);
+  display: flex;
+  gap: 28px;
+  padding: 14px 0px;
+}
+
+.creation-d-un-mandat-infos-personnelles .info {
+  letter-spacing: -0.60px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7770 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7733 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 427px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mandat-1 {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 671px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mondat {
+  align-self: stretch;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7634 {
+  align-items: center;
+  align-self: stretch;
+  background-color: var(--white-lilac);
+  border: 1px solid;
+  border-color: var(--gris50);
+  border-radius: 4px;
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px 12px 20px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n8 {
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  width: 635px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7860 {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  gap: 8px;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7859 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 331px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7369 {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 287px;
+}
+
+.creation-d-un-mandat-infos-personnelles .propritaire {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.creation-d-un-mandat-infos-personnelles .propritaires {
+  align-self: stretch;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .liste-des-propritaires {
+  background-color: transparent;
+  border: 0;
+  flex: 1;
+  height: 12px;
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  min-width: 251px;
+  padding: 0;
+}
+
+.creation-d-un-mandat-infos-personnelles .liste-des-propritaires::placeholder {
+  color: #91949999;
+}
+
+.creation-d-un-mandat-infos-personnelles .adresse {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.creation-d-un-mandat-infos-personnelles .adresse-s {
+  align-self: stretch;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7634-2 {
+  align-items: flex-start;
+  align-self: stretch;
+  background-color: var(--white-lilac);
+  border: 1px solid;
+  border-color: var(--gris50);
+  border-radius: 4px;
+  display: flex;
+  gap: 10px;
+  height: 80px;
+  padding: 8px 14px;
+}
+
+.creation-d-un-mandat-infos-personnelles .liste-des-propritaires-1 {
+  align-self: stretch;
+  background-color: transparent;
+  border: 0;
+  flex: 1;
+  height: 64px;
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  min-width: 259px;
+  padding: 0;
+}
+
+.creation-d-un-mandat-infos-personnelles .liste-des-propritaires-1::placeholder {
+  color: #91949999;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7665 {
+  align-items: center;
+  border: 1.5px solid;
+  border-color: var(--vert);
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 8px;
+  transition: all 0.2s ease;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7665:hover {
+  transform: scale(1.05);
+}
+
+.creation-d-un-mandat-infos-personnelles .ajouter-un-propritaire {
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.50px;
+  text-align: center;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7858 {
+  align-items: flex-start;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 331px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mandat-2 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.creation-d-un-mandat-infos-personnelles .date-de-dbut {
+  align-self: stretch;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7634-1 {
+  align-items: center;
+  background-color: var(--white-lilac);
+  border: 1px solid;
+  border-color: var(--gris50);
+  border-radius: 4px;
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px 12px 20px;
+  width: 200px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mandat {
+  background-color: transparent;
+  border: 0;
+  flex: 1;
+  height: 12px;
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  min-width: 164px;
+  padding: 0;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mandat::placeholder {
+  color: #91949999;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mandat-3 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.creation-d-un-mandat-infos-personnelles .date-de-fin {
+  align-self: stretch;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mandat-4 {
+  align-items: flex-start;
+  align-self: stretch;
+  border: 1px none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.creation-d-un-mandat-infos-personnelles .n-de-mondat-1 {
+  align-self: stretch;
+  letter-spacing: -0.50px;
+  line-height: normal;
+  margin-top: -1.00px;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7634-3 {
+  align-items: flex-start;
+  align-self: stretch;
+  background-color: var(--white-lilac);
+  border: 1px solid;
+  border-color: var(--gris50);
+  border-radius: 4px;
+  display: flex;
+  gap: 10px;
+  height: 80px;
+  padding: 14px;
+}
+
+.creation-d-un-mandat-infos-personnelles .obserrvation {
+  align-self: stretch;
+  background-color: transparent;
+  border: 0;
+  flex: 1;
+  height: 52px;
+  letter-spacing: -0.40px;
+  line-height: normal;
+  margin-top: -1.00px;
+  min-width: 303px;
+  padding: 0;
+}
+
+.creation-d-un-mandat-infos-personnelles .obserrvation::placeholder {
+  color: #91949999;
+}
+
+.creation-d-un-mandat-infos-personnelles .frame-7737 {
+  align-items: center;
+  align-self: stretch;
+  border-color: var(--couleur-texte-simple);
+  border-top-style: solid;
+  border-top-width: 0.5px;
+  display: flex;
+  height: 52px;
+  justify-content: flex-end;
+  padding: 18px 0px 0px;
+}
+
+.creation-d-un-mandat-infos-personnelles .button {
+  align-items: center;
+  background-color: var(--tropical-rain-forest);
+  border: 2px none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 8px 32px;
+  transition: all 0.2s ease;
+  width: fit-content;
+}
+
+.creation-d-un-mandat-infos-personnelles .button:hover {
+  transform: scale(1.05);
+}
+
+.creation-d-un-mandat-infos-personnelles .terminer {
+  letter-spacing: -0.60px;
+  line-height: normal;
+  margin-top: -2.00px;
+  text-align: center;
+  width: fit-content;
+}

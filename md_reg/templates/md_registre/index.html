@@ -1,186 +1,143 @@
 {% extends 'base_reg.html' %}
 
 
+{% block title %} 
+    DASHBORARD
+{% endblock %}
+
+
 {% block content %}
-<div class="col-md-9">
-    <div class="wrapper-body_1">
-        <div class="wrapper-1">
-            <div class="derniers-mandats-enregistrer poppins-semi-bold-deep-sea-12px">Derniers mandats enregistrer</div>
-            <div class="rectangle-4206-1"></div>
-        </div>
-        <div class="wrapper-last_mandat_list">
-            <div class="sub-wrapper-mandat">
-                <div class="wrapper-mandat_number">
-                    <div class="n-8 poppins-bold-green-12px">
-                        <span class="poppins-bold-green-12px">n° </span><span class="span1 poppins-bold-green-18px">8</span>
-                    </div>
-                </div>
-                <div class="mandat">
-                    <div class="frame-7709">
-                        <div class="nom-du-mandat poppins-semi-bold-mine-shaft-10px">Nom du mandat</div>
-                        <p class="phone poppins-light-mine-shaft-8px">12 / 12 / 2022</p>
-                    </div>
-                    <div class="frame-7768">
-                        <div class="adresse-du-mandat poppins-normal-mine-shaft-10px">Adresse du mandat</div>
-                        <div class="observation poppins-light-mine-shaft-8px">observation</div>
-                    </div>
-                    <div class="date-de-fin poppins-normal-mine-shaft-8px">Date de fin</div>
-                </div>
-            </div>
-    
-            <div class="sub-wrapper-mandat">
-                <div class="wrapper-mandat_number">
-                    <div class="n-8 poppins-bold-green-12px">
-                        <span class="poppins-bold-green-12px">n° </span><span class="span1 poppins-bold-green-18px">8</span>
-                    </div>
-                </div>
-                <div class="mandat">
-                    <div class="frame-7709">
-                        <div class="nom-du-mandat poppins-semi-bold-mine-shaft-10px">Nom du mandat</div>
-                        <p class="phone poppins-light-mine-shaft-8px">12 / 12 / 2022</p>
-                    </div>
-                    <div class="frame-7768">
-                        <div class="adresse-du-mandat poppins-normal-mine-shaft-10px">Adresse du mandat</div>
-                        <div class="observation poppins-light-mine-shaft-8px">observation</div>
-                    </div>
-                    <div class="date-de-fin poppins-normal-mine-shaft-8px">Date de fin</div>
-                </div>
-            </div>
-    
-            <div class="sub-wrapper-mandat">
-                <div class="wrapper-mandat_number">
-                    <div class="n-8 poppins-bold-green-12px">
-                        <span class="poppins-bold-green-12px">n° </span><span class="span1 poppins-bold-green-18px">8</span>
-                    </div>
-                </div>
-                <div class="mandat">
-                    <div class="frame-7709">
-                        <div class="nom-du-mandat poppins-semi-bold-mine-shaft-10px">Nom du mandat</div>
-                        <p class="phone poppins-light-mine-shaft-8px">12 / 12 / 2022</p>
-                    </div>
-                    <div class="frame-7768">
-                        <div class="adresse-du-mandat poppins-normal-mine-shaft-10px">Adresse du mandat</div>
-                        <div class="observation poppins-light-mine-shaft-8px">observation</div>
-                    </div>
-                    <div class="date-de-fin poppins-normal-mine-shaft-8px">Date de fin</div>
-                </div>
-            </div>
-    
-            <div class="sub-wrapper-mandat">
-                <div class="wrapper-mandat_number">
-                    <div class="n-8 poppins-bold-green-12px">
-                        <span class="poppins-bold-green-12px">n° </span><span class="span1 poppins-bold-green-18px">8</span>
-                    </div>
-                </div>
-                <div class="mandat">
-                    <div class="frame-7709">
-                        <div class="nom-du-mandat poppins-semi-bold-mine-shaft-10px">Nom du mandat</div>
-                        <p class="phone poppins-light-mine-shaft-8px">12 / 12 / 2022</p>
-                    </div>
-                    <div class="frame-7768">
-                        <div class="adresse-du-mandat poppins-normal-mine-shaft-10px">Adresse du mandat</div>
-                        <div class="observation poppins-light-mine-shaft-8px">observation</div>
-                    </div>
-                    <div class="date-de-fin poppins-normal-mine-shaft-8px">Date de fin</div>
-                </div>
-            </div>
-        </div>
+<div class="wrapper-body_1">
+    <div class="wrapper-1">
+        <div class="derniers-mandats-enregistrer poppins-semi-bold-deep-sea-12px">Derniers mandats enregistrer</div>
+        <div class="rectangle-4206-1"></div>
     </div>
-    <div class="wrapper-bo">
-        <div class="wrapper-2">
-            <div class="wrapper-1">
-                <div class="registres-ayont-expirs poppins-semi-bold-deep-sea-12px">Registres ayont expirés</div>
-                <div class="rectangle-4206"></div>
-            </div>
-            <div class="wrapper-3">
-                <div class="mandat">
-                    <div class="number_of_expired_mandat">
-                        <div class="frame-7767-1">
-                            <div class="frame-7845">
-                                <p class="nombre-de-mandats-ayant-expirs poppins-semi-bold-mine-shaft-12px">
-                                    Nombre de mandats ayant expirés
-                                </p>
-                                <div class="consulter-les poppins-normal-mine-shaft-10px">Consulter les</div>
-                            </div>
-                        </div>
-                        <div class="number">10</div>
-                    </div>
+    <div class="wrapper-last_mandat_list">
+        {% for mand in mandats %}
+        <div class="sub-wrapper-mandat">
+            <div class="wrapper-mandat_number">
+                <div class="n-8 poppins-bold-green-12px">
+                    <span class="poppins-bold-green-12px">n° </span><span class="span1 poppins-bold-green-18px">{{mand.id}}</span>
                 </div>
             </div>
-        </div>
-        <div class="wrapper-2">
-            <div class="wrapper-1">
-                <div class="projet-de-mandat poppins-semi-bold-deep-sea-12px">Projet de mandat</div>
-                <div class="rectangle-4206-2"></div>
-            </div>
-            <div class="wrapper-3">
-                <div class="mandat">
-                    <p class="crer-un-projet-de-mandat poppins-semi-bold-mine-shaft-12px">Créer un projet de mandat</p>
-                    <div class="frame-7768-1">
-                        <p class="crer-un-projet-de-m poppins-normal-mine-shaft-10px">
-                            Créer un projet de mandat de gestion. Vous pourrez ainsi notamment imprimer un mandat de gestion à faire valider par votre mandant
-                        </p>
+            <div class="mandat">
+                <div class="frame-7709">
+                    <div class="nom-du-mandat poppins-semi-bold-mine-shaft-10px">
+                        {{mand.numero_projet_mandat}}
                     </div>
-                </div>
-            </div>
-            <div class="wrapper-3">
-                <div class="mandat">
-                    <p class="transformer-un-projet-en-mandat poppins-semi-bold-mine-shaft-12px">
-                        Transformer un projet en mandat
+                    <p class="phone poppins-light-mine-shaft-8px">
+                        {{mand.date_deb|date:"d/m/Y"}}
                     </p>
-                    <div class="frame-7768-2">
-                        <p class="validez-un-projet-en poppins-normal-mine-shaft-10px">
-                            Validez un projet en le transformant en mandat de gestion
-                        </p>
+                </div>
+                <div class="frame-7768">
+                    <div class="adresse-du-mandat poppins-normal-mine-shaft-10px">
+                        {{mand.adress_mandat}}
                     </div>
+                    <div class="observation poppins-light-mine-shaft-8px">{{mand.observations}}</div>
+                </div>
+                <div class="date-de-fin poppins-normal-mine-shaft-8px">{{mand.date_fin|date:"d/m/Y"}}</div>
+            </div>
+        </div>
+        {% empty %}
+        <p style="color:red; text-align:center">Pas de données</p>
+        {% endfor %}
+        
+    </div>
+</div>
+
+<div class="wrapper-bo">
+    <div class="wrapper-2">
+        <div class="wrapper-1">
+            <div class="registres-ayont-expirs poppins-semi-bold-deep-sea-12px">Registres ayont expirés</div>
+            <div class="rectangle-4206"></div>
+        </div>
+        <div class="wrapper-3">
+            <div class="mandat">
+                <div class="number_of_expired_mandat">
+                    <div class="frame-7767-1">
+                        <div class="frame-7845">
+                            <p class="nombre-de-mandats-ayant-expirs poppins-semi-bold-mine-shaft-12px">
+                                Nombre de mandats ayant expirés
+                            </p>
+                            <div class="consulter-les poppins-normal-mine-shaft-10px">Consulter les</div>
+                        </div>
+                    </div>
+                    <div class="number">0</div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="wrapper-bo">
-        <div class="wrapper-2">
-            <div class="wrapper-1">
-                <div class="registre-de-mandat poppins-semi-bold-deep-sea-12px">registre de mandat</div>
-                <div class="rectangle-4206-3"></div>
-            </div>
-            <div class="wrapper-3">
-                <div class="mandat">
-                    <div class="ajouter-un-nouveau-mandat poppins-semi-bold-mine-shaft-12px">Ajouter un nouveau mandat</div>
-                    <div class="explain">
-                        <p class="crer-un-projet-de-m-1 poppins-normal-mine-shaft-10px">
-                            Créer un projet de mandat de gestion. Vous pourrez ainsi notamment imprimer un mandat de gestion à faire valider par votre mandant
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div class="wrapper-3">
-                <div class="mandat">
-                    <div class="faire-une-rservation poppins-semi-bold-mine-shaft-12px">Faire une réservation</div>
-                    <div class="frame-7768-3">
-                        <p class="rserver-un-numro-d poppins-normal-mine-shaft-10px">
-                            Réserver un numéro de mandat. Vous pourrez le compléter ultérieurement
-                        </p>
-                    </div>
-                </div>
-            </div>
+    <div class="wrapper-2">
+        <div class="wrapper-1">
+            <div class="projet-de-mandat poppins-semi-bold-deep-sea-12px">Projet de mandat</div>
+            <div class="rectangle-4206-2"></div>
         </div>
-        <div class="wrapper-2">
-            <div class="wrapper-1">
-                <div class="solde-de-mandat-existant poppins-semi-bold-deep-sea-12px">Solde de mandat existant</div>
-                <div class="rectangle-4206"></div>
-            </div>
-            <div class="wrapper-3">
-                <div class="mandat">
-                    <div class="registre poppins-semi-bold-mine-shaft-14px">Enregistrer vos modèle existant</div>
-                    <div class="frame-7768-4">
-                        <p class="reprenez-la-liste-de poppins-normal-mine-shaft-10px">
-                            Reprenez la liste de vos mandats existants. Cette saisie ne générera pas de numéro de mandat car les mandats ont obtenu leur numérotation dans le passé
-                        </p>
-                    </div>
+        <div class="wrapper-3">
+            <a href="{% url 'index_md_reg_projet_mandats' %}" class="mandat">
+                <p class="crer-un-projet-de-mandat poppins-semi-bold-mine-shaft-12px">Créer un projet de mandat</p>
+                <div class="frame-7768-1">
+                    <p class="crer-un-projet-de-m poppins-normal-mine-shaft-10px">
+                        Créer un projet de mandat de gestion. Vous pourrez ainsi notamment imprimer un mandat de gestion à faire valider par votre mandant
+                    </p>
                 </div>
-            </div>
+            </a>
+        </div>
+        <div class="wrapper-3">
+            <a href="{% url 'index_md_reg_projet_mandats' %}" class="mandat">
+                <p class="transformer-un-projet-en-mandat poppins-semi-bold-mine-shaft-12px">
+                    Transformer un projet en mandat
+                </p>
+                <div class="frame-7768-2">
+                    <p class="validez-un-projet-en poppins-normal-mine-shaft-10px">
+                        Validez un projet en le transformant en mandat de gestion
+                    </p>
+                </div>
+            </a>
         </div>
     </div>
 </div>
+<div class="wrapper-bo">
+    <div class="wrapper-2">
+        <div class="wrapper-1">
+            <div class="registre-de-mandat poppins-semi-bold-deep-sea-12px">registre de mandat</div>
+            <div class="rectangle-4206-3"></div>
+        </div>
+        <div class="wrapper-3">
+            <a href="{% url 'index_md_reg_mandats' %}" class="mandat">
+                <div class="ajouter-un-nouveau-mandat poppins-semi-bold-mine-shaft-12px">Ajouter un nouveau mandat</div>
+                <div class="explain">
+                    <p class="crer-un-projet-de-m-1 poppins-normal-mine-shaft-10px">
+                        Créer un projet de mandat de gestion. Vous pourrez ainsi notamment imprimer un mandat de gestion à faire valider par votre mandant
+                    </p>
+                </div>
+            </a>
+        </div>
+        <div class="wrapper-3">
+            <div class="mandat">
+                <div class="faire-une-rservation poppins-semi-bold-mine-shaft-12px">Faire une réservation</div>
+                <div class="frame-7768-3">
+                    <p class="rserver-un-numro-d poppins-normal-mine-shaft-10px">
+                        Réserver un numéro de mandat. Vous pourrez le compléter ultérieurement
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="wrapper-2">
+        <div class="wrapper-1">
+            <div class="solde-de-mandat-existant poppins-semi-bold-deep-sea-12px">Solde de mandat existant</div>
+            <div class="rectangle-4206"></div>
+        </div>
+        <div class="wrapper-3">
+            <div class="mandat">
+                <div class="registre poppins-semi-bold-mine-shaft-14px">Enregistrer vos modèle existant</div>
+                <div class="frame-7768-4">
+                    <p class="reprenez-la-liste-de poppins-normal-mine-shaft-10px">
+                        Reprenez la liste de vos mandats existants. Cette saisie ne générera pas de numéro de mandat car les mandats ont obtenu leur numérotation dans le passé
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> 
 {% endblock %}
-    

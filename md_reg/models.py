@@ -6,8 +6,14 @@ from md_locative.models import (TYPE_BAIL, FICHE_PROPRIETAIRE_locat)
 
 
 class FICHE_PROJET_MANDAT(models.Model):
-    numero_projet_mandat = models.CharField("Numéro du projet de mandat", 
-                                max_length=200, db_index=True, default="PROJET") 
+    numero_projet_mandat = models.CharField(
+        "Numéro du projet de mandat", 
+        max_length=200, 
+        db_index=True, 
+        default="PROJET",
+        null=True,
+        blank=True
+    ) 
     user = models.ForeignKey(User, on_delete=models.CASCADE, 
             verbose_name="Autheur", db_index=True)
 
@@ -15,7 +21,11 @@ class FICHE_PROJET_MANDAT(models.Model):
         on_delete=models.CASCADE, 
         verbose_name="Propriétaire/mandant")
             
-    adress_mandat = models.TextField("Adresse du propriétaire / mandant")
+    adress_mandat = models.TextField(
+        "Adresse du propriétaire / mandant",
+        null=True,
+        blank=True
+    )
     
     date_deb = models.DateField("Date de début", auto_now=False, auto_now_add=False)
     date_fin = models.DateField("Date de fin", auto_now=False, auto_now_add=False)
