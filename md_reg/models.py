@@ -9,29 +9,38 @@ class FICHE_PROJET_MANDAT(models.Model):
     numero_projet_mandat = models.CharField(
         "Numéro du projet de mandat", 
         max_length=200, 
-        db_index=True, 
-        default="PROJET",
-        null=True,
-        blank=True
+        db_index=True,
+        unique=True,
+        help_text="Veuillez entrez votre numéro du projet de mandat"
     ) 
     user = models.ForeignKey(User, on_delete=models.CASCADE, 
             verbose_name="Autheur", db_index=True)
 
-    proprio_mandat = models.ForeignKey(FICHE_PROPRIETAIRE_locat, 
+    proprio_mandat = models.ForeignKey(
+        FICHE_PROPRIETAIRE_locat, 
         on_delete=models.CASCADE, 
-        verbose_name="Propriétaire/mandant")
+        verbose_name="Propriétaire/mandant",
+        help_text="Choisir un propriétaire/mandant"
+    )
             
     adress_mandat = models.TextField(
         "Adresse du propriétaire / mandant",
         null=True,
-        blank=True
+        blank=True,
+        help_text="Adresse du propriétaire/mandant"
     )
     
     date_deb = models.DateField("Date de début", auto_now=False, auto_now_add=False)
     date_fin = models.DateField("Date de fin", auto_now=False, auto_now_add=False)
     observations = models.TextField("Observations", null=True, blank=True)
 
-    is_mandat = models.BooleanField("Est un mandat ?", default=False, null=True, blank=True)
+    is_mandat = models.BooleanField(
+        "Est un mandat ?", 
+        default=False, 
+        null=True, 
+        blank=True, 
+        help_text="Est un mandat ?"
+    )
     
     def __str__(self):
         if self.is_mandat:
@@ -44,21 +53,29 @@ class FICHE_PROJET_MANDAT(models.Model):
 
 class FICHE_AUTRE_INFOS(models.Model):
     #====================clés étrangères=========================================================
-    projet_mandat = models.OneToOneField(FICHE_PROJET_MANDAT, 
-            on_delete=models.CASCADE, 
-            verbose_name="Projet de mandat concerné",
-            related_name="fiche_autre_infos")
+    projet_mandat = models.OneToOneField(
+        FICHE_PROJET_MANDAT, 
+        on_delete=models.CASCADE, 
+        verbose_name="Projet de mandat concerné",
+        related_name="fiche_autre_infos"
+    )
     #============================================================================================
-    depot_garantie_conserv = models.BooleanField("Dépot de garantie",
-            default=False, null=True, blank=True, db_index=True)
+    depot_garantie_conserv = models.BooleanField(
+        "Dépot de garantie",
+        default=False, 
+        null=True, 
+        blank=True, 
+        db_index=True
+    )
     provision_charge = models.BooleanField("Povision pour charge",
             default=False, null=True, blank=True, db_index=True)
     type_bail = models.ForeignKey(TYPE_BAIL, 
             on_delete=models.CASCADE, 
             verbose_name="Type de bail concerné",
             null=True, blank=True, db_index=True)
-    mandataire_rech_loc = models.BooleanField("Mandataire de recherche locataire",
-            default=False, null=True, blank=True, db_index=True)
+    mandataire_rech_loc = models.BooleanField(
+        "Mandataire de recherche locataire",
+        default=False, null=True, blank=True, db_index=True)
     taux_ht = models.CharField("Taux HT", max_length = 150, 
                 null=True, blank=True, db_index=True)
     base_calcul = models.CharField("Base de calcul", 

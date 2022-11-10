@@ -2,9 +2,12 @@
 
 {% for prj in projet_mandats %}
     <tr>
-        <th scope="row">
-            {{prj.numero_projet_mandat}}--{{prj.id}}
-        </th>
+        <td>
+            <input name="checkbox-{{ prj.id }}" id="box-{{ prj.id }}" class="ads_Checkbox" type="checkbox"/>
+        </td>
+        <td>
+            {{prj.numero_projet_mandat}}
+        </td>
         <td>{{prj.proprio_mandat.name}}</td>
         <td>{{prj.adress_mandat}}</td>
         <td>{{prj.date_deb|date:"d/m/Y"}}</td>

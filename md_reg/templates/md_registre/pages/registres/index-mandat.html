@@ -47,6 +47,9 @@
 
             <thead>
                 <tr>
+                    <th scope="col">
+                        <input name="checkbox" id="checkbox-first" class="ads_Checkbox" type="checkbox"/>
+                    </th>
                     <th scope="col">Numéro</th>
                     <th scope="col">Propriétaire</th>
                     <th scope="col">Adresse du propriétaire / mandante</th>
@@ -56,15 +59,16 @@
                 </tr>
             </thead>
 
-            <tbody hx-get="{% url 'liste_mandat' %}" hx-trigger="load, pojetMandatListChanged from:body">
+            <tbody id="tbody" hx-get="{% url 'liste_mandat' %}" hx-trigger="load, pojetMandatListChanged from:body">
 
-                <tr colspan="6">
+                <tr colspan="7">
                     <td>Loading.......</td>
                 </tr>
 
             </tbody>
           </table>
     </div>
+
     <div class="frame-7764">
         <div class="frame-7764-1">
             <img class="print-icon" src="{% static 'img/print-icon@2x.svg' %}" alt="print-icon" />
@@ -74,4 +78,48 @@
         </div>
     </div>
 </div>     
+{% endblock %}
+
+{% block script %}
+<script>
+    $(function(){
+       
+
+        $('#checkbox-first').click(function () {
+            if($(this).is(":checked")){
+                $('input:checkbox').prop("checked", true); 
+                $('#tbody').css('background', '#e2e5e9');
+            }else{
+                $('input:checkbox').prop("checked", false); 
+                $('#tbody').css('background', '#fff');
+            }
+        });
+
+
+        $('input[id^="box-"]:checkbox').click(function () {
+            console.log($(this))
+            if($(this).is(":checked")){
+                $(this).prop("checked", true); 
+                $(this).parent().css('background', '#e2e5e9');
+            }else{
+                $(this).prop("checked", false); 
+                $(this).parent().css('background', '#fff');
+            }
+        });
+
+
+
+        $(".frame-7764-1").click(function(){
+            var test = new Array();
+            $("input:checked").not('#checkbox:checkbox').each(function() {
+                test.push($(this).val());
+            });
+ 
+            alert("Selcted tr : " + test);
+        });
+        
+
+    });
+
+</script>        
 {% endblock %}

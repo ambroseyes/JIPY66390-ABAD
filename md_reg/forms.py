@@ -12,9 +12,12 @@ class ProjetMandatForm(forms.ModelForm):
 
     class Meta:
         model = FICHE_PROJET_MANDAT
-        fields = ['numero_projet_mandat', 'proprio_mandat',
-                'adress_mandat', 'date_deb', 'date_fin', 
-                'observations']
+        fields = [
+            'numero_projet_mandat', 'proprio_mandat',
+            'adress_mandat', 'date_deb', 'date_fin', 
+            'observations'
+        ]
+        
     
     def clean_date_fin(self):
         date_deb = self.cleaned_data["date_deb"]
@@ -49,6 +52,7 @@ class MandatForm(forms.ModelForm):
             'date_deb','date_fin', 
             'observations'
         ]
+        
     
     def clean_date_fin(self):
         date_deb = self.cleaned_data["date_deb"]
@@ -70,10 +74,19 @@ class MandatForm(forms.ModelForm):
 class AutreInfosForm(forms.ModelForm):
     class Meta:
         model = FICHE_AUTRE_INFOS
-        fields = ['depot_garantie_conserv', 'provision_charge',
-                'type_bail', 'mandataire_rech_loc', 'taux_ht', 'base_calcul',
-                'taux_tva', 'honoraire_ht_rech_locat', 'honoraire_ht_etat_lieu', 
-                'superficie', 'zone']
+        fields = [
+            'depot_garantie_conserv', 'provision_charge',
+            'type_bail', 'mandataire_rech_loc', 
+            'taux_ht', 'base_calcul',
+            'taux_tva', 'honoraire_ht_rech_locat', 
+            'honoraire_ht_etat_lieu', 'superficie', 
+            'zone',
+        ]
+        widgets = {
+            'depot_garantie_conserv' : forms.CheckboxInput(attrs={'style':'width: 50px !important'}),   
+            'provision_charge' : forms.CheckboxInput(attrs={'style':'width: 50px !important'}),   
+            'mandataire_rech_loc' : forms.CheckboxInput(attrs={'style':'width: 50px !important'}),   
+        }
 
 
 

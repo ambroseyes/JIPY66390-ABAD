@@ -57,6 +57,7 @@ def add_mandat_reg(request):
     if (form_info_princ.is_valid() and form_autr_info.is_valid()):
         mandat = form_info_princ.save(commit=False)
         mandat.user = request.user
+        mandat.adress_mandat = mandat.proprio_mandat.adress
         mandat.is_mandat = True
         mandat.save()
 
@@ -191,9 +192,8 @@ def add_proj_mandat_reg(request):
     if form_info_princ.is_valid() and form_autr_info.is_valid():
         proj_mandat = form_info_princ.save(commit=False)
         proj_mandat.user = request.user
+        proj_mandat.adress_mandat = proj_mandat.proprio_mandat.adress
         proj_mandat.save()
-
-        print('======proj_mandat adressssse::', proj_mandat.adress_mandat)
 
         form_autr_info.instance.projet_mandat = proj_mandat
         form_autr_info.save()
