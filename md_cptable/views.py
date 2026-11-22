@@ -18,13 +18,14 @@ from md_cptable.models import (
     FICHE_JOURNAL_COMPTABLE, FICHE_PAIEMENT_CARTE_BANCAIRE, 
     FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 )
+from accounts.utility.request_context import request_context
 
 
 
 @csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_comptable(request):
-    context = dict()
+    context = {}
     return render(request, 'md_cptable/index.html', context)
 
 
@@ -32,18 +33,18 @@ def index_md_comptable(request):
 #=======================CRUD CLASSE COMPTABLE============================================
 #========================================================================================
 class ListClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/classe-compte/list-classe.html"
 
     def get(self, request, *args, **kwoargs):
-        classe_cptables = FICHE_CLASSE_COMPTABLE.objects.all()
+        classe_cptables = FICHE_CLASSE_COMPTABLE.objects.filter(user=request.user)
         self.context['classe_cptables'] = classe_cptables
         return render(request, self.template_name, self.context)
     
 
 class CreateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = ClasseComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/classe-compte/formulaire/add-classe.html"
 
 
@@ -69,7 +70,7 @@ class CreateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = ClasseComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/classe-compte/formulaire/update-classe.html"
     classe = None
 
@@ -134,18 +135,18 @@ class DeleteClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD COMPTE COMPTABLE==============================================
 #==========================================================================================
 class ListCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/compte/list-compte.html"
 
     def get(self, request, *args, **kwoargs):
-        cptables = FICHE_COMPTE_COMPTABLE.objects.all()
+        cptables = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user=request.user)
         self.context['cptables'] = cptables
         return render(request, self.template_name, self.context)
 
 
 class CreateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = CompteComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/compte/formulaire/add-cpt.html"
 
 
@@ -169,7 +170,7 @@ class CreateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = CompteComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/compte/formulaire/update-cpt.html"
     cpt = None
 
@@ -234,18 +235,18 @@ class DeleteCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD TYPE COMPTABILITE==============================================
 #==========================================================================================
 class ListTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/type-comptable/list-typCpt.html"
 
     def get(self, request, *args, **kwoargs):
-        typCptables = FICHE_TYPE_COMPTABILITE.objects.all()
+        typCptables = FICHE_TYPE_COMPTABILITE.objects.filter(user=request.user)
         self.context['typCptables'] = typCptables
         return render(request, self.template_name, self.context)
 
 
 class CreateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = TypeComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/type-comptable/formulaire/add-typCpt.html"
 
 
@@ -272,7 +273,7 @@ class CreateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = TypeComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/type-comptable/formulaire/update-typCpt.html"
     typCpt = None
 
@@ -338,18 +339,18 @@ class DeleteTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD TYPE COMPTABILITE==============================================
 #==========================================================================================
 class ListJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/journal/list-journal.html"
 
     def get(self, request, *args, **kwoargs):
-        journals = FICHE_JOURNAL_COMPTABLE.objects.all()
+        journals = FICHE_JOURNAL_COMPTABLE.objects.filter(user=request.user)
         self.context['journals'] = journals
         return render(request, self.template_name, self.context)
 
 
 class CreateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = JournalComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/journal/formulaire/add-journal.html"
 
 
@@ -376,7 +377,7 @@ class CreateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
 
 class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = JournalComptableForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/journal/formulaire/update-journal.html"
     journal = None
 
@@ -443,18 +444,18 @@ class DeleteJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
 #=======================CRUD OD COMPTABILITE==============================================
 #==========================================================================================
 class ListOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/opero-diverse/list-od.html"
 
     def get(self, request, *args, **kwoargs):
-        ods = OPERATION_DIVERSE.objects.all()
+        ods = OPERATION_DIVERSE.objects.filter(user=request.user)
         self.context['ods'] = ods
         return render(request, self.template_name, self.context)
 
 
 class CreateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = OperationDiverseForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/opero-diverse/formulaire/add-od.html"
 
 
@@ -481,7 +482,7 @@ class CreateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = OperationDiverseForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/opero-diverse/formulaire/update-od.html"
     od = None
 
@@ -546,18 +547,18 @@ class DeleteOdCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD OD COMPTABILITE==============================================
 #==========================================================================================
 class ListAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/api/list-api.html"
 
     def get(self, request, *args, **kwoargs):
-        api_bancs = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.all()
+        api_bancs = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user=request.user)
         self.context['api_bancs'] = api_bancs
         return render(request, self.template_name, self.context)
 
 
 class CreateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     form = PaiementBancaireAPIForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/api/formulaire/add-api.html"
 
 
@@ -584,7 +585,7 @@ class CreateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     form = PaiementBancaireAPIForm
-    context = dict()
+    context = request_context
     template_name = "md_cptable/pages/api/formulaire/update-api.html"
     api = None
 

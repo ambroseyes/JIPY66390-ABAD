@@ -10,6 +10,7 @@ from django.utils.text import slugify
 
 from md_GED.forms import ClasseGDForm, DocumentGDForm
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
+from accounts.utility.request_context import request_context
 
 
 @csrf_exempt
@@ -23,11 +24,11 @@ def index_GED(request):
 #=======================CRUD GED============================================
 #========================================================================================
 class ListClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_GD/pages/classe_GD/list_classe_GD.html"
 
     def get(self, request, *args, **kwoargs):
-        classes_GD = FICHE_CLASSEUR.objects.all()
+        classes_GD = FICHE_CLASSEUR.objects.filter(user=request.user)
         self.context['classes_GD'] = classes_GD
         return render(request, self.template_name, self.context)
 
@@ -35,7 +36,7 @@ class ListClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class CreateClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
     form = ClasseGDForm
-    context = dict()
+    context = request_context
     template_name = "md_GD/pages/classe_GD/formulaire/add_classe_GD.html"
 
 
@@ -61,7 +62,7 @@ class CreateClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
     form = ClasseGDForm
-    context = dict()
+    context = request_context
     template_name = "md_GD/pages/classe_GD/formulaire/update_classe_GD.html"
     classe_GED = None
 
@@ -126,31 +127,32 @@ class DeleteClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD DOCUMENTS ============================================
 #========================================================================================
 class ListDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_GD/pages/doc_GD/list_doc_GD.html"
 
     def get(self, request, *args, **kwoargs):
-        docs_GD = FICHE_DOCUMENT.objects.all()
+        docs_GD = FICHE_DOCUMENT.objects.filter(user=request.user)
         self.context['docs_GD'] = docs_GD
         return render(request, self.template_name, self.context)
 
 
 class CreateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DocumentGDForm
-    context = dict()
+    context = request_context
     template_name = "md_GD/pages/doc_GD/formulaire/add_doc_GD.html"
 
 
     def get(self, request, *args, **kwoargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST, request.FILES)
+        form = self.form(request.POST, request.FILES, user=request.user)
 
         if form.is_valid():
             doc = form.save(commit=False)
+            doc.user = request.user
             tab = doc.fichier.url.split('.')
             if len(tab) > 1:
                 ext = tab[-1]
@@ -168,7 +170,7 @@ class CreateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DocumentGDForm
-    context = dict()
+    context = request_context
     template_name = "md_GD/pages/doc_GD/formulaire/update_doc_GD.html"
     doc_GED = None
 
@@ -176,7 +178,7 @@ class UpdateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.doc_GED = FICHE_DOCUMENT.objects.get(
                 id=doc_id,
-                classeur__user=request.user
+                user=request.user
             )
             return self.doc_GED
         except:
@@ -186,7 +188,7 @@ class UpdateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, doc_id, *args, **kwoargs):
         self.doc_GED = self.get_model(request, doc_id)
 
-        self.context['form'] = self.form(instance=self.doc_GED)
+        self.context['form'] = self.form(instance=self.doc_GED, user=request.user)
         self.context['doc_GED'] = self.doc_GED
         return render(request, self.template_name, self.context)
     
@@ -196,7 +198,8 @@ class UpdateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
         form = self.form(
             instance=self.doc_GED,
             data=request.POST, 
-            files=request.FILES
+            files=request.FILES,
+            user=request.user
         )
 
         if form.is_valid():
@@ -219,7 +222,7 @@ class DeleteDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.doc_GED = FICHE_DOCUMENT.objects.get(
                 id=doc_id,
-                classeur__user=request.user
+                user=request.user
             )
             return self.doc_GED
         except:

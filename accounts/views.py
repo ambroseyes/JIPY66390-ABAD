@@ -15,6 +15,7 @@ from accounts.forms import (
     UserParticularForm, 
     UserForm
 )
+from accounts.utility.request_context import request_context
 
 
 
@@ -51,7 +52,7 @@ def accounts_login(request):
 class AccountsRegisterParticulier(TemplateResponseMixin, View):
     form = UserParticularForm
     form_user = UserForm
-    context = dict()
+    context = request_context
     template_name = "accounts/register-particulier.html"
 
 
@@ -87,7 +88,7 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
 class AccountsRegisterEntrep(TemplateResponseMixin, View):
     form = UserEntrepriseForm
     form_user = UserForm
-    context = dict()
+    context = request_context
     template_name = "accounts/register-entrep.html"
 
 
@@ -125,7 +126,7 @@ class AccountsRegisterEntrep(TemplateResponseMixin, View):
 class AccountsRegisterPro(TemplateResponseMixin, View):
     form = UserEtablissementForm
     form_user = UserForm
-    context = dict()
+    context = request_context
     template_name = "accounts/register-pro.html"
 
 

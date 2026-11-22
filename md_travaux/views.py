@@ -7,6 +7,7 @@ from django.contrib import messages
 from md_travaux.forms import DossierTravauxForm
 
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+from accounts.utility.request_context import request_context
 
 
 
@@ -20,18 +21,18 @@ def index_TRAVAUX(request):
 #=======================CRUD DOSSSIER TRAVAUX============================================
 #========================================================================================
 class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.all()
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
         return render(request, self.template_name, self.context)
 
 
 
 class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/add-travaux.html"
 
 
@@ -57,7 +58,7 @@ class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/update-travaux.html"
     d_travo = None
 
@@ -122,18 +123,18 @@ class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD DEMANDE DEVS================================================
 #========================================================================================
 class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.all()
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
         return render(request, self.template_name, self.context)
 
 
 
 class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/add-travaux.html"
 
 
@@ -159,7 +160,7 @@ class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/update-travaux.html"
     d_travo = None
 

@@ -12,12 +12,13 @@ from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_reg.forms import AutreInfosForm, ProjetMandatForm, MandatForm
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_reg.utility.functions import delete_mandat
+from accounts.utility.request_context import request_context
 
 
 @csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_reg(request):
-    context = dict()
+    context = {}
     projet_mandats = FICHE_PROJET_MANDAT.objects.filter(is_mandat=False, user=request.user)
     mandats = FICHE_PROJET_MANDAT.objects.filter(is_mandat=True, user=request.user)
 
@@ -32,8 +33,7 @@ def index_md_reg(request):
 @csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_reg_mandats(request):
-    context = dict()
-    
+    context = {}
     context['activated'] = 'index-mandat'
     return render(request, 'md_registre/pages/registres/index-mandat.html', context)
 
@@ -50,7 +50,7 @@ def liste_mandat(request):
 @csrf_exempt
 @login_required(login_url="accounts_login")
 def add_mandat_reg(request):
-    context = dict()
+    context = {}
     form_info_princ = MandatForm(request.POST or None)
     form_autr_info = AutreInfosForm(request.POST or None)
 
@@ -176,7 +176,7 @@ def liste_projet_mandat(request):
 @csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_reg_projet_mandats(request):
-    context = dict()
+    context = {}
     #context['projet_mandats'] = FICHE_PROJET_MANDAT.objects.filter(is_mandat=False, user=request.user)
     context['activated'] = 'index-projet'
     return render(request, 'md_registre/pages/registres/index-projet-mandat.html', context)
@@ -185,7 +185,7 @@ def index_md_reg_projet_mandats(request):
 @csrf_exempt
 @login_required(login_url="accounts_login")
 def add_proj_mandat_reg(request):
-    context = dict()
+    context = {}
     form_info_princ = ProjetMandatForm(request.POST or None)
     form_autr_info = AutreInfosForm(request.POST or None)
 

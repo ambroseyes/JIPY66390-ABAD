@@ -40,6 +40,15 @@ class FICHE_AUTRE_USER(models.Model):
 
 
 class FICHE_DOCUMENT(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="documents_GD",
+        verbose_name="Propriétaire du document",
+        null=True,
+        blank=True,
+        editable=False,
+    )
     classeur = models.ForeignKey(
         FICHE_CLASSEUR, 
         on_delete=models.DO_NOTHING, 
