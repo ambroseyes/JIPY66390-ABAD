@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateForm
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
 @csrf_exempt
@@ -57,7 +58,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -97,7 +98,7 @@ class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -125,7 +126,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -167,7 +168,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, echean_id, *args, **kwargs):
@@ -209,7 +210,7 @@ class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, echean_id, *args, **kwargs):

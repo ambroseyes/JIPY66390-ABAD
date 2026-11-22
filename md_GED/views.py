@@ -11,6 +11,7 @@ from django.utils.text import slugify
 from md_GED.forms import ClasseGDForm, DocumentGDForm
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
 @csrf_exempt
@@ -73,8 +74,8 @@ class UpdateClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.classe_GED
-        except:
-            pass
+        except FICHE_CLASSEUR.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, GED_id, *args, **kwoargs):
@@ -112,8 +113,8 @@ class DeleteClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.classe_GED
-        except:
-            pass
+        except FICHE_CLASSEUR.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, GED_id, *args, **kwoargs):
@@ -181,8 +182,8 @@ class UpdateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.doc_GED
-        except:
-            pass
+        except FICHE_DOCUMENT.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, doc_id, *args, **kwoargs):
@@ -225,8 +226,8 @@ class DeleteDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.doc_GED
-        except:
-            pass
+        except FICHE_DOCUMENT.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, doc_id, *args, **kwoargs):

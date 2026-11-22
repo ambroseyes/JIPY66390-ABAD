@@ -19,6 +19,7 @@ from md_cptable.models import (
     FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 )
 from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
 
@@ -81,8 +82,8 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.classe
-        except:
-            pass
+        except FICHE_CLASSE_COMPTABLE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, classe_id, *args, **kwoargs):
@@ -120,8 +121,8 @@ class DeleteClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.classe
-        except:
-            pass
+        except FICHE_CLASSE_COMPTABLE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, classe_id, *args, **kwoargs):
@@ -181,8 +182,8 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 classe_comptable__user=request.user
             )
             return self.cpt
-        except:
-            pass
+        except FICHE_COMPTE_COMPTABLE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, cpt_id, *args, **kwoargs):
@@ -220,8 +221,8 @@ class DeleteCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 classe_comptable__user=request.user
             )
             return self.cpt
-        except:
-            pass
+        except FICHE_COMPTE_COMPTABLE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, cpt_id, *args, **kwoargs):
@@ -284,8 +285,8 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.typCpt
-        except:
-            pass
+        except FICHE_TYPE_COMPTABILITE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, typCpt_id, *args, **kwoargs):
@@ -323,8 +324,8 @@ class DeleteTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.typCpt
-        except:
-            pass
+        except FICHE_TYPE_COMPTABILITE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, typCpt_id, *args, **kwoargs):
@@ -388,8 +389,8 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
                 user=request.user
             )
             return self.journal
-        except:
-            pass
+        except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, journal_id, *args, **kwoargs):
@@ -427,8 +428,8 @@ class DeleteJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
                 user=request.user
             )
             return self.journal
-        except:
-            pass
+        except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, journal_id, *args, **kwoargs):
@@ -493,8 +494,8 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.od
-        except:
-            pass
+        except OPERATION_DIVERSE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, od_id, *args, **kwoargs):
@@ -532,8 +533,8 @@ class DeleteOdCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.od
-        except:
-            pass
+        except OPERATION_DIVERSE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, od_id, *args, **kwoargs):
@@ -596,8 +597,8 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.api
-        except:
-            pass
+        except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, api_id, *args, **kwoargs):
@@ -635,8 +636,8 @@ class DeleteAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.api
-        except:
-            pass
+        except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, api_id, *args, **kwoargs):

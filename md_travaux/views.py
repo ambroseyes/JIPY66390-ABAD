@@ -8,6 +8,7 @@ from md_travaux.forms import DossierTravauxForm
 
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
 
@@ -69,8 +70,8 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):
@@ -107,8 +108,8 @@ class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):
@@ -171,8 +172,8 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):
@@ -210,8 +211,8 @@ class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):

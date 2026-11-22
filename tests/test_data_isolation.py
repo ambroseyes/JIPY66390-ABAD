@@ -13,7 +13,9 @@ import tempfile
 
 from django.apps import apps as django_apps
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
+from md_finance.models import FICHE_PRET_IMMOBILIER
 from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE,
                                FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE)
 from md_cptable.views import ListClasseComptable
@@ -163,3 +165,50 @@ class DocumentOwnershipTests(TestCase):
 
 def tearDownModule():
     shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
+
+
+# (nom de route modifier, nom de route supprimer, nom du paramètre d'URL, modèle)
+DETAIL_CASES = [
+    ("update_classe_comptable", "supprimer_classe_comptable", "classe_id", FICHE_CLASSE_COMPTABLE),
+    ("update_cpt_comptable", "supprimer_cpt_comptable", "cpt_id", FICHE_COMPTE_COMPTABLE),
+    ("update_typCpt_comptable", "supprimer_typCpt_comptable", "typCpt_id", FICHE_TYPE_COMPTABILITE),
+    ("update_journalCpt_comptable", "supprimer_journalCpt_comptable", "journal_id", FICHE_JOURNAL_COMPTABLE),
+    ("update_ODCpt_comptable", "supprimer_ODCpt_comptable", "od_id", OPERATION_DIVERSE),
+    ("update_APIs", "supprimer_APIs", "api_id", FICHE_PAIEMENT_CARTE_BANCAIRE),
+    ("update_classGD", "supprimer_classGD", "GED_id", FICHE_CLASSEUR),
+    ("update_docGD", "supprimer_docGD", "doc_id", FICHE_DOCUMENT),
+    ("update_extranet", "supprimer_extranet", "extra_id", FICHE_EXTRANET),
+    ("update_dossier_travaux", "supprimer_dossier_travaux", "id", FICHE_DOSSIER_TRAVAUX),
+    ("update_pret_immo", "supprimer_pret_immo", "pret_id", FICHE_PRET_IMMOBILIER),
+]
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+class ForeignObjectAccessTests(TestCase):
+    """Un autre compte reçoit « introuvable » (404) et ne peut rien modifier ni supprimer."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+
+    def test_other_account_gets_404_on_edit_and_delete(self):
+        self.client.raise_request_exception = False
+        for update_name, delete_name, param, model in DETAIL_CASES:
+            with self.subTest(modele=model.__name__):
+                obj = make(model, self.alice)
+                url_update = reverse(update_name, kwargs={param: obj.pk})
+                self.client.force_login(self.alice)
+                own = self.client.get(url_update)
+                self.assertEqual(own.status_code, 200,
+                                 "le propriétaire doit pouvoir ouvrir sa propre page de modification")
+                markers = [getattr(obj, f.name) for f in model._meta.concrete_fields
+                           if f.get_internal_type() == "CharField" and str(getattr(obj, f.name)).startswith("marqueur")]
+                self.assertTrue(any(m in own.content.decode() for m in markers),
+                                "la page de modification doit afficher les données de l'objet (pas un formulaire vide)")
+                self.client.force_login(self.bob)
+                url_delete = reverse(delete_name, kwargs={param: obj.pk})
+                self.assertEqual(self.client.get(url_update).status_code, 404, "GET modifier")
+                self.assertEqual(self.client.post(url_update, {}).status_code, 404, "POST modifier")
+                self.assertEqual(self.client.get(url_delete).status_code, 404, "GET supprimer")
+                self.assertTrue(model.objects.filter(pk=obj.pk).exists(), "l'objet doit rester en place")
