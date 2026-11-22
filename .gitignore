@@ -13,3 +13,8 @@ venv/
 .vscode/
 .history/
 *.code-workspace
+# base locale / secrets
+db.sqlite3
+.env
+.venv/
+staticfiles/

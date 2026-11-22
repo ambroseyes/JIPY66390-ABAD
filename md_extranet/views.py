@@ -6,7 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 #from django.core.mail import send_mail
 from templated_mail.mail import BaseEmailMessage
-from py_essentials import simpleRandom as sr
+from django.utils.crypto import get_random_string
 
 
 from md_extranet.forms import ExtranetForm
@@ -165,7 +165,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         else:
             self.extranet = FICHE_EXTRANET.objects.first()
             user.extranet_infos.username = user.email
-            user.extranet_infos.password = sr.randomString(10)
+            user.extranet_infos.password = get_random_string(10)
 
             #================send email
             send_email_extranet(
