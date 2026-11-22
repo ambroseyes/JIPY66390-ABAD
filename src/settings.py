@@ -7,7 +7,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'false').lower() == 'true'
+def _env_bool(name: str, default: str) -> bool:
+    value = os.environ.get(name, default).strip().lower()
+    if value not in ('true', 'false'):
+        raise RuntimeError(f"{name} doit valoir 'true' ou 'false' (reçu : {value!r}).")
+    return value == 'true'
+
+
+DEBUG = _env_bool('DJANGO_DEBUG', 'false')
 
 # Pas de clé par défaut : en production la variable est obligatoire.
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
@@ -160,5 +167,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SSL_REDIRECT', 'true').lower() == 'true'
-    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
+    SECURE_SSL_REDIRECT = _env_bool('DJANGO_SSL_REDIRECT', 'true')
+    try:
+        SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
+    except ValueError as exc:
+        raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
