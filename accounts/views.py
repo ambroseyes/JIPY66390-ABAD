@@ -167,5 +167,11 @@ def accounts_logout(request):
     return redirect('accounts_login')
 
 
+@login_required(login_url="accounts_login")
+def accounts_mon_compte(request):
+    return render(request, "accounts/mon_compte.html", {"nav_actif": "compte"})
 
 
+@login_required(login_url="accounts_login")
+def aide(request):
+    return render(request, "accounts/aide.html", {"nav_actif": "aide"})

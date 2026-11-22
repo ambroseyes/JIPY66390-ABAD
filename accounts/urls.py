@@ -9,6 +9,8 @@ urlpatterns = [
     path('', views.accounts_login, name="accounts_login"),
     path('XXL-IMMO', views.accounts_login, name="accounts_login"),
     path('logout/', views.accounts_logout, name="accounts_logout"),
+    path('XXL-IMMO/mon-compte/', views.accounts_mon_compte, name="accounts_mon_compte"),
+    path('XXL-IMMO/aide/', views.aide, name="aide"),
 
     path(
         'creation-comptes/', 

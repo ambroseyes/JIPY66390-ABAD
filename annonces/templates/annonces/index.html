@@ -1,609 +1,75 @@
-<!DOCTYPE html>
-<html>
-{% load static %}
-<head>
-    <meta charset="utf-8" />
-    <!--<meta name=description content="This site was generated with Anima. www.animaapp.com"/>-->
-    <!-- <link rel="shortcut icon" type=image/png href="https://animaproject.s3.amazonaws.com/home/favicon.png" /> -->
-    <meta name="viewport" content="width=devise-width, maximum-scale=1.0" />
-    <link rel="shortcut icon" type="image/png" href="" />
-    <meta name="og:type" content="website" />
-    <meta name="twitter:card" content="photo" />
-    <link rel="stylesheet" type="text/css" href="{% static 'css/wrappermandatlistfilter2.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'css/acceuil.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'css/category-list.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'css/styleguide.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'css/globals.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'css_root/bootstrap.min.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'slick/slick.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'slick/slick-theme.css' %}" />
+{% extends "base_app.html" %}
+{% block titre %}Accueil{% endblock %}
 
-</head>
+{% block content %}
+{% with a=accueil %}
+<h1>Bonjour{% if a.prenom %} {{ a.prenom }}{% endif %}</h1>
 
-<body style=" background: #fff">
-    <script>
-        window.theme = {
-            primaryColor: "#1890ff",
-            secondaryColor: "#1890ff",
-            successColor: "#52c41a",
-            warningColor: "#faad14",
-            errorColor: "#f5222d",
-        };
-        window.globalTheme = {
-            palette: {
-                primary: {
-                    main: "#1976d2",
-                },
-                secondary: {
-                    main: "#9c27b0",
-                },
-                error: {
-                    main: "#d32f2f",
-                },
-                warning: {
-                    main: "#ed6c02",
-                },
-                info: {
-                    main: "#0288d1",
-                },
-                success: {
-                    main: "#2e7d32",
-                },
-                text: {
-                    primary: "rgba(0, 0, 0, 0.87)",
-                },
-            },
-            typography: {
-                fontSize: 14,
-            },
-            shape: {
-                borderRadius: 4,
-            },
-        };
-    </script>
-    <input type="hidden" id="anPageName" name="page" value="acceuil" />
-    <div class="acceuil screen">
-        <div class="header nav_sticky" id="nav-id">
-            <div class="wrapper-logo_setting_content">
-                <img class="wrapper-logo_text" src="{% static 'img/wrapper-logo-text@2x.svg' %}" alt="wrapper-logo_text" />
+{% if a.etat == "vide" %}
+  <p class="intro">Vous n'avez pas encore enregistré de mandat. Commençons simplement : vous pourrez compléter les informations progressivement.</p>
+  <div class="actions">
+    <a class="bouton" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>
+    <a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>
+    <a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter des documents</a>
+  </div>
+  <p><a class="lien-seul" href="{% url 'aide' %}">Besoin d'aide pour démarrer ?</a></p>
 
-                <div class="sidenav">
+{% else %}
+  {% if a.urgentes %}
+    <p class="intro">Voici ce qui nécessite votre attention aujourd'hui.</p>
+  {% elif a.a_preparer %}
+    <p class="intro">Rien d'urgent aujourd'hui. Voici ce qui est à préparer prochainement.</p>
+  {% elif a.etat == "calme" %}
+    <p class="intro">Rien à signaler aujourd'hui.</p>
+  {% else %}
+    <p class="intro">Voici vos derniers éléments.</p>
+  {% endif %}
 
-                    <div class="wrapper-modules-name">
-                        <div class="pllus-de-produits-avec-xxl-immo poppins-semi-bold-mine-shaft-12px">Plus de produits avec xxl-immo</div>
-                    </div>
+  {% if a.urgentes %}
+  <section class="section section--urgente" aria-labelledby="titre-urgent">
+    <h2 class="section__titre" id="titre-urgent">Action requise</h2>
+    {% for ligne in a.urgentes %}
+      <div class="ligne">
+        <div class="ligne__texte"><strong>{{ ligne.texte }}</strong><span class="ligne__detail">{{ ligne.detail }}</span></div>
+        <a class="bouton" href="{{ ligne.url }}">{{ ligne.action }}</a>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
 
-                    <div class="wrapper-back_to_landing_page">
-                        <p class="passer-la-page-de poppins-medium-green-10px">Passer à la page de présentation du logiciel</p>
-                        <img class="exist-icon" src="{% static 'img/exist-icon@2x.svg' %}" alt="exist-icon" />
-                    </div>
-                    <a href="acceuil.html">
-                        <div class="wrapper-back_to_landing_page-1">
-                            <p class="passer-la-page-dannonce poppins-medium-green-10px">Passer à la page d’annonce</p>
-                            <img class="exist-icon-1" src="{% static 'img/exist-icon@2x.svg' %}" alt="exist-icon" /></div>
-                    </a>
-                    <div class="wrapper-module-action">
-                        <div class="wrapper-modules-name">
-                            <div class="modules poppins-semi-bold-mine-shaft-12px">Modules</div>
-                        </div>
-                        <ul>
-                            <li><a href="#">Gestion locative</a></li>
-                            <li><a href="#">Syndic de copropriété</a></li>
-                            <li><a href="#">Transaction immobilière</a></li>
-                            <li><a href="#">Location saisonnière</a></li>
-                            <li><a href="#">Comptabilité</a></li>
-                            <li><a href="#">Finance</a></li>
-                            <li><a href="#">GED</a></li>
-                            <li><a href="{% url 'index_reg' %}">Registre</a></li>
-                            <li><a href="#">Travaux</a></li>
-                            <li><a href="#">Etats des lieux</a></li>
-                            <li><a href="#">Extranet</a></li>
-                        </ul>
-                    </div>
-                    <div class="wrapper-modules-setting">
-                        <div class="paramtre-module poppins-semi-bold-mine-shaft-12px">Paramètre</div>
-                        <img class="icon-settings" src="{% static 'img/setting@2x.svg' %}" alt="icon-settings" />
-                    </div>
-                </div>
+  {% if a.a_preparer %}
+  <section class="section section--preparer" aria-labelledby="titre-preparer">
+    <h2 class="section__titre" id="titre-preparer">À préparer</h2>
+    {% for ligne in a.a_preparer %}
+      <div class="ligne">
+        <div class="ligne__texte"><strong>{{ ligne.texte }}</strong><span class="ligne__detail">{{ ligne.detail }}</span></div>
+        <a class="bouton bouton--secondaire" href="{{ ligne.url }}">{{ ligne.action }}</a>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
 
-                <a id="openBtn">
-                    <span class="burger-icon">
-                      <img class="category" src="{% static 'img/category@2x.svg' %}" alt="Category" /> 
-            </span>
-                </a>
-
-                <div class="frame-7839">
-                    <div class="frame-783">
-                        <div class="agenda poppins-semi-bold-white-12px">Agenda</div>
-                    </div>
-                    <div class="frame-783">
-                        <div class="messagerie poppins-semi-bold-white-12px">Messagerie</div>
-                    </div>
-                    <div class="frame-783">
-                        <div class="to-do-list poppins-semi-bold-white-12px">To do list</div>
-                    </div>
-                    <div class="frame-783">
-                        <div class="appel-de-loyer poppins-semi-bold-white-12px">Appel de loyer</div>
-                    </div>
-                    <div class="frame-783">
-                        <div class="ged poppins-semi-bold-white-12px">GED</div>
-                    </div>
-                </div>
-                <div class="frame-7731">
-                    <div class="annonces poppins-semi-bold-white-10px">Annonces</div>
-                </div>
-            </div>
-            <div class="wrapper-search_accou">
-                <div class="wrapper-search-user">
-                    <div class="d-flex form-inputs">
-                        <input class="form-control" type="text" placeholder="Reherche...">
-                        <i class="bx bx-search"></i>
-                    </div>
-                </div>
-                <img class="wrapper-account" src="{% static 'img/wrapper-account-notification@2x.svg' %}" alt="wrapper-account-notification" />
-                <img class="wrapper-account" src="{% static 'img/wrapper-account-user@2x.svg' %}" alt="wrapper-account-user" />
-            </div>
-        </div>
-        <div class="wrapper-module-name">
-            <div class="title-module-name">
-                <h1 class="title">Acceuil</h1>
-            </div>
-        </div>
-        <div class="wrapper-boddy">
-            <div class="slide_container">
-                <div class="container-container">
-                    <div class="wrapper-slide_container">
-                        <div class="subwrapper-slide-text-contet">
-                            <div class="wrapper-presentation">
-                                <div class="gestion-locative">Gestion locative</div>
-                                <p class="un-logiciel-de-gesti">
-                                    Un logiciel de gestion immobilière <br />tout-en-un qui va vous permettre de piloter de façon professionnelle et efficace toutes les activités liées à votre quotidien de professionnel de l’immobilier
-                                </p>
-                                <div class="button">
-                                    <a href="" class="crer-un-compte poppins-medium-white-12px">
-                                        Acheter les modues
-                                    </a >
-                                </div>
-                            </div>
-                            <div class="wrapper-remarque">
-                                <div class="frame-779">
-                                    <img class="frame-15" src="{% static 'img/frame-155@2x.svg' %}" alt="Frame 155" />
-                                    <div class="enregistrement-gratuite poppins-medium-mountain-mist-12px">Enregistrement gratuite</div>
-                                </div>
-                                <div class="frame-779">
-                                    <img class="frame-15" src="{% static 'img/frame-156@2x.svg' %}" alt="Frame 156" />
-                                    <div class="publication-des-annonces poppins-medium-mountain-mist-12px">
-                                        Publication des annonces
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <img class="hand-presenting-mode" src="{% static 'img/hand-presenting-model-house-for-home-loan-campaign-1@1x.png' %}" alt="hand-presenting-model-house-for-home-loan-campaign 1" />
-                    </div>
-                </div>
-            </div>
-            <div class="wrapper-partenaire">
-                <div class="nos-partenaires poppins-semi-bold-black-16px">Nos partenaires</div>
-                <div class="subwrapper-partenaires">
-                    <div class="wrapper-logos">
-                        <div class="wrapper-img">
-                            <img class="dossiercom" src="{% static 'img/dossier-com@2x.png' %}" alt="dossier.com" />
-                        </div>
-                        <div class="wrapper-img">
-                            <img class="capitale-mobile" src="{% static 'img/capitale-mobile@2x.png' %}" alt="Capitale mobile" />
-                        </div>
-                        <div class="wrapper-img">
-                            <img class="etat-des-lieux-facile" 
-                                src="{% static 'img/etat-des-lieux-facile@2x.png' %}" 
-                                alt="Etat des lieux facile" />
-                        </div>
-                        <div class="wrapper-img">
-                            <img class="parvenuefr" src="{% static 'img/parvenue-fr@2x.png' %}" alt="parvenue.fr" />
-                        </div>
-                        <div class="wrapper-img">
-                            <img class="leboncoin" src="{% static 'img/leboncoin@2x.png' %}" alt="Leboncoin" />
-                        </div>
-                        <div class="wrapper-img">
-                            <img class="superimmo" src="{% static 'img/superimmo@2x.png' %}" alt="Superimmo" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="wrapper-annonce">
-                <div class="subwrapper-annonce-header">
-                    <div class="wrapper">
-                        <p class="annonces-faites-par poppins-light-black-16px">
-                            <span class="poppins-light-black-16px">Annonces faites par </span
-                ><span class="poppins-semi-bold-black-16px">les proféssionnels utilisant la plateforme</span>
-                        </p>
-                        <div class="rectangle-4207"></div>
-                    </div>
-                    <a href="javascript:ShowOverlay('wrappermandatlistfilter2', 'animate-appear');">
-                        <div class="subwrapper-filter">
-                            <div class="filter-button">
-                                <img class="filter-icon" src="{% static 'img/filter-icon@2x.svg' %}" alt="filter-icon" />
-                                <div class="filtre">Filtre</div>
-                            </div>
-                            <img class="right-arrow-button" src="{% static 'img/right-arrow-button@2x.svg' %}" alt="right-arrow-button" /></div>
-                    </a>
-                </div>
-                <div class="wrapper-annonce-container">
-                    <div class="subwrapper-line">
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/unsplash-eh-it1hg4hs@2x.png' %}" alt="unsplash:Eh_It1hg4Hs" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="vente poppins-medium-salmon-pearl-8px">Vente</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-30@2x.png' %}" alt="image 30" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="location poppins-medium-salmon-pearl-8px">Location</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-1 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-1 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-31@2x.png' %}" alt="image 31" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="colocation poppins-medium-salmon-pearl-8px">Colocation</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-2 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-2 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-32@2x.png' %}" alt="image 32" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="vente-1 poppins-medium-salmon-pearl-8px">Vente</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-3 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-3 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-
-                    </div>
-                    <div class="subwrapper-line">
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-33@2x.png' %}" alt="image 33" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="colocation-1 poppins-medium-salmon-pearl-8px">Colocation</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-5 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-5 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-34@2x.png' %}" alt="image 34" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="vente-3 poppins-medium-salmon-pearl-8px">Vente</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-6 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-6 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-35@2x.png' %}" alt="image 35" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="location-1 poppins-medium-salmon-pearl-8px">Location</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-7 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-7 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-36@2x.png' %}" alt="image 36" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="colocation-2 poppins-medium-salmon-pearl-8px">Colocation</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-8 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-8 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-
-                    </div>
-                    <div class="subwrapper-line">
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-37@2x.png' %}" alt="image 37" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="location-2 poppins-medium-salmon-pearl-8px">Location</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-10 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-10 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-38@2x.png' %}" alt="image 38" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="colocation-4 poppins-medium-salmon-pearl-8px">Colocation</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-11 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-11 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-39@2x.png' %}" alt="image 39" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="vente-4 poppins-medium-salmon-pearl-8px">Vente</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-12 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-12 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="wrapper-annonce-content">
-                            <div class="container">
-                                <img class="annonces-image" src="{% static 'img/image-41@2x.png' %}" alt="image 41" />
-                                <div class="container-button">
-                                    <div class="buton-vente">
-                                        <div class="location-3 poppins-medium-salmon-pearl-8px">Location</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="wrapper-text-content">
-                                <div class="location-f2-st-franois poppins-semi-bold-black-10px">Location F2 St François</div>
-                                <p class="address-13 poppins-normal-gray-8px">
-                                    2 Pièces&nbsp;&nbsp;·&nbsp;&nbsp;45 M² ·&nbsp;&nbsp;saint-françois 97118
-                                </p>
-                                <p class="x600-charges-comprises-13 poppins-semi-bold-deep-sea-8px">
-                                    <span class="poppins-semi-bold-deep-sea-8px">600 €</span
-                    ><span class="poppins-bold-deep-sea-8px"><br /></span
-                    ><span class="poppins-medium-deep-sea-8px">( Charges comprises )</span>
-                                </p>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-            <div class="wrapper-pub-cta">
-                <div class="subwrapper-pub-cta">
-                    <div class="wrapper-text-content-1 poppins-medium-12">
-                        <div class="ready-to-get-started">XXL-Connexion</div>
-                        <p class="pellentesque-ac-bibe">Pellentesque ac bibendum tortor. Nulla eget lobortis lacus.</p>
-                    </div>
-                    <div class="button-decouvrez-xxl-connexion">
-                        <div class="dcouvrez-xxl-connexion">DÉCOUVREZ XXL-CONNEXION</div>
-                    </div>
-                </div>
-            </div>
-            <div class="wrapper-avis">
-                <div class="subwrapper-avis_title">
-                    <p class="name poppins-light-black-16px">
-                        <span class="poppins-light-black-16px">Avis à</span><span class="span1">&nbsp;</span
-              ><span class="poppins-semi-bold-black-16px">propos de xxl-immo</span>
-                    </p>
-                    <div class="rectangle-4207-1"></div>
-                </div>
-                <div class="subwrapper-avis_content">
-                    <div class="wrapper-avis_border_laisser_un_-avis">
-                        <img class="wrapper-icon_content" src="{% static 'img/wrapper-icon-content@2x.svg' %}" alt="wrapper-icon_content" />
-                        <div class="wrapper-border_content">
-                            <p class="nos-clients-sont-sat poppins-semi-bold-mine-shaft-12px">
-                                NOS CLIENTS SONT SATISFAITS DE NOTRE LOGICIEL
-                            </p>
-                            <p class="vous-aussi-partagez">Vous aussi, partagez votre expérience avec votre logiciel XXL-immo</p>
-                            <div class="button-1">
-                                <div class="laisser-un-commentaire">Laisser un commentaire</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="wrapper-avis_user">
-                        <div class="subwrapper-avis_user">
-                            <p class="is-be-upon-sang-fond poppins-normal-kimberly-12px">
-                                Is be upon sang fond must shew. Really boy law county she unable her sister. Feet you off its like like six. Among sex are leave law built now. In built table in an rapid blush. Merits behind on afraid or warmly. . .
-                            </p>
-                            <div class="container">
-                                <img class="icon-star" src="{% static 'img/star-6@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6@2x.svg' %}" alt="icon-star" />
-                            </div>
-                        </div>
-                        <div class="wrapper-avis_user_information">
-                            <img class="image-1" src="{% static 'img/image@2x.png' %}" alt="image" />
-                            <div class="wrapper">
-                                <div class="name-1 poppins-semi-bold-black-12px">Angela Taylor</div>
-                                <div class="ceo-samsung poppins-normal-kimberly-12px">CEO SAMSUNG</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="wrapper-avis_user">
-                        <div class="subwrapper-avis_user">
-                            <p class="is-be-upon-sang-fond poppins-normal-kimberly-12px">
-                                Is be upon sang fond must shew. Really boy law county she unable her sister. Feet you off its like like six. Among sex are leave law built now. In built table in an rapid blush. Merits behind on afraid or warmly. . .
-                            </p>
-                            <div class="container">
-                                <img class="icon-star" src="{% static 'img/star-6-1@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-1@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-1@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-1@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-1@2x.svg' %}" alt="icon-star" />
-                            </div>
-                        </div>
-                        <div class="wrapper-avis_user_information">
-                            <img class="image-1" src="{% static 'img/image-1@2x.png' %}" alt="image" />
-                            <div class="wrapper">
-                                <div class="name-2 poppins-semi-bold-black-12px">Angela Taylor</div>
-                                <div class="ceo-samsung-1 poppins-normal-kimberly-12px">CEO SAMSUNG</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="wrapper-avis_user">
-                        <div class="subwrapper-avis_user">
-                            <p class="is-be-upon-sang-fond poppins-normal-kimberly-12px">
-                                Is be upon sang fond must shew. Really boy law county she unable her sister. Feet you off its like like six. Among sex are leave law built now. In built table in an rapid blush. Merits behind on afraid or warmly. . .
-                            </p>
-                            <div class="container">
-                                <img class="icon-star" src="{% static 'img/star-6-2@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-2@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-2@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-2@2x.svg' %}" alt="icon-star" />
-                                <img class="icon-star" src="{% static 'img/star-6-2@2x.svg' %}" alt="icon-star" />
-                            </div>
-                        </div>
-                        <div class="wrapper-avis_user_information">
-                            <img class="image-1" src="{% static 'img/image-2@2x.png' %}" alt="image" />
-                            <div class="wrapper">
-                                <div class="name-3 poppins-semi-bold-black-12px">Angela Taylor</div>
-                                <div class="ceo-samsung-2 poppins-normal-kimberly-12px">CEO SAMSUNG</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <img class="wrapper-arrow" src="{% static 'img/wrapper-arrow-1@1x.svg' %}" alt="wrapper-arrow" />
-            </div>
-        </div>
-        <div class="footer">
-            <div class="wrapper-footer">
-                <p class="xxl-immo-tous-droits-rservs-2022 poppins-semi-bold-white-10px">
-                    XXL-immo - tous droits réservés - 2022
-                </p>
-            </div>
-        </div>
+  {% if a.etat == "calme" %}
+  <section class="section section--ordre" aria-labelledby="titre-ordre">
+    <h2 class="section__titre" id="titre-ordre">Tout est en ordre</h2>
+    <div class="ligne">
+      <div class="ligne__texte"><strong>{{ a.suivis }} élément{{ a.suivis|pluralize }} suivi{{ a.suivis|pluralize }}</strong>
+        <span class="ligne__detail">Aucune échéance en retard ni à moins de 30 jours.</span></div>
     </div>
+  </section>
+  {% endif %}
 
-    <script src="{% static 'js/jquery.min.js' %}"></script>
-    <script type="text/javascript" src="//code.jquery.com/jquery-migrate-1.2.1.min.js"></script>
-    <script type="text/javascript" src="{% static 'slick/slick.min.js' %}"></script>
-    <script type="text/javascript" src="{% static 'js/script.js' %}"></script>
+  {% if a.documents_recents %}
+  <section class="section" aria-labelledby="titre-recent">
+    <h2 class="section__titre" id="titre-recent">Documents récents</h2>
+    <ul class="carte liste-simple">
+      {% for nom in a.documents_recents %}<li>{{ nom }}</li>{% endfor %}
+    </ul>
+    <p style="margin-top: var(--espace-3)"><a class="lien-seul" href="{% url 'list_docGD' %}">Voir tous les documents</a></p>
+  </section>
+  {% endif %}
 
-</body>
-
-</html>
+  <p><a class="lien-seul" href="{% url 'aide' %}">Besoin d'aide ?</a></p>
+{% endif %}
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,154 @@
+"""Calcul de ce que l'accueil affiche, à partir des seules données du compte connecté.
+
+Rien n'est inventé : chaque ligne vient d'une donnée réelle, et la phrase rassurante
+n'apparaît que si aucune échéance n'est en retard ni proche.
+"""
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from django.db.models import Min
+from django.urls import reverse
+
+from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
+from md_GED.models import FICHE_DOCUMENT
+from md_reg.models import FICHE_PROJET_MANDAT
+from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+
+HORIZON_JOURS = 30
+DOCUMENTS_RECENTS_MAX = 5
+
+ETAT_VIDE = "vide"
+ETAT_ATTENTION = "attention"
+ETAT_CALME = "calme"
+ETAT_NEUTRE = "neutre"
+
+
+@dataclass(frozen=True)
+class Ligne:
+    texte: str
+    detail: str
+    url: str
+    action: str
+
+
+@dataclass(frozen=True)
+class Accueil:
+    prenom: str
+    urgentes: tuple
+    a_preparer: tuple
+    suivis: int
+    documents_recents: tuple
+    a_des_donnees: bool
+
+    @property
+    def etat(self):
+        if not self.a_des_donnees:
+            return ETAT_VIDE
+        if self.urgentes or self.a_preparer:
+            return ETAT_ATTENTION
+        return ETAT_CALME if self.suivis > 0 else ETAT_NEUTRE
+
+
+def _pluriel(n, singulier, pluriel):
+    return f"{n} {singulier if n == 1 else pluriel}"
+
+
+def _jours(n):
+    return f"{n} jour" if n == 1 else f"{n} jours"
+
+
+def _mandats(user, today, horizon):
+    mandats = FICHE_PROJET_MANDAT.objects.filter(user=user, is_mandat=True)
+    url = reverse("liste_mandat")
+    urgentes, a_preparer = [], []
+
+    expires = mandats.filter(date_fin__lt=today)
+    n = expires.count()
+    if n:
+        plus_ancien = expires.aggregate(d=Min("date_fin"))["d"]
+        urgentes.append(Ligne(
+            _pluriel(n, "mandat expiré", "mandats expirés"),
+            f"Le plus ancien a expiré il y a {_jours((today - plus_ancien).days)}.",
+            url, "Voir les mandats"))
+
+    proches = mandats.filter(date_fin__gte=today, date_fin__lte=horizon)
+    n = proches.count()
+    if n:
+        prochain = proches.aggregate(d=Min("date_fin"))["d"]
+        a_preparer.append(Ligne(
+            _pluriel(n, "mandat arrive à échéance", "mandats arrivent à échéance") + f" d'ici {HORIZON_JOURS} jours",
+            f"Le prochain se termine le {prochain:%d/%m/%Y}.", url, "Voir les mandats"))
+    return urgentes, a_preparer, mandats.count()
+
+
+def _echeances_de_pret(user, today, horizon):
+    echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user=user, is_regle=False)
+    url = reverse("index_md_finance")
+    urgentes, a_preparer = [], []
+
+    en_retard = echeances.filter(date_echeance__lt=today)
+    n = en_retard.count()
+    if n:
+        plus_ancienne = en_retard.aggregate(d=Min("date_echeance"))["d"]
+        urgentes.append(Ligne(
+            _pluriel(n, "échéance de prêt non réglée", "échéances de prêt non réglées"),
+            f"La plus ancienne date de {_jours((today - plus_ancienne).days)}.", url, "Voir les prêts"))
+
+    proches = echeances.filter(date_echeance__gte=today, date_echeance__lte=horizon)
+    n = proches.count()
+    if n:
+        prochaine = proches.aggregate(d=Min("date_echeance"))["d"]
+        a_preparer.append(Ligne(
+            _pluriel(n, "échéance de prêt à régler", "échéances de prêt à régler") + f" d'ici {HORIZON_JOURS} jours",
+            f"La prochaine est le {prochaine:%d/%m/%Y}.", url, "Voir les prêts"))
+    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user=user).count()
+
+
+def _travaux(user, today, horizon):
+    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user=user, fin_travaux=False).exclude(statut="terminee")
+    url = reverse("liste_dossier_travaux")
+    urgentes, a_preparer = [], []
+
+    en_retard = en_cours.filter(date_fin__lt=today)
+    n = en_retard.count()
+    if n:
+        plus_ancien = en_retard.aggregate(d=Min("date_fin"))["d"]
+        urgentes.append(Ligne(
+            _pluriel(n, "dossier de travaux en retard", "dossiers de travaux en retard"),
+            f"Le plus ancien devait se terminer il y a {_jours((today - plus_ancien).days)}.", url, "Voir les travaux"))
+
+    proches = en_cours.filter(date_fin__gte=today, date_fin__lte=horizon)
+    n = proches.count()
+    if n:
+        prochain = proches.aggregate(d=Min("date_fin"))["d"]
+        a_preparer.append(Ligne(
+            _pluriel(n, "dossier de travaux à terminer", "dossiers de travaux à terminer") + f" d'ici {HORIZON_JOURS} jours",
+            f"Le prochain est prévu le {prochain:%d/%m/%Y}.", url, "Voir les travaux"))
+    return urgentes, a_preparer, en_cours.count()
+
+
+def construire_accueil(user, today=None):
+    """Assemble l'accueil du compte `user` ; `today` permet de tester à une date donnée."""
+    today = today or date.today()
+    horizon = today + timedelta(days=HORIZON_JOURS)
+
+    urgentes, a_preparer, suivis = [], [], 0
+    for calcul in (_mandats, _echeances_de_pret, _travaux):
+        u, p, n = calcul(user, today, horizon)
+        urgentes += u
+        a_preparer += p
+        suivis += n
+
+    documents = tuple(
+        FICHE_DOCUMENT.objects.filter(user=user).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
+    a_des_donnees = bool(
+        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user=user).exists())
+
+    return Accueil(
+        prenom=(user.first_name or "").strip(),
+        urgentes=tuple(urgentes),
+        a_preparer=tuple(a_preparer),
+        suivis=suivis,
+        documents_recents=documents,
+        a_des_donnees=a_des_donnees,
+    )

@@ -1,0 +1,39 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Accueil{% endblock %} · XXL-immo</title>
+  <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="entete__interieur">
+      <a class="marque" href="{% url 'index_annones' %}">XXL-immo</a>
+      <nav aria-label="Navigation principale">
+        <ul>
+          <li><a href="{% url 'index_annones' %}"{% if nav_actif == 'accueil' %} aria-current="page"{% endif %}>Accueil</a></li>
+          <li><a href="{% url 'index_reg' %}"{% if nav_actif == 'mandats' %} aria-current="page"{% endif %}>Mandats</a></li>
+          <li><a href="{% url 'index_TRAVAUX' %}"{% if nav_actif == 'travaux' %} aria-current="page"{% endif %}>Travaux</a></li>
+          <li><a href="{% url 'index_GED' %}"{% if nav_actif == 'documents' %} aria-current="page"{% endif %}>Documents</a></li>
+          <li><a href="{% url 'index_md_finance' %}"{% if nav_actif == 'prets' %} aria-current="page"{% endif %}>Prêts</a></li>
+          <li><a href="{% url 'index_md_comptable' %}"{% if nav_actif == 'comptabilite' %} aria-current="page"{% endif %}>Comptabilité</a></li>
+          <li><a href="{% url 'index_EXTRANET' %}"{% if nav_actif == 'proprietaires' %} aria-current="page"{% endif %}>Espace propriétaires</a></li>
+          <li><a href="{% url 'accounts_mon_compte' %}"{% if nav_actif == 'compte' %} aria-current="page"{% endif %}>Mon compte</a></li>
+          <li><a href="{% url 'aide' %}"{% if nav_actif == 'aide' %} aria-current="page"{% endif %}>Aide</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="contenu">
+    {% block fil %}{% endblock %}
+    {% include "messages_app.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="pied">XXL-immo</footer>
+</body>
+</html>
