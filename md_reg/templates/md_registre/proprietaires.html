@@ -1,0 +1,18 @@
+{% extends "base_app.html" %}
+{% block titre %}Propriétaires{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li>Propriétaires</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Propriétaires</h1>
+<div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>
+{% if proprietaires %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Propriétaires</caption>
+    <thead><tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Adresse</th></tr></thead>
+    <tbody>{% for p in proprietaires %}<tr><th scope="row">{{ p.name }}</th><td>{{ p.email }}</td><td>{{ p.adress|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun propriétaire enregistré pour le moment.</strong></p><p>Il en faut au moins un pour créer un mandat.</p></div>
+{% endif %}
+{% endblock %}

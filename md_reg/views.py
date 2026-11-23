@@ -1,343 +1,224 @@
-from django.shortcuts import redirect, render
+"""Registre des mandats : mandats de gestion, projets de mandat et propriétaires du compte connecté."""
+from datetime import date
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
-from django.http import JsonResponse
-from django.views.generic.base import TemplateResponseMixin, View
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponse
-
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
-from md_reg.forms import AutreInfosForm, ProjetMandatForm, MandatForm
+from md_reg.forms import AutreInfosForm, MandatForm, ProjetMandatForm, ProprietaireForm
 from md_reg.models import FICHE_PROJET_MANDAT
-from md_reg.utility.functions import delete_mandat
-from accounts.utility.request_context import request_context
+
+LOGIN = "accounts_login"
+
+TYPES = {
+    True: {
+        "nom": "mandat", "pluriel": "Mandats de gestion", "form": MandatForm, "liste": "liste_mandat",
+        "ajouter": "add_mandat_reg", "modifier": "modifier_mandat_reg", "supprimer": "supprimer_mandat_reg",
+        "enregistre": "Mandat enregistré.", "modifie": "Mandat modifié.", "supprime": "Mandat supprimé.",
+        "vide": "Aucun mandat enregistré pour le moment.", "suite": "mandat",
+    },
+    False: {
+        "nom": "projet de mandat", "pluriel": "Projets de mandat", "form": ProjetMandatForm,
+        "liste": "liste_projet_mandat", "ajouter": "add_proj_mandat_reg", "modifier": "modifier_proj_mandat_reg",
+        "supprimer": "proj_supprimer_mandat_reg", "enregistre": "Projet de mandat enregistré.",
+        "modifie": "Projet de mandat modifié.", "supprime": "Projet de mandat supprimé.",
+        "vide": "Aucun projet de mandat enregistré pour le moment.", "suite": "projet",
+    },
+}
+SUITES_AUTORISEES = {"mandat": "add_mandat_reg", "projet": "add_proj_mandat_reg"}
 
 
-@csrf_exempt
-@login_required(login_url="accounts_login")
+def _registre(request, est_mandat):
+    """Les mandats (ou les projets) du compte connecté, et seulement les siens."""
+    ses_dossiers = FICHE_PROJET_MANDAT.objects.filter(user=request.user).select_related("proprio_mandat")
+    if est_mandat:
+        return ses_dossiers.filter(is_mandat=True)
+    return ses_dossiers.filter(Q(is_mandat=False) | Q(is_mandat__isnull=True))
+
+
+def _charger(request, pk, est_mandat):
+    return get_object_or_404(_registre(request, est_mandat), pk=pk)
+
+
+# -- accueil du module ------------------------------------------------------
+@login_required(login_url=LOGIN)
 def index_md_reg(request):
-    context = {}
-    projet_mandats = FICHE_PROJET_MANDAT.objects.filter(is_mandat=False, user=request.user)
-    mandats = FICHE_PROJET_MANDAT.objects.filter(is_mandat=True, user=request.user)
-
-    context['projet_mandats'] = projet_mandats
-    context['mandats'] = mandats
-    context['activated'] = 'index-md-reg'
-    return render(request, 'md_registre/index.html', context)
-
-
-#==========================================================================
-#================================CRUD MANDAT DE GESTION=============
-@csrf_exempt
-@login_required(login_url="accounts_login")
-def index_md_reg_mandats(request):
-    context = {}
-    context['activated'] = 'index-mandat'
-    return render(request, 'md_registre/pages/registres/index-mandat.html', context)
+    mandats = _registre(request, True)
+    return render(request, "md_registre/hub.html", {
+        "nav_actif": "mandats",
+        "nb_mandats": mandats.count(),
+        "nb_expires": mandats.filter(date_fin__lt=date.today()).count(),
+        "nb_projets": _registre(request, False).count(),
+        "nb_proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user=request.user).count(),
+    })
 
 
-@csrf_exempt
-@login_required(login_url="accounts_login")
+# -- listes -----------------------------------------------------------------
+def _liste(request, est_mandat):
+    return render(request, "md_registre/liste.html", {
+        "nav_actif": "mandats", "type": TYPES[est_mandat], "est_mandat": est_mandat,
+        "objets": _registre(request, est_mandat).order_by("date_fin"), "today": date.today(),
+    })
+
+
+@login_required(login_url=LOGIN)
 def liste_mandat(request):
-    return render(request, 'md_registre/pages/registres/liste-mandat.html', {
-        'mandats': FICHE_PROJET_MANDAT.objects.filter(is_mandat=True, user=request.user),
-        'activated':'index-mandat'
-    })
+    return _liste(request, True)
 
 
-@csrf_exempt
-@login_required(login_url="accounts_login")
-def add_mandat_reg(request):
-    context = {}
-    form_info_princ = MandatForm(request.POST or None)
-    form_autr_info = AutreInfosForm(request.POST or None)
-
-    if (form_info_princ.is_valid() and form_autr_info.is_valid()):
-        mandat = form_info_princ.save(commit=False)
-        mandat.user = request.user
-        mandat.adress_mandat = mandat.proprio_mandat.adress
-        mandat.is_mandat = True
-        mandat.save()
-
-        form_autr_info.instance.projet_mandat = mandat
-        form_autr_info.save()
-        messages.success(request, "Mandat enregistrer avec success")
-        return HttpResponse(status=204, headers={
-            'HX-Trigger':'pojetMandatListChanged'
-        })
-
-    context['form_info_princ'] = form_info_princ
-    context['form_autr_info'] = form_autr_info
-    return render(
-        request, 
-        'md_registre/pages/registres/formulaires/mandat/form-mandat.html', 
-        context
-    )
-
-
-class MandatUpdateView(TemplateResponseMixin, LoginRequiredMixin, View):
-    template_name = 'md_registre/pages/registres/formulaires/mandat/form-mandat.html'
-    mandat = None
-
-    def get(self, request, pk, *args, **kwargs):
-        try:
-            self.mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return render(request,'error-pages/404_page.html')
-
-        form_info_princ = MandatForm(instance=self.mandat)
-
-        form_autr_info = AutreInfosForm(instance=self.mandat.fiche_autre_infos)
-        return self.render_to_response({
-            'form_info_princ': form_info_princ,
-            'form_autr_info': form_autr_info,
-            'mandat': self.mandat,
-        })
-    
-    def post(self, request, pk):
-        try:
-            self.mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return render(request,'error-page/404_page.html')
-
-        form_info_princ = MandatForm(
-            instance=self.mandat, 
-            data=request.POST)
-
-        form_autr_info = AutreInfosForm(
-            instance=self.mandat.fiche_autre_infos,
-            data=request.POST)
-        if form_info_princ.is_valid() and form_autr_info.is_valid():
-            mandat = form_info_princ.save(commit=False)
-            mandat.save()
-
-            form_autr_info.instance.projet_mandat=mandat
-            form_autr_info.save()
-            messages.success(request, "Mandat modifier avec success")
-            return HttpResponse(status=204, headers={
-                'HX-Trigger':'pojetMandatListChanged'
-            })
-
-        return self.render_to_response({
-            'form_info_princ': form_info_princ,
-            'form_autr_info': form_autr_info,
-            'mandat': self.mandat,
-        })
-
-
-
-@csrf_exempt
-@login_required(login_url="accounts_login")
-def supprimer_mandat_reg(request, pk):
-    return delete_mandat(request, pk,"Mandat supprimer avec success")
-
-class DeleteMandatView(TemplateResponseMixin, LoginRequiredMixin, View):
-    template_name = 'md_registre/pages/registres/formulaires/mandat/form-mandat.html'
-    mandat = None
-
-    def get(self, request, pk, *args, **kwargs):
-        try:
-            mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-            return render(
-                request, 
-                "md_registre/pages/registres/modals/delete.html",{
-                    'mandat': mandat
-                }
-            )
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return redirect('error-page/404_page.html')
-    
-    def post(self, request, pk):
-        try:
-            mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-            mandat.delete()
-            messages.error(request, "Mandat supprimer avec success")
-            return HttpResponse(status=204, headers={
-                'HX-Trigger':'pojetMandatListChanged'
-            })
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return redirect('error-page/404_page.html') 
-            
-
-
-#==========================================================================
-#================================CRUD PROJET MANDAT DE GESTION=============
-@csrf_exempt
-@login_required(login_url="accounts_login")
+@login_required(login_url=LOGIN)
 def liste_projet_mandat(request):
-    return render(request, 'md_registre/pages/registres/liste-projet-mandat.html', {
-        'projet_mandats': FICHE_PROJET_MANDAT.objects.filter(is_mandat=False, user=request.user),
-        'activated':'index-projet'
+    return _liste(request, False)
+
+
+@login_required(login_url=LOGIN)
+def index_md_reg_mandats(request):
+    return redirect("liste_mandat")
+
+
+@login_required(login_url=LOGIN)
+def index_md_reg_projet_mandats(request):
+    return redirect("liste_projet_mandat")
+
+
+# -- création et modification ----------------------------------------------
+def _formulaire(request, instance, est_mandat):
+    type_ = TYPES[est_mandat]
+    autres = None
+    if instance is not None:
+        try:
+            autres = instance.fiche_autre_infos
+        except ObjectDoesNotExist:
+            autres = None
+
+    donnees = request.POST if request.method == "POST" else None
+    form = type_["form"](donnees, instance=instance, user=request.user)
+    autres_form = AutreInfosForm(donnees, instance=autres)
+
+    if request.method == "POST" and form.is_valid() and autres_form.is_valid():
+        with transaction.atomic():
+            dossier = form.save(commit=False)
+            dossier.user = request.user
+            dossier.adress_mandat = dossier.proprio_mandat.adress or ""
+            if instance is None:
+                dossier.is_mandat = est_mandat
+            dossier.save()
+            autres_form.instance.projet_mandat = dossier
+            autres_form.save()
+        messages.success(request, type_["modifie"] if instance else type_["enregistre"])
+        return redirect(type_["liste"])
+
+    nom = type_["nom"]
+    titre = f"Modifier le {nom} N° {instance.numero_projet_mandat}" if instance else f"Nouveau {nom}"
+    return render(request, "md_registre/formulaire.html", {
+        "nav_actif": "mandats", "type": type_, "titre": titre, "form": form, "autres_form": autres_form,
+        "instance": instance, "nb_proprietaires": form.fields["proprio_mandat"].queryset.count(),
     })
 
 
-@csrf_exempt
-@login_required(login_url="accounts_login")
-def index_md_reg_projet_mandats(request):
-    context = {}
-    #context['projet_mandats'] = FICHE_PROJET_MANDAT.objects.filter(is_mandat=False, user=request.user)
-    context['activated'] = 'index-projet'
-    return render(request, 'md_registre/pages/registres/index-projet-mandat.html', context)
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def add_mandat_reg(request):
+    return _formulaire(request, None, True)
 
 
-@csrf_exempt
-@login_required(login_url="accounts_login")
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def modifier_mandat_reg(request, pk):
+    return _formulaire(request, _charger(request, pk, True), True)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
 def add_proj_mandat_reg(request):
-    context = {}
-    form_info_princ = ProjetMandatForm(request.POST or None)
-    form_autr_info = AutreInfosForm(request.POST or None)
-
-    if form_info_princ.is_valid() and form_autr_info.is_valid():
-        proj_mandat = form_info_princ.save(commit=False)
-        proj_mandat.user = request.user
-        proj_mandat.adress_mandat = proj_mandat.proprio_mandat.adress
-        proj_mandat.save()
-
-        form_autr_info.instance.projet_mandat = proj_mandat
-        form_autr_info.save()
-
-        messages.success(request, "Projet mandat enregistrer avec success")
-        return HttpResponse(status=204, headers={
-            'HX-Trigger':'pojetMandatListChanged'
-        })
-
-    context['form_info_princ'] = form_info_princ
-    context['form_autr_info'] = form_autr_info
-    context['is_proj'] = True
-    context['activated'] = 'index-projet'
-
-    return render(
-        request, 
-        'md_registre/pages/registres/formulaires/projet-mandat/form-projet-mandat.html', 
-        context
-    )
+    return _formulaire(request, None, False)
 
 
-class ProjetMandatUpdateView(TemplateResponseMixin, LoginRequiredMixin, View):
-    template_name = 'md_registre/pages/registres/formulaires/projet-mandat/form-projet-mandat.html'
-    proj_mandat = None
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def modifier_proj_mandat_reg(request, pk):
+    return _formulaire(request, _charger(request, pk, False), False)
 
-    def get(self, request, pk, *args, **kwargs):
+
+# -- suppression et transformation : confirmation, puis action en POST -------
+def _confirmer(request, dossier, est_mandat, *, titre, question, bouton, danger):
+    type_ = TYPES[est_mandat]
+    return render(request, "md_registre/confirmer.html", {
+        "nav_actif": "mandats", "type": type_, "dossier": dossier, "titre": titre, "question": question,
+        "bouton": bouton, "danger": danger, "annuler": type_["liste"],
+    })
+
+
+def _supprimer(request, pk, est_mandat):
+    dossier = _charger(request, pk, est_mandat)
+    type_ = TYPES[est_mandat]
+    if request.method == "POST":
+        dossier.delete()
+        messages.success(request, type_["supprime"])
+        return redirect(type_["liste"])
+    return _confirmer(
+        request, dossier, est_mandat, titre=f"Supprimer le {type_['nom']} N° {dossier.numero_projet_mandat}",
+        question="Voulez-vous vraiment le supprimer ? Cette action est définitive.", bouton="Supprimer définitivement",
+        danger=True)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def supprimer_mandat_reg(request, pk):
+    return _supprimer(request, pk, True)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def proj_supprimer_mandat_reg(request, pk):
+    return _supprimer(request, pk, False)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def transform_projet_mandat_en_mandat(request, pk):
+    projet = _charger(request, pk, False)
+    if request.method == "POST":
+        projet.is_mandat = True
+        projet.save(update_fields=["is_mandat"])
+        messages.success(request, "Le projet de mandat est devenu un mandat.")
+        return redirect("liste_mandat")
+    return _confirmer(
+        request, projet, False, titre=f"Transformer le projet N° {projet.numero_projet_mandat} en mandat",
+        question="Voulez-vous le transformer en mandat ? Il apparaîtra alors dans la liste des mandats de gestion.",
+        bouton="Transformer en mandat", danger=False)
+
+
+# -- propriétaires ------------------------------------------------------------
+@login_required(login_url=LOGIN)
+def liste_proprietaires(request):
+    return render(request, "md_registre/proprietaires.html", {
+        "nav_actif": "mandats",
+        "proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user=request.user).order_by("name"),
+    })
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def add_proprietaire(request):
+    suite = SUITES_AUTORISEES.get(request.GET.get("suite", ""))
+    form = ProprietaireForm(request.POST if request.method == "POST" else None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        proprietaire = form.save(commit=False)
+        proprietaire.user = request.user
         try:
-            self.proj_mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return render(request,'error-pages/404_page.html')
-
-        form_info_princ = ProjetMandatForm(instance=self.proj_mandat)
-
-        form_autr_info = AutreInfosForm(instance=self.proj_mandat.fiche_autre_infos)
-        return self.render_to_response({
-            'form_info_princ': form_info_princ,
-            'form_autr_info': form_autr_info,
-            'mandat': self.proj_mandat,
-        })
-    
-    def post(self, request, pk):
-        try:
-            self.proj_mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return render(request,'error-page/404_page.html')
-        form_info_princ = MandatForm(
-            instance=self.proj_mandat, 
-            data=request.POST
-        )
-
-        form_autr_info = AutreInfosForm(
-            instance=self.proj_mandat.fiche_autre_infos,
-            data=request.POST
-        )
-
-        if form_info_princ.is_valid() and form_autr_info.is_valid():
-            proj_mandat = form_info_princ.save(commit=False)
-            proj_mandat.save()
-
-            form_autr_info.instance.projet_mandat=proj_mandat
-            form_autr_info.save()
-            messages.success(request, "Projet de manda modifier avec success")
-            return HttpResponse(status=204, headers={
-                'HX-Trigger':'pojetMandatListChanged'
-            })
-
-        return self.render_to_response({
-            'form_info_princ': form_info_princ,
-            'form_autr_info': form_autr_info,
-            'mandat': self.proj_mandat,
-        })
-
-
-class DeleteProjetMandatView(TemplateResponseMixin, LoginRequiredMixin, View):
-
-    def get(self, request, pk, *args, **kwargs):
-        try:
-            projet = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-            return render(
-                request, 
-                "md_registre/pages/registres/modals/delete.html",{
-                    'projet': projet
-                }
-            )
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return redirect('error-page/404_page.html')
-    
-    def post(self, request, pk):
-        try:
-            projet = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-            projet.delete()
-            messages.error(request, "Projet de mandat supprimer avec success")
-            return HttpResponse(status=204, headers={
-                'HX-Trigger':'pojetMandatListChanged'
-            })
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return redirect('error-page/404_page.html') 
-            
-
-class TransformProjetMandatView(TemplateResponseMixin, LoginRequiredMixin, View):
-
-    def get(self, request, pk, *args, **kwargs):
-        try:
-            projet = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-            return render(
-                request, 
-                "md_registre/pages/registres/modals/transform.html",{
-                    'projet': projet
-                }
-            )
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return redirect('error-page/404_page.html')
-    
-    def post(self, request, pk):
-        try:
-            mandat = FICHE_PROJET_MANDAT.objects.get(id=pk, user=request.user)
-            mandat.is_mandat = True
-            mandat.save()
-            messages.success(request, "Vous avez transformé votre project de mandat en mandat avec success")
-            return HttpResponse(status=204, headers={
-                'HX-Trigger':'pojetMandatListChanged'
-            })
-        except FICHE_PROJET_MANDAT.DoesNotExist:
-            return redirect('error-page/404_page.html')
-            
-
-
-
-@csrf_exempt
-@login_required(login_url="accounts_login")
-def get_adress_prorio(request):
-    proprio_id = request.GET['proprio_mandat']
-    try:
-        proprio_id = int(proprio_id)
-        proprio = FICHE_PROPRIETAIRE_locat.objects.get(id=proprio_id)
-        return HttpResponse(proprio.adress)   
-    except FICHE_PROPRIETAIRE_locat.DoesNotExist and ValueError:
-        return HttpResponse("") 
-
-
-
-
-
-
-
-
-
+            with transaction.atomic():
+                proprietaire.save()
+        except IntegrityError:
+            form.add_error("email", "Vous avez déjà un propriétaire avec cette adresse e-mail.")
+        else:
+            messages.success(request, "Propriétaire enregistré.")
+            return redirect(suite or "liste_proprietaires")
+    return render(request, "md_registre/proprietaire_form.html", {
+        "nav_actif": "mandats", "form": form, "suite": request.GET.get("suite", "") if suite else "",
+    })

@@ -7,14 +7,23 @@ from md_extranet.models import FICHE_EXTRANET
         
 
 class FICHE_PROPRIETAIRE_locat(models.Model):
-    name = models.CharField("Nom de propriétaire", max_length=200)
-    adress = models.TextField(null=True, blank=True)
-    email = models.EmailField(
-        "Email", 
-        max_length=254,
-        unique=True,
-        error_messages={'unique':'Email déjà utilisé'}
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="proprietaires",
+        verbose_name="Compte auquel appartient la fiche",
+        null=True,
+        blank=True,
+        editable=False,
     )
+    name = models.CharField("Nom de propriétaire", max_length=200)
+    adress = models.TextField("Adresse", null=True, blank=True)
+    email = models.EmailField("Adresse e-mail", max_length=254)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "email"], name="proprietaire_email_unique_par_compte"),
+        ]
 
     def __str__(self):
         return self.name

@@ -83,6 +83,7 @@ img { max-width: 100%; height: auto; }
 .contenu { max-width: var(--largeur-contenu); margin: 0 auto; padding: var(--espace-5) var(--espace-4) var(--espace-6); }
 .fil { font-size: 0.9375rem; color: var(--couleur-texte-secondaire); margin-bottom: var(--espace-4); }
 .fil ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+.fil li { display: flex; align-items: center; min-height: var(--cible-min); }
 .fil li + li::before { content: "›"; margin-right: var(--espace-2); }
 .intro { color: var(--couleur-texte-secondaire); font-size: 1.0625rem; max-width: 42rem; }
 
@@ -131,6 +132,46 @@ img { max-width: 100%; height: auto; }
 .message--warning { border-left-color: var(--couleur-alerte); }
 .message--error { border-left-color: var(--couleur-danger); }
 .pied { max-width: var(--largeur-contenu); margin: 0 auto; padding: var(--espace-4); color: var(--couleur-texte-secondaire); font-size: 0.9375rem; border-top: 1px solid var(--couleur-bordure); }
+
+
+/* Formulaires */
+.formulaire fieldset { margin: 0 0 var(--espace-4); }
+.formulaire legend { font-weight: 700; font-size: 1.125rem; padding: 0 var(--espace-2); }
+.champ-groupe { margin-bottom: var(--espace-4); }
+.champ-groupe label { display: block; font-weight: 600; margin-bottom: var(--espace-1); }
+.requis { font-weight: 400; color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
+.aide-champ { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; margin: 0 0 var(--espace-2); }
+.champ {
+  width: 100%; min-height: var(--cible-min); padding: var(--espace-2) var(--espace-3); font: inherit; color: var(--couleur-texte);
+  background: var(--couleur-surface); border: 2px solid var(--couleur-texte-secondaire); border-radius: var(--espace-2);
+}
+textarea.champ { min-height: 6rem; resize: vertical; }
+.champ--erreur { border-color: var(--couleur-danger); }
+.erreur { color: var(--couleur-danger); font-weight: 600; margin: var(--espace-1) 0 0; }
+.erreur::before { content: "Erreur : "; }
+.case-label { display: flex; align-items: center; gap: var(--espace-3); font-weight: 500; min-height: var(--cible-min); cursor: pointer; }
+.case { width: 1.5rem; height: 1.5rem; accent-color: var(--couleur-primaire); flex: none; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--espace-4); }
+.cases { margin-bottom: var(--espace-2); }
+
+/* Tableaux */
+.tableau-defilant { overflow-x: auto; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th, .tableau td { text-align: left; padding: var(--espace-3) var(--espace-4); border-bottom: 1px solid var(--couleur-bordure); vertical-align: middle; }
+.tableau thead th { font-size: 0.9375rem; color: var(--couleur-texte-secondaire); }
+.tableau tbody tr:last-child th, .tableau tbody tr:last-child td { border-bottom: 0; }
+.tableau__actions { display: flex; flex-wrap: wrap; gap: var(--espace-1) var(--espace-4); }
+.etat--expire { color: var(--couleur-danger); }
+
+/* Tableau de bord d'un module, confirmations */
+.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--espace-4); }
+.chiffre { font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 0; }
+.carte--danger { border-left: 6px solid var(--couleur-danger); }
+.bouton--danger { background: var(--couleur-danger); border-color: var(--couleur-danger); }
+.bouton--danger:hover { background: var(--couleur-danger); border-color: var(--couleur-danger); filter: brightness(0.9); }
+.resume { display: grid; grid-template-columns: max-content 1fr; gap: var(--espace-1) var(--espace-4); margin: 0 0 var(--espace-3); }
+.resume dt { font-weight: 600; }
+.resume dd { margin: 0; }
 
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }

@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import URLPattern, URLResolver, get_resolver
 
 # Erreur 500 connue avant ce correctif (appel interne attendant un paramètre) : à corriger séparément.
-KNOWN_BROKEN = {"XXL-IMMO/md_reg/mandat/get_adress_prorio/"}
+KNOWN_BROKEN = set()
 SKIPPED_PREFIXES = ("admin", "static", "media", "logout")
 
 

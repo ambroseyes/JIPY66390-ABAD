@@ -10,8 +10,7 @@ class FICHE_PROJET_MANDAT(models.Model):
         "Numéro du projet de mandat", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        help_text="Veuillez entrez votre numéro du projet de mandat"
+        help_text="Le numéro doit être unique dans votre registre"
     ) 
     user = models.ForeignKey(User, on_delete=models.CASCADE, 
             verbose_name="Autheur", db_index=True)
@@ -42,6 +41,11 @@ class FICHE_PROJET_MANDAT(models.Model):
         help_text="Est un mandat ?"
     )
     
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "numero_projet_mandat"], name="mandat_numero_unique_par_compte"),
+        ]
+
     def __str__(self):
         if self.is_mandat:
             return f"Mandat de N° {self.numero_projet_mandat}-{self.id}"

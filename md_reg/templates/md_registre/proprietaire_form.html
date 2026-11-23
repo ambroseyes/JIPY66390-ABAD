@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% block titre %}Nouveau propriétaire{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li><a class="lien-seul" href="{% url 'liste_proprietaires' %}">Propriétaires</a></li><li>Nouveau propriétaire</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Nouveau propriétaire</h1>
+{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Coordonnées</legend>
+    {% include "champ_formulaire.html" with field=form.name %}
+    {% include "champ_formulaire.html" with field=form.email %}
+    {% include "champ_formulaire.html" with field=form.adress %}
+  </fieldset>
+  <div class="actions">
+    <button class="bouton" type="submit">Enregistrer le propriétaire</button>
+    <a class="bouton bouton--secondaire" href="{% if suite %}{% if suite == 'mandat' %}{% url 'add_mandat_reg' %}{% else %}{% url 'add_proj_mandat_reg' %}{% endif %}{% else %}{% url 'liste_proprietaires' %}{% endif %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

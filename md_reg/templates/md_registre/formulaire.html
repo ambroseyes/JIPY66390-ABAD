@@ -1,0 +1,54 @@
+{% extends "base_app.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li><a class="lien-seul" href="{% url type.liste %}">{{ type.pluriel }}</a></li><li>{{ titre }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{{ titre }}</h1>
+
+{% if form.errors or autres_form.errors %}
+  <div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>
+{% endif %}
+
+<form method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <fieldset class="carte">
+    <legend>Informations principales</legend>
+    {% include "champ_formulaire.html" with field=form.numero_projet_mandat %}
+    {% include "champ_formulaire.html" with field=form.proprio_mandat %}
+    <p class="aide-champ">
+      {% if nb_proprietaires %}Le propriétaire n'est pas dans la liste ?{% else %}Vous n'avez pas encore de propriétaire.{% endif %}
+      <a class="lien-seul" href="{% url 'add_proprietaire' %}?suite={{ type.suite }}">Ajouter un propriétaire</a>
+    </p>
+    <div class="deux-colonnes">
+      {% include "champ_formulaire.html" with field=form.date_deb %}
+      {% include "champ_formulaire.html" with field=form.date_fin %}
+    </div>
+    {% include "champ_formulaire.html" with field=form.observations %}
+  </fieldset>
+
+  <fieldset class="carte">
+    <legend>Conditions et honoraires <span class="aide-champ">(facultatif)</span></legend>
+    <div class="cases">
+      {% include "champ_formulaire.html" with field=autres_form.depot_garantie_conserv %}
+      {% include "champ_formulaire.html" with field=autres_form.provision_charge %}
+      {% include "champ_formulaire.html" with field=autres_form.mandataire_rech_loc %}
+    </div>
+    {% include "champ_formulaire.html" with field=autres_form.type_bail %}
+    <div class="deux-colonnes">
+      {% include "champ_formulaire.html" with field=autres_form.taux_ht %}
+      {% include "champ_formulaire.html" with field=autres_form.taux_tva %}
+      {% include "champ_formulaire.html" with field=autres_form.base_calcul %}
+      {% include "champ_formulaire.html" with field=autres_form.honoraire_ht_rech_locat %}
+      {% include "champ_formulaire.html" with field=autres_form.honoraire_ht_etat_lieu %}
+      {% include "champ_formulaire.html" with field=autres_form.superficie %}
+      {% include "champ_formulaire.html" with field=autres_form.zone %}
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button class="bouton" type="submit">{% if instance %}Enregistrer les modifications{% else %}Enregistrer le {{ type.nom }}{% endif %}</button>
+    <a class="bouton bouton--secondaire" href="{% url type.liste %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}
