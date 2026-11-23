@@ -4,7 +4,6 @@ from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.views.decorators.csrf import csrf_exempt
 
 from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateForm
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
@@ -12,7 +11,6 @@ from accounts.utility.request_context import request_context
 from django.http import Http404
 
 
-@csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_finance(request):
     context = {}

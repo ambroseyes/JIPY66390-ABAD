@@ -26,7 +26,7 @@ def tearDownModule():
     shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
 
 
-@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class MandatsBase(TestCase):
     @classmethod
     def setUpTestData(cls):

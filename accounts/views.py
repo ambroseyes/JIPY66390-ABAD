@@ -3,7 +3,6 @@ from django.shortcuts import render
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateResponseMixin, View
 from accounts.utility.function import send_email_login
 
@@ -20,12 +19,10 @@ from accounts.utility.request_context import request_context
 
 
 
-@csrf_exempt
 def accounts_register_index(request):
     return render(request, "accounts/index_creation_compt.html")
 
 
-@csrf_exempt
 def accounts_login(request):
     if request.method == 'POST':
         form = LoginForm(request.POST)

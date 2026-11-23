@@ -1,0 +1,21 @@
+{% extends "base_app.html" %}
+{% block titre %}Documents{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Documents</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Documents</h1>
+<p class="intro">Vos documents sont rangés dans des classeurs. Seul votre compte peut les voir et les télécharger.</p>
+<div class="grille">
+  <section class="carte" aria-labelledby="t-docs">
+    <h2 id="t-docs">Documents</h2>
+    <p class="chiffre">{{ nb_documents }}</p>
+    <p class="ligne__detail">{% if nb_documents %}Fichiers enregistrés dans votre espace.{% else %}Aucun document enregistré pour le moment.{% endif %}</p>
+    <div class="actions"><a class="bouton" href="{% url 'list_docGD' %}">Voir les documents</a><a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter un document</a></div>
+  </section>
+  <section class="carte" aria-labelledby="t-classeurs">
+    <h2 id="t-classeurs">Classeurs</h2>
+    <p class="chiffre">{{ nb_classeurs }}</p>
+    <p class="ligne__detail">Pour classer vos documents par thème (baux, assurances, diagnostics…).</p>
+    <div class="actions"><a class="bouton" href="{% url 'list_classGD' %}">Voir les classeurs</a><a class="bouton bouton--secondaire" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>
+  </section>
+</div>
+{% endblock %}

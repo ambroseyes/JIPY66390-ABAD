@@ -1,51 +1,50 @@
+"""Formulaires de la GED : classeurs et documents du compte connecté."""
 from django import forms
 
-
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-
-
+from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_reg.forms import appliquer_les_styles
 
 
 class ClasseGDForm(forms.ModelForm):
     class Meta:
         model = FICHE_CLASSEUR
-        fields = ['name',]
-
-
-
-class DocumentGDForm(forms.ModelForm):
-    class Meta:
-        model = FICHE_DOCUMENT
-        fields = [
-            'classeur', 'name', 
-            'fichier', 'document_interne',
-            'bien', 'copropriete', 'proprietaire',
-            'contact', 'bail', 'immeuble', 'autre_user'
-        ]
+        fields = ["name"]
+        labels = {"name": "Nom du classeur"}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if user is not None:
-            # un utilisateur ne peut ranger un document que dans ses propres classeurs
-            self.fields['classeur'].queryset = FICHE_CLASSEUR.objects.filter(user=user)
+        self.user = user
+        appliquer_les_styles(self)
+
+    def clean_name(self):
+        nom = self.cleaned_data["name"].strip()
+        doublons = FICHE_CLASSEUR.objects.filter(user=self.user, name__iexact=nom)
+        if self.user is not None and doublons.exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Ce classeur existe déjà.")
+        return nom
 
 
+class DocumentGDForm(forms.ModelForm):
+    """Les liens vers les biens, copropriétés, contacts, baux et immeubles ne sont pas proposés :
+    aucun écran ne permet encore de les créer, et leurs listes ne sont pas limitées à un compte."""
 
+    class Meta:
+        model = FICHE_DOCUMENT
+        fields = ["name", "fichier", "classeur", "proprietaire", "document_interne"]
+        labels = {"name": "Nom du document", "fichier": "Fichier", "classeur": "Classeur",
+                  "proprietaire": "Propriétaire concerné", "document_interne": "Document interne"}
+        widgets = {"fichier": forms.FileInput()}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        mes_classeurs = FICHE_CLASSEUR.objects.filter(user=user).order_by("name") if user is not None \
+            else FICHE_CLASSEUR.objects.none()
+        mes_proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(user=user).order_by("name") if user is not None \
+            else FICHE_PROPRIETAIRE_locat.objects.none()
+        self.fields["classeur"].queryset = mes_classeurs
+        self.fields["classeur"].empty_label = "Aucun classeur"
+        self.fields["proprietaire"].queryset = mes_proprietaires
+        self.fields["proprietaire"].empty_label = "Aucun propriétaire"
+        self.fields["fichier"].help_text = "Types acceptés : pdf, images, Word, Excel, texte."
+        appliquer_les_styles(self)

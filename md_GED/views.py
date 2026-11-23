@@ -1,257 +1,175 @@
-from unicodedata import name
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
-from django.views.generic.base import TemplateResponseMixin, View
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib import messages
-from django.utils.text import slugify
+"""Documents (GED) : classeurs et documents du compte connecté, avec téléchargement contrôlé."""
+import logging
+from pathlib import Path
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.text import slugify
+from django.views.decorators.http import require_http_methods
 
 from md_GED.forms import ClasseGDForm, DocumentGDForm
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from accounts.utility.request_context import request_context
-from django.http import Http404
+
+logger = logging.getLogger(__name__)
+LOGIN = "accounts_login"
 
 
-@csrf_exempt
-@login_required(login_url="accounts_login")
+def _mes_classeurs(request):
+    return FICHE_CLASSEUR.objects.filter(user=request.user)
+
+
+def _mes_documents(request):
+    return FICHE_DOCUMENT.objects.filter(user=request.user).select_related("classeur", "proprietaire")
+
+
+def _supprimer_le_fichier(document):
+    """Efface le fichier du disque ; une erreur est journalisée mais ne bloque jamais la suppression."""
+    try:
+        document.fichier.delete(save=False)
+    except OSError:
+        logger.exception("Suppression du fichier impossible : %s", document.fichier.name)
+
+
+@login_required(login_url=LOGIN)
 def index_GED(request):
-    return render(request, "md_GD/index.html")
+    return render(request, "md_GD/hub.html", {
+        "nav_actif": "documents",
+        "nb_classeurs": _mes_classeurs(request).count(),
+        "nb_documents": _mes_documents(request).count(),
+    })
 
 
-
-#========================================================================================
-#=======================CRUD GED============================================
-#========================================================================================
-class ListClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = request_context
-    template_name = "md_GD/pages/classe_GD/list_classe_GD.html"
-
-    def get(self, request, *args, **kwoargs):
-        classes_GD = FICHE_CLASSEUR.objects.filter(user=request.user)
-        self.context['classes_GD'] = classes_GD
-        return render(request, self.template_name, self.context)
+# -- classeurs ---------------------------------------------------------------
+@login_required(login_url=LOGIN)
+def liste_classeurs(request):
+    classeurs = _mes_classeurs(request).order_by("name")
+    comptes = {c.pk: FICHE_DOCUMENT.objects.filter(classeur=c).count() for c in classeurs}
+    return render(request, "md_GD/classeurs.html", {
+        "nav_actif": "documents", "classeurs": classeurs,
+        "lignes": [(c, comptes[c.pk]) for c in classeurs],
+    })
 
 
-
-class CreateClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    form = ClasseGDForm
-    context = request_context
-    template_name = "md_GD/pages/classe_GD/formulaire/add_classe_GD.html"
-
-
-    def get(self, request, *args, **kwoargs):
-        self.context['form'] = self.form()
-        return render(request, self.template_name, self.context)
-
-
-    def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST)
-
-        if form.is_valid():
-            classeGD = form.save(commit=False)
-            classeGD.user = request.user
-            classeGD.save()
-
-            messages.success(request, "Classe GD ajouter avec success")
-            return redirect("list_classGD")
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
-
-
-class UpdateClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    form = ClasseGDForm
-    context = request_context
-    template_name = "md_GD/pages/classe_GD/formulaire/update_classe_GD.html"
-    classe_GED = None
-
-    def get_model(self, request, GED_id):
-        try:
-            self.classe_GED = FICHE_CLASSEUR.objects.get(
-                id=GED_id,
-                user=request.user
-            )
-            return self.classe_GED
-        except FICHE_CLASSEUR.DoesNotExist:
-            raise Http404
-
-
-    def get(self, request, GED_id, *args, **kwoargs):
-        self.classe_GED = self.get_model(request, GED_id)
-
-        self.context['form'] = self.form(instance=self.classe_GED)
-        self.context['classe_GED'] = self.classe_GED
-        return render(request, self.template_name, self.context)
-    
-
-    def post(self, request, GED_id, *args, **kwoargs):
-        self.classe_GED = self.get_model(request, GED_id)
-        form = self.form(
-            instance=self.classe_GED, 
-            data=request.POST
-        )
-
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Classe GED modifier avec success")
-            return redirect("list_classGD")
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
-
-
-class DeleteClasseGD(TemplateResponseMixin, LoginRequiredMixin, View):
-
-    classe_GED = None
-
-    def get_model(self, request, GED_id):
-        try:
-            self.classe_GED = FICHE_CLASSEUR.objects.get(
-                id=GED_id,
-                user=request.user
-            )
-            return self.classe_GED
-        except FICHE_CLASSEUR.DoesNotExist:
-            raise Http404
-
-
-    def get(self, request, GED_id, *args, **kwoargs):
-        self.classe_GED = self.get_model(request, GED_id)
-        self.classe_GED.delete()
-        messages.error(request, "Classe GED supprimer avec success")
+def _formulaire_classeur(request, instance):
+    form = ClasseGDForm(request.POST if request.method == "POST" else None, instance=instance, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        classeur = form.save(commit=False)
+        classeur.user = request.user
+        classeur.save()
+        messages.success(request, "Classeur modifié." if instance else "Classeur enregistré.")
         return redirect("list_classGD")
+    return render(request, "md_GD/classeur_form.html", {
+        "nav_actif": "documents", "form": form, "instance": instance,
+        "titre": f"Modifier le classeur {instance.name}" if instance else "Nouveau classeur",
+    })
 
 
-#========================================================================================
-#=======================CRUD DOCUMENTS ============================================
-#========================================================================================
-class ListDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = request_context
-    template_name = "md_GD/pages/doc_GD/list_doc_GD.html"
-
-    def get(self, request, *args, **kwoargs):
-        docs_GD = FICHE_DOCUMENT.objects.filter(user=request.user)
-        self.context['docs_GD'] = docs_GD
-        return render(request, self.template_name, self.context)
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def add_classeur(request):
+    return _formulaire_classeur(request, None)
 
 
-class CreateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    form = DocumentGDForm
-    context = request_context
-    template_name = "md_GD/pages/doc_GD/formulaire/add_doc_GD.html"
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def update_classeur(request, GED_id):
+    return _formulaire_classeur(request, get_object_or_404(_mes_classeurs(request), pk=GED_id))
 
 
-    def get(self, request, *args, **kwoargs):
-        self.context['form'] = self.form(user=request.user)
-        return render(request, self.template_name, self.context)
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def supprimer_classeur(request, GED_id):
+    classeur = get_object_or_404(_mes_classeurs(request), pk=GED_id)
+    nb = FICHE_DOCUMENT.objects.filter(classeur=classeur).count()
+    refus = None
+    if nb:
+        refus = (f"Ce classeur contient {nb} document{'s' if nb > 1 else ''}. "
+                 f"Déplacez-{'les' if nb > 1 else 'le'} ou supprimez-{'les' if nb > 1 else 'le'} "
+                 "avant de supprimer le classeur.")
+    if request.method == "POST":
+        if refus:
+            messages.error(request, refus)
+        else:
+            classeur.delete()
+            messages.success(request, "Classeur supprimé.")
+        return redirect("list_classGD")
+    return render(request, "md_GD/confirmer.html", {
+        "nav_actif": "documents", "titre": f"Supprimer le classeur {classeur.name}",
+        "retour": "list_classGD", "libelle_retour": "Classeurs", "refus": refus,
+        "question": "Voulez-vous vraiment supprimer ce classeur ? Cette action est définitive.",
+        "details": [("Classeur", classeur.name)], "bouton": "Supprimer définitivement",
+    })
 
 
-    def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST, request.FILES, user=request.user)
-
-        if form.is_valid():
-            doc = form.save(commit=False)
-            doc.user = request.user
-            tab = doc.fichier.url.split('.')
-            if len(tab) > 1:
-                ext = tab[-1]
-                doc.fichier.name = f"{slugify(doc.name)}.{ext}"
-            else:
-                doc.fichier.name = f"{slugify(doc.name)}"
-            doc.save()
-
-            messages.success(request, "Document GD ajouter avec success")
-            return redirect("list_docGD")
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
+# -- documents -----------------------------------------------------------------
+@login_required(login_url=LOGIN)
+def liste_documents(request):
+    return render(request, "md_GD/documents.html", {
+        "nav_actif": "documents", "documents": _mes_documents(request).order_by("-id")})
 
 
-class UpdateDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
-    form = DocumentGDForm
-    context = request_context
-    template_name = "md_GD/pages/doc_GD/formulaire/update_doc_GD.html"
-    doc_GED = None
-
-    def get_model(self, request, doc_id):
-        try:
-            self.doc_GED = FICHE_DOCUMENT.objects.get(
-                id=doc_id,
-                user=request.user
-            )
-            return self.doc_GED
-        except FICHE_DOCUMENT.DoesNotExist:
-            raise Http404
-
-
-    def get(self, request, doc_id, *args, **kwoargs):
-        self.doc_GED = self.get_model(request, doc_id)
-
-        self.context['form'] = self.form(instance=self.doc_GED, user=request.user)
-        self.context['doc_GED'] = self.doc_GED
-        return render(request, self.template_name, self.context)
-    
-
-    def post(self, request, doc_id, *args, **kwoargs):
-        self.doc_GED = self.get_model(request, doc_id)
-        form = self.form(
-            instance=self.doc_GED,
-            data=request.POST, 
-            files=request.FILES,
-            user=request.user
-        )
-
-        if form.is_valid():
-            doc = form.save(commit=False)
-            ext = doc.fichier.url.split('.')[-1]
-            doc.fichier.name = f"{slugify(doc.name)}.{ext}"
-            doc.save()
-            messages.success(request, "Document GED modifier avec success")
-            return redirect("list_docGD")
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
-
-
-class DeleteDocGD(TemplateResponseMixin, LoginRequiredMixin, View):
-
-    doc_GED = None
-
-    def get_model(self, request, doc_id):
-        try:
-            self.doc_GED = FICHE_DOCUMENT.objects.get(
-                id=doc_id,
-                user=request.user
-            )
-            return self.doc_GED
-        except FICHE_DOCUMENT.DoesNotExist:
-            raise Http404
-
-
-    def get(self, request, doc_id, *args, **kwoargs):
-        self.doc_GED = self.get_model(request, doc_id)
-        self.doc_GED.fichier.close()
-        self.doc_GED.fichier.delete()
-        self.doc_GED.delete()
-        
-        messages.error(request, "Document GED supprimer avec success")
+def _formulaire_document(request, instance):
+    ancien_fichier = instance.fichier.name if instance else None
+    donnees = request.POST if request.method == "POST" else None
+    form = DocumentGDForm(donnees, request.FILES if donnees is not None else None,
+                          instance=instance, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        document = form.save(commit=False)
+        document.user = request.user
+        document.save()
+        if ancien_fichier and ancien_fichier != document.fichier.name:
+            try:
+                document.fichier.storage.delete(ancien_fichier)
+            except OSError:
+                logger.exception("Ancien fichier non supprimé : %s", ancien_fichier)
+        messages.success(request, "Document modifié." if instance else "Document enregistré.")
         return redirect("list_docGD")
+    return render(request, "md_GD/document_form.html", {
+        "nav_actif": "documents", "form": form, "instance": instance,
+        "titre": f"Modifier le document {instance.name}" if instance else "Nouveau document",
+        "nb_classeurs": form.fields["classeur"].queryset.count(),
+    })
 
 
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def add_document(request):
+    return _formulaire_document(request, None)
 
 
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def update_document(request, doc_id):
+    return _formulaire_document(request, get_object_or_404(_mes_documents(request), pk=doc_id))
 
 
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def supprimer_document(request, doc_id):
+    document = get_object_or_404(_mes_documents(request), pk=doc_id)
+    if request.method == "POST":
+        _supprimer_le_fichier(document)
+        document.delete()
+        messages.success(request, "Document supprimé.")
+        return redirect("list_docGD")
+    return render(request, "md_GD/confirmer.html", {
+        "nav_actif": "documents", "titre": f"Supprimer le document {document.name}",
+        "retour": "list_docGD", "libelle_retour": "Documents", "refus": None,
+        "question": "Voulez-vous vraiment supprimer ce document et son fichier ? Cette action est définitive.",
+        "details": [("Document", document.name), ("Classeur", document.classeur or "Aucun")],
+        "bouton": "Supprimer définitivement",
+    })
 
 
-
-
-
-
-
-
-
-
-
+@login_required(login_url=LOGIN)
+def telecharger_document(request, doc_id):
+    """Seul le compte propriétaire reçoit le fichier, toujours en téléchargement (jamais affiché dans la page)."""
+    document = get_object_or_404(_mes_documents(request), pk=doc_id)
+    try:
+        fichier = document.fichier.open("rb")
+    except (FileNotFoundError, ValueError):
+        raise Http404("Fichier introuvable")
+    nom = f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"
+    return FileResponse(fichier, as_attachment=True, filename=nom)

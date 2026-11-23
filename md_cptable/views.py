@@ -4,7 +4,6 @@ from django.shortcuts import redirect, get_object_or_404
 from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
 
 
 
@@ -23,7 +22,6 @@ from django.http import Http404
 
 
 
-@csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_comptable(request):
     context = {}

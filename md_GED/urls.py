@@ -1,61 +1,18 @@
 from django.urls import path
 
-
 from md_GED import views
 
-
 urlpatterns = [
-    path(
-        '', 
-        views.index_GED, 
-        name="index_GED"
-    ),
-    
-    #====================================================================
-    #=======================CRUD CLASSES========================
-    #====================================================================
-    path(
-        'classesGD/', 
-        views.ListClasseGD.as_view(), 
-        name="list_classGD"
-    ),
-    path(
-        'classesGD/ajouter', 
-        views.CreateClasseGD.as_view(), 
-        name="add_classGD"
-    ),
-    path(
-        'classesGD/<int:GED_id>/modifier/', 
-        views.UpdateClasseGD.as_view(), 
-        name="update_classGD"
-    ),
-    path(
-        'classesGD/<int:GED_id>/supprimer/', 
-        views.DeleteClasseGD.as_view(), 
-        name="supprimer_classGD"
-    ),
+    path('', views.index_GED, name="index_GED"),
 
-    #====================================================================
-    #=======================CRUD DOCUMENTS GED========================
-    #====================================================================
-    path(
-        'docsGD/', 
-        views.ListDocGD.as_view(), 
-        name="list_docGD"
-    ),
-    path(
-        'docsGD/ajouter', 
-        views.CreateDocGD.as_view(), 
-        name="add_docGD"
-    ),
-    path(
-        'docsGD/<int:doc_id>/modifier/', 
-        views.UpdateDocGD.as_view(), 
-        name="update_docGD"
-    ),
-    path(
-        'docsGD/<int:doc_id>/supprimer/', 
-        views.DeleteDocGD.as_view(), 
-        name="supprimer_docGD"
-    ),
+    path('classesGD/', views.liste_classeurs, name="list_classGD"),
+    path('classesGD/ajouter', views.add_classeur, name="add_classGD"),
+    path('classesGD/<int:GED_id>/modifier/', views.update_classeur, name="update_classGD"),
+    path('classesGD/<int:GED_id>/supprimer/', views.supprimer_classeur, name="supprimer_classGD"),
+
+    path('docsGD/', views.liste_documents, name="list_docGD"),
+    path('docsGD/ajouter', views.add_document, name="add_docGD"),
+    path('docsGD/<int:doc_id>/modifier/', views.update_document, name="update_docGD"),
+    path('docsGD/<int:doc_id>/supprimer/', views.supprimer_document, name="supprimer_docGD"),
+    path('docsGD/<int:doc_id>/telecharger/', views.telecharger_document, name="telecharger_docGD"),
 ]

@@ -30,7 +30,7 @@ def mandat(owner, ends_in):
     return _set(make(FICHE_PROJET_MANDAT, owner), date_fin=TODAY + ends_in * DAY, is_mandat=True)
 
 
-@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class HomePageTests(TestCase):
     @classmethod
     def setUpTestData(cls):

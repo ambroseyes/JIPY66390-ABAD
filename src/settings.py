@@ -172,3 +172,9 @@ if not DEBUG:
         SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     except ValueError as exc:
         raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
+
+
+# Documents (GED) : stockés hors de MEDIA_ROOT, jamais servis directement par une URL publique.
+PRIVATE_MEDIA_ROOT = Path(os.environ.get('DJANGO_PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
+GED_TAILLE_MAX_OCTETS = 10 * 1024 * 1024
+GED_EXTENSIONS_AUTORISEES = ('pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx', 'xls', 'xlsx', 'odt', 'ods', 'txt', 'csv')

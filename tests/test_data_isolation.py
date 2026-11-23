@@ -41,7 +41,7 @@ LISTS = [
 ]
 
 
-@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class DataIsolationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -71,7 +71,7 @@ class DataIsolationTests(TestCase):
         self.assertNotIn("x", second.context)
 
 
-@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class DocumentOwnershipTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -128,7 +128,7 @@ DETAIL_CASES = [
 ]
 
 
-@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class ForeignObjectAccessTests(TestCase):
     """Un autre compte reçoit « introuvable » (404) et ne peut rien modifier ni supprimer."""
 
