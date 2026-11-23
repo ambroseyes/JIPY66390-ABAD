@@ -1,0 +1,41 @@
+{% extends "base_app.html" %}
+{% block titre %}{{ type.pluriel }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li>{{ type.pluriel }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{{ type.pluriel }}</h1>
+<div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter un mandat{% else %}Ajouter un projet de mandat{% endif %}</a></div>
+
+{% if objets %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">{{ type.pluriel }}</caption>
+    <thead><tr>
+      <th scope="col">Numéro</th><th scope="col">Propriétaire</th><th scope="col">Début</th><th scope="col">Fin</th>
+      {% if est_mandat %}<th scope="col">État</th>{% endif %}<th scope="col">Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for d in objets %}
+      <tr>
+        <th scope="row">{{ d.numero_projet_mandat }}</th>
+        <td>{{ d.proprio_mandat.name }}</td>
+        <td>{{ d.date_deb|date:"d/m/Y" }}</td>
+        <td>{{ d.date_fin|date:"d/m/Y" }}</td>
+        {% if est_mandat %}<td>{% if d.date_fin < today %}<strong class="etat etat--expire">Expiré</strong>{% else %}En cours{% endif %}</td>{% endif %}
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url type.modifier d.pk %}" aria-label="Modifier le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Modifier</a>
+          {% if not est_mandat %}<a class="lien-seul" href="{% url 'transform_projet_mandat_en_mandat' d.pk %}" aria-label="Transformer le projet N° {{ d.numero_projet_mandat }} en mandat">Transformer en mandat</a>{% endif %}
+          <a class="lien-seul" href="{% url type.supprimer d.pk %}" aria-label="Supprimer le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Supprimer</a>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte">
+  <p><strong>{{ type.vide }}</strong></p>
+  <p>Commençons simplement : vous pourrez compléter les informations progressivement.</p>
+  <div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter mon premier mandat{% else %}Ajouter mon premier projet{% endif %}</a></div>
+</div>
+{% endif %}
+{% endblock %}

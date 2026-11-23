@@ -1,0 +1,19 @@
+{% extends "base_app.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li><a class="lien-seul" href="{% url annuler %}">{{ type.pluriel }}</a></li><li>{{ titre }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{{ titre }}</h1>
+<div class="carte {% if danger %}carte--danger{% endif %}">
+  <p><strong>{{ question }}</strong></p>
+  <dl class="resume">
+    <dt>Numéro</dt><dd>{{ dossier.numero_projet_mandat }}</dd>
+    <dt>Propriétaire</dt><dd>{{ dossier.proprio_mandat.name }}</dd>
+    <dt>Période</dt><dd>du {{ dossier.date_deb|date:"d/m/Y" }} au {{ dossier.date_fin|date:"d/m/Y" }}</dd>
+  </dl>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <button type="submit" class="bouton {% if danger %}bouton--danger{% endif %}">{{ bouton }}</button>
+    <a class="bouton bouton--secondaire" href="{% url annuler %}">Annuler</a>
+  </form>
+</div>
+{% endblock %}

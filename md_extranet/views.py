@@ -1,12 +1,11 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 #from django.core.mail import send_mail
 from templated_mail.mail import BaseEmailMessage
-from py_essentials import simpleRandom as sr
+from django.utils.crypto import get_random_string
 
 
 from md_extranet.forms import ExtranetForm
@@ -14,9 +13,10 @@ from md_extranet.forms import ExtranetForm
 from md_extranet.models import FICHE_EXTRANET
 from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
-@csrf_exempt
 @login_required(login_url="accounts_login")
 def index_EXTRANET(request):
     return render(request, "md_extranet/index.html")
@@ -26,11 +26,11 @@ def index_EXTRANET(request):
 #=======================CRUD GED============================================
 #========================================================================================
 class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_extranet/pages/extranet/list_extranet.html"
 
     def get(self, request, *args, **kwargs):
-        extranets = FICHE_EXTRANET.objects.all()
+        extranets = FICHE_EXTRANET.objects.filter(user=request.user)
         self.context['extranets'] = extranets
         return render(request, self.template_name, self.context)
 
@@ -38,7 +38,7 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     form = ExtranetForm
-    context = dict()
+    context = request_context
     template_name = "md_extranet/pages/extranet/formulaire/add_extranet.html"
 
 
@@ -64,7 +64,7 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     form = ExtranetForm
-    context = dict()
+    context = request_context
     template_name = "md_extranet/pages/extranet/formulaire/update_extranet.html"
     extranet = None
 
@@ -75,8 +75,8 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.extranet
-        except:
-            pass
+        except FICHE_EXTRANET.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, extra_id, *args, **kwargs):
@@ -114,8 +114,8 @@ class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.extranet
-        except:
-            pass
+        except FICHE_EXTRANET.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, extra_id, *args, **kwargs):
@@ -132,7 +132,7 @@ class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
 class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_extranet/pages/extranet/inscript_extranet.html"
     extranet = None
     user = None
@@ -144,12 +144,12 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
                 id=user_id
             )
             return self.user
-        except:
-            pass
+        except FICHE_PROPRIETAIRE_locat.DoesNotExist:
+            raise Http404
 
     def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
-        proprios = FICHE_PROPRIETAIRE_locat.objects.all()
+        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user=request.user)
         self.context['proprios'] = proprios
         return render(request, self.template_name, self.context)
     
@@ -165,7 +165,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         else:
             self.extranet = FICHE_EXTRANET.objects.first()
             user.extranet_infos.username = user.email
-            user.extranet_infos.password = sr.randomString(10)
+            user.extranet_infos.password = get_random_string(10)
 
             #================send email
             send_email_extranet(
@@ -183,7 +183,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
 class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_extranet/pages/extranet/inscript_extranet.html"
     user = None
 
@@ -193,8 +193,8 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
                 id=user_id
             )
             return self.user
-        except:
-            pass
+        except FICHE_PROPRIETAIRE_locat.DoesNotExist:
+            raise Http404
     
     
     def post(self, request, user_id, *args, **kwargs):

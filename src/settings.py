@@ -1,15 +1,31 @@
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-)_lz&68mlg^8l#g^$b-=tmk&=vb-bv&^o2@$d5vdzicbe@k5z5'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+def _env_bool(name: str, default: str) -> bool:
+    value = os.environ.get(name, default).strip().lower()
+    if value not in ('true', 'false'):
+        raise RuntimeError(f"{name} doit valoir 'true' ou 'false' (reçu : {value!r}).")
+    return value == 'true'
 
-ALLOWED_HOSTS = ['*']
+
+DEBUG = _env_bool('DJANGO_DEBUG', 'false')
+
+# Pas de clé par défaut : en production la variable est obligatoire.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise RuntimeError("DJANGO_SECRET_KEY est obligatoire quand DJANGO_DEBUG n'est pas 'true'.")
+    # Développement local uniquement : clé aléatoire éphémère (sessions perdues au redémarrage).
+    from django.core.management.utils import get_random_secret_key
+    SECRET_KEY = get_random_secret_key()
+
+ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h]
 
 
 # Application definition
@@ -54,13 +70,11 @@ AUTHENTICATION_BACKENDS = [
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = 'xxltestimmo@gmail.com'
-EMAIL_HOST_PASSWORD = 'opmvrptdeedygwre'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 
-#EMAIL FOR DEV=xxltestimmo@gmail.com
-#PASSWORD FOR EMAIL=xxltest2022
 
 
 MIDDLEWARE = [
@@ -130,7 +144,6 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_L10N = True
 
 USE_TZ = True
 
@@ -148,3 +161,20 @@ MEDIA_ROOT = BASE_DIR / 'media/'
 #=================================== Default primary key field type
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Durcissement en production (DJANGO_DEBUG=false)
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = _env_bool('DJANGO_SSL_REDIRECT', 'true')
+    try:
+        SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
+    except ValueError as exc:
+        raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
+
+
+# Documents (GED) : stockés hors de MEDIA_ROOT, jamais servis directement par une URL publique.
+PRIVATE_MEDIA_ROOT = Path(os.environ.get('DJANGO_PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
+GED_TAILLE_MAX_OCTETS = 10 * 1024 * 1024
+GED_EXTENSIONS_AUTORISEES = ('pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx', 'xls', 'xlsx', 'odt', 'ods', 'txt', 'csv')

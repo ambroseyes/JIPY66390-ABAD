@@ -5,6 +5,8 @@ from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_CONTACT_locat,
                                 FICHE_CONTRAT_BAIL_locat, FICHE_IMMEUBLE_locat, 
                                 FICHE_PROPRIETAIRE_locat)
 from md_syndic.models import FICHE_COPROPRIETE
+from md_GED.storage import chemin_document, stockage_prive
+from md_GED.validators import valider_fichier
 
 
 
@@ -15,12 +17,12 @@ class FICHE_CLASSEUR(models.Model):
         db_index=True
     )
     
-    name = models.CharField(
-        "Nom du classeur", 
-        max_length=200,
-        unique=True,
-        error_messages={"unique":"Ce classeur existe déjà"}
-    )
+    name = models.CharField("Nom du classeur", max_length=200)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "name"], name="classeur_nom_unique_par_compte"),
+        ]
 
     def __str__(self):
         return f"classeur -- {self.name}"
@@ -40,6 +42,15 @@ class FICHE_AUTRE_USER(models.Model):
 
 
 class FICHE_DOCUMENT(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="documents_GD",
+        verbose_name="Propriétaire du document",
+        null=True,
+        blank=True,
+        editable=False,
+    )
     classeur = models.ForeignKey(
         FICHE_CLASSEUR, 
         on_delete=models.DO_NOTHING, 
@@ -54,7 +65,8 @@ class FICHE_DOCUMENT(models.Model):
         unique=True,
         error_messages={"unique":"Un document avec ce nom existe déjà"}
     )
-    fichier = models.FileField("Fichier à envoyer", upload_to="moduleGED/")
+    fichier = models.FileField(
+        "Fichier à envoyer", upload_to=chemin_document, storage=stockage_prive, validators=[valider_fichier])
     document_interne = models.BooleanField(default=False)
 
     #==================================================================================================================================

@@ -1,0 +1,11 @@
+{% extends "base_app.html" %}
+{% block titre %}Mon compte{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Mon compte</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Mon compte</h1>
+<div class="carte">
+  <p><strong>Nom</strong><br>{% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}Non renseigné{% endif %}</p>
+  <p><strong>Adresse e-mail</strong><br>{{ request.user.email }}</p>
+  <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'accounts_logout' %}">Se déconnecter</a></div>
+</div>
+{% endblock %}

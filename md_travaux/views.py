@@ -1,16 +1,16 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from md_travaux.forms import DossierTravauxForm
 
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
 
-@csrf_exempt
 @login_required(login_url="accounts_login")
 def index_TRAVAUX(request):
     return render(request, "md_travaux/index.html")
@@ -20,18 +20,18 @@ def index_TRAVAUX(request):
 #=======================CRUD DOSSSIER TRAVAUX============================================
 #========================================================================================
 class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.all()
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
         return render(request, self.template_name, self.context)
 
 
 
 class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/add-travaux.html"
 
 
@@ -57,7 +57,7 @@ class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/update-travaux.html"
     d_travo = None
 
@@ -68,8 +68,8 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):
@@ -106,8 +106,8 @@ class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):
@@ -122,18 +122,18 @@ class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 #=======================CRUD DEMANDE DEVS================================================
 #========================================================================================
 class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.all()
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
         return render(request, self.template_name, self.context)
 
 
 
 class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/add-travaux.html"
 
 
@@ -159,7 +159,7 @@ class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     form = DossierTravauxForm
-    context = dict()
+    context = request_context
     template_name = "md_travaux/pages/travaux/formulaires/form-travaux/update-travaux.html"
     d_travo = None
 
@@ -170,8 +170,8 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):
@@ -209,8 +209,8 @@ class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
                 user=request.user
             )
             return self.d_travo
-        except:
-            pass
+        except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
+            raise Http404
 
 
     def get(self, request, id, *args, **kwargs):

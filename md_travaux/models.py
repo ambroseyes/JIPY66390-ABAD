@@ -476,9 +476,6 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
         null=True, blank=True
     )
     
-    class Meta:
-        index_together = (('id',),)
-    
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
 
@@ -501,9 +498,6 @@ class FICHE_PHOTO(models.Model):
         related_name='dossier_travaux_photos',
     )
 
-    class Meta:
-        index_together = (('id',),)
-
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
 
@@ -516,9 +510,6 @@ class FICHE_TYPE_TRAVAUX(models.Model):
         unique=True
     )
 
-    class Meta:
-        index_together = (('id', ),)
-    
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
 
@@ -569,9 +560,6 @@ class FICHE_AUTRE_INFOS(models.Model):
         verbose_name="Dossier travaux",
         related_name='dossier_travaux_infos',
     )
-
-    class Meta:
-        index_together = (('id',),)
 
     def __str__(self):
         return f"{self.dossier_travaux}--infos supplémentaire"
@@ -653,9 +641,6 @@ class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):
         related_name='fournisseur_proposition_travo',
     )
 
-    class Meta:
-        index_together = (('id',),)
-        
     def __str__(self):
         return f"{self.id}-proposition dossier travaux"
 
@@ -672,9 +657,6 @@ class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):
         related_name='fournisseur_propositions_sinistre',
     )
 
-    class Meta:
-        index_together = (('id',),)
-        
     def __str__(self):
         return f"{self.id}-proposition sinistre"
 
@@ -716,7 +698,7 @@ class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):
     )
 
     class Meta:
-        index_together = (('id', 'libelle'),)
+        indexes = [models.Index(fields=['id', 'libelle'])]
         
     def __str__(self):
         return f"{self.id}-demande dévis sinistre"
@@ -737,7 +719,7 @@ class FICHE_DEMANDE_AVIS_TRAVAUX(COMMONFIELD_DEMANDE_DEVIS):
     )
 
     class Meta:
-        index_together = (('id', 'libelle'),)
+        indexes = [models.Index(fields=['id', 'libelle'])]
         
     def __str__(self):
         return f"{self.id}-demande dévis dossier travaux"

@@ -1,0 +1,25 @@
+{% extends "base_app.html" %}
+{% block titre %}Classeurs{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li>Classeurs</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Classeurs</h1>
+<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>
+{% if lignes %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Classeurs</caption>
+    <thead><tr><th scope="col">Nom</th><th scope="col">Documents</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for c, nb in lignes %}
+      <tr><th scope="row">{{ c.name }}</th><td>{{ nb }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_classGD' c.pk %}" aria-label="Modifier le classeur {{ c.name }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'supprimer_classGD' c.pk %}" aria-label="Supprimer le classeur {{ c.name }}">Supprimer</a>
+        </div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun classeur pour le moment.</strong></p><p>Commençons simplement : un classeur sert à regrouper des documents.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Créer mon premier classeur</a></div></div>
+{% endif %}
+{% endblock %}

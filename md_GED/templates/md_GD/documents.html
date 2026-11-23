@@ -1,0 +1,31 @@
+{% extends "base_app.html" %}
+{% block titre %}Documents{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li>Liste</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Documents</h1>
+<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter un document</a></div>
+{% if documents %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Documents</caption>
+    <thead><tr><th scope="col">Nom</th><th scope="col">Classeur</th><th scope="col">Propriétaire</th><th scope="col">Interne</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for d in documents %}
+      <tr>
+        <th scope="row">{{ d.name }}</th>
+        <td>{{ d.classeur.name|default:"—" }}</td>
+        <td>{{ d.proprietaire.name|default:"—" }}</td>
+        <td>{% if d.document_interne %}Oui{% else %}Non{% endif %}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'telecharger_docGD' d.pk %}" aria-label="Télécharger le document {{ d.name }}">Télécharger</a>
+          <a class="lien-seul" href="{% url 'update_docGD' d.pk %}" aria-label="Modifier le document {{ d.name }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'supprimer_docGD' d.pk %}" aria-label="Supprimer le document {{ d.name }}">Supprimer</a>
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun document enregistré pour le moment.</strong></p><p>Commençons simplement : vous pourrez les classer ensuite.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter mon premier document</a></div></div>
+{% endif %}
+{% endblock %}

@@ -3,7 +3,6 @@ from django.shortcuts import render
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateResponseMixin, View
 from accounts.utility.function import send_email_login
 
@@ -15,16 +14,15 @@ from accounts.forms import (
     UserParticularForm, 
     UserForm
 )
+from accounts.utility.request_context import request_context
 
 
 
 
-@csrf_exempt
 def accounts_register_index(request):
     return render(request, "accounts/index_creation_compt.html")
 
 
-@csrf_exempt
 def accounts_login(request):
     if request.method == 'POST':
         form = LoginForm(request.POST)
@@ -51,7 +49,7 @@ def accounts_login(request):
 class AccountsRegisterParticulier(TemplateResponseMixin, View):
     form = UserParticularForm
     form_user = UserForm
-    context = dict()
+    context = request_context
     template_name = "accounts/register-particulier.html"
 
 
@@ -87,7 +85,7 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
 class AccountsRegisterEntrep(TemplateResponseMixin, View):
     form = UserEntrepriseForm
     form_user = UserForm
-    context = dict()
+    context = request_context
     template_name = "accounts/register-entrep.html"
 
 
@@ -125,7 +123,7 @@ class AccountsRegisterEntrep(TemplateResponseMixin, View):
 class AccountsRegisterPro(TemplateResponseMixin, View):
     form = UserEtablissementForm
     form_user = UserForm
-    context = dict()
+    context = request_context
     template_name = "accounts/register-pro.html"
 
 
@@ -166,5 +164,11 @@ def accounts_logout(request):
     return redirect('accounts_login')
 
 
+@login_required(login_url="accounts_login")
+def accounts_mon_compte(request):
+    return render(request, "accounts/mon_compte.html", {"nav_actif": "compte"})
 
 
+@login_required(login_url="accounts_login")
+def aide(request):
+    return render(request, "accounts/aide.html", {"nav_actif": "aide"})

@@ -4,24 +4,23 @@ from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.views.decorators.csrf import csrf_exempt
 
 from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateForm
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
+from accounts.utility.request_context import request_context
+from django.http import Http404
 
 
-@csrf_exempt
 @login_required(login_url="accounts_login")
 def index_md_finance(request):
-    context = dict()
+    context = {}
     context['form'] = CalculPretForm()
     return render(request, 'md_finance/pages/index.html', context)
 
 class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     form_pret = PretImmoForm
     template_name = "md_finance/pages/formulaire/pret-imo/add_pret.html"
-    context = dict()
-
+    context = request_context
     def get(self, request, *args, **kwargs):
         self.context['form_pret'] = self.form_pret()
         
@@ -46,7 +45,7 @@ class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     form_pret = PretImmoForm
     template_name = "md_finance/pages/formulaire/pret-imo/update_pret.html"
-    context = dict()
+    context = request_context
     pret = None
 
     def get_model(self, request, pret_id):
@@ -57,7 +56,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -97,7 +96,7 @@ class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -114,7 +113,7 @@ class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     form_echeance = EcheanceForm
     template_name = "md_finance/pages/formulaire/echeance-immo/add_echeance.html"
-    context = dict()
+    context = request_context
     pret=None
 
     def get_model(self, request, pret_id):
@@ -125,7 +124,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -156,7 +155,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     form_echeance = UpdateForm
     template_name = "md_finance/pages/formulaire/echeance-immo/update_echeance.html"
-    context = dict()
+    context = request_context
     echeance = None
 
     def get_model(self, request, echean_id):
@@ -167,7 +166,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, echean_id, *args, **kwargs):
@@ -209,7 +208,7 @@ class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
-            pass
+            raise Http404
 
 
     def get(self, request, echean_id, *args, **kwargs):

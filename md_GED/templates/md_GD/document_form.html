@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li><a class="lien-seul" href="{% url 'list_docGD' %}">Liste</a></li><li>{{ titre }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{{ titre }}</h1>
+{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte"><legend>Document</legend>
+    {% include "champ_formulaire.html" with field=form.name %}
+    {% if instance %}<p class="aide-champ">Fichier actuel conservé si vous n'en choisissez pas de nouveau.</p>{% endif %}
+    {% include "champ_formulaire.html" with field=form.fichier %}
+    {% include "champ_formulaire.html" with field=form.classeur %}
+    <p class="aide-champ">{% if nb_classeurs %}Le classeur n'est pas dans la liste ?{% else %}Vous n'avez pas encore de classeur.{% endif %} <a class="lien-seul" href="{% url 'add_classGD' %}">Ajouter un classeur</a></p>
+    {% include "champ_formulaire.html" with field=form.proprietaire %}
+    {% include "champ_formulaire.html" with field=form.document_interne %}
+  </fieldset>
+  <div class="actions"><button class="bouton" type="submit">{% if instance %}Enregistrer les modifications{% else %}Enregistrer le document{% endif %}</button><a class="bouton bouton--secondaire" href="{% url 'list_docGD' %}">Annuler</a></div>
+</form>
+{% endblock %}
