@@ -259,3 +259,20 @@ class TeamPageTests(Base):
         self.assertContains(page, self.role_url(self.collab))
         self.assertContains(page, self.deactivate_url(self.collab))
         self.assertContains(page, self.reactivate_url(self.lecteur))
+
+
+class MemberDisappearsMeanwhileTests(Base):
+    """Le membre peut disparaître (compte supprimé dans l'administration) entre la vérification de la vue et le service."""
+
+    def test_a_vanished_member_is_a_404_not_a_500(self):
+        from unittest import mock
+        self.client.force_login(self.chef)
+        cases = {
+            "changer_role": (self.role_url(self.collab), {"role": Role.LECTURE_SEULE}),
+            "desactiver": (self.deactivate_url(self.collab), {}),
+            "reactiver": (self.reactivate_url(self.collab), {}),
+        }
+        for service, (url, data) in cases.items():
+            with self.subTest(service=service), \
+                    mock.patch(f"core.views.members.{service}", side_effect=Membre.DoesNotExist):
+                self.assertEqual(self.client.post(url, data).status_code, 404)

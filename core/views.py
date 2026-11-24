@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.conf import settings
-from django.http import HttpResponseForbidden
+from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -101,6 +101,8 @@ def equipe_changer_role(request, pk):
         return _page_equipe(request, InvitationForm(), erreur="Rôle invalide.")
     try:
         changement = members.changer_role(membre.pk, form.cleaned_data["role"])
+    except Membre.DoesNotExist:  # supprimé entre la vérification et le service
+        raise Http404 from None
     except members.DernierGerantError:
         return _page_equipe(request, InvitationForm(), erreur=MESSAGE_DERNIER_GERANT)
     if changement is not None:
@@ -117,6 +119,8 @@ def equipe_desactiver_membre(request, pk):
     membre = _membre_de_mon_agence(request, pk)
     try:
         changed = members.desactiver(membre.pk, acteur=request.user)
+    except Membre.DoesNotExist:
+        raise Http404 from None
     except members.AutoDesactivationError:
         return _page_equipe(request, InvitationForm(), erreur="Vous ne pouvez pas désactiver votre propre accès.")
     except members.DernierGerantError:
@@ -131,7 +135,11 @@ def equipe_desactiver_membre(request, pk):
 @require_POST
 def equipe_reactiver_membre(request, pk):
     membre = _membre_de_mon_agence(request, pk)
-    if members.reactiver(membre.pk):
+    try:
+        reactivated = members.reactiver(membre.pk)
+    except Membre.DoesNotExist:
+        raise Http404 from None
+    if reactivated:
         record(Action.MEMBRE_REACTIVE, request=request, objet_type="membre", objet_id=membre.pk)
         messages.success(request, "Accès réactivé.")
     return redirect("equipe_membres")
