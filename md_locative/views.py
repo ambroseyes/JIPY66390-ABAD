@@ -1,4 +1,6 @@
 """Locataires : liste, création, modification, suppression, toujours dans le périmètre de l'agence."""
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -13,8 +15,11 @@ from django.views.decorators.http import require_http_methods
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from md_GED.models import FICHE_DOCUMENT
-from md_locative.forms import BailForm, LocataireForm
-from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat
+from audit.models import Action
+from audit.services import record
+from md_locative.forms import BailForm, LocataireForm, ReglementForm
+from md_locative.loyers import generer_echeances
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat
 
 LOGIN = "accounts_login"
 NAV = "locataires"
@@ -126,11 +131,16 @@ def _formulaire_bail(request, bail):
             with transaction.atomic():
                 enregistre.save()
                 form.save_m2m()
+                # À la création seulement : modifier un bail ne réécrit jamais un échéancier existant.
+                creees = generer_echeances(enregistre) if bail is None else 0
         except IntegrityError:
             # Course entre deux envois : la contrainte de la base a refusé la référence en double.
             form.add_error("designation", "Un bail de votre agence a déjà cette référence.")
         else:
-            messages.success(request, "Bail modifié." if bail else "Bail enregistré.")
+            if bail is not None:
+                messages.success(request, "Bail modifié.")
+            else:
+                messages.success(request, f"Bail enregistré : {creees} échéance(s) de loyer créée(s).")
             return redirect("liste_baux")
     return render(request, "md_locative/bail_form.html", {"nav_actif": "baux", "form": form, "bail": bail})
 
@@ -147,8 +157,16 @@ def modifier_bail(request, pk):
     return _formulaire_bail(request, get_object_or_404(_baux_de_l_agence(request), pk=pk))
 
 
+def _reglements_du_bail(bail):
+    return EcheanceLoyer.objects.filter(bail=bail, montant_regle__gt=0).count()
+
+
 class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
-    """GET : confirmation ; POST : suppression, refusée si des documents sont rattachés (ils pointent vers le bail)."""
+    """GET : confirmation ; POST : suppression avec son échéancier non réglé.
+
+    Refusée si un règlement est enregistré (historique financier) ou si des documents sont rattachés (ils pointent
+    vers le bail sans suppression en cascade).
+    """
     libelle = "ce bail"
     retour = "liste_baux"
     libelle_retour = "Baux"
@@ -160,12 +178,108 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
         except FICHE_CONTRAT_BAIL_locat.DoesNotExist:
             raise Http404 from None
 
+    def extra_details(self, objet):
+        reglements = _reglements_du_bail(objet)
+        return [("Règlements enregistrés (suppression impossible)", str(reglements))] if reglements else []
+
     def post(self, request, pk, *args, **kwargs):
         bail = self.get_model(request, pk)
+        reglements = _reglements_du_bail(bail)
+        if reglements:
+            messages.error(request, f"Ce bail a {reglements} règlement(s) de loyer enregistré(s) : il ne peut pas être supprimé.")
+            return redirect("liste_baux")
         documents = FICHE_DOCUMENT.objects.filter(bail=bail).count()
         if documents:
             messages.error(request, f"Ce bail a {documents} document(s) rattaché(s) : détachez-les ou supprimez-les d'abord.")
             return redirect("liste_baux")
-        bail.delete()
+        with transaction.atomic():
+            bail.echeances_loyer.all().delete()
+            bail.delete()
         messages.success(request, "Bail supprimé.")
         return redirect("liste_baux")
+
+
+# -- loyers ---------------------------------------------------------------------------------------------------------
+def _echeances_de_l_agence(request):
+    return EcheanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+
+
+@login_required(login_url=LOGIN)
+def liste_loyers(request, pk):
+    bail = get_object_or_404(_baux_de_l_agence(request).select_related("locataire"), pk=pk)
+    aujourd_hui = timezone.localdate()
+    echeances = list(bail.echeances_loyer.order_by("numero"))
+    lignes = [{"echeance": e, "statut": e.statut(aujourd_hui)} for e in echeances]
+    du = sum((e.montant for e in echeances), Decimal("0"))
+    regle = sum((e.montant_regle for e in echeances), Decimal("0"))
+    totaux = {"du": du, "regle": regle, "reste": du - regle,
+              "en_retard": sum(1 for ligne in lignes if ligne["statut"] == EcheanceLoyer.STATUT_EN_RETARD)}
+    return render(request, "md_locative/loyers.html", {"nav_actif": "baux", "bail": bail, "lignes": lignes, "totaux": totaux})
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
+def completer_echeancier(request, pk):
+    """Ajoute les mois manquants (bail prolongé, durée indéterminée) sans toucher aux échéances existantes."""
+    bail = get_object_or_404(_baux_de_l_agence(request), pk=pk)
+    creees = generer_echeances(bail)
+    messages.success(request, f"{creees} échéance(s) de loyer ajoutée(s)." if creees else "L'échéancier est déjà complet.")
+    return redirect("liste_loyers", pk=bail.pk)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def enregistrer_reglement(request, pk):
+    echeance = get_object_or_404(_echeances_de_l_agence(request).select_related("bail"), pk=pk)
+    form = ReglementForm(request.POST or None, echeance=echeance, initial={"montant": echeance.reste_a_payer})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            # Relue sous verrou : deux règlements simultanés ne doivent pas dépasser le montant dû ensemble.
+            verrouillee = EcheanceLoyer.objects.select_for_update().get(pk=echeance.pk)
+            montant = form.cleaned_data["montant"]
+            if montant > verrouillee.reste_a_payer:
+                form.add_error("montant", f"Ce montant dépasse le reste à payer ({verrouillee.reste_a_payer} €).")
+            else:
+                date = form.cleaned_data["date_reglement"]
+                verrouillee.montant_regle += montant
+                verrouillee.date_dernier_reglement = max(filter(None, [verrouillee.date_dernier_reglement, date]))
+                verrouillee.save(update_fields=["montant_regle", "date_dernier_reglement"])
+                record(Action.REGLEMENT_LOYER, request=request, objet_type="md_locative.echeanceloyer",
+                       objet_id=verrouillee.pk, details={"operation": "enregistre", "montant": str(montant)})
+                messages.success(request, "Règlement enregistré.")
+                return redirect("liste_loyers", pk=echeance.bail_id)
+    return render(request, "md_locative/reglement_form.html", {"nav_actif": "baux", "form": form, "echeance": echeance})
+
+
+class SupprimerReglement(ConfirmDeleteMixin, LoginRequiredMixin, View):
+    """Annule le cumul réglé d'une échéance (erreur de saisie) : réservé au gérant (le nom de la route contient « supprim »)."""
+    libelle = "le règlement de cette échéance"
+    retour = "liste_baux"
+    libelle_retour = "Baux"
+    nav_actif = "baux"
+
+    def get_model(self, request, pk):
+        try:
+            return _echeances_de_l_agence(request).get(pk=pk)
+        except EcheanceLoyer.DoesNotExist:
+            raise Http404 from None
+
+    def extra_details(self, objet):
+        return [("Montant réglé qui sera annulé", f"{objet.montant_regle} €")]
+
+    def post(self, request, pk, *args, **kwargs):
+        echeance = self.get_model(request, pk)
+        bail_id = echeance.bail_id
+        with transaction.atomic():
+            verrouillee = EcheanceLoyer.objects.select_for_update().get(pk=echeance.pk)
+            annule = verrouillee.montant_regle
+            if annule <= 0:
+                messages.error(request, "Aucun règlement à annuler pour cette échéance.")
+                return redirect("liste_loyers", pk=bail_id)
+            verrouillee.montant_regle = Decimal("0")
+            verrouillee.date_dernier_reglement = None
+            verrouillee.save(update_fields=["montant_regle", "date_dernier_reglement"])
+            record(Action.REGLEMENT_LOYER, request=request, objet_type="md_locative.echeanceloyer",
+                   objet_id=verrouillee.pk, details={"operation": "annule", "montant": str(annule)})
+        messages.success(request, "Règlement annulé.")
+        return redirect("liste_loyers", pk=bail_id)

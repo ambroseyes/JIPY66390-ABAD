@@ -283,3 +283,28 @@ Même réserve que P6.1 : **aucun entretien client**, contenu du bail = hypothè
 
 **Limites :** pas de recherche ni de pagination ; pas de contrôle de chevauchement (deux baux simultanés pour un même bien) ; le bien n'est pas une fiche (texte libre) ; pas de loyers, quittances, indexation ni état des lieux (P6.3 et suivants) ; les anciennes lignes de bail (avant migration) n'ont pas de compte : elles sont invisibles (aucune donnée réelle, décision D3).
 
+## Phase 6, incrément P6.3 : loyers (2026-11-24)
+
+Même réserve : **aucun entretien client**. Les trois questions de conception posées sont restées sans réponse explicite (« passe à P6.3 ») ; j'ai appliqué les valeurs annoncées.
+
+| Choix retenu | Raison |
+|---|---|
+| Échéancier généré **à la création du bail seulement** (une échéance par mois, au jour du début, le dernier jour du mois s'il n'existe pas) ; jusqu'à la date de fin comprise, ou 12 mois après aujourd'hui si la durée est indéterminée | valeur annoncée ; modifier un bail **ne réécrit jamais** un échéancier existant ; « Ajouter les mois manquants » complète après une prolongation |
+| Montant dû = loyer + charges **au moment de la génération** | une révision du loyer n'altère pas les mois déjà créés (**indexation reportée**) |
+| Règlement **partiel autorisé**, trop-perçu refusé (formulaire, contrôle sous verrou, contrainte de base) ; date future refusée | valeur annoncée |
+| Plafond de 360 échéances par bail ; début entre −30 et +10 ans ; durée ≤ 30 ans | une faute de frappe sur l'année ne doit pas créer des milliers de lignes |
+| Annuler un règlement = remettre le cumul à zéro, **réservé au gérant** ; règlements et annulations dans la piste d'audit (action `reglement_loyer`, montant et opération, aucune donnée personnelle) | pas de journal de versements : **une quittance par règlement partiel demandera de le revoir** |
+| Un bail dont une échéance a un règlement ne se supprime pas ; sinon il part avec son échéancier non réglé | l'historique financier ne disparaît pas en silence |
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Échéance de loyer (numéro et date uniques par bail, montants ≥ 0, réglé ≤ dû) ; migrations `md_locative/0005`, `audit/0006` | **TESTED** | `tests/test_rents.py` (54 tests) |
+| Génération (mois courts, année bissextile, jour de fin, durée indéterminée, idempotence, plafond) | **TESTED** | 10 tests dédiés |
+| Page « Loyers » d'un bail (statut par ligne, totaux, requêtes constantes), règlement, annulation ; agences et rôles | **TESTED** | autre agence : 404 ; lecture seule : consulte sans payer ; collaborateur règle, seul le gérant annule |
+| Alertes d'accueil « N loyers impayés » (échu ; soldé exclu ; partiel compté) et « à encaisser d'ici 30 jours » | **TESTED** | 7 tests ; vu sur la démo : « 2 loyers impayés », « 3 loyers à encaisser d'ici 30 jours » |
+| Démo : échéanciers des 5 baux ; règlements posés **à la création du bail seulement** | **TESTED** | un règlement annulé par un testeur ne revient pas à la relance |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 593 tests) ; suite complète sur PostgreSQL (593) ; vraie commande de démo deux fois ; parcours des quatre comptes ; **quatorze sabotages détectés** (échéances d'une autre agence, contrôle sous verrou, ordre des statuts, 31 du mois, jour de fin, réécriture de l'échéancier, audit du règlement, annulation à vide, suppression avec règlements, alerte sur loyers soldés, date future, plafond, bornes de dates, règlements de démo reposés), état sain avant et après. **Erreurs de ma part rattrapées :** un test de modèle réutilisait la même référence de bail ; un jeu de test avait deux échéances à la même date (refusé par la base, à juste titre) ; **la graine de démo concaténait des textes** (`"720.00" + "60.00"`) au lieu d'additionner des montants, car `get_or_create` conserve les valeurs d'entrée : corrigé avec de vrais `Decimal` ; la revue a relevé deux `B008` dans mon test (appel de fonction en valeur par défaut), corrigés. Lacune repérée avant le sabotage : le contrôle sous verrou d'un règlement n'était couvert par aucun test (le formulaire attrape déjà le trop-perçu) ; test ajouté qui neutralise le formulaire.
+
+**Limites :** pas de journal de versements (cumul et dernière date seulement) ; pas de quittances, relances ni indexation ; pas de prorata du dernier mois ; pas de gestion des jours fériés ni de la date de valeur bancaire ; pas de contrôle de chevauchement de baux ; l'échéancier d'un bail à durée indéterminée n'est prolongé que par le bouton (aucune tâche planifiée : Phase 7) ; la porte de lint des tests n'applique pas B008 (corrigé ici, non imposé).
+

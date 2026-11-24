@@ -6,12 +6,13 @@ n'apparaît que si aucune échéance n'est en retard ni proche.
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from django.db.models import Min
+from django.db.models import F, Min
 from django.urls import reverse
 
 from core.scope import utilisateurs_du_perimetre
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
+from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -105,6 +106,31 @@ def _echeances_de_pret(user, today, horizon):
     return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user)).count()
 
 
+def _loyers(user, today, horizon):
+    """Loyers impayés (échéance passée, règlement nul ou partiel) et loyers à encaisser d'ici l'horizon."""
+    perimetre = utilisateurs_du_perimetre(user)
+    non_regles = EcheanceLoyer.objects.filter(user__in=perimetre, montant_regle__lt=F("montant"))
+    url = reverse("liste_baux")
+    urgentes, a_preparer = [], []
+
+    en_retard = non_regles.filter(date_echeance__lt=today)
+    n = en_retard.count()
+    if n:
+        plus_ancien = en_retard.aggregate(d=Min("date_echeance"))["d"]
+        urgentes.append(Ligne(
+            _pluriel(n, "loyer impayé", "loyers impayés"),
+            f"Le plus ancien date de {_jours((today - plus_ancien).days)}.", url, "Voir les baux"))
+
+    proches = non_regles.filter(date_echeance__gte=today, date_echeance__lte=horizon)
+    n = proches.count()
+    if n:
+        prochain = proches.aggregate(d=Min("date_echeance"))["d"]
+        a_preparer.append(Ligne(
+            _pluriel(n, "loyer à encaisser", "loyers à encaisser") + f" d'ici {HORIZON_JOURS} jours",
+            f"Le prochain est dû le {prochain:%d/%m/%Y}.", url, "Voir les baux"))
+    return urgentes, a_preparer, FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre).count()
+
+
 def _travaux(user, today, horizon):
     en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(user), fin_travaux=False).exclude(statut="terminee")
     url = reverse("liste_dossier_travaux")
@@ -134,7 +160,7 @@ def construire_accueil(user, today=None):
     horizon = today + timedelta(days=HORIZON_JOURS)
 
     urgentes, a_preparer, suivis = [], [], 0
-    for calcul in (_mandats, _echeances_de_pret, _travaux):
+    for calcul in (_mandats, _echeances_de_pret, _loyers, _travaux):
         u, p, n = calcul(user, today, horizon)
         urgentes += u
         a_preparer += p

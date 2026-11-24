@@ -18,6 +18,7 @@
         <td>{{ b.loyer_mensuel }} €{% if b.charges_mensuelles %} + {{ b.charges_mensuelles }} € de charges{% endif %}</td>
         <td>{{ ligne.statut }}</td>
         <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'liste_loyers' b.pk %}" aria-label="Voir les loyers du bail {{ b.designation }}">Loyers</a>
           <a class="lien-seul" href="{% url 'modifier_bail' b.pk %}" aria-label="Modifier le bail {{ b.designation }}">Modifier</a>
           <a class="lien-seul" href="{% url 'supprimer_bail' b.pk %}" aria-label="Supprimer le bail {{ b.designation }}">Supprimer</a>
         </div></td>

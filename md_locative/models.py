@@ -166,6 +166,52 @@ class FICHE_CONTRAT_BAIL_locat(models.Model):  # noqa: N801 - nom historique : t
 
 
 
+class EcheanceLoyer(models.Model):
+    """Un mois de loyer d'un bail : ce qui est dû (loyer + charges à la génération) et ce qui a été réglé.
+
+    Hypothèses de départ (aucun entretien client) : règlement partiel autorisé, trop-perçu refusé ; seul le cumul
+    réglé et la date du dernier règlement sont conservés (pas de journal de versements : une quittance par
+    règlement partiel demandera de le revoir). Un bail dont une échéance a un règlement ne se supprime pas.
+    """
+    STATUT_REGLE, STATUT_PARTIEL, STATUT_EN_RETARD, STATUT_A_VENIR = "Réglé", "Partiel", "En retard", "À venir"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="echeances_loyer",
+                             verbose_name="Compte auquel appartient la fiche", null=True, blank=True, editable=False)
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="echeances_loyer",
+                             verbose_name="Bail")
+    numero = models.PositiveIntegerField("Numéro de l'échéance")
+    date_echeance = models.DateField("Date d'échéance")
+    montant = models.DecimalField("Montant dû (€)", max_digits=10, decimal_places=2)
+    montant_regle = models.DecimalField("Montant réglé (€)", max_digits=10, decimal_places=2, default=0)
+    date_dernier_reglement = models.DateField("Date du dernier règlement", null=True, blank=True)
+
+    class Meta:
+        ordering = ["bail", "numero"]
+        constraints = [
+            models.UniqueConstraint(fields=["bail", "numero"], name="echeance_loyer_numero_unique_par_bail"),
+            models.UniqueConstraint(fields=["bail", "date_echeance"], name="echeance_loyer_date_unique_par_bail"),
+            models.CheckConstraint(condition=models.Q(montant__gte=0), name="echeance_loyer_montant_positif"),
+            models.CheckConstraint(condition=models.Q(montant_regle__gte=0), name="echeance_loyer_regle_positif"),
+            models.CheckConstraint(condition=models.Q(montant_regle__lte=models.F("montant")),
+                                   name="echeance_loyer_pas_de_trop_percu"),
+        ]
+
+    @property
+    def reste_a_payer(self):
+        return self.montant - self.montant_regle
+
+    def statut(self, aujourd_hui):
+        """Réglé ; sinon en retard si la date est passée (règlement partiel compris) ; sinon partiel ou à venir."""
+        if self.montant_regle >= self.montant:
+            return self.STATUT_REGLE
+        if self.date_echeance < aujourd_hui:
+            return self.STATUT_EN_RETARD
+        return self.STATUT_PARTIEL if self.montant_regle > 0 else self.STATUT_A_VENIR
+
+    def __str__(self):
+        return f"Échéance n°{self.numero} du bail {self.bail.designation}"
+
+
 #====================================================================================================================================
 #====================================== EXTRANET ====================================================================================
 #====================================================================================================================================

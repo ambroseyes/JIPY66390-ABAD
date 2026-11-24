@@ -12,4 +12,9 @@ urlpatterns = [
     path('baux/ajouter', views.add_bail, name='add_bail'),
     path('baux/<int:pk>/modifier/', views.modifier_bail, name='modifier_bail'),
     path('baux/<int:pk>/supprimer/', views.SupprimerBail.as_view(), name='supprimer_bail'),
+
+    path('baux/<int:pk>/loyers/', views.liste_loyers, name='liste_loyers'),
+    path('baux/<int:pk>/loyers/completer', views.completer_echeancier, name='completer_echeancier'),
+    path('loyers/<int:pk>/reglement', views.enregistrer_reglement, name='enregistrer_reglement'),
+    path('loyers/<int:pk>/supprimer-reglement/', views.SupprimerReglement.as_view(), name='supprimer_reglement'),
 ]
