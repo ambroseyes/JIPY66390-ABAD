@@ -69,6 +69,28 @@ class ChecksumTests(unittest.TestCase):
         self.assertIn("ILLISIBLE", done.stderr)
         self.assertIn("base.dump", done.stderr)
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lit tout : le cas ne peut pas être produit")
+    def test_signing_with_an_unreadable_file_fails_cleanly_and_writes_no_checksum_file(self):
+        locked = self.dir / "base.dump"
+        locked.chmod(0o000)
+        self.addCleanup(locked.chmod, 0o600)
+        done = self.write()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("ILLISIBLE", done.stderr)
+        self.assertFalse((self.dir / "SHA256SUMS").exists(), "une signature partielle ne doit jamais exister")
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lit tout : le cas ne peut pas être produit")
+    def test_an_unreadable_checksum_file_is_reported_cleanly(self):
+        self.write()
+        sums = self.dir / "SHA256SUMS"
+        sums.chmod(0o000)
+        self.addCleanup(sums.chmod, 0o600)
+        done = self.verify()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("ILLISIBLE", done.stderr)
+
     def test_a_listed_name_with_a_path_separator_is_refused(self):
         self.write()
         (self.dir / "SHA256SUMS").write_text("0" * 64 + "  ../ailleurs.txt\n", encoding="utf-8")
