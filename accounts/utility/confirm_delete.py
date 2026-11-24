@@ -28,6 +28,10 @@ class ConfirmDeleteMixin:
     nav_actif = None
     template_confirmation = "confirmer_suppression.html"
 
+    def extra_details(self, objet):
+        """Lignes (étiquette, valeur) à ajouter à la confirmation, par exemple ce qui empêchera la suppression."""
+        return []
+
     def get_model(self, request, **kwargs):
         """À redéfinir : l'objet à supprimer, limité au compte connecté (Http404 sinon)."""
         raise NotImplementedError
@@ -39,7 +43,7 @@ class ConfirmDeleteMixin:
             "nav_actif": self.nav_actif,
             "titre": f"Supprimer {self.libelle}",
             "question": f"Voulez-vous vraiment supprimer {self.libelle} ? Cette action est définitive.",
-            "details": [("Élément", _describe(objet))],
+            "details": [("Élément", _describe(objet)), *self.extra_details(objet)],
             "retour": self.retour,
             "libelle_retour": self.libelle_retour,
             "bouton": "Supprimer définitivement",

@@ -3,6 +3,7 @@
 La commande `seed_demo` ne supprime et ne modifie JAMAIS rien : elle ajoute ce qui manque (get_or_create) et se
 relance sans effet. Aucun mot de passe n'est écrit dans le dépôt.
 """
+import datetime
 import os
 import re
 import secrets
@@ -21,7 +22,7 @@ from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, F
 from md_extranet.models import FICHE_EXTRANET
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from md_locative.models import FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
+from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -32,7 +33,7 @@ GERANT, COLLAB, LECTEUR, AUTRE = ("gerant@demo.example", "collaborateur@demo.exa
 # Seuils de la démo, nommés : un changement de règle se fait ici, pas dans les tests.
 LONGUEUR_MINIMALE_MOT_DE_PASSE = 12          # mot de passe fourni par DEMO_PASSWORD
 LONGUEUR_MOT_DE_PASSE_GENERE = 12            # au moins, pour les mots de passe tirés au hasard
-MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
+MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "baux": 4, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
                       "comptes": 8, "types de comptabilité": 2, "journaux": 3, "opérations diverses": 3, "clés API": 1,
                       "prêts": 2, "échéances": 12, "dossiers de travaux": 3, "extranets": 2}
 MINIMUM_ECHEANCES_REGLEES = 3
@@ -46,7 +47,7 @@ def fixed_length_password(length):
     alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
     return "".join(secrets.choice(alphabet) for _ in range(length - 2)) + "7-"
 MODELS = {
-    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "mandats et projets": FICHE_PROJET_MANDAT,
+    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "baux": FICHE_CONTRAT_BAIL_locat, "mandats et projets": FICHE_PROJET_MANDAT,
     "classeurs": FICHE_CLASSEUR, "documents": FICHE_DOCUMENT, "classes": FICHE_CLASSE_COMPTABLE,
     "comptes": FICHE_COMPTE_COMPTABLE, "types de comptabilité": FICHE_TYPE_COMPTABILITE,
     "journaux": FICHE_JOURNAL_COMPTABLE, "opérations diverses": OPERATION_DIVERSE,
@@ -281,7 +282,7 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
 
     LISTS = ["liste_proprietaires", "liste_mandat", "liste_projet_mandat", "list_classGD", "list_docGD",
              "list_classe_comptable", "list_cpt_comptable", "list_typCpt_comptable", "list_journalCpt_comptable",
-             "liste_locataires", "list_ODCpt_comptable", "list_APIs", "liste_dossier_travaux", "list_extranet", "index_md_finance", "list_prets",
+             "liste_locataires", "liste_baux", "list_ODCpt_comptable", "list_APIs", "liste_dossier_travaux", "list_extranet", "index_md_finance", "list_prets",
              "index_annones", "accounts_mon_compte"]
 
     @classmethod
@@ -347,6 +348,32 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
         self.login(AUTRE)
         self.assertNotContains(self.client.get(reverse("liste_locataires")), mine.name)
         self.assertEqual(self.client.get(reverse("modifier_locataire", args=[mine.pk])).status_code, 404)
+
+    def test_the_leases_show_every_status_a_co_tenant_and_stay_in_their_agency(self):
+        today = datetime.date.today()
+        mine = FICHE_CONTRAT_BAIL_locat.objects.filter(user__email=GERANT)
+        statuses = {bail.statut(today) for bail in mine}
+        self.assertEqual(statuses, {"En cours", "Terminé", "À venir"})
+        self.assertTrue(any(bail.colocataires.exists() for bail in mine), "un bail avec colocataire à montrer")
+        for bail in mine:
+            self.assertEqual(bail.user.email, bail.locataire.user.email, "locataire et bail dans la même agence")
+        for compte in (GERANT, COLLAB, LECTEUR):
+            with self.subTest(compte=compte):
+                self.login(compte)
+                self.assertContains(self.client.get(reverse("liste_baux")), mine.first().designation)
+        self.login(AUTRE)
+        self.assertNotContains(self.client.get(reverse("liste_baux")), mine.first().designation)
+        self.assertEqual(self.client.get(reverse("modifier_bail", args=[mine.first().pk])).status_code, 404)
+
+    def test_the_other_agency_has_its_own_leases(self):
+        self.assertGreaterEqual(FICHE_CONTRAT_BAIL_locat.objects.filter(user__email=AUTRE).count(), 1)
+
+    def test_a_tester_who_removes_a_co_tenant_does_not_get_it_back_on_the_next_run(self):
+        bail = FICHE_CONTRAT_BAIL_locat.objects.filter(user__email=GERANT, colocataires__isnull=False).first()
+        bail.colocataires.clear()
+        seed()
+        bail.refresh_from_db()
+        self.assertEqual(bail.colocataires.count(), 0)
 
     def test_the_other_agency_has_its_own_tenants(self):
         self.assertGreaterEqual(FICHE_LOCATAIRE_locat.objects.filter(user__email=AUTRE).count(), 1)

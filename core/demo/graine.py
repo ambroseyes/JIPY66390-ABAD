@@ -82,7 +82,8 @@ def _donnees(comptes):
             (comptes[GERANT.identifiant], comptes[COLLABORATEUR.identifiant], "agence principale", True),
             (comptes[GERANT_TEMOIN.identifiant], None, "agence témoin", False)):
         gens = gestion.proprietaires(responsable, gestion.PROPRIETAIRES if complet else gestion.PROPRIETAIRES_TEMOIN)
-        gestion.locataires(responsable, gestion.LOCATAIRES if complet else gestion.LOCATAIRES_TEMOIN)
+        locs = gestion.locataires(responsable, gestion.LOCATAIRES if complet else gestion.LOCATAIRES_TEMOIN)
+        gestion.baux(responsable, locs, gens, complet)
         _, _, baux = gestion.lieux_et_biens()
         gestion.mandats(responsable, collegue, gens, baux, complet)
         gestion.documents(responsable, collegue, gens, etiquette, complet)

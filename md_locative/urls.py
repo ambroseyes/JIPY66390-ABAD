@@ -7,4 +7,9 @@ urlpatterns = [
     path('locataires/ajouter', views.add_locataire, name='add_locataire'),
     path('locataires/<int:pk>/modifier/', views.modifier_locataire, name='modifier_locataire'),
     path('locataires/<int:pk>/supprimer/', views.SupprimerLocataire.as_view(), name='supprimer_locataire'),
+
+    path('baux/', views.liste_baux, name='liste_baux'),
+    path('baux/ajouter', views.add_bail, name='add_bail'),
+    path('baux/<int:pk>/modifier/', views.modifier_bail, name='modifier_bail'),
+    path('baux/<int:pk>/supprimer/', views.SupprimerBail.as_view(), name='supprimer_bail'),
 ]

@@ -260,3 +260,26 @@ GO du responsable pour la Phase 6 (voir `DECISION_LOG.md`). **Condition non lev�
 
 **Limites :** pas de recherche ni de pagination ; pas de lien entre un locataire et un bien ou un bail (P6.2 : baux) ; pas de pièces d'identité ni de dossier locataire ; la suppression d'un locataire sera à revoir quand les baux existeront (refuser si un bail actif y est lié) ; la contrainte d'unicité de la base distingue la casse.
 
+## Phase 6, incrément P6.2 : baux (2026-11-24)
+
+Même réserve que P6.1 : **aucun entretien client**, contenu du bail = hypothèses déclarées. Les deux questions de conception posées à l'utilisateur sont restées **sans réponse explicite** (« passe à P6.2 ») : j'ai appliqué les valeurs annoncées, sauf un durcissement signalé ci-dessous.
+
+| Choix retenu | Raison |
+|---|---|
+| Locataire principal obligatoire, colocataires facultatifs | valeur annoncée |
+| **Un locataire lié à un bail, même terminé, ne se supprime pas** (`PROTECT` en base + message lisible + avertissement sur la page de confirmation) | **plus strict que « bail actif » annoncé** : l'historique d'un bail ne doit pas disparaître en silence ; à reprendre si les entretiens disent autre chose |
+| Bien décrit en **texte libre** ; nature = liste fixe (habitation, meublé, commercial, autre) | la table des biens et celle des types de bail sont **communes à toutes les agences** : les proposer ferait fuir les valeurs d'une agence vers l'autre |
+| Propriétaire et date de fin facultatifs ; référence unique par agence (casse ignorée) | hypothèses |
+| Un bail qui a des documents rattachés ne se supprime pas | les documents pointent vers le bail sans cascade : supprimer casserait leur lien |
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Fiche de bail rattachée au compte, contraintes en base (fin ≥ début, loyer ≥ 0, référence unique par compte) | **TESTED** | migration `md_locative/0004` ; `tests/test_leases.py` (46 tests) |
+| Liste, création, modification, suppression par agence ; rôles ; audit ; statut À venir / En cours / Terminé (le jour de fin compris) | **TESTED** | locataires, colocataires et propriétaires proposés **limités à l'agence** et valeurs falsifiées refusées ; autre agence : liste vide, 404 en lecture et en écriture ; une requête de plus par bail n'apparaît pas (test N+1) |
+| Garde de suppression des locataires + colonne « Baux » | **TESTED** | principal, colocataire, bail terminé |
+| Démo : 4 baux (en cours, avec colocataire, terminé, à venir) + 1 pour l'agence témoin (référence distincte) | **TESTED** | `tests/test_demo_platform.py` (+5) ; les colocataires ne sont posés qu'à la création du bail |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 536 tests) ; suite complète sur PostgreSQL (536) ; vraie commande de démo deux fois sur PostgreSQL ; parcours des quatre comptes ; **douze sabotages détectés** (périmètre de la liste, choix de locataires, choix de colocataires, principal en colocataire, fin avant début, jour de fin, garde locataire, garde documents, N+1, charges vides, colocataires remis à chaque relance, `PROTECT` remplacé par `CASCADE`), état sain avant et après. **Une erreur de ma part rattrapée par les tests :** l'agence témoin recevait d'abord la même référence de bail que la principale.
+
+**Limites :** pas de recherche ni de pagination ; pas de contrôle de chevauchement (deux baux simultanés pour un même bien) ; le bien n'est pas une fiche (texte libre) ; pas de loyers, quittances, indexation ni état des lieux (P6.3 et suivants) ; les anciennes lignes de bail (avant migration) n'ont pas de compte : elles sont invisibles (aucune donnée réelle, décision D3).
+

@@ -4,8 +4,8 @@ from django.core.files.base import ContentFile
 from core.demo.outils import dans, obtenir
 from md_extranet.models import FICHE_EXTRANET
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATAIRE_locat, FICHE_LOCATION_locat,
-                                FICHE_PROPRIETAIRE_locat, TYPE_BAIL)
+from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat,
+                                FICHE_LOCATION_locat, FICHE_PROPRIETAIRE_locat, TYPE_BAIL)
 from md_reg.models import FICHE_AUTRE_INFOS, FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_TYPE_TRAVAUX
 
@@ -44,6 +44,32 @@ def locataires(responsable, liste):
     """Clé naturelle : le nom dans l'agence (l'e-mail est facultatif, donc inutilisable comme clé)."""
     return [obtenir(FICHE_LOCATAIRE_locat, {"user": responsable, "name": nom}, email=email, telephone=telephone,
                     adress=ADRESSE_FICTIVE) for _, nom, email, telephone in liste]
+
+
+def baux(responsable, locataires_, proprietaires_, complet):
+    """Un bail en cours, un avec colocataire, un terminé, un à venir : de quoi voir chaque statut.
+
+    Les colocataires ne sont posés qu'à la création du bail : un testeur qui en retire un ne le voit pas revenir.
+    """
+    plan = [  # référence, rang du locataire, colocataires (rangs), début, fin, loyer
+        ("BAIL-DEMO-01", 0, (), -200, 165, "720.00"),
+        ("BAIL-DEMO-02", 1, (2,), -30, 700, "950.00"),
+        ("BAIL-DEMO-03", 3, (), -500, -20, "540.00"),
+        ("BAIL-DEMO-04", 2, (), 15, None, "610.00"),
+    ]
+    if not complet:  # l'agence témoin se distingue au premier coup d'œil : autre référence, un seul bail
+        plan = [("BAIL-TEMOIN-01", 0, (), -90, 270, "480.00")]
+    creees = []
+    for reference, rang, colocs, debut, fin, loyer in plan:
+        bail, cree = FICHE_CONTRAT_BAIL_locat.objects.get_or_create(
+            user=responsable, designation=reference,
+            defaults={"locataire": locataires_[rang % len(locataires_)], "proprietaire": proprietaires_[rang % len(proprietaires_)],
+                      "adresse_du_bien": ADRESSE_FICTIVE, "date_debut": dans(debut), "date_fin": None if fin is None else dans(fin),
+                      "loyer_mensuel": loyer, "charges_mensuelles": "60.00", "depot_garantie": loyer, "nature": "habitation"})
+        if cree:
+            bail.colocataires.set([locataires_[c % len(locataires_)] for c in colocs])
+        creees.append(bail)
+    return creees
 
 
 def lieux_et_biens():

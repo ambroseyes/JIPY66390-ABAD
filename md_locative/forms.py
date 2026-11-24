@@ -2,7 +2,9 @@
 from django import forms
 
 from core.scope import utilisateurs_du_perimetre
-from md_locative.models import FICHE_LOCATAIRE_locat
+from decimal import Decimal
+
+from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.forms import appliquer_les_styles
 
 
@@ -27,3 +29,62 @@ class LocataireForm(forms.ModelForm):
         if doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Un locataire de votre agence a déjà cette adresse e-mail.")
         return email
+
+
+class BailForm(forms.ModelForm):
+    """Les choix (locataires, colocataires, propriétaires) sont limités à l'agence : une valeur falsifiée est refusée."""
+    class Meta:
+        model = FICHE_CONTRAT_BAIL_locat
+        fields = ["designation", "nature", "locataire", "colocataires", "proprietaire", "adresse_du_bien",
+                  "date_debut", "date_fin", "loyer_mensuel", "charges_mensuelles", "depot_garantie"]
+        widgets = {
+            "date_debut": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "date_fin": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "colocataires": forms.CheckboxSelectMultiple,
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        perimetre = utilisateurs_du_perimetre(user) if user is not None else []
+        locataires = FICHE_LOCATAIRE_locat.objects.filter(user__in=perimetre).order_by("name")
+        self.fields["locataire"].queryset = locataires
+        self.fields["locataire"].required = True
+        self.fields["colocataires"].queryset = locataires
+        self.fields["proprietaire"].queryset = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=perimetre).order_by("name")
+        self.fields["date_debut"].required = True
+        self.fields["charges_mensuelles"].required = False
+        self.fields["depot_garantie"].required = False
+        appliquer_les_styles(self)
+
+    def clean_designation(self):
+        """Référence unique dans l'agence, casse ignorée (la contrainte de la base ne couvre que le compte)."""
+        reference = (self.cleaned_data.get("designation") or "").strip()
+        if reference and self.user is not None:
+            doublons = FICHE_CONTRAT_BAIL_locat.objects.filter(
+                user__in=utilisateurs_du_perimetre(self.user), designation__iexact=reference)
+            if doublons.exclude(pk=self.instance.pk).exists():
+                raise forms.ValidationError("Un bail de votre agence a déjà cette référence.")
+        return reference
+
+    def clean_charges_mensuelles(self):
+        return self.cleaned_data.get("charges_mensuelles") or Decimal("0")
+
+    def clean_depot_garantie(self):
+        return self.cleaned_data.get("depot_garantie") or Decimal("0")
+
+    def clean_loyer_mensuel(self):
+        loyer = self.cleaned_data.get("loyer_mensuel")
+        if loyer is not None and loyer < 0:
+            raise forms.ValidationError("Le loyer ne peut pas être négatif.")
+        return loyer
+
+    def clean(self):
+        cleaned = super().clean()
+        debut, fin = cleaned.get("date_debut"), cleaned.get("date_fin")
+        if debut and fin and fin < debut:
+            self.add_error("date_fin", "La date de fin doit être postérieure ou égale à la date de début.")
+        principal = cleaned.get("locataire")
+        if principal is not None and principal in (cleaned.get("colocataires") or []):
+            self.add_error("colocataires", "Le locataire principal ne peut pas être aussi colocataire.")
+        return cleaned

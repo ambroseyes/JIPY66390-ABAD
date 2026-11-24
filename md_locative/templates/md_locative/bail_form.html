@@ -1,0 +1,34 @@
+{% extends "base_app.html" %}
+{% block titre %}{% if bail %}Modifier le bail{% else %}Nouveau bail{% endif %}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li>{% if bail %}Modifier{% else %}Nouveau{% endif %}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{% if bail %}Modifier le bail{% else %}Nouveau bail{% endif %}</h1>
+{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Le bail</legend>
+    {% include "champ_formulaire.html" with field=form.designation %}
+    {% include "champ_formulaire.html" with field=form.nature %}
+    {% include "champ_formulaire.html" with field=form.adresse_du_bien %}
+    {% include "champ_formulaire.html" with field=form.proprietaire %}
+  </fieldset>
+  <fieldset class="carte">
+    <legend>Locataires</legend>
+    {% include "champ_formulaire.html" with field=form.locataire %}
+    {% include "champ_formulaire.html" with field=form.colocataires %}
+  </fieldset>
+  <fieldset class="carte">
+    <legend>Période et montants</legend>
+    {% include "champ_formulaire.html" with field=form.date_debut %}
+    {% include "champ_formulaire.html" with field=form.date_fin %}
+    {% include "champ_formulaire.html" with field=form.loyer_mensuel %}
+    {% include "champ_formulaire.html" with field=form.charges_mensuelles %}
+    {% include "champ_formulaire.html" with field=form.depot_garantie %}
+  </fieldset>
+  <div class="actions">
+    <button class="bouton" type="submit">Enregistrer le bail</button>
+    <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

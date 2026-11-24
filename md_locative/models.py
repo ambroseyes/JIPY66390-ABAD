@@ -105,7 +105,60 @@ class FICHE_IMMEUBLE_locat(models.Model):  # noqa: N801 - nom historique : table
 
 
 class FICHE_CONTRAT_BAIL_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
-    designation = models.CharField("Désignation", max_length=200)
+    """Un bail : un locataire principal, des colocataires facultatifs, une période et un loyer.
+
+    Hypothèses de départ (aucun entretien client) : le bien est décrit en texte libre, la nature est une liste fixe,
+    le propriétaire et la date de fin sont facultatifs. Les colonnes qui n'existaient pas sont nulles en base pour
+    les anciennes lignes ; le formulaire exige les champs utiles.
+    """
+    STATUT_A_VENIR, STATUT_EN_COURS, STATUT_TERMINE, STATUT_INCOMPLET = "À venir", "En cours", "Terminé", "À compléter"
+    NATURES = [("habitation", "Habitation (vide)"), ("meuble", "Habitation meublée"),
+               ("commercial", "Commercial"), ("autre", "Autre")]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="baux", verbose_name="Compte auquel appartient la fiche",
+        null=True, blank=True, editable=False,
+    )
+    designation = models.CharField("Référence du bail", max_length=200)
+    nature = models.CharField("Nature du bail", max_length=20, choices=NATURES, default="habitation")
+    # PROTECT : un locataire lié à un bail (même terminé) ne disparaît pas en silence avec son historique.
+    locataire = models.ForeignKey(
+        FICHE_LOCATAIRE_locat, on_delete=models.PROTECT, related_name="baux", verbose_name="Locataire principal",
+        null=True, blank=True,
+    )
+    colocataires = models.ManyToManyField(
+        FICHE_LOCATAIRE_locat, related_name="baux_en_colocation", verbose_name="Colocataires", blank=True,
+    )
+    proprietaire = models.ForeignKey(
+        FICHE_PROPRIETAIRE_locat, on_delete=models.PROTECT, related_name="baux", verbose_name="Propriétaire",
+        null=True, blank=True,
+    )
+    adresse_du_bien = models.CharField("Adresse du bien loué", max_length=255, blank=True, default="")
+    date_debut = models.DateField("Date de début", null=True, blank=True)
+    date_fin = models.DateField("Date de fin (vide : durée indéterminée)", null=True, blank=True)
+    loyer_mensuel = models.DecimalField("Loyer mensuel (€)", max_digits=10, decimal_places=2, default=0)
+    charges_mensuelles = models.DecimalField("Charges mensuelles (€)", max_digits=10, decimal_places=2, default=0)
+    depot_garantie = models.DecimalField("Dépôt de garantie (€)", max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "designation"], name="bail_reference_unique_par_compte"),
+            models.CheckConstraint(
+                condition=models.Q(date_fin__isnull=True) | models.Q(date_debut__isnull=True)
+                | models.Q(date_fin__gte=models.F("date_debut")),
+                name="bail_fin_apres_debut"),
+            models.CheckConstraint(condition=models.Q(loyer_mensuel__gte=0), name="bail_loyer_positif"),
+        ]
+
+    def statut(self, aujourd_hui):
+        """À venir, en cours (le jour de fin compris) ou terminé ; « à compléter » si la date de début manque."""
+        if self.date_debut is None:
+            return self.STATUT_INCOMPLET
+        if aujourd_hui < self.date_debut:
+            return self.STATUT_A_VENIR
+        if self.date_fin is not None and aujourd_hui > self.date_fin:
+            return self.STATUT_TERMINE
+        return self.STATUT_EN_COURS
 
     def __str__(self):
         return self.designation
