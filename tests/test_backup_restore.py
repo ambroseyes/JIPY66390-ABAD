@@ -1,0 +1,146 @@
+"""R4.4 : sauvegarde et restauration TESTÉE (une sauvegarde jamais restaurée n'est pas une sauvegarde)."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "scripts"
+CHECKSUMS = SCRIPTS / "checksums.py"
+WITH_ENV = SCRIPTS / "with_pg_env.py"
+SH_SCRIPTS = ("backup.sh", "restore.sh", "restore_drill.sh")
+
+
+def run(args, env_extra=None, cwd=ROOT):
+    env = {"PATH": os.environ.get("PATH", ""), **(env_extra or {})}
+    return subprocess.run(args, env=env, cwd=cwd, capture_output=True, text=True)
+
+
+class ChecksumTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="abad-sums-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        (self.dir / "base.dump").write_bytes(b"contenu de la base")
+        (self.dir / "fichiers.tar.gz").write_bytes(b"contenu des fichiers")
+
+    def write(self):
+        return run([sys.executable, str(CHECKSUMS), "write", str(self.dir)])
+
+    def verify(self):
+        return run([sys.executable, str(CHECKSUMS), "verify", str(self.dir)])
+
+    def test_a_untouched_backup_verifies(self):
+        self.assertEqual(self.write().returncode, 0)
+        self.assertEqual(self.verify().returncode, 0)
+        self.assertTrue((self.dir / "SHA256SUMS").is_file())
+
+    def test_a_modified_file_is_detected_and_named(self):
+        self.write()
+        (self.dir / "base.dump").write_bytes(b"contenu altere")
+        done = self.verify()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("base.dump", done.stdout + done.stderr)
+
+    def test_a_missing_file_is_detected(self):
+        self.write()
+        (self.dir / "fichiers.tar.gz").unlink()
+        self.assertNotEqual(self.verify().returncode, 0)
+
+    def test_an_unlisted_extra_file_is_refused(self):
+        self.write()
+        (self.dir / "intrus.sql").write_bytes(b"-- ajoute apres coup")
+        self.assertNotEqual(self.verify().returncode, 0)
+
+    def test_without_a_checksum_file_nothing_is_trusted(self):
+        self.assertNotEqual(self.verify().returncode, 0)
+
+    def test_the_checksum_file_itself_is_not_listed_in_itself(self):
+        self.write()
+        listed = [line.split("  ", 1)[1] for line in (self.dir / "SHA256SUMS").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(sorted(listed), ["base.dump", "fichiers.tar.gz"])
+
+
+class ConnectionLauncherTests(unittest.TestCase):
+    URL = "postgresql://agence:pa%40ss%2Fword@db.interne:6543/abad?sslmode=require"
+
+    def launch(self, *command, env=None):
+        return run([sys.executable, str(WITH_ENV), "--", *command], env_extra=env)
+
+    def test_the_connection_goes_into_the_environment_not_the_command_line(self):
+        done = self.launch("sh", "-c",
+                           'printf "%s|%s|%s|%s|%s" "$PGHOST" "$PGPORT" "$PGUSER" "$PGDATABASE" "$PGSSLMODE"; '
+                           'test "$PGPASSWORD" = "pa@ss/word" || exit 9',
+                           env={"DJANGO_DATABASE_URL": self.URL})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "db.interne|6543|agence|abad|require")
+
+    def test_another_variable_can_be_used_for_the_restore_target(self):
+        done = self.launch("sh", "-c", 'printf "%s" "$PGDATABASE"',
+                           env={"DJANGO_DATABASE_URL": self.URL, "RESTORE_DATABASE_URL": "postgresql://u:p@h/cible"})
+        self.assertEqual(done.stdout, "abad")  # par défaut, DJANGO_DATABASE_URL
+        done = run([sys.executable, str(WITH_ENV), "--url-var", "RESTORE_DATABASE_URL", "--", "sh", "-c", 'printf "%s" "$PGDATABASE"'],
+                   env_extra={"DJANGO_DATABASE_URL": self.URL, "RESTORE_DATABASE_URL": "postgresql://u:p@h/cible"})
+        self.assertEqual(done.stdout, "cible")
+
+    def test_a_non_postgres_or_missing_url_is_refused_without_echoing_the_password(self):
+        secret = "motdepasse-secret-xyz"
+        for env in ({"DJANGO_DATABASE_URL": f"mysql://u:{secret}@h/n"}, {"DJANGO_DATABASE_URL": f"sqlite:///{secret}.db"}, {}):
+            with self.subTest(env=list(env)):
+                done = self.launch("true", env=env)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertNotIn(secret, done.stdout + done.stderr)
+
+    def test_the_launcher_never_prints_the_password(self):
+        done = self.launch("true", env={"DJANGO_DATABASE_URL": self.URL})
+        self.assertNotIn("pa@ss", done.stdout + done.stderr)
+
+
+class ScriptGuardTests(unittest.TestCase):
+    def test_scripts_exist_are_executable_and_valid_shell(self):
+        for name in SH_SCRIPTS:
+            path = SCRIPTS / name
+            with self.subTest(script=name):
+                self.assertTrue(path.is_file(), f"scripts/{name} manquant")
+                self.assertTrue(os.access(path, os.X_OK), f"scripts/{name} n'est pas exécutable")
+                self.assertEqual(run(["sh", "-n", str(path)]).returncode, 0)
+
+    def test_the_backup_is_private_by_default_and_never_puts_the_password_on_a_command_line(self):
+        text = (SCRIPTS / "backup.sh").read_text(encoding="utf-8")
+        self.assertIn("umask 077", text)
+        self.assertIn("with_pg_env.py", text)
+        for script in SH_SCRIPTS:
+            body = (SCRIPTS / script).read_text(encoding="utf-8")
+            self.assertNotRegex(body, r'pg_(dump|restore)[^\n]*\$\{?(DJANGO|RESTORE)_DATABASE_URL', f"{script} : URL en argument")
+            self.assertNotIn("PGPASSWORD=", body, f"{script} : mot de passe en clair")
+
+    def test_the_restore_refuses_to_overwrite_and_verifies_integrity_first(self):
+        text = (SCRIPTS / "restore.sh").read_text(encoding="utf-8")
+        self.assertIn("checksums.py", text)
+        self.assertIn("verify", text)
+        self.assertRegex(text, r"(?i)vide|empty")
+
+
+def _postgres_available():
+    url = os.environ.get("DJANGO_DATABASE_URL", "")
+    return url.startswith(("postgres://", "postgresql://")) and all(shutil.which(t) for t in ("pg_dump", "pg_restore", "psql"))
+
+
+@unittest.skipUnless(_postgres_available(), "exercice de restauration : PostgreSQL et ses outils clients requis")
+class RestoreDrillTests(unittest.TestCase):
+    """Sauvegarde réelle, restauration dans une base neuve, puis comparaison : c'est le test qui compte."""
+
+    def test_the_restored_database_is_identical_and_still_protected(self):
+        done = run(["sh", str(SCRIPTS / "restore_drill.sh")],
+                   env_extra={**os.environ, "PYTHON": sys.executable, "DJANGO_DEBUG": "true"})
+        output = done.stdout + done.stderr
+        if done.returncode == 77:
+            self.skipTest("outils clients PostgreSQL plus anciens que le serveur : " + output[-200:])
+        self.assertEqual(done.returncode, 0, output[-2500:])
+        for check in ("effectifs identiques", "déclencheurs d'ajout seul restaurés", "migrations à jour",
+                      "fichier restauré identique", "sauvegarde altérée refusée", "base non vide refusée",
+                      "RESTAURATION VÉRIFIÉE"):
+            self.assertIn(check, output, f"vérification absente : {check}")
+        self.assertNotIn("ÉCHEC", output)

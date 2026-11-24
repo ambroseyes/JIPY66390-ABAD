@@ -113,3 +113,11 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 
 | R4.2 conteneur d'exécution | **TESTED (image construite et exécutée contre PostgreSQL en conteneur) ; aucun hébergeur** | `Dockerfile`, `.dockerignore`, `scripts/healthcheck.py`, `core/health.py` (`/healthz/`), WhiteNoise (statiques), dossiers de données par l'environnement (`DJANGO_MEDIA_ROOT`, `DJANGO_STATIC_ROOT`). 17 tests Python (`tests/test_health.py`, `tests/test_container_files.py`, rouges avant) + contrôle réel de l'image (hors dépôt) : construction, aucun secret dans l'image, uid 10001, TLS exigé par défaut pour une base distante, `migrate` depuis une base vide, HEALTHCHECK `healthy`, 301 vers HTTPS, page de connexion et statique servis derrière un proxy déclaré, base arrêtée → 503 sans détail, aucun résidu Docker. Suite : 256 OK ; `scripts/ci.sh` complet OK. Détails et **non vérifié** : `docs/ops/CONTENEUR.md`. |
 
+| R4.4 sauvegarde et **restauration testée** | **TESTED sur un PostgreSQL 16 local jetable ; aucun hébergeur** | `scripts/backup.sh`, `restore.sh`, `restore_drill.py/.sh`, `checksums.py`, `with_pg_env.py` (le mot de passe passe par l'environnement, jamais par un argument) ; analyse de l'URL de base factorisée dans `src/dburl.py` (partagée avec les réglages). `tests/test_backup_restore.py` (14 tests, rouges avant). **Exercice réel** : sauvegarde puis restauration dans une base neuve, 73 tables et 386 lignes identiques, déclencheurs d'audit restaurés et efficaces, migrations à jour, fichiers identiques, écriture possible ensuite, sauvegarde altérée et base non vide refusées. **Sabotage volontaire détecté** (données d'audit omises : `3 → 0`). Suite : 270 OK sur PostgreSQL et SQLite. Détails et **non vérifié** : `docs/ops/SAUVEGARDE.md`. |
+
+**Limites R4.4 (décisions à prendre) :** objectifs de reprise RPO/RTO, fréquence et conservation (D11) ; chiffrement et copie hors site, non faits (D12) ; cohérence entre conservation des sauvegardes et droit à l'effacement (juridique) ; aucune planification installée ; PITR et services gérés non évalués.
+
+## Bilan de la Phase 4
+
+R4.1 à R4.4 sont **TESTED en local** ; **aucun hébergeur n'est choisi** (D4 : agnostique). Rien de ce qui touche GitHub (workflow, `pip-audit`, job PostgreSQL) n'a été exécuté, le dépôt n'étant pas poussé.
+

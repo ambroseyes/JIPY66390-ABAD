@@ -85,3 +85,10 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | D4 | **Agnostique, hébergeur choisi plus tard** : livrer l'intégration continue, le conteneur, PostgreSQL configuré par l'environnement et la sauvegarde avec restauration testée, sans choisir d'hébergeur ni ouvrir de compte | Phase 4 lancée ; le chiffrage (plafond de 300 € par mois) se fait ensuite avec ces livrables. Aucun prix n'a été avancé ici : ils ne sont pas connus de façon fiable |
 | D10 | construit (R2.4) | voir `docs/IMPLEMENTATION_STATUS.md` |
 
+## Questions ouvertes nées de la Phase 4
+
+| # | Question | Recommandation | Bloque |
+|---|---|---|---|
+| **D11** | **Objectifs de reprise** : perte de données acceptable (RPO) et délai de remise en service (RTO) ; **fréquence** et **durée de conservation** des sauvegardes | une sauvegarde quotidienne et 30 jours de conservation comme point de départ, à confirmer avec le métier ; chiffrer le besoin avant de choisir l'hébergeur | planification des sauvegardes, choix de l'hébergeur |
+| **D12** | **Chiffrement et copie hors site** des sauvegardes (contiennent des données personnelles) | chiffrer avant tout stockage distant, dans l'UE, hors du fournisseur de la base | toute mise en production |
+
