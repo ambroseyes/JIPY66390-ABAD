@@ -15,8 +15,9 @@ DJANGO_DEBUG=true "$PYTHON" manage.py check
 echo "== 2/5 aucune modification de modèle sans migration (nos applications)"
 DJANGO_DEBUG=true "$PYTHON" manage.py makemigrations --check --dry-run $APPS
 
-echo "== 3/5 migrations depuis une base vide"
+echo "== 3/5 migrations depuis une base vide et collecte des fichiers statiques"
 DJANGO_DEBUG=true DJANGO_SQLITE_PATH="$TMP/vide.sqlite3" "$PYTHON" manage.py migrate --noinput
+DJANGO_DEBUG=true DJANGO_STATIC_ROOT="$TMP/statiques" "$PYTHON" manage.py collectstatic --noinput > /dev/null
 
 echo "== 4/5 configuration de production : check --deploy sans aucun avertissement"
 DJANGO_DEBUG=false \

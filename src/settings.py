@@ -93,6 +93,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if not DEBUG:
+    # Fichiers statiques servis par l'application elle-même (conteneur sans serveur web devant).
+    # Juste après SecurityMiddleware, comme le demande WhiteNoise.
+    MIDDLEWARE.insert(MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+                      'whitenoise.middleware.WhiteNoiseMiddleware')
+
 ROOT_URLCONF = 'src.urls'
 
 TEMPLATES = [
@@ -208,9 +214,10 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT') or BASE_DIR / 'staticfiles')
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media/'
+MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media')
 
 #=================================== Default primary key field type
 
@@ -222,6 +229,8 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = _env_bool('DJANGO_SSL_REDIRECT', 'true')
+    # Le contrôle de santé interne arrive en HTTP simple : sans exemption, il serait redirigé et échouerait.
+    SECURE_REDIRECT_EXEMPT = [r'^healthz/$']
     try:
         SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     except ValueError as exc:

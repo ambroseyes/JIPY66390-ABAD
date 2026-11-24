@@ -1,0 +1,20 @@
+# Contexte de construction : rien de sensible, rien d'inutile à l'exécution.
+.git
+.github
+.gitignore
+.env
+.env.*
+.venv
+.cto-toolkit
+db.sqlite3
+*.sqlite3
+media
+private_media
+staticfiles
+tests
+docs
+__pycache__
+*.pyc
+*.pyo
+.idea
+.vscode

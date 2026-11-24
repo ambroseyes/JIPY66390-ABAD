@@ -59,7 +59,7 @@ class CiFilesTests(unittest.TestCase):
 
     def test_the_script_runs_every_required_step(self):
         text = SCRIPT.read_text(encoding="utf-8")
-        for needle in ("manage.py check", "makemigrations --check", "migrate", "check --deploy", "--fail-level", "manage.py test"):
+        for needle in ("manage.py check", "makemigrations --check", "migrate", "check --deploy", "--fail-level", "collectstatic", "manage.py test"):
             self.assertIn(needle, text, f"étape absente du script : {needle}")
 
     def test_the_script_never_embeds_a_secret(self):
