@@ -1,5 +1,6 @@
 """Formulaires de la GED : classeurs et documents du compte connecté."""
 from django import forms
+from core.scope import utilisateurs_du_perimetre
 
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from md_locative.models import FICHE_PROPRIETAIRE_locat
@@ -19,7 +20,7 @@ class ClasseGDForm(forms.ModelForm):
 
     def clean_name(self):
         nom = self.cleaned_data["name"].strip()
-        doublons = FICHE_CLASSEUR.objects.filter(user=self.user, name__iexact=nom)
+        doublons = FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(self.user), name__iexact=nom)
         if self.user is not None and doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Ce classeur existe déjà.")
         return nom
@@ -38,9 +39,9 @@ class DocumentGDForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        mes_classeurs = FICHE_CLASSEUR.objects.filter(user=user).order_by("name") if user is not None \
+        mes_classeurs = FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
             else FICHE_CLASSEUR.objects.none()
-        mes_proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(user=user).order_by("name") if user is not None \
+        mes_proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
             else FICHE_PROPRIETAIRE_locat.objects.none()
         self.fields["classeur"].queryset = mes_classeurs
         self.fields["classeur"].empty_label = "Aucun classeur"
