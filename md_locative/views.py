@@ -6,11 +6,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
 from django.db.models import Count
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.utils.cache import add_never_cache_headers
+from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
@@ -20,6 +21,7 @@ from audit.services import record
 from md_locative.forms import BailForm, LocataireForm, ReglementForm
 from md_locative.loyers import generer_echeances
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat
+from md_locative.quittances import QuittanceImpossibleError, contenu_quittance, pdf_quittance
 
 LOGIN = "accounts_login"
 NAV = "locataires"
@@ -249,6 +251,25 @@ def enregistrer_reglement(request, pk):
                 messages.success(request, "Règlement enregistré.")
                 return redirect("liste_loyers", pk=echeance.bail_id)
     return render(request, "md_locative/reglement_form.html", {"nav_actif": "baux", "form": form, "echeance": echeance})
+
+
+@login_required(login_url=LOGIN)
+@require_GET
+def telecharger_quittance(request, pk):
+    """Quittance PDF d'un mois entièrement réglé ; sinon retour à l'échéancier avec l'explication."""
+    echeance = get_object_or_404(
+        _echeances_de_l_agence(request).select_related("bail__locataire", "bail__proprietaire"), pk=pk)
+    try:
+        contenu = contenu_quittance(echeance, timezone.localdate())
+    except QuittanceImpossibleError:
+        messages.error(request, "Une quittance n'est délivrée que pour un mois entièrement réglé.")
+        return redirect("liste_loyers", pk=echeance.bail_id)
+    reponse = HttpResponse(pdf_quittance(contenu), content_type="application/pdf")
+    reponse["Content-Disposition"] = f'attachment; filename="{contenu.nom_fichier}"'
+    add_never_cache_headers(reponse)  # document personnel : jamais conservé par un cache partagé
+    record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="md_locative.echeanceloyer",
+           objet_id=echeance.pk, details={"type": "quittance"})
+    return reponse
 
 
 class SupprimerReglement(ConfirmDeleteMixin, LoginRequiredMixin, View):

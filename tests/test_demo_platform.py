@@ -391,6 +391,22 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
         self.login(GERANT)
         self.assertEqual(self.client.post(reverse("supprimer_reglement", args=[due.pk])).status_code, 302)
 
+    def test_a_tester_can_download_a_receipt_for_a_settled_demo_month_but_not_for_an_unpaid_one(self):
+        today = datetime.date.today()
+        mine = EcheanceLoyer.objects.filter(user__email=GERANT)
+        settled = next(e for e in mine if e.statut(today) == "Réglé")
+        late = next(e for e in mine if e.statut(today) == "En retard")
+        for compte in (GERANT, COLLAB, LECTEUR):
+            with self.subTest(compte=compte):
+                self.login(compte)
+                response = self.client.get(reverse("telecharger_quittance", args=[settled.pk]))
+                self.assertEqual((response.status_code, response["Content-Type"]), (200, "application/pdf"))
+                self.assertTrue(response.content.startswith(b"%PDF-"))
+        self.assertEqual(self.client.get(reverse("telecharger_quittance", args=[late.pk])).status_code, 302)
+        self.login(AUTRE)
+        self.assertEqual(self.client.get(reverse("telecharger_quittance", args=[settled.pk])).status_code, 404)
+        self.assertTrue(all(e.loyer is not None and e.charges is not None for e in mine), "détail conservé dans la démo")
+
     def test_a_tester_who_cancels_a_demo_payment_does_not_get_it_back_on_the_next_run(self):
         paid = EcheanceLoyer.objects.filter(user__email=GERANT, montant_regle__gt=0).first()
         EcheanceLoyer.objects.filter(pk=paid.pk).update(montant_regle=0, date_dernier_reglement=None)

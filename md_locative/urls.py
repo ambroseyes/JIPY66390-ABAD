@@ -16,5 +16,6 @@ urlpatterns = [
     path('baux/<int:pk>/loyers/', views.liste_loyers, name='liste_loyers'),
     path('baux/<int:pk>/loyers/completer', views.completer_echeancier, name='completer_echeancier'),
     path('loyers/<int:pk>/reglement', views.enregistrer_reglement, name='enregistrer_reglement'),
+    path('loyers/<int:pk>/quittance.pdf', views.telecharger_quittance, name='telecharger_quittance'),
     path('loyers/<int:pk>/supprimer-reglement/', views.SupprimerReglement.as_view(), name='supprimer_reglement'),
 ]

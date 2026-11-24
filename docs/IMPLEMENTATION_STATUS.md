@@ -308,3 +308,27 @@ Même réserve : **aucun entretien client**. Les trois questions de conception p
 
 **Limites :** pas de journal de versements (cumul et dernière date seulement) ; pas de quittances, relances ni indexation ; pas de prorata du dernier mois ; pas de gestion des jours fériés ni de la date de valeur bancaire ; pas de contrôle de chevauchement de baux ; l'échéancier d'un bail à durée indéterminée n'est prolongé que par le bouton (aucune tâche planifiée : Phase 7) ; la porte de lint des tests n'applique pas B008 (corrigé ici, non imposé).
 
+## Phase 6, incrément P6.4 : quittances de loyer (2026-11-24)
+
+Même réserve : **aucun entretien client et aucune validation juridique**. Les deux questions posées sont restées sans réponse explicite (« passe à P6.4 ») ; j'ai appliqué ma valeur recommandée.
+
+| Choix retenu | Raison |
+|---|---|
+| Quittance **seulement pour un mois entièrement réglé** ; un règlement partiel n'en donne pas (redirection avec explication) | sans journal de versements, un reçu partiel n'aurait pas de base fiable ; annuler un règlement retire le droit à la quittance |
+| Détail **loyer / charges conservé sur chaque échéance** (migration `md_locative/0006`) ; pour les lignes antérieures, la quittance n'imprime que le total et le dit | une quittance doit distinguer loyer et charges ; ne jamais les déduire du bail d'aujourd'hui (il a pu changer) |
+| Chaque quittance imprime : « Document généré à titre indicatif : son contenu n'a pas été validé juridiquement » | le contenu légal n'a pas été validé avec un juriste |
+| Numéro = référence du bail / numéro d'échéance (déterministe, sans table de séquence) | simple ; à reprendre si l'on veut une numérotation continue par agence |
+| Texte dessiné ligne à ligne (aucun balisage interprété), caractères hors police remplacés par « ? », lignes coupées à la largeur, pagination, plafond de 400 lignes | un nom contenant `<b>`, `%` ou un caractère non latin ne doit ni s'interpréter ni faire échouer le document |
+| Téléchargement : `application/pdf`, pièce jointe, nom de fichier assaini (slug), jamais mis en cache, **journalisé** (action `telechargement_document`, type « quittance », aucune donnée personnelle), GET seulement | document personnel |
+
+**Nouvelle dépendance : `reportlab==5.1.0`** (BSD, pur Python) + `charset-normalizer==3.5.3`. Choisie après comparaison : `fpdf2` est sous LGPL ; la dernière `reportlab` (5.1.1) datait **du jour même** et n'a pas été retenue (5.1.0 : 33 jours). `uv.lock` ne gagne que ces deux paquets (vérifié ligne par ligne), `requirements.txt` régénéré avec la commande de son en-tête. À revoir périodiquement (mises à jour de sécurité).
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Contenu, PDF, téléchargement, lien dans l'échéancier (mois réglés seulement) | **TESTED** | `tests/test_receipts.py` (33 tests) ; démo : test par rôle et par agence |
+| Texte du PDF relu par un outil **indépendant** (`pypdf`, lancé hors du projet) | **VERIFIED** | accents et « € » corrects, une page, mention juridique présente |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 627 tests) ; suite complète sur PostgreSQL ; vraie commande de démo deux fois ; **seize sabotages détectés** (partiel, autre agence, cache, audit, nom de fichier, caractères hors police, caractères de contrôle, mot trop long, détail du bail actuel, POST, mention, milliers, détail non enregistré, lien sur tous les mois, mois décalé, contrainte total = détail), état sain avant et après. **Erreurs de ma part rattrapées :** l'exception s'appelait `QuittanceImpossible` (la porte de lint exige le suffixe `Error`) ; une ligne de test se comparait à elle-même ; **le PDF portait la date de création du 1er janvier 2000** (rendu « invariant » demandé sans nécessité) : retiré et test ajouté, vérifié dans les deux sens ; mon harnais de sabotage a affiché une sortie vide pour S7 parce que le message d'échec contient un octet nul (`grep` passe en mode binaire) : rejoué et confirmé détecté.
+
+**Limites :** contenu non validé juridiquement ; pas de signature ni de numérotation continue ; pas de reçu pour règlement partiel ; une seule police standard (caractères hors Latin-1/Windows-1252 remplacés par « ? ») ; pas d'envoi par e-mail ; pas de conservation du PDF (régénéré à chaque demande à partir des données, avec la date du jour pour « Fait le »).
+

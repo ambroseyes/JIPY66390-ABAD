@@ -26,6 +26,7 @@
         <td>{{ ligne.statut }}</td>
         <td><div class="tableau__actions">
           {% if ligne.statut != 'Réglé' %}<a class="lien-seul" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">Enregistrer un règlement</a>{% endif %}
+          {% if ligne.statut == 'Réglé' %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Télécharger la quittance de l'échéance n°{{ e.numero }} (PDF)">Quittance (PDF)</a>{% endif %}
           {% if e.montant_regle %}<a class="lien-seul" href="{% url 'supprimer_reglement' e.pk %}" aria-label="Annuler le règlement de l'échéance n°{{ e.numero }}">Annuler le règlement</a>{% endif %}
         </div></td>
       </tr>{% endwith %}{% endfor %}

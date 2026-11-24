@@ -30,7 +30,7 @@ def generer_echeances(bail, aujourd_hui=None):
     aujourd_hui = aujourd_hui or timezone.localdate()
     horizon = bail.date_fin or ajouter_mois(aujourd_hui, MOIS_D_AVANCE_SANS_FIN)
     existants = set(bail.echeances_loyer.values_list("numero", flat=True))
-    montant = bail.loyer_mensuel + bail.charges_mensuelles
+    loyer, charges = bail.loyer_mensuel, bail.charges_mensuelles
     manquantes = []
     for rang in range(MAX_ECHEANCES):
         try:
@@ -41,6 +41,7 @@ def generer_echeances(bail, aujourd_hui=None):
             break
         if rang + 1 not in existants:
             manquantes.append(EcheanceLoyer(user=bail.user, bail=bail, numero=rang + 1,
-                                            date_echeance=date_echeance, montant=montant))
+                                            date_echeance=date_echeance, montant=loyer + charges,
+                                            loyer=loyer, charges=charges))
     EcheanceLoyer.objects.bulk_create(manquantes)
     return len(manquantes)

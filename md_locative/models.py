@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -182,6 +184,10 @@ class EcheanceLoyer(models.Model):
     numero = models.PositiveIntegerField("Numéro de l'échéance")
     date_echeance = models.DateField("Date d'échéance")
     montant = models.DecimalField("Montant dû (€)", max_digits=10, decimal_places=2)
+    # Détail du moment de la génération (une quittance doit distinguer loyer et charges) ; nul pour les lignes
+    # créées avant que le détail soit conservé : la quittance n'en invente alors aucun.
+    loyer = models.DecimalField("Dont loyer (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    charges = models.DecimalField("Dont charges (€)", max_digits=10, decimal_places=2, null=True, blank=True)
     montant_regle = models.DecimalField("Montant réglé (€)", max_digits=10, decimal_places=2, default=0)
     date_dernier_reglement = models.DateField("Date du dernier règlement", null=True, blank=True)
 
@@ -194,6 +200,12 @@ class EcheanceLoyer(models.Model):
             models.CheckConstraint(condition=models.Q(montant_regle__gte=0), name="echeance_loyer_regle_positif"),
             models.CheckConstraint(condition=models.Q(montant_regle__lte=models.F("montant")),
                                    name="echeance_loyer_pas_de_trop_percu"),
+            # Tolérance d'un demi-centime : SQLite additionne en virgule flottante (0,10 + 0,20 n'y vaut pas 0,30).
+            models.CheckConstraint(
+                condition=models.Q(loyer__isnull=True) | models.Q(charges__isnull=True) | (
+                    models.Q(montant__gte=models.F("loyer") + models.F("charges") - models.Value(Decimal("0.005")))
+                    & models.Q(montant__lte=models.F("loyer") + models.F("charges") + models.Value(Decimal("0.005")))),
+                name="echeance_loyer_total_egal_detail"),
         ]
 
     @property
