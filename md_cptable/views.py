@@ -157,12 +157,12 @@ class CreateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
 
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -193,17 +193,14 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, cpt_id, *args, **kwoargs):
         self.cpt = self.get_model(request, cpt_id)
 
-        self.context['form'] = self.form(instance=self.cpt)
+        self.context['form'] = self.form(instance=self.cpt, user=request.user)
         self.context['cpt'] = self.cpt
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, cpt_id, *args, **kwoargs):
         self.cpt = self.get_model(request, cpt_id)
-        form = self.form(
-            instance=self.cpt, 
-            data=request.POST
-        )
+        form = self.form(instance=self.cpt, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -481,12 +478,12 @@ class CreateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
 
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             od = form.save(commit=False)
@@ -520,17 +517,14 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, od_id, *args, **kwoargs):
         self.od = self.get_model(request, od_id)
 
-        self.context['form'] = self.form(instance=self.od)
+        self.context['form'] = self.form(instance=self.od, user=request.user)
         self.context['od'] = self.od
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, od_id, *args, **kwargs):
         self.od = self.get_model(request, od_id)
-        form = self.form(
-            instance=self.od, 
-            data=request.POST
-        )
+        form = self.form(instance=self.od, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
