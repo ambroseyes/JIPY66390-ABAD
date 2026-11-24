@@ -136,3 +136,11 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 
 R4.1 à R4.4 sont **TESTED en local** ; **aucun hébergeur n'est choisi** (D4 : agnostique). Rien de ce qui touche GitHub (workflow, `pip-audit`, job PostgreSQL) n'a été exécuté, le dépôt n'étant pas poussé.
 
+## Première exécution du workflow GitHub (2026-11-24)
+
+La branche `security/phase1-isolation` a été poussée (35 commits, `8e87435`). **L'exécution déclenchée par la poussée a échoué au démarrage** : `startup_failure`, 0 job lancé, aucune ligne de journal. Constats :
+- `.github/workflows/ci.yml` est **valide** : `actionlint 1.7.12` ne signale rien, alors qu'il détecte bien une erreur volontaire dans un fichier témoin ; le YAML se charge et contient les 3 jobs attendus.
+- Les Actions sont activées pour le dépôt (`enabled=true`, `allowed_actions=all`).
+- **Cause non déterminée.** Pas une erreur de syntaxe. Pistes à vérifier dans l'interface GitHub (onglet Actions de la branche, qui affiche le message d'échec) : limite de minutes ou facturation du compte pour un dépôt privé, politique du compte ou de l'organisation sur les Actions. L'API accessible avec le jeton actuel ne donne pas ce détail.
+- **Conséquence : la CI GitHub n'a donc toujours jamais exécuté `scripts/ci.sh`**, le job PostgreSQL ni `pip-audit`. Les 290 tests restent vérifiés localement uniquement.
+
