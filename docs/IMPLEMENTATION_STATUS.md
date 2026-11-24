@@ -245,3 +245,18 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 
 **Non vérifié :** lancement des quatre conteneurs (aucun démon Docker pendant le travail), certificat Caddy, comportement chez un hébergeur précis. **Non déployé** ; conditions : SEC-04 ouvert, hébergeur D4 non choisi.
 
+## Phase 6, incrément P6.1 : locataires (2026-11-24)
+
+GO du responsable pour la Phase 6 (voir `DECISION_LOG.md`). **Condition non levée : aucun entretien client** ; le contenu de la fiche est une hypothèse (nom obligatoire ; e-mail, téléphone, adresse facultatifs), à valider avec de vrais utilisateurs.
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Fiche locataire rattachée au compte (migration `md_locative/0003`, reprise des fiches déjà liées à un extranet) | **TESTED** | `tests/test_tenants.py` (35 tests) ; contrainte de base `(user, email)` unique sauf e-mail vide |
+| Liste, création, modification, suppression, limitées à l'agence (`/md_locative/locataires/`) | **TESTED** | autre agence : liste vide, 404 en lecture et en écriture ; lecture seule : 403 ; suppression réservée au gérant (403 pour collaborateur et lecture seule) et journalisée |
+| Doublon d'e-mail refusé (casse ignorée) dans toute l'agence, collègue compris ; course entre deux envois = erreur de formulaire, jamais 500 | **TESTED** | contrôle du formulaire + contrainte de la base ; test de course avec la même casse (la contrainte de la base distingue la casse : un doublon de casse différente ne passe que le contrôle du formulaire) |
+| Démo : 4 locataires (agence principale), 1 (témoin), contacts fictifs | **TESTED** | `tests/test_demo_platform.py` (+5) ; domaine `demo.example`, téléphones 01 99 00 ; vraie commande deux fois sur PostgreSQL ; parcours des quatre comptes |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 487 tests) ; suite complète sur PostgreSQL (487) ; huit sabotages détectés (périmètre de la liste, rattachement au compte, casse du doublon, auto-doublon à la modification, contrainte de base, rattrapage de la course, périmètre de la suppression, faux numéro réel dans la démo), état sain avant et après. **Deux erreurs de mon propre travail rattrapées :** le premier test de course était faux (casse différente : aucun conflit, donc la sauvegarde réussissait) et la première série de sabotages S5 et S6 était **invalide** (l'état sain échouait aussi ; S5 n'avait pas de migration, les tests passant par les migrations) : test corrigé, sabotages refaits avec un état sain vérifié.
+
+**Limites :** pas de recherche ni de pagination ; pas de lien entre un locataire et un bien ou un bail (P6.2 : baux) ; pas de pièces d'identité ni de dossier locataire ; la suppression d'un locataire sera à revoir quand les baux existeront (refuser si un bail actif y est lié) ; la contrainte d'unicité de la base distingue la casse.
+

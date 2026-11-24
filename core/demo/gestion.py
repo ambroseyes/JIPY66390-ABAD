@@ -4,8 +4,8 @@ from django.core.files.base import ContentFile
 from core.demo.outils import dans, obtenir
 from md_extranet.models import FICHE_EXTRANET
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATION_locat, FICHE_PROPRIETAIRE_locat,
-                                TYPE_BAIL)
+from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATAIRE_locat, FICHE_LOCATION_locat,
+                                FICHE_PROPRIETAIRE_locat, TYPE_BAIL)
 from md_reg.models import FICHE_AUTRE_INFOS, FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_TYPE_TRAVAUX
 
@@ -15,6 +15,14 @@ PROPRIETAIRES = (
     ("claire-modele", "Mme Claire Modèle"), ("indivision-test", "Indivision Test-Dupont"),
     ("sarl-horizon", "SARL Horizon Démo"),
 )
+# (clé, nom, e-mail, téléphone) : domaine réservé demo.example, téléphones de la tranche 01 99 00 réservée à la fiction.
+LOCATAIRES = (
+    ("lea-exemple", "Mme Léa Exemple", "lea-exemple@demo.example", "01 99 00 12 01"),
+    ("karim-modele", "M. Karim Modèle", "karim-modele@demo.example", "01 99 00 12 02"),
+    ("famille-test", "Famille Test-Martin", "famille-test@demo.example", ""),
+    ("sans-courriel", "M. Paul Sans-Courriel", "", "01 99 00 12 04"),
+)
+LOCATAIRES_TEMOIN = (("nora-temoin", "Mme Nora Témoin", "nora-temoin@demo.example", "01 99 00 12 05"),)
 TYPES_DE_BAIL = ("Bail d'habitation vide (démo)", "Bail meublé (démo)", "Bail commercial (démo)")
 LIEUX = ("Appartement T3 – Les Tilleuls (démo)", "Local commercial – rue de l'Exemple (démo)")
 BIENS = ("Lot 12 – 2e étage (démo)", "Garage n°4 (démo)", "Boutique en rez-de-chaussée (démo)")
@@ -30,6 +38,12 @@ PROPRIETAIRES_TEMOIN = (  # noms différents : l'agence témoin doit se distingu
 def proprietaires(responsable, liste):
     return [obtenir(FICHE_PROPRIETAIRE_locat, {"user": responsable, "email": f"{slug}@demo.example"},
                     name=nom, adress=ADRESSE_FICTIVE) for slug, nom in liste]
+
+
+def locataires(responsable, liste):
+    """Clé naturelle : le nom dans l'agence (l'e-mail est facultatif, donc inutilisable comme clé)."""
+    return [obtenir(FICHE_LOCATAIRE_locat, {"user": responsable, "name": nom}, email=email, telephone=telephone,
+                    adress=ADRESSE_FICTIVE) for _, nom, email, telephone in liste]
 
 
 def lieux_et_biens():

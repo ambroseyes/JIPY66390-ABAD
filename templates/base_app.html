@@ -19,6 +19,7 @@
           <li><a href="{% url 'index_reg' %}"{% if nav_actif == 'mandats' %} aria-current="page"{% endif %}>Mandats</a></li>
           <li><a href="{% url 'index_TRAVAUX' %}"{% if nav_actif == 'travaux' %} aria-current="page"{% endif %}>Travaux</a></li>
           <li><a href="{% url 'index_GED' %}"{% if nav_actif == 'documents' %} aria-current="page"{% endif %}>Documents</a></li>
+          <li><a href="{% url 'liste_locataires' %}"{% if nav_actif == 'locataires' %} aria-current="page"{% endif %}>Locataires</a></li>
           <li><a href="{% url 'list_prets' %}"{% if nav_actif == 'prets' %} aria-current="page"{% endif %}>Prêts</a></li>
           <li><a href="{% url 'index_md_comptable' %}"{% if nav_actif == 'comptabilite' %} aria-current="page"{% endif %}>Comptabilité</a></li>
           <li><a href="{% url 'index_EXTRANET' %}"{% if nav_actif == 'proprietaires' %} aria-current="page"{% endif %}>Espace propriétaires</a></li>

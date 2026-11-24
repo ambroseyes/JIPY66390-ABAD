@@ -31,7 +31,27 @@ class FICHE_PROPRIETAIRE_locat(models.Model):
 
 
 class FICHE_LOCATAIRE_locat(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="locataires",
+        verbose_name="Compte auquel appartient la fiche",
+        null=True,
+        blank=True,
+        editable=False,
+    )
     name = models.CharField("Nom du locataire", max_length=200)
+    # Facultatifs : hypothèses de départ, à confirmer avec de vrais utilisateurs.
+    email = models.EmailField("Adresse e-mail", max_length=254, blank=True, default="")
+    telephone = models.CharField("Téléphone", max_length=30, blank=True, default="")
+    adress = models.TextField("Adresse", null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            # Unique par compte, mais plusieurs locataires sans e-mail restent possibles.
+            models.UniqueConstraint(fields=["user", "email"], condition=~models.Q(email=""),
+                                    name="locataire_email_unique_par_compte"),
+        ]
 
     def __str__(self):
         return self.name

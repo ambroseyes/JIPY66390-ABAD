@@ -21,7 +21,7 @@ from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, F
 from md_extranet.models import FICHE_EXTRANET
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_locative.models import FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -32,7 +32,7 @@ GERANT, COLLAB, LECTEUR, AUTRE = ("gerant@demo.example", "collaborateur@demo.exa
 # Seuils de la démo, nommés : un changement de règle se fait ici, pas dans les tests.
 LONGUEUR_MINIMALE_MOT_DE_PASSE = 12          # mot de passe fourni par DEMO_PASSWORD
 LONGUEUR_MOT_DE_PASSE_GENERE = 12            # au moins, pour les mots de passe tirés au hasard
-MINIMUM_PAR_MODULE = {"propriétaires": 5, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
+MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
                       "comptes": 8, "types de comptabilité": 2, "journaux": 3, "opérations diverses": 3, "clés API": 1,
                       "prêts": 2, "échéances": 12, "dossiers de travaux": 3, "extranets": 2}
 MINIMUM_ECHEANCES_REGLEES = 3
@@ -46,7 +46,7 @@ def fixed_length_password(length):
     alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
     return "".join(secrets.choice(alphabet) for _ in range(length - 2)) + "7-"
 MODELS = {
-    "propriétaires": FICHE_PROPRIETAIRE_locat, "mandats et projets": FICHE_PROJET_MANDAT,
+    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "mandats et projets": FICHE_PROJET_MANDAT,
     "classeurs": FICHE_CLASSEUR, "documents": FICHE_DOCUMENT, "classes": FICHE_CLASSE_COMPTABLE,
     "comptes": FICHE_COMPTE_COMPTABLE, "types de comptabilité": FICHE_TYPE_COMPTABILITE,
     "journaux": FICHE_JOURNAL_COMPTABLE, "opérations diverses": OPERATION_DIVERSE,
@@ -182,6 +182,17 @@ class PersonasTests(TestCase):
         for extranet in FICHE_EXTRANET.objects.all():
             self.assertTrue(extranet.email.endswith("@demo.example"), extranet.email)
 
+    def test_demo_tenants_use_fictional_contacts_only(self):
+        """Adresses sur le domaine réservé, téléphones dans la tranche 01 99 00 réservée à la fiction par l'ARCEP."""
+        seed()
+        tenants = FICHE_LOCATAIRE_locat.objects.all()
+        self.assertGreaterEqual(tenants.count(), 4)
+        for tenant in tenants:
+            with self.subTest(tenant=tenant.name):
+                self.assertTrue(tenant.email == "" or tenant.email.endswith("@demo.example"), tenant.email)
+                self.assertTrue(tenant.telephone == "" or tenant.telephone.startswith("01 99 00"), tenant.telephone)
+        self.assertTrue(tenants.filter(email="").exists(), "un locataire sans e-mail montre que le champ est facultatif")
+
 
 @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class NeverDestructiveTests(TestCase):
@@ -270,7 +281,7 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
 
     LISTS = ["liste_proprietaires", "liste_mandat", "liste_projet_mandat", "list_classGD", "list_docGD",
              "list_classe_comptable", "list_cpt_comptable", "list_typCpt_comptable", "list_journalCpt_comptable",
-             "list_ODCpt_comptable", "list_APIs", "liste_dossier_travaux", "list_extranet", "index_md_finance", "list_prets",
+             "liste_locataires", "list_ODCpt_comptable", "list_APIs", "liste_dossier_travaux", "list_extranet", "index_md_finance", "list_prets",
              "index_annones", "accounts_mon_compte"]
 
     @classmethod
@@ -326,6 +337,19 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
         page = self.client.get(reverse("liste_proprietaires"))
         self.assertNotContains(page, owner_a.name)
         self.assertEqual(self.client.get(reverse("update_classGD", args=[FICHE_CLASSEUR.objects.filter(user__email=GERANT).first().pk])).status_code, 404)
+
+    def test_the_tenants_are_listed_for_every_role_and_isolated_between_agencies(self):
+        mine = FICHE_LOCATAIRE_locat.objects.filter(user__email=GERANT).first()
+        for compte in (GERANT, COLLAB, LECTEUR):
+            with self.subTest(compte=compte):
+                self.login(compte)
+                self.assertContains(self.client.get(reverse("liste_locataires")), mine.name)
+        self.login(AUTRE)
+        self.assertNotContains(self.client.get(reverse("liste_locataires")), mine.name)
+        self.assertEqual(self.client.get(reverse("modifier_locataire", args=[mine.pk])).status_code, 404)
+
+    def test_the_other_agency_has_its_own_tenants(self):
+        self.assertGreaterEqual(FICHE_LOCATAIRE_locat.objects.filter(user__email=AUTRE).count(), 1)
 
     def test_the_other_agency_has_its_own_data_to_look_at(self):
         self.assertGreaterEqual(FICHE_PROPRIETAIRE_locat.objects.filter(user__email=AUTRE).count(), 1)
