@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
 READ = ("import json, src.settings as s; print(json.dumps({k: getattr(s, k, None) for k in "
         "('SECURE_PROXY_SSL_HEADER','SECURE_SSL_REDIRECT','SESSION_COOKIE_SECURE','CSRF_COOKIE_SECURE',"
-        "'SECURE_HSTS_SECONDS','SECURE_HSTS_INCLUDE_SUBDOMAINS','LOGGING')}))")
+        "'SECURE_HSTS_SECONDS','SECURE_HSTS_INCLUDE_SUBDOMAINS','SECURE_HSTS_PRELOAD','LOGGING')}))")
 
 
 def load_settings(extra=None):
@@ -49,3 +49,22 @@ class ProductionSettingsTests(unittest.TestCase):
         self.assertEqual(logging_conf["version"], 1)
         self.assertFalse(logging_conf["disable_existing_loggers"])
         self.assertIn("django.security", logging_conf["loggers"])
+
+    def test_hsts_subdomains_and_preload_are_off_by_default_and_opt_in(self):
+        """Choix irréversibles (sous-domaines, liste de préchargement des navigateurs) : jamais par défaut."""
+        default = load_settings({"DJANGO_HSTS_SECONDS": "3600"})
+        self.assertFalse(default["SECURE_HSTS_INCLUDE_SUBDOMAINS"] or default["SECURE_HSTS_PRELOAD"])
+        opted = load_settings({"DJANGO_HSTS_SECONDS": "3600", "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true",
+                               "DJANGO_HSTS_PRELOAD": "true"})
+        self.assertTrue(opted["SECURE_HSTS_INCLUDE_SUBDOMAINS"] and opted["SECURE_HSTS_PRELOAD"])
+
+    def test_the_sqlite_path_is_configurable_and_defaults_to_the_project_file(self):
+        READ_DB = ("import json, src.settings as s; print(json.dumps(str(s.DATABASES['default']['NAME'])))")
+        import subprocess, sys, os, json
+        env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "true"}
+        default = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env=env, cwd=ROOT, capture_output=True, text=True).stdout)
+        self.assertTrue(default.endswith("db.sqlite3"))
+        moved = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env={**env, "DJANGO_SQLITE_PATH": "/tmp/ailleurs.sqlite3"},
+                                          cwd=ROOT, capture_output=True, text=True).stdout)
+        self.assertEqual(moved, "/tmp/ailleurs.sqlite3")
+

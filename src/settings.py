@@ -118,7 +118,8 @@ WSGI_APPLICATION = 'src.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        # Déplaçable par l'environnement (CI : migrations depuis une base vide, sans toucher à la base locale).
+        'NAME': os.environ.get('DJANGO_SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
     }
 }
 
@@ -177,6 +178,9 @@ if not DEBUG:
         SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     except ValueError as exc:
         raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
+    # Choix irréversibles (tous les sous-domaines ; liste de préchargement des navigateurs) : jamais par défaut.
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('DJANGO_HSTS_INCLUDE_SUBDOMAINS', 'false')
+    SECURE_HSTS_PRELOAD = _env_bool('DJANGO_HSTS_PRELOAD', 'false')
     # Derrière un proxy qui termine le TLS, sans cet en-tête SECURE_SSL_REDIRECT redirige en boucle.
     # Désactivé par défaut : l'en-tête est forgeable si l'application est joignable sans le proxy.
     if _env_bool('DJANGO_BEHIND_TLS_PROXY', 'false'):

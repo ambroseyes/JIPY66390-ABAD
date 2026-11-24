@@ -97,3 +97,15 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 - Le nom d'utilisateur du compte créé est l'adresse e-mail (convention de l'application).
 - `makemigrations --check` signale encore la migration `auth` 0013 « fantôme » (SEC-12), antérieure à ces changements.
 
+## Phase 4 — Hébergement, sauvegarde, intégration continue (D4 : agnostique)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R4.1 intégration continue minimale | **TESTED en local ; workflow GitHub NON exécuté** | `scripts/ci.sh` (5 étapes : `check`, aucune modification de modèle sans migration pour nos applications, migrations depuis une base vide, `check --deploy` **sans aucun avertissement** en configuration de production, tests) exécuté de bout en bout dans une copie jetable : toutes les étapes réussies, 227 tests OK. `tests/test_ci_contract.py` (9 tests) et `tests/test_production_settings.py` (7 tests) : `check --deploy` propre devient un test ; le chemin SQLite est pilotable (`DJANGO_SQLITE_PATH`) ; HSTS sous-domaines et préchargement sont des **choix irréversibles, faux par défaut** (`DJANGO_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_HSTS_PRELOAD`), activés seulement dans la vérification de CI. |
+
+**Limites R4.1 :**
+- `.github/workflows/ci.yml` (lecture seule du dépôt, aucun secret) n'a **jamais tourné** : le dépôt n'est pas poussé. Les actions `actions/checkout@v4` et `actions/setup-python@v5` sont référencées par version majeure, non vérifiées ici ; épingler par empreinte avant un usage sensible.
+- La tâche `pip-audit` (SEC-17) n'a pas été exécutée ici.
+- `makemigrations --check` ne porte que sur **nos** applications : la migration `auth` 0013 « fantôme » (SEC-12, e-mail unique obtenu en modifiant le champ à l'import) la ferait échouer si elle était incluse ; la corriger relève de D6 (modèle utilisateur).
+- La CI n'exécute que SQLite : le comportement sur PostgreSQL sera vérifié avec R4.3.
+

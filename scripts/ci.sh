@@ -1,0 +1,31 @@
+#!/bin/sh
+# Intégration continue : les mêmes étapes en local et dans GitHub Actions (.github/workflows/ci.yml).
+# Usage : sh scripts/ci.sh        (PYTHON=chemin/vers/python pour choisir l'interpréteur)
+# Aucun secret n'est lu ni écrit : la clé de la vérification « production » est tirée au hasard à chaque exécution.
+set -eu
+cd "$(dirname "$0")/.."
+PYTHON="${PYTHON:-python}"
+APPS="accounts annonces core audit md_cptable md_etat_lieu md_extranet md_finance md_GED md_locative md_reg md_syndic md_transaction md_travaux"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo "== 1/5 manage.py check (développement)"
+DJANGO_DEBUG=true "$PYTHON" manage.py check
+
+echo "== 2/5 aucune modification de modèle sans migration (nos applications)"
+DJANGO_DEBUG=true "$PYTHON" manage.py makemigrations --check --dry-run $APPS
+
+echo "== 3/5 migrations depuis une base vide"
+DJANGO_DEBUG=true DJANGO_SQLITE_PATH="$TMP/vide.sqlite3" "$PYTHON" manage.py migrate --noinput
+
+echo "== 4/5 configuration de production : check --deploy sans aucun avertissement"
+DJANGO_DEBUG=false \
+DJANGO_SECRET_KEY="$("$PYTHON" -c 'import secrets; print(secrets.token_urlsafe(60))')" \
+DJANGO_ALLOWED_HOSTS=exemple.test \
+DJANGO_HSTS_SECONDS=3600 DJANGO_HSTS_INCLUDE_SUBDOMAINS=true DJANGO_HSTS_PRELOAD=true \
+  "$PYTHON" manage.py check --deploy --fail-level WARNING
+
+echo "== 5/5 tests"
+DJANGO_DEBUG=true DJANGO_SQLITE_PATH="$TMP/tests.sqlite3" "$PYTHON" manage.py test tests
+
+echo "CI : toutes les étapes ont réussi."

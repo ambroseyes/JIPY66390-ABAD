@@ -1,0 +1,75 @@
+"""R4.1 : l'intégration continue et la configuration de production sont vérifiables, pas seulement décrites."""
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "scripts" / "ci.sh"
+WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+
+
+def run_manage(*args, env_extra=None):
+    """Lance manage.py dans un interpréteur séparé, avec un environnement entièrement contrôlé."""
+    env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), **(env_extra or {})}
+    return subprocess.run([sys.executable, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+# Clé tirée au hasard à chaque exécution : jamais de secret littéral dans le dépôt.
+PRODUCTION = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60),
+              "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_HSTS_SECONDS": "3600",
+              "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true", "DJANGO_HSTS_PRELOAD": "true"}
+
+
+class ProductionConfigurationTests(unittest.TestCase):
+    def test_check_deploy_is_clean_in_production_configuration(self):
+        """Architecture sécurité : `check --deploy` doit être propre. Tout avertissement fait échouer."""
+        done = run_manage("check", "--deploy", "--fail-level", "WARNING", env_extra=PRODUCTION)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("no issues", done.stdout + done.stderr)
+
+
+class DatabasePathTests(unittest.TestCase):
+    def test_the_sqlite_file_can_be_moved_by_the_environment(self):
+        """Permet de migrer depuis une base vide sans toucher à la base de développement."""
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "vide.sqlite3"
+            done = run_manage("migrate", "--noinput", env_extra={"DJANGO_DEBUG": "true", "DJANGO_SQLITE_PATH": str(target)})
+            self.assertEqual(done.returncode, 0, done.stderr[-500:])
+            self.assertTrue(target.exists() and target.stat().st_size > 0)
+
+
+class MigrationConsistencyTests(unittest.TestCase):
+    OUR_APPS = ("accounts", "annonces", "core", "audit", "md_cptable", "md_etat_lieu", "md_extranet", "md_finance",
+                "md_GED", "md_locative", "md_reg", "md_syndic", "md_transaction", "md_travaux")
+
+    def test_our_models_have_no_unmigrated_change(self):
+        done = run_manage("makemigrations", "--check", "--dry-run", *self.OUR_APPS, env_extra={"DJANGO_DEBUG": "true"})
+        self.assertEqual(done.returncode, 0, "modèle modifié sans migration :\n" + done.stdout + done.stderr)
+
+
+class CiFilesTests(unittest.TestCase):
+    def test_the_script_exists_is_executable_and_valid_shell(self):
+        self.assertTrue(SCRIPT.is_file(), "scripts/ci.sh manquant")
+        self.assertTrue(os.access(SCRIPT, os.X_OK), "scripts/ci.sh n'est pas exécutable")
+        self.assertEqual(subprocess.run(["sh", "-n", str(SCRIPT)], capture_output=True, text=True).returncode, 0)
+
+    def test_the_script_runs_every_required_step(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        for needle in ("manage.py check", "makemigrations --check", "migrate", "check --deploy", "--fail-level", "manage.py test"):
+            self.assertIn(needle, text, f"étape absente du script : {needle}")
+
+    def test_the_script_never_embeds_a_secret(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"SECRET_KEY\s*=\s*['\"]?[A-Za-z0-9]{12,}")
+
+    def test_the_workflow_runs_the_same_script_with_least_privilege(self):
+        self.assertTrue(WORKFLOW.is_file(), ".github/workflows/ci.yml manquant")
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("sh scripts/ci.sh", text)
+        self.assertIn("pull_request", text)
+        self.assertRegex(text, r"permissions:\s*\n\s+contents:\s*read")
+        self.assertNotIn("secrets.", text, "la CI n'a besoin d'aucun secret")
