@@ -86,6 +86,36 @@ class ExposureTests(unittest.TestCase):
         self.assertIn("DJANGO_BEHIND_TLS_PROXY=true", text(ENV_EXAMPLE))
 
 
+def service_block(name):
+    blocks = re.split(r"(?m)^  (?=[a-z_]+:\s*$)", text(COMPOSE))
+    return next(block for block in blocks if block.split(":", 1)[0].strip() == name)
+
+
+class LeastPrivilegeTests(unittest.TestCase):
+    """Relecture indépendante : le conteneur qui sert les requêtes ne doit pas porter les identifiants du propriétaire de la base."""
+
+    def test_the_web_application_receives_no_owner_credential_and_no_env_file(self):
+        app = service_block("app")
+        self.assertNotRegex(app, r"(?m)^\s+env_file:", "env_file donnerait toutes les variables, propriétaire compris")
+        for forbidden in ("OWNER", "DEMO_PASSWORD", "POSTGRES_RUNTIME_PASSWORD"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, app)
+
+    def test_the_web_application_gets_exactly_the_settings_it_needs(self):
+        app = service_block("app")
+        for needed in ("DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DJANGO_CSRF_TRUSTED_ORIGINS", "DJANGO_DEMO_MODE",
+                       "DJANGO_EMAIL_BACKEND", "DJANGO_RENT_REMINDER_EMAIL", "DJANGO_BEHIND_TLS_PROXY",
+                       "DJANGO_HSTS_SECONDS", "DJANGO_DATABASE_URL"):
+            with self.subTest(needed=needed):
+                self.assertRegex(app, rf"(?m)^\s+{needed}:\s*\$\{{{needed}\}}")
+
+    def test_only_the_one_shot_init_service_gets_the_owner_credentials(self):
+        self.assertRegex(service_block("init"), r"(?m)^\s+env_file:")
+        for name in ("app", "proxy"):
+            with self.subTest(service=name):
+                self.assertNotIn("OWNER", service_block(name))
+
+
 class DemoSafetyTests(unittest.TestCase):
     def test_the_demo_is_a_demo_and_never_sends_real_mail_by_default(self):
         env = text(ENV_EXAMPLE)

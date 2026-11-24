@@ -20,16 +20,19 @@ def ajouter_mois(depart, mois):
 
 
 def generer_echeances(bail, aujourd_hui=None):
-    """Crée les échéances mensuelles manquantes du bail ; renvoie leur nombre. Ne modifie jamais une échéance existante.
+    """Crée les échéances mensuelles manquantes du bail ; renvoie le nombre d'échéances AJOUTÉES à l'échéancier. Ne modifie jamais une échéance existante.
 
     Le jour est celui du début du bail ; la dernière échéance ne dépasse pas la date de fin (comprise).
     Montant = loyer + charges au moment de la génération : une révision du loyer n'altère pas les mois déjà créés.
+    Un conflit d'écriture est ignoré par la base (`ignore_conflicts`) : une date déjà portée par une échéance du bail
+    (début avancé après coup) ou une génération simultanée ne produisent ni doublon ni erreur.
     """
     if bail.date_debut is None:
         return 0
     aujourd_hui = aujourd_hui or timezone.localdate()
     horizon = bail.date_fin or ajouter_mois(aujourd_hui, MOIS_D_AVANCE_SANS_FIN)
-    existants = set(bail.echeances_loyer.values_list("numero", flat=True))
+    avant = bail.echeances_loyer.count()
+    numeros_pris = set(bail.echeances_loyer.values_list("numero", flat=True))
     loyer, charges = bail.loyer_mensuel, bail.charges_mensuelles
     manquantes = []
     for rang in range(MAX_ECHEANCES):
@@ -39,9 +42,9 @@ def generer_echeances(bail, aujourd_hui=None):
             break
         if date_echeance > horizon:
             break
-        if rang + 1 not in existants:
+        if rang + 1 not in numeros_pris:
             manquantes.append(EcheanceLoyer(user=bail.user, bail=bail, numero=rang + 1,
                                             date_echeance=date_echeance, montant=loyer + charges,
                                             loyer=loyer, charges=charges))
-    EcheanceLoyer.objects.bulk_create(manquantes)
-    return len(manquantes)
+    EcheanceLoyer.objects.bulk_create(manquantes, ignore_conflicts=True)
+    return bail.echeances_loyer.count() - avant

@@ -16,6 +16,10 @@ def _env_bool(name: str, default: str) -> bool:
 
 DEBUG = _env_bool('DJANGO_DEBUG', 'false')
 
+# Un proxy qui termine le TLS (kit de déploiement) est la seule porte d'entrée : on lui fait alors confiance pour le schéma
+# HTTPS et pour l'adresse du client (dernière valeur de X-Forwarded-For, celle qu'il a ajoutée lui-même).
+BEHIND_TLS_PROXY = _env_bool('DJANGO_BEHIND_TLS_PROXY', 'false')
+
 # Pas de clé par défaut : en production la variable est obligatoire.
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
@@ -219,7 +223,7 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = _env_bool('DJANGO_HSTS_PRELOAD', 'false')
     # Derrière un proxy qui termine le TLS, sans cet en-tête SECURE_SSL_REDIRECT redirige en boucle.
     # Désactivé par défaut : l'en-tête est forgeable si l'application est joignable sans le proxy.
-    if _env_bool('DJANGO_BEHIND_TLS_PROXY', 'false'):
+    if BEHIND_TLS_PROXY:
         SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Journalisation : sortie standard (collectée par Docker/systemd), jamais de corps de requête ni de mot de passe.

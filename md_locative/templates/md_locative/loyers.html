@@ -12,7 +12,7 @@
   <button class="bouton bouton--secondaire" type="submit">Ajouter les mois manquants</button>
 </form>
 {% if lignes %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Échéancier de loyers du bail {{ bail.designation }}">
   <table class="tableau">
     <caption class="visuellement-cache">Échéancier de loyers du bail {{ bail.designation }}</caption>
     <thead><tr><th scope="col">Échéance</th><th scope="col">Date</th><th scope="col">Dû</th><th scope="col">Réglé</th><th scope="col">Reste</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
@@ -26,7 +26,7 @@
         <td>{{ ligne.statut }}</td>
         <td><div class="tableau__actions">
           {% if ligne.statut != 'Réglé' %}<a class="lien-seul" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">Enregistrer un règlement</a>{% endif %}
-          {% if ligne.statut == 'Réglé' %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Télécharger la quittance de l'échéance n°{{ e.numero }} (PDF)">Quittance (PDF)</a>{% endif %}
+          {% if ligne.statut == 'Réglé' %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Quittance (PDF) de l'échéance n°{{ e.numero }}">Quittance (PDF)</a>{% endif %}
           {% if e.montant_regle %}<a class="lien-seul" href="{% url 'supprimer_reglement' e.pk %}" aria-label="Annuler le règlement de l'échéance n°{{ e.numero }}">Annuler le règlement</a>{% endif %}
         </div></td>
       </tr>{% endwith %}{% endfor %}

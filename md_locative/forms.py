@@ -16,6 +16,7 @@ DEBUT_LE_PLUS_ANCIEN_EN_JOURS = 30 * 366
 DEBUT_LE_PLUS_LOINTAIN_EN_JOURS = 10 * 366
 DUREE_LA_PLUS_LONGUE_EN_JOURS = 30 * 366
 MONTANT_MINIMUM = Decimal("0.01")
+MONTANT_MAXIMUM = Decimal("5000000")  # loyer + charges (≤ 10 M€) tiennent dans la colonne de 10 chiffres, sur PostgreSQL aussi
 
 
 class LocataireForm(forms.ModelForm):
@@ -78,15 +79,27 @@ class BailForm(forms.ModelForm):
         return reference
 
     def clean_charges_mensuelles(self):
-        return self.cleaned_data.get("charges_mensuelles") or Decimal("0")
+        charges = self.cleaned_data.get("charges_mensuelles") or Decimal("0")
+        if charges < 0:
+            raise forms.ValidationError("Les charges ne peuvent pas être négatives.")
+        if charges > MONTANT_MAXIMUM:
+            raise forms.ValidationError("Les charges ne peuvent pas dépasser 5 000 000 €.")
+        return charges
 
     def clean_depot_garantie(self):
-        return self.cleaned_data.get("depot_garantie") or Decimal("0")
+        depot = self.cleaned_data.get("depot_garantie") or Decimal("0")
+        if depot < 0:
+            raise forms.ValidationError("Le dépôt de garantie ne peut pas être négatif.")
+        if depot > MONTANT_MAXIMUM:
+            raise forms.ValidationError("Le dépôt de garantie ne peut pas dépasser 5 000 000 €.")
+        return depot
 
     def clean_loyer_mensuel(self):
         loyer = self.cleaned_data.get("loyer_mensuel")
         if loyer is not None and loyer < 0:
             raise forms.ValidationError("Le loyer ne peut pas être négatif.")
+        if loyer is not None and loyer > MONTANT_MAXIMUM:
+            raise forms.ValidationError("Le loyer ne peut pas dépasser 5 000 000 €.")
         return loyer
 
     def clean(self):
@@ -96,12 +109,19 @@ class BailForm(forms.ModelForm):
             self.add_error("date_fin", "La date de fin doit être postérieure ou égale à la date de début.")
         # Bornes qui évitent un échéancier de milliers de lignes à partir d'une faute de frappe sur l'année.
         aujourd_hui = timezone.localdate()
+        debut_plausible = True
         if debut and debut < aujourd_hui - datetime.timedelta(days=DEBUT_LE_PLUS_ANCIEN_EN_JOURS):
             self.add_error("date_debut", "La date de début remonte à plus de 30 ans : vérifiez l'année.")
+            debut_plausible = False
         if debut and debut > aujourd_hui + datetime.timedelta(days=DEBUT_LE_PLUS_LOINTAIN_EN_JOURS):
             self.add_error("date_debut", "La date de début est dans plus de 10 ans : vérifiez l'année.")
-        if debut and fin and fin > debut + datetime.timedelta(days=DUREE_LA_PLUS_LONGUE_EN_JOURS):
+            debut_plausible = False
+        # Par soustraction : « début + 30 ans » dépasserait l'an 9999 pour une date de début extrême (OverflowError, erreur 500).
+        if debut_plausible and debut and fin and (fin - debut) > datetime.timedelta(days=DUREE_LA_PLUS_LONGUE_EN_JOURS):
             self.add_error("date_fin", "Un bail ne peut pas dépasser 30 ans : vérifiez l'année.")
+        loyer, charges = cleaned.get("loyer_mensuel"), cleaned.get("charges_mensuelles")
+        if loyer is not None and charges is not None and loyer == 0 and charges == 0:
+            self.add_error("loyer_mensuel", "Le loyer et les charges ne peuvent pas être tous les deux nuls.")
         principal = cleaned.get("locataire")
         if principal is not None and principal in (cleaned.get("colocataires") or []):
             self.add_error("colocataires", "Le locataire principal ne peut pas être aussi colocataire.")

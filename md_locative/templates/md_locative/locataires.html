@@ -5,7 +5,7 @@
 <h1>Locataires</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter un locataire</a></div>
 {% if locataires %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des locataires">
   <table class="tableau">
     <caption class="visuellement-cache">Locataires de l'agence</caption>
     <thead><tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Téléphone</th><th scope="col">Adresse</th><th scope="col">Baux</th><th scope="col">Actions</th></tr></thead>

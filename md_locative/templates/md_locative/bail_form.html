@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% block titre %}{% if bail %}Modifier le bail{% else %}Nouveau bail{% endif %}{% endblock %}
+{% block titre %}{% if bail %}Modifier le bail {{ bail.designation }}{% else %}Nouveau bail{% endif %}{% endblock %}
 {% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li>{% if bail %}Modifier{% else %}Nouveau{% endif %}</li></ol></nav>{% endblock %}
 {% block content %}
 <h1>{% if bail %}Modifier le bail{% else %}Nouveau bail{% endif %}</h1>

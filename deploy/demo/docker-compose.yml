@@ -29,7 +29,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env
+    # Seulement ce dont l'application a besoin : jamais le fichier .env entier. Les identifiants du rôle PROPRIÉTAIRE de la
+    # base ne vont qu'au service d'initialisation ; une faille dans l'application ne les donne donc pas.
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS}
+      DJANGO_DEMO_MODE: ${DJANGO_DEMO_MODE}
+      DJANGO_EMAIL_BACKEND: ${DJANGO_EMAIL_BACKEND}
+      DJANGO_RENT_REMINDER_EMAIL: ${DJANGO_RENT_REMINDER_EMAIL}
+      DJANGO_BEHIND_TLS_PROXY: ${DJANGO_BEHIND_TLS_PROXY}
+      DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY}
+      DJANGO_DATABASE_URL: ${DJANGO_DATABASE_URL}
     volumes:
       - app-data:/data
     networks: [interne]

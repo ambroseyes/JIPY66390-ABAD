@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 def _page_equipe(request, form, status=200, erreur=None):
     organisation = organisation_de(request.user)
     return render(request, "core/equipe.html", {
-        "nav_actif": "compte", "organisation": organisation, "form": form, "erreur": erreur, "roles": Role.choices,
+        "nav_actif": "equipe", "organisation": organisation, "form": form, "erreur": erreur, "roles": Role.choices,
         "membres": Membre.objects.filter(organisation=organisation).select_related("user").order_by("id"),
         "invitations": Invitation.objects.filter(organisation=organisation).en_attente(),
     }, status=status)
