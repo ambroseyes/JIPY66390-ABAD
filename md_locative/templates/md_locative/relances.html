@@ -1,0 +1,33 @@
+{% extends "base_app.html" %}
+{% block titre %}Relances de loyers{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li>Relances</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Relances de loyers</h1>
+<p>Les textes sont des <strong>brouillons à relire</strong> : leur contenu n'a pas été validé juridiquement.</p>
+{% if lignes %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Loyers en retard</caption>
+    <thead><tr><th scope="col">Loyer</th><th scope="col">Bail</th><th scope="col">Locataire</th><th scope="col">Reste à payer</th><th scope="col">Retard</th><th scope="col">Relances</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for ligne in lignes %}{% with e=ligne.echeance %}
+      <tr>
+        <th scope="row">Échéance n°{{ e.numero }}<br><small>du {{ e.date_echeance|date:"d/m/Y" }}</small></th>
+        <td>{{ e.bail.designation }}</td>
+        <td>{{ e.bail.locataire.name|default:"—" }}</td>
+        <td>{{ e.reste_a_payer }} €</td>
+        <td>{{ ligne.jours }} jour{{ ligne.jours|pluralize }}</td>
+        <td>{% for r in ligne.relances %}Relance {{ r.niveau }} : {% if r.statut == 'envoyee' %}envoyée le {{ r.date_envoi|date:"d/m/Y" }}{% else %}brouillon{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+        <td><div class="tableau__actions">
+          {% for r in ligne.relances %}<a class="lien-seul" href="{% url 'modifier_relance' r.pk %}">{% if r.statut == 'envoyee' %}Voir{% else %}Modifier{% endif %} la relance {{ r.niveau }}</a>{% endfor %}
+          {% for niveau in ligne.possibles %}
+          <form method="post" action="{% url 'creer_relance' e.pk niveau %}" class="en-ligne">{% csrf_token %}<button class="lien-seul" type="submit">Préparer la relance {{ niveau }}</button></form>
+          {% endfor %}
+        </div></td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun loyer en retard pour le moment.</strong></p><p>Quand un loyer échu n'est pas réglé en totalité, il apparaît ici avec la possibilité de préparer une relance.</p></div>
+{% endif %}
+{% endblock %}

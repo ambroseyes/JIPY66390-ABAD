@@ -22,6 +22,7 @@ class Action(models.TextChoices):
     MEMBRE_DESACTIVE = "membre_desactive", "Accès d'un membre désactivé"
     MEMBRE_REACTIVE = "membre_reactive", "Accès d'un membre réactivé"
     REGLEMENT_LOYER = "reglement_loyer", "Règlement de loyer"
+    RELANCE_LOYER = "relance_loyer", "Relance de loyer"
 
 
 class Resultat(models.TextChoices):

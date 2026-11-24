@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, F
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
@@ -16,11 +16,15 @@ from django.views.decorators.http import require_GET, require_http_methods
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from md_GED.models import FICHE_DOCUMENT
-from audit.models import Action
+from django.conf import settings
+
+from audit.models import Action, Resultat
 from audit.services import record
-from md_locative.forms import BailForm, LocataireForm, ReglementForm
+from md_locative.forms import BailForm, LocataireForm, ReglementForm, RelanceForm
 from md_locative.loyers import generer_echeances
-from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, RelanceLoyer
+from md_locative.relances import (NIVEAUX, RelanceEnvoiError, RelanceImpossibleError, contenu_pdf_relance, eligibilite,
+                                  envoyer_par_email, rediger_relance, verifier)
 from md_locative.quittances import QuittanceImpossibleError, contenu_quittance, pdf_quittance
 
 LOGIN = "accounts_login"
@@ -163,6 +167,10 @@ def _reglements_du_bail(bail):
     return EcheanceLoyer.objects.filter(bail=bail, montant_regle__gt=0).count()
 
 
+def _relances_du_bail(bail):
+    return RelanceLoyer.objects.filter(echeance__bail=bail).count()
+
+
 class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
     """GET : confirmation ; POST : suppression avec son échéancier non réglé.
 
@@ -181,14 +189,24 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
             raise Http404 from None
 
     def extra_details(self, objet):
+        details = []
         reglements = _reglements_du_bail(objet)
-        return [("Règlements enregistrés (suppression impossible)", str(reglements))] if reglements else []
+        if reglements:
+            details.append(("Règlements enregistrés (suppression impossible)", str(reglements)))
+        relances = _relances_du_bail(objet)
+        if relances:
+            details.append(("Relances enregistrées (suppression impossible)", str(relances)))
+        return details
 
     def post(self, request, pk, *args, **kwargs):
         bail = self.get_model(request, pk)
         reglements = _reglements_du_bail(bail)
         if reglements:
             messages.error(request, f"Ce bail a {reglements} règlement(s) de loyer enregistré(s) : il ne peut pas être supprimé.")
+            return redirect("liste_baux")
+        relances = _relances_du_bail(bail)
+        if relances:
+            messages.error(request, f"Ce bail a {relances} relance(s) de loyer enregistrée(s) : il ne peut pas être supprimé.")
             return redirect("liste_baux")
         documents = FICHE_DOCUMENT.objects.filter(bail=bail).count()
         if documents:
@@ -304,3 +322,160 @@ class SupprimerReglement(ConfirmDeleteMixin, LoginRequiredMixin, View):
                    objet_id=verrouillee.pk, details={"operation": "annule", "montant": str(annule)})
         messages.success(request, "Règlement annulé.")
         return redirect("liste_loyers", pk=bail_id)
+
+
+# -- relances de loyers impayés -------------------------------------------------------------------------------------
+def _relances_de_l_agence(request):
+    return RelanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related(
+        "echeance__bail__locataire", "echeance__bail__proprietaire")
+
+
+@login_required(login_url=LOGIN)
+def liste_relances(request):
+    """Les loyers en retard de l'agence, avec l'état de chaque niveau de relance et ce qu'on peut faire ensuite."""
+    aujourd_hui = timezone.localdate()
+    echeances = (EcheanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user),
+                                              date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
+                 .select_related("bail__locataire").prefetch_related("relances").order_by("date_echeance", "pk"))
+    lignes = []
+    for echeance in echeances:
+        par_niveau = {r.niveau: r for r in echeance.relances.all()}
+        possibles = []
+        for niveau in NIVEAUX:
+            try:
+                verifier(echeance, niveau, aujourd_hui, par_niveau)
+            except RelanceImpossibleError:
+                continue
+            possibles.append(niveau)
+        lignes.append({"echeance": echeance, "jours": (aujourd_hui - echeance.date_echeance).days,
+                       "relances": [par_niveau[n] for n in NIVEAUX if n in par_niveau], "possibles": possibles})
+    return render(request, "md_locative/relances.html", {"nav_actif": "baux", "lignes": lignes})
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
+def creer_relance(request, pk, niveau):
+    echeance = get_object_or_404(_echeances_de_l_agence(request).select_related("bail__locataire", "bail__proprietaire"), pk=pk)
+    aujourd_hui = timezone.localdate()
+    try:
+        eligibilite(echeance, niveau, aujourd_hui)
+        objet, corps = rediger_relance(echeance, niveau, aujourd_hui)
+        with transaction.atomic():
+            relance = RelanceLoyer.objects.create(user=echeance.user, echeance=echeance, niveau=niveau, objet=objet, corps=corps)
+    except RelanceImpossibleError as erreur:
+        messages.error(request, str(erreur))
+        return redirect("liste_relances")
+    except IntegrityError:  # deux créations simultanées : la contrainte de la base a refusé la seconde
+        messages.error(request, f"La relance {niveau} existe déjà pour ce loyer.")
+        return redirect("liste_relances")
+    record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+           details={"operation": "creee", "niveau": niveau})
+    messages.success(request, "Brouillon créé : relisez-le et modifiez-le avant de l'envoyer.")
+    return redirect("modifier_relance", pk=relance.pk)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def modifier_relance(request, pk):
+    relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
+    contexte = {"nav_actif": "baux", "relance": relance, "email_actif": settings.RENT_REMINDER_EMAIL_ENABLED}
+    if relance.statut == RelanceLoyer.STATUT_ENVOYEE:
+        if request.method == "POST":
+            messages.error(request, "Cette relance est déjà envoyée : elle n'est plus modifiable.")
+            return redirect("liste_relances")
+        return render(request, "md_locative/relance_form.html", {**contexte, "form": None})
+    form = RelanceForm(request.POST or None, instance=relance)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Relance enregistrée.")
+        return redirect("liste_relances")
+    return render(request, "md_locative/relance_form.html", {**contexte, "form": form})
+
+
+def _marquer_envoyee(request, relance, mode):
+    """Passe le brouillon à « envoyée » (jour et mode conservés) et le journalise ; renvoie False s'il l'était déjà."""
+    with transaction.atomic():
+        verrouillee = RelanceLoyer.objects.select_for_update().get(pk=relance.pk)
+        if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
+            return False
+        verrouillee.statut, verrouillee.mode_envoi, verrouillee.date_envoi = RelanceLoyer.STATUT_ENVOYEE, mode, timezone.localdate()
+        verrouillee.save(update_fields=["statut", "mode_envoi", "date_envoi"])
+    record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+           details={"operation": "envoyee", "niveau": relance.niveau, "mode": mode})
+    return True
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
+def marquer_relance_envoyee(request, pk):
+    relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
+    if _marquer_envoyee(request, relance, "manuel"):
+        messages.success(request, "Relance marquée comme envoyée.")
+    else:
+        messages.error(request, "Cette relance est déjà envoyée.")
+    return redirect("liste_relances")
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
+def envoyer_relance_email(request, pk):
+    """Envoi réel par e-mail : désactivé par défaut (réglage d'environnement), un seul envoi par relance."""
+    relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
+    if not settings.RENT_REMINDER_EMAIL_ENABLED:
+        messages.error(request, "L'envoi par e-mail est désactivé sur cette plateforme : téléchargez le PDF ou marquez la relance comme envoyée.")
+        return redirect("liste_relances")
+    if relance.statut == RelanceLoyer.STATUT_ENVOYEE:
+        messages.error(request, "Cette relance est déjà envoyée.")
+        return redirect("liste_relances")
+    try:
+        envoyer_par_email(relance)
+    except RelanceEnvoiError as erreur:
+        record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+               resultat=Resultat.ECHEC, details={"operation": "envoyee", "niveau": relance.niveau, "mode": "email"})
+        messages.error(request, str(erreur))
+        return redirect("liste_relances")
+    _marquer_envoyee(request, relance, "email")
+    messages.success(request, "Relance envoyée par e-mail.")
+    return redirect("liste_relances")
+
+
+@login_required(login_url=LOGIN)
+@require_GET
+def telecharger_relance(request, pk):
+    relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
+    contenu = contenu_pdf_relance(relance)
+    reponse = HttpResponse(pdf_quittance(contenu), content_type="application/pdf")
+    reponse["Content-Disposition"] = f'attachment; filename="{contenu.nom_fichier}"'
+    add_never_cache_headers(reponse)  # contient le nom et l'adresse d'un locataire
+    record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+           details={"type": "relance"})
+    return reponse
+
+
+class SupprimerRelance(ConfirmDeleteMixin, LoginRequiredMixin, View):
+    """Supprime un BROUILLON (réservé au gérant) ; une relance envoyée fait partie de l'historique."""
+    libelle = "cette relance"
+    retour = "liste_relances"
+    libelle_retour = "Relances"
+    nav_actif = "baux"
+
+    def get_model(self, request, pk):
+        try:
+            return _relances_de_l_agence(request).get(pk=pk)
+        except RelanceLoyer.DoesNotExist:
+            raise Http404 from None
+
+    def extra_details(self, objet):
+        return [("Objet", objet.objet)]
+
+    def post(self, request, pk, *args, **kwargs):
+        relance = self.get_model(request, pk)
+        if relance.statut == RelanceLoyer.STATUT_ENVOYEE:
+            messages.error(request, "Cette relance est envoyée : elle fait partie de l'historique et ne peut pas être supprimée.")
+            return redirect("liste_relances")
+        niveau, identifiant = relance.niveau, relance.pk
+        relance.delete()
+        record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=identifiant,
+               details={"operation": "supprimee", "niveau": niveau})
+        messages.success(request, "Brouillon supprimé.")
+        return redirect("liste_relances")

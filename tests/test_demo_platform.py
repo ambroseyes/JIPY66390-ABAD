@@ -22,7 +22,8 @@ from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, F
 from md_extranet.models import FICHE_EXTRANET
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
+from md_locative.models import (EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat,
+                                RelanceLoyer)
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -33,7 +34,7 @@ GERANT, COLLAB, LECTEUR, AUTRE = ("gerant@demo.example", "collaborateur@demo.exa
 # Seuils de la démo, nommés : un changement de règle se fait ici, pas dans les tests.
 LONGUEUR_MINIMALE_MOT_DE_PASSE = 12          # mot de passe fourni par DEMO_PASSWORD
 LONGUEUR_MOT_DE_PASSE_GENERE = 12            # au moins, pour les mots de passe tirés au hasard
-MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "baux": 4, "loyers": 40, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
+MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "baux": 4, "loyers": 40, "relances": 1, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
                       "comptes": 8, "types de comptabilité": 2, "journaux": 3, "opérations diverses": 3, "clés API": 1,
                       "prêts": 2, "échéances": 12, "dossiers de travaux": 3, "extranets": 2}
 MINIMUM_ECHEANCES_REGLEES = 3
@@ -47,7 +48,7 @@ def fixed_length_password(length):
     alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
     return "".join(secrets.choice(alphabet) for _ in range(length - 2)) + "7-"
 MODELS = {
-    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "baux": FICHE_CONTRAT_BAIL_locat, "loyers": EcheanceLoyer, "mandats et projets": FICHE_PROJET_MANDAT,
+    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "baux": FICHE_CONTRAT_BAIL_locat, "loyers": EcheanceLoyer, "relances": RelanceLoyer, "mandats et projets": FICHE_PROJET_MANDAT,
     "classeurs": FICHE_CLASSEUR, "documents": FICHE_DOCUMENT, "classes": FICHE_CLASSE_COMPTABLE,
     "comptes": FICHE_COMPTE_COMPTABLE, "types de comptabilité": FICHE_TYPE_COMPTABILITE,
     "journaux": FICHE_JOURNAL_COMPTABLE, "opérations diverses": OPERATION_DIVERSE,
@@ -390,6 +391,22 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
         self.assertEqual(self.client.post(reverse("supprimer_reglement", args=[due.pk])).status_code, 403)
         self.login(GERANT)
         self.assertEqual(self.client.post(reverse("supprimer_reglement", args=[due.pk])).status_code, 302)
+
+    def test_the_demo_offers_a_reminder_draft_that_testers_can_read_download_and_never_receives_mail(self):
+        draft = RelanceLoyer.objects.filter(user__email=GERANT).first()
+        self.assertEqual((draft.niveau, draft.statut), (1, "brouillon"), "un brouillon, jamais envoyé")
+        self.assertEqual(draft.mode_envoi, "")
+        for compte in (GERANT, COLLAB, LECTEUR):
+            with self.subTest(compte=compte):
+                self.login(compte)
+                self.assertContains(self.client.get(reverse("liste_relances")), "BAIL-DEMO-01")
+                self.assertEqual(self.client.get(reverse("telecharger_relance", args=[draft.pk])).status_code, 200)
+        self.assertEqual(self.client.post(reverse("envoyer_relance_email", args=[draft.pk])).status_code, 403, "lecture seule")
+        self.login(COLLAB)
+        response = self.client.post(reverse("envoyer_relance_email", args=[draft.pk]), follow=True)
+        self.assertContains(response, "désactivé")
+        self.login(AUTRE)
+        self.assertEqual(self.client.get(reverse("modifier_relance", args=[draft.pk])).status_code, 404)
 
     def test_a_tester_can_download_a_receipt_for_a_settled_demo_month_but_not_for_an_unpaid_one(self):
         today = datetime.date.today()
