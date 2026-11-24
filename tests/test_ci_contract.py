@@ -106,3 +106,23 @@ class CiNeverTouchesAnExternalDatabaseByDefaultTests(unittest.TestCase):
     def test_the_postgresql_job_opts_in_explicitly(self):
         self.assertIn('CI_ALLOW_DATABASE_URL: "true"', WORKFLOW.read_text(encoding="utf-8"))
 
+
+
+class StaticAnalysisInCiTests(unittest.TestCase):
+    """La passe `ruff` (nommage, sécurité, exceptions larges, logique) fait partie de la CI : elle ne dépend plus de la mémoire de quelqu'un."""
+
+    def test_ruff_is_a_pinned_development_dependency_kept_out_of_the_runtime_requirements(self):
+        dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+        self.assertRegex(dev, r"(?m)^ruff==\d+\.\d+\.\d+$")
+        self.assertNotIn("ruff", (ROOT / "requirements.txt").read_text(encoding="utf-8"), "l'image d'exécution n'a pas besoin de ruff")
+
+    def test_the_script_runs_ruff_with_the_agreed_rules_and_fails_when_it_is_missing(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("ruff", text)
+        for rule_set in ("N,S,BLE,E722,B,F", "S105,S106,S107,BLE,E722,F"):
+            self.assertIn(rule_set, text, f"jeu de règles absent : {rule_set}")
+        self.assertIn("requirements-dev.txt", text, "le message d'erreur doit dire comment installer ruff")
+
+    def test_both_workflow_jobs_install_the_development_requirements(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertEqual(text.count("-r requirements-dev.txt"), 2, "les deux jobs qui lancent ci.sh doivent installer ruff")

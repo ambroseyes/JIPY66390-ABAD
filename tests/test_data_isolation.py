@@ -1,12 +1,6 @@
 """Un compte ne doit jamais voir les données d'un autre compte."""
-import datetime
-import decimal
-import itertools
 
 from django.contrib.auth.models import User
-from django.core.files.base import ContentFile
-from django.db import models
-from django.db.models.query import QuerySet
 import importlib
 import shutil
 import tempfile

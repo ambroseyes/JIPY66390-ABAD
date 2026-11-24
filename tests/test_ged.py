@@ -2,7 +2,6 @@
 import importlib
 import os
 from html import unescape
-import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -11,7 +10,7 @@ from django.apps import apps as django_apps
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
