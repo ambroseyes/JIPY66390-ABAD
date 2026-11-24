@@ -6,6 +6,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from core.scope import utilisateurs_du_perimetre
+from audit.models import Action
+from audit.services import record
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
@@ -17,11 +20,11 @@ LOGIN = "accounts_login"
 
 
 def _mes_classeurs(request):
-    return FICHE_CLASSEUR.objects.filter(user=request.user)
+    return FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
 
 
 def _mes_documents(request):
-    return FICHE_DOCUMENT.objects.filter(user=request.user).select_related("classeur", "proprietaire")
+    return FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related("classeur", "proprietaire")
 
 
 def _supprimer_le_fichier(document):
@@ -56,7 +59,8 @@ def _formulaire_classeur(request, instance):
     form = ClasseGDForm(request.POST if request.method == "POST" else None, instance=instance, user=request.user)
     if request.method == "POST" and form.is_valid():
         classeur = form.save(commit=False)
-        classeur.user = request.user
+        if instance is None:  # l'auteur reste celui qui a créé la fiche
+            classeur.user = request.user
         classeur.save()
         messages.success(request, "Classeur modifié." if instance else "Classeur enregistré.")
         return redirect("list_classGD")
@@ -117,7 +121,8 @@ def _formulaire_document(request, instance):
                           instance=instance, user=request.user)
     if request.method == "POST" and form.is_valid():
         document = form.save(commit=False)
-        document.user = request.user
+        if instance is None:
+            document.user = request.user
         document.save()
         if ancien_fichier and ancien_fichier != document.fichier.name:
             try:
@@ -172,4 +177,5 @@ def telecharger_document(request, doc_id):
     except (FileNotFoundError, ValueError):
         raise Http404("Fichier introuvable")
     nom = f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"
+    record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="document", objet_id=document.pk)
     return FileResponse(fichier, as_attachment=True, filename=nom)

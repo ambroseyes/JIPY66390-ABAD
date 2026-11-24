@@ -39,15 +39,7 @@
                                 </button>
                             </form>
                         {% else %}
-                            <form action="{% url 'inscription_extranet' proprio.id %}"
-                                method="POST">
-                        
-                                {% csrf_token %}
-                                <button type="submit" 
-                                    class="btn btn-success btn-sm">
-                                    S'inscrire
-                                </button>
-                            </form>
+                            <span class="text-muted">Inscription indisponible pour le moment</span>
                         {% endif %}  
                     </td>
                 </tr>

@@ -34,8 +34,8 @@ def mandat(owner, ends_in):
 class HomePageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.marie = User.objects.create_user("marie@agence.fr", "marie@agence.fr", "Marie-2026-pass!", first_name="Marie")
-        cls.paul = User.objects.create_user("paul@autre.fr", "paul@autre.fr", "Paul-2026-pass!", first_name="Paul")
+        cls.marie = User.objects.create_user("marie@agence.fr", "marie@agence.fr", first_name="Marie")
+        cls.paul = User.objects.create_user("paul@autre.fr", "paul@autre.fr", first_name="Paul")
 
     def open_home(self, user=None):
         self.client.force_login(user or self.marie)

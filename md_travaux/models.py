@@ -401,13 +401,11 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
     reference_travaux = models.CharField(
         "Réference travaux", 
         max_length=250,
-        unique=True,
         db_index=True
     )
     designation = models.CharField(
         "Désignation", 
         max_length=250,
-        unique=True,
         db_index=True
     )
     fin_travaux = models.BooleanField(
@@ -476,6 +474,13 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
         null=True, blank=True
     )
     
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'reference_travaux'], name='fiche_dossier_travaux_reference_travaux_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_dossier_travaux_designation_unique_par_compte'),
+        ]
+
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"
 
@@ -499,7 +504,7 @@ class FICHE_PHOTO(models.Model):
     )
 
     def __str__(self) -> str:
-        return f"{self.id}-{self.designation}"
+        return f"{self.id}-{self.desigantion}"
 
 
 

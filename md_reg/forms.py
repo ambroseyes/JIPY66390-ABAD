@@ -1,5 +1,6 @@
 """Formulaires du registre des mandats et des propriétaires."""
 from django import forms
+from core.scope import utilisateurs_du_perimetre
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_reg.models import FICHE_AUTRE_INFOS, FICHE_PROJET_MANDAT
@@ -25,7 +26,7 @@ class ProprietaireForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip()
-        doublons = FICHE_PROPRIETAIRE_locat.objects.filter(user=self.user, email__iexact=email)
+        doublons = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(self.user), email__iexact=email)
         if self.user is not None and doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Vous avez déjà un propriétaire avec cette adresse e-mail.")
         return email
@@ -47,7 +48,7 @@ class MandatBaseForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        owners = FICHE_PROPRIETAIRE_locat.objects.filter(user=user).order_by("name") if user is not None \
+        owners = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
             else FICHE_PROPRIETAIRE_locat.objects.none()
         self.fields["proprio_mandat"].queryset = owners
         self.fields["proprio_mandat"].empty_label = "Choisir un propriétaire"
@@ -55,7 +56,7 @@ class MandatBaseForm(forms.ModelForm):
 
     def clean_numero_projet_mandat(self):
         numero = self.cleaned_data["numero_projet_mandat"].strip()
-        doublons = FICHE_PROJET_MANDAT.objects.filter(user=self.user, numero_projet_mandat=numero)
+        doublons = FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(self.user), numero_projet_mandat=numero)
         if self.user is not None and doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Ce numéro est déjà utilisé dans votre registre.")
         return numero

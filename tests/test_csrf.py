@@ -1,5 +1,6 @@
 """La protection CSRF est active partout : aucune vue exemptée, et tous les formulaires portent un jeton."""
 import re
+import secrets
 from pathlib import Path
 
 from django.conf import settings
@@ -23,7 +24,7 @@ class CsrfProtectionTests(TestCase):
         self.assertEqual(offenders, [])
 
     def test_every_post_form_on_every_page_carries_a_token(self):
-        user = User.objects.create_user("demo", "demo@example.fr", "Demo-2026-pass!")
+        user = User.objects.create_user("demo", "demo@example.fr")
         routes = [r for r in parameterless_routes(get_resolver()) if not r.startswith(SKIPPED_PREFIXES)]
         for label, client in (("anonyme", Client()), ("connecté", Client())):
             if label == "connecté":
@@ -40,10 +41,11 @@ class CsrfProtectionTests(TestCase):
                             self.assertIn("csrfmiddlewaretoken", form)
 
     def test_login_works_with_csrf_enforced_and_fails_without_a_token(self):
-        User.objects.create_user("marie@agence.fr", "marie@agence.fr", "Marie-2026-pass!")
+        password = secrets.token_urlsafe(16)  # généré à l'exécution : aucun secret littéral dans le dépôt
+        User.objects.create_user("marie@agence.fr", "marie@agence.fr", password)
         client = Client(enforce_csrf_checks=True)
         client.get(reverse("accounts_login"))
-        credentials = {"email": "marie@agence.fr", "password": "Marie-2026-pass!"}
+        credentials = {"email": "marie@agence.fr", "password": password}
         self.assertEqual(client.post(reverse("accounts_login"), credentials).status_code, 403)
         token = client.cookies["csrftoken"].value
         response = client.post(reverse("accounts_login"), {**credentials, "csrfmiddlewaretoken": token})

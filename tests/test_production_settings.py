@@ -1,0 +1,70 @@
+"""Réglages de production : HTTPS derrière un proxy, cookies, HSTS, journalisation.
+
+Les réglages sont lus à l'import ; chaque cas s'exécute donc dans un interpréteur séparé
+avec un environnement entièrement contrôlé (aucune variable héritée).
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
+READ = ("import json, src.settings as s; print(json.dumps({k: getattr(s, k, None) for k in "
+        "('SECURE_PROXY_SSL_HEADER','SECURE_SSL_REDIRECT','SESSION_COOKIE_SECURE','CSRF_COOKIE_SECURE',"
+        "'SECURE_HSTS_SECONDS','SECURE_HSTS_INCLUDE_SUBDOMAINS','SECURE_HSTS_PRELOAD','LOGGING')}))")
+
+
+def load_settings(extra=None):
+    env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), **PROD, **(extra or {})}
+    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise AssertionError(done.stderr[-400:])
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+class ProductionSettingsTests(unittest.TestCase):
+    def test_cookies_and_redirect_are_secure(self):
+        conf = load_settings()
+        self.assertTrue(conf["SESSION_COOKIE_SECURE"] and conf["CSRF_COOKIE_SECURE"] and conf["SECURE_SSL_REDIRECT"])
+
+    def test_proxy_header_is_not_trusted_by_default(self):
+        """Faire confiance à X-Forwarded-Proto sans proxy permet de simuler HTTPS."""
+        self.assertIsNone(load_settings()["SECURE_PROXY_SSL_HEADER"])
+
+    def test_proxy_header_is_trusted_only_when_explicitly_enabled(self):
+        conf = load_settings({"DJANGO_BEHIND_TLS_PROXY": "true"})
+        self.assertEqual(conf["SECURE_PROXY_SSL_HEADER"], ["HTTP_X_FORWARDED_PROTO", "https"])
+
+    def test_hsts_subdomains_follow_the_hsts_duration(self):
+        conf = load_settings({"DJANGO_HSTS_SECONDS": "31536000"})
+        self.assertEqual(conf["SECURE_HSTS_SECONDS"], 31536000)
+        self.assertFalse(conf["SECURE_HSTS_INCLUDE_SUBDOMAINS"], "ne pas étendre aux sous-domaines sans décision")
+
+    def test_logging_is_configured_and_does_not_disable_django_loggers(self):
+        logging_conf = load_settings()["LOGGING"]
+        self.assertIsNotNone(logging_conf)
+        self.assertEqual(logging_conf["version"], 1)
+        self.assertFalse(logging_conf["disable_existing_loggers"])
+        self.assertIn("django.security", logging_conf["loggers"])
+
+    def test_hsts_subdomains_and_preload_are_off_by_default_and_opt_in(self):
+        """Choix irréversibles (sous-domaines, liste de préchargement des navigateurs) : jamais par défaut."""
+        default = load_settings({"DJANGO_HSTS_SECONDS": "3600"})
+        self.assertFalse(default["SECURE_HSTS_INCLUDE_SUBDOMAINS"] or default["SECURE_HSTS_PRELOAD"])
+        opted = load_settings({"DJANGO_HSTS_SECONDS": "3600", "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true",
+                               "DJANGO_HSTS_PRELOAD": "true"})
+        self.assertTrue(opted["SECURE_HSTS_INCLUDE_SUBDOMAINS"] and opted["SECURE_HSTS_PRELOAD"])
+
+    def test_the_sqlite_path_is_configurable_and_defaults_to_the_project_file(self):
+        READ_DB = ("import json, src.settings as s; print(json.dumps(str(s.DATABASES['default']['NAME'])))")
+        import subprocess, sys, os, json
+        env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "true"}
+        default = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env=env, cwd=ROOT, capture_output=True, text=True).stdout)
+        self.assertTrue(default.endswith("db.sqlite3"))
+        moved = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env={**env, "DJANGO_SQLITE_PATH": "/tmp/ailleurs.sqlite3"},
+                                          cwd=ROOT, capture_output=True, text=True).stdout)
+        self.assertEqual(moved, "/tmp/ailleurs.sqlite3")
+

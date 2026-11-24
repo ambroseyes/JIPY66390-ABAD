@@ -8,6 +8,8 @@ from django.contrib import messages
 from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateForm
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from accounts.utility.request_context import request_context
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 
 
@@ -22,13 +24,13 @@ class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_finance/pages/formulaire/pret-imo/add_pret.html"
     context = request_context
     def get(self, request, *args, **kwargs):
-        self.context['form_pret'] = self.form_pret()
+        self.context['form_pret'] = self.form_pret(user=request.user)
         
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form_pret = self.form_pret(request.POST)
+        form_pret = self.form_pret(request.POST, user=request.user)
 
         if form_pret.is_valid():
             pret = form_pret.save(commit=False)
@@ -52,7 +54,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.pret = FICHE_PRET_IMMOBILIER.objects.get(
                 id=pret_id,
-                user = request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
@@ -61,7 +63,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
-        self.context['form_pret'] = self.form_pret(instance=self.pret)
+        self.context['form_pret'] = self.form_pret(instance=self.pret, user=request.user)
         self.context['pret'] = self.pret
         
         return render(request, self.template_name, self.context)
@@ -69,10 +71,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
-        form_pret = self.form_pret(
-            instance=self.pret,
-            data = request.POST
-        )
+        form_pret = self.form_pret(instance=self.pret, data=request.POST, user=request.user)
 
         if form_pret.is_valid():
             form_pret.save()
@@ -80,11 +79,18 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Pret modifier avec success")
             return redirect('update_pret_immo', self.pret.id)
 
+        self.context['pret'] = self.pret
+
         self.context['form_pret'] = form_pret
         return render(request, self.template_name, self.context)
 
 
-class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeletePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce prêt'
+    retour = 'index_md_finance'
+    libelle_retour = 'Prêts'
+    nav_actif = 'prets'
 
     pret = None
 
@@ -92,14 +98,14 @@ class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.pret = FICHE_PRET_IMMOBILIER.objects.get(
                 id=pret_id,
-                user = request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
             raise Http404
 
 
-    def get(self, request, pret_id, *args, **kwargs):
+    def post(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
         self.pret.delete()
         messages.error(request, "Pret supprimer avec success")
@@ -120,7 +126,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.pret = FICHE_PRET_IMMOBILIER.objects.get(
                 id = pret_id,
-                user = request.user,
+                user__in=utilisateurs_du_perimetre(request.user),
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
@@ -144,7 +150,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             echeance.pret_immo = self.pret
             echeance.save()
 
-            messages.success(request, f"Echeance ajouter avec success dans <b>{self.pret.designation}</b>")
+            messages.success(request, f"Echeance ajouter avec success dans « {self.pret.designation} »")
             return redirect('ajouter_echeance', self.pret.id)
 
         self.context['form_echeance'] = form_echeance
@@ -162,7 +168,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.echeance = FICHE_ECHEANCE.objects.get(
                 id=echean_id,
-                pret_immo__user = request.user,
+                pret_immo__user__in=utilisateurs_du_perimetre(request.user),
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
@@ -172,7 +178,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, echean_id, *args, **kwargs):
         self.echeance = self.get_model(request, echean_id)
 
-        self.context['form_echeance'] = self.form_echeance(instance=self.echeance)
+        self.context['form_echeance'] = self.form_echeance(instance=self.echeance, user=request.user)
         self.context['echeance'] = self.echeance
         
         return render(request, self.template_name, self.context)
@@ -180,10 +186,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, echean_id, *args, **kwargs):
         self.echeance = self.get_model(request, echean_id)
-        form_echeance = self.form_echeance(
-            instance=self.echeance,
-            data = request.POST
-        )
+        form_echeance = self.form_echeance(instance=self.echeance, data=request.POST, user=request.user)
 
         if form_echeance.is_valid():
             form_echeance.save()
@@ -191,12 +194,19 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Echéance modifier avec success")
             return redirect('update_echeance_immo', self.echeance.id)
 
+        self.context['echeance'] = self.echeance
+
         self.context['form_echeance'] = form_echeance
         return render(request, self.template_name, self.context)
 
 
 
-class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteEcheancePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cette échéance'
+    retour = 'index_md_finance'
+    libelle_retour = 'Prêts'
+    nav_actif = 'prets'
 
     echeance = None
 
@@ -204,14 +214,14 @@ class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.echeance = FICHE_ECHEANCE.objects.get(
                 id=echean_id,
-                pret_immo__user = request.user,
+                pret_immo__user__in=utilisateurs_du_perimetre(request.user),
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
             raise Http404
 
 
-    def get(self, request, echean_id, *args, **kwargs):
+    def post(self, request, echean_id, *args, **kwargs):
         self.echeance = self.get_model(request, echean_id)
         self.echeance.delete()
         messages.error(request, "Écheance supprimer avec success")

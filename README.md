@@ -1,6 +1,6 @@
 # JIPY66390-ABAD (XXL WEBDESIGN CREATION)
 
-Première version Django de la plateforme immobilière (remplacée par xxl-lockimmo + xxl-lockimmo-backend).
+Base Django de la plateforme immobilière : base unique retenue (REQ-DEC-09). Les dépôts xxl-lockimmo (Vue) et xxl-lockimmo-backend (FastAPI) sont gelés.
 
 ## Démarrage
 ```

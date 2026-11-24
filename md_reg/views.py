@@ -7,6 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from core.scope import utilisateurs_du_perimetre
 from django.views.decorators.http import require_http_methods
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
@@ -35,7 +36,7 @@ SUITES_AUTORISEES = {"mandat": "add_mandat_reg", "projet": "add_proj_mandat_reg"
 
 def _registre(request, est_mandat):
     """Les mandats (ou les projets) du compte connecté, et seulement les siens."""
-    ses_dossiers = FICHE_PROJET_MANDAT.objects.filter(user=request.user).select_related("proprio_mandat")
+    ses_dossiers = FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related("proprio_mandat")
     if est_mandat:
         return ses_dossiers.filter(is_mandat=True)
     return ses_dossiers.filter(Q(is_mandat=False) | Q(is_mandat__isnull=True))
@@ -54,7 +55,7 @@ def index_md_reg(request):
         "nb_mandats": mandats.count(),
         "nb_expires": mandats.filter(date_fin__lt=date.today()).count(),
         "nb_projets": _registre(request, False).count(),
-        "nb_proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user=request.user).count(),
+        "nb_proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).count(),
     })
 
 
@@ -103,7 +104,8 @@ def _formulaire(request, instance, est_mandat):
     if request.method == "POST" and form.is_valid() and autres_form.is_valid():
         with transaction.atomic():
             dossier = form.save(commit=False)
-            dossier.user = request.user
+            if instance is None:  # l'auteur reste celui qui a créé la fiche
+                dossier.user = request.user
             dossier.adress_mandat = dossier.proprio_mandat.adress or ""
             if instance is None:
                 dossier.is_mandat = est_mandat
@@ -199,7 +201,7 @@ def transform_projet_mandat_en_mandat(request, pk):
 def liste_proprietaires(request):
     return render(request, "md_registre/proprietaires.html", {
         "nav_actif": "mandats",
-        "proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user=request.user).order_by("name"),
+        "proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("name"),
     })
 
 

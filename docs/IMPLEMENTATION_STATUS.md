@@ -1,0 +1,138 @@
+# IMPLEMENTATION_STATUS — état d'avancement de JIPY66390-ABAD
+
+Date : 24 novembre 2026. Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.
+Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLOCKED · DEFERRED_PENDING_DECISION. « DONE » exige une preuve ; « VERIFIED » exige un contrôle indépendant.
+
+## 1. Mission en cours
+
+| Mission | Contenu | Statut | Preuve |
+|---|---|---|---|
+| **Mission 1 — audit intégral** | audits fonctionnel, architecture, sécurité, base de données, UX, qualité, registre des risques ; **aucun code modifié** | **IMPLEMENTED** (documents ; en attente de relecture et d'approbation) | `docs/audit/01` à `07` ; exécutions : `check`, `makemigrations --check`, `check --deploy`, 78 tests, `pip-audit`, test du champ SIRET ; analyse syntaxique du code |
+| **Mission 2 — architecture cible** | technologies évaluées, modules, modèle de domaine, sécurité, API, événements, AI Gateway, migration, 15 ADR ; **aucun code modifié** | **IMPLEMENTED** (documents ; PROPOSÉ, rien n'est décidé) | `docs/architecture/01` à `07`, `docs/architecture/adr/` |
+| Synthèses de la première passe | plan directeur, feuille de route, dette, décisions | **IMPLEMENTED** | `docs/*.md` |
+| Missions 3 à 9 | voir `DECISION_LOG.md` §1bis | NOT_STARTED, DEFERRED_PENDING_DECISION ou BLOCKED | — |
+
+## 2. Fondations (phases 1 à 4 de `ROADMAP.md`)
+
+| Incrément | Statut | Bloqué par |
+|---|---|---|
+| R1.0 tests génériques d'isolation et de GET non destructif | NOT_STARTED | — |
+| R1.1 filtre de compte dans l'extranet (S1 / SEC-01) | **TESTED** : 4 tests (`tests/test_extranet_isolation.py`), rouges avant le correctif (la requête d'un autre compte modifiait l'inscription et envoyait un e-mail : **observé à l'exécution**), verts après ; suite complète 82 tests OK. Reste : `inscription` cassée en elle-même (décision D5) | — |
+| R1.2 clés étrangères des formulaires restreintes (S2 / SEC-02) | **TESTED pour tout ce qui porte un compte** : md_cptable, md_finance, md_travaux (propriétaire) — `tests/test_forged_references.py`, rouges avant / verts après ; suite 97 OK. **Non couvert, par construction : `location`, `bien`, `type_travaux`, `type_bail` n'ont aucun champ propriétaire en base (tables globales partagées entre comptes) ; les restreindre exige une migration, donc la décision D3.** | R1.0 |
+| R1.0 (partie « aucun GET ne supprime ») + R1.3 suppressions en confirmation puis POST (S3 / SEC-03) | **TESTED** : 5 tests (`tests/test_destructive_get.py`) dont un **garde structurel** qui échoue si une vue supprime sur GET ; rouges avant, verts après ; suite complète 87 tests OK. 11 vues converties (10 routées, 1 non routée) par un mixin commun | — |
+| R1.4 `\|safe`, HTTPS, journalisation (S6, S7) | **TESTED** : messages échappés (`test_message_escaping`, XSS reproduit puis corrigé) ; `SECURE_PROXY_SSL_HEADER` seulement si `DJANGO_BEHIND_TLS_PROXY=true` ; `LOGGING` console (`test_production_settings`, 5 tests dans un interpréteur isolé). Suite : 103 OK. **Non fait : les `help_text\|safe` des formulaires (textes écrits dans le code, risque faible) ; HSTS reste à 0 par défaut, à fixer au déploiement ; aucune vérification sur un vrai proxy.** | — |
+| R1.5 limitation des tentatives de connexion (S9) | **TESTED** : 5 échecs par (IP, identifiant) puis 429 pendant 15 min, remise à zéro au succès, identifiant inconnu limité comme un existant (`tests/test_login_throttle.py`, 5 tests, 2 rouges avant). **Panne du cache : échec ouvert (connexion autorisée, erreur journalisée), testé.** **Limites : compteur dans le cache local = par processus (cache partagé requis avec plusieurs workers) ; derrière un proxy REMOTE_ADDR est celle du proxy ; pas de limite sur l'inscription ni la réinitialisation de mot de passe.** | — |
+| R1.6 qualité (print, KeyError, `__str__`, README) | **TESTED** : `clean_date_fin` ne plante plus si la date de début manque et n'imprime plus ; `__str__` corrigés sur `FICHE_PHOTO` et `FICHE_INFOS_CONTACT_EXTRANET` ; test générique « aucun `__str__` ne lève » (`tests/test_quality_basics.py`) ; README aligné sur REQ-DEC-09. Suite : 115 OK. **La faute de champ `desigantion` est conservée (la renommer exige une migration).** | — |
+| R1.7 extranet : corriger ou désactiver (S5) | **TESTED — option « désactiver » (D5, option recommandée, confirmée par l'utilisateur le 2026-11-24)** : POST d'inscription → 410, rien modifié, aucun e-mail ; bouton remplacé par un texte ; liste et désinscription conservées (`tests/test_extranet_signup_disabled.py`). Suite : 117 OK | D5 |
+| R1.8 unicités par compte (S4) | **PARTIEL — TESTED pour les modèles qui portent `user`** : classe, type, journal (cptable), prêt (finance), dossier travaux, extranet ; `unique=True` global → `UniqueConstraint(user, champ)`, 4 migrations (assouplissement : toute donnée valide reste valide), formulaires qui refusent le doublon du même compte avec un message (`tests/test_per_account_uniqueness.py`, 5 tests, rouges avant). Migration jouée sur une base peuplée, aller-retour-aller OK (copie jetable ; **aucune donnée réelle testée, D3 reste ouverte**). Suite : 122 OK. **Non fait, exige un modèle de données (D3) : `FICHE_COMPTE_COMPTABLE` (code, désignation) et `FICHE_ECHEANCE` (numéro), qui n'ont pas de `user` direct ; `FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name` ; retour arrière de la migration impossible si des doublons inter-comptes existent entre-temps.** | D3 |
+| Phase 2 organisation et rôles | DEFERRED_PENDING_DECISION | D2, D3 |
+| Phase 3 piste d'audit | NOT_STARTED | Phase 2 |
+| Phase 4 PostgreSQL, conteneur, sauvegarde, CI | DEFERRED_PENDING_DECISION | D4 |
+
+## 3. Phases conditionnelles
+
+| Phase | Statut | Bloqué par |
+|---|---|---|
+| 5 MOD-00 minimal | BLOCKED | entretiens ; `REGULATORY_MATRIX.md` validée par un juriste (REQ-DEC-05 et 20) |
+| 6 gestion locative et modules restants | BLOCKED | entretiens ; REQ-DEC-02 |
+| 7 automatisation, IA | BLOCKED | MOD-00 en production chez un pilote ; données propres |
+
+## 4. Ce qui existe déjà et est validé (point de départ)
+
+| Élément | Statut | Preuve |
+|---|---|---|
+| GED privée (stockage, téléchargement, validation, unicité par compte) | **TESTED** | `tests/test_ged.py` (23) |
+| Registre des mandats | **TESTED** | `tests/test_mandats.py` (25) |
+| Accueil : échéances réelles, rien d'inventé | **TESTED** | `tests/test_home.py` (14) |
+| Isolation en lecture des listes | **TESTED** | `tests/test_data_isolation.py` (7 tests, 10 listes) |
+| CSRF : aucune vue exemptée | **TESTED** | `tests/test_csrf.py` (3) |
+| Charte et contrastes AA | **TESTED** | `tests/test_design_tokens.py` (5) |
+| Pages principales servies | **TESTED** | `tests/test_pages_smoke.py` (1) |
+| `md_cptable`, `md_finance`, `md_travaux`, `md_extranet`, `accounts` (écrans) | **IMPLEMENTED** (non validés) | aucun test dédié |
+| `md_locative`, `md_etat_lieu`, `md_syndic`, `md_transaction` | modèles seuls ou vides | pas d'écran |
+
+## 5. Réserves en vigueur
+
+Secrets de l'historique : **non révoqués** (REQ-DEC-18). Droits sur le code : **non établis** (STRAT-DEC-07). Aucune poussée, aucun partage, aucune démonstration. Aucune porte (G1 à G10) n'est déclarée franchie par ce document.
+
+## Phase 2 — Agence, équipe, rôles (D2 validée le 2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R2.1 application `core` : `Organisation`, `Membre`, `Role`, reprise des comptes | **TESTED** | `tests/test_core_organisations.py` (10 tests : rôles, organisation automatique à la création d'un compte, une agence par utilisateur, reprise rejouable, **fonction de migration exécutée sur modèles historiques**) ; migration jouée sur base peuplée jetable : reprise, retour arrière (comptes conservés), rejeu. Suite : 132 OK. **Le périmètre n'est appliqué à aucun module : c'est R2.2** |
+| R2.2 appliquer le périmètre aux modules | **TESTED pour tous les modules qui ont des vues** : `md_reg`, `md_GED`, `md_cptable`, `md_finance`, `md_travaux`, `md_extranet` et le tableau de bord ; `core/scope.py` ; un collègue gère les fiches de l'agence, une autre agence obtient 404 ; l'auteur n'est fixé qu'à la création. `tests/test_scope_organisation*.py` (22 tests, rouges avant ; mutation vérifiée sur l'auteur). Suite : 153 OK ; recherche : plus aucun filtre par compte dans le code applicatif. **Les modules `md_locative`, `md_etat_lieu`, `md_syndic`, `md_transaction` n'ont pas de vues (3 à 6 lignes). Limites : l'unicité en base reste par compte (contrainte `(user, champ)`), étendue à l'agence seulement dans les formulaires ; le chemin de stockage des documents utilise l'identifiant de l'auteur ; l'administration Django (`/admin/`) n'est pas scopée ; aucun écran pour rattacher un membre à une agence ; l'unicité de l'e-mail de propriétaire est par compte en base.** | — |
+| R2.3 rôles appliqués dans les vues | **TESTED** : `core/middleware.py` (contrôle central avant la vue) : lecture seule et utilisateur sans agence → 403 sur toute écriture (POST, PUT, PATCH, DELETE) des modules `md_*` et `annonces` ; collaborateur et gérant écrivent ; connexion, déconnexion et « mon compte » restent accessibles ; effet immédiat d'un changement de rôle ; garde structurel : une route d'un module non classé fait échouer le test (`tests/test_roles.py`, 9 tests, 8 rouges avant). Suite : 162 OK. **Limites : collaborateur et gérant sont aujourd'hui équivalents (aucune action réservée au gérant n'existe : voir D9) ; les boutons d'écriture restent affichés aux lecteurs (ils obtiennent un 403 texte, pas une page soignée) ; `/admin/` n'est pas soumis aux rôles ni au périmètre ; aucun écran de gestion des membres.** | — |
+
+R1.8 : avec D3 = non, les unicités restantes (`FICHE_COMPTE_COMPTABLE`, `FICHE_ECHEANCE`, tables partagées, GED) seront traitées avec l'application du périmètre par organisation (R2.2), pour éviter de migrer deux fois (utilisateur puis organisation).
+
+### R2.3 affinée par D9 (2026-11-24)
+Suppression réservée au gérant, toutes méthodes (page de confirmation comprise), par le nom de route (« supprim »). Garde structurel : une route qui supprime sans ce nom fait échouer le test. `tests/test_roles.py` : 13 tests. Suite : 166 OK. **Reste : écran de gestion des membres et invitation (D10), après R3.1.**
+
+## Phase 3 — Piste d'audit (ADR-0006)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R3.1 `AuditEvent` en ajout seul, service unique, actions sensibles journalisées | **TESTED** | `audit/` (modèle, `record()`, contexte de requête, signaux, administration en lecture seule). `tests/test_audit.py` (26 tests). **Ajout seul** : l'ORM refuse (`PermissionError`) la modification et la suppression, y compris par `QuerySet` ; sur SQLite des **déclencheurs de base** refusent aussi les requêtes directes (vérifié sur une base réelle : installation, effet, retour arrière, rejeu). **Événements** : connexion réussie et échouée (ni identifiant saisi ni mot de passe conservés), connexion bloquée, déconnexion, suppression réelle d'un objet métier (journalisée à l'effacement, pas déduite d'une redirection : un classeur refusé puis redirigé n'est pas compté), refus de rôle (lecture seule, suppression réservée au gérant), téléchargement de document. Une clé de détails évoquant un secret (mot de passe, jeton, clé, secret) est refusée. Une panne d'écriture est journalisée sans interrompre l'utilisateur. Suite : 190 OK |
+
+**Limites et décisions ouvertes :**
+- Pas de chaînage de hachage (« à décider », ADR-0006) ; la durée de conservation n'est pas fixée (métier et juridique).
+- **Déclencheurs seulement sur SQLite.** Sur un autre moteur, l'ajout seul ne repose que sur l'application ; à écrire et tester avec PostgreSQL (Phase 4, D4). `manage.py flush` et les tests de type `TransactionTestCase` échouent tant que les déclencheurs sont installés.
+- Échec d'écriture : ouvert (journalisé dans le logger `audit`), jamais bloquant ; à resserrer pour les objets à valeur légale.
+- Non journalisés : créations et modifications, lectures hors téléchargement, refus par appartenance (réponse 404 uniforme, indiscernable d'un identifiant inexistant), invitations et changements de rôle (écran des membres, D10, pas encore construit), `/admin/`.
+- L'adresse est `REMOTE_ADDR` : derrière un proxy, celle du proxy.
+- Aucun écran de consultation pour le gérant ; l'administration Django (lecture seule) n'est pour l'instant utilisable que par un super-utilisateur.
+- La déconnexion reste une requête GET (défaut préexistant : un lien tiers peut déconnecter un utilisateur).
+
+## Phase 2 (suite) — Invitation par e-mail (D10)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R2.4 invitation d'un membre par e-mail avec jeton à usage unique | **TESTED** | `core/invitations.py`, `core/views.py`, `core/forms.py`, `core/permissions.py`, modèle `Invitation`. `tests/test_invitations.py` (28 tests). Le **gérant seul** invite (rôle collaborateur ou lecture seule ; jamais gérant). Jeton aléatoire de 256 bits, **stocké uniquement haché** ; usage unique (consommation atomique) ; valable 7 jours ; la personne choisit son mot de passe (validé par les règles de Django) : **aucun mot de passe par e-mail**. Une adresse qui a déjà un compte est refusée (un compte = une agence). Nouvelle invitation = ancienne invalidée ; révocation par le gérant de l'agence seulement (404 ailleurs). Lien invalide, expiré, révoqué ou utilisé : même réponse 404. L'agence vide créée avec tout compte est supprimée à l'acceptation. Audit : invitation envoyée, révoquée, acceptée (ni adresse ni jeton enregistrés). Un échec d'envoi annule l'invitation. Suite : 218 OK |
+
+**Limites :**
+- **Aucun envoi réel vérifié** : les tests utilisent la boîte aux lettres en mémoire. La configuration SMTP actuelle (Gmail, identifiants par l'environnement) n'a pas été essayée ; la délivrabilité (SPF/DKIM) est à vérifier au déploiement.
+- Le lien utilise le schéma et l'hôte de la requête ; derrière un proxy TLS, déclarer `DJANGO_BEHIND_TLS_PROXY=true` pour obtenir des liens `https`.
+- Pas de limitation du nombre d'invitations par gérant ni des essais de jetons (le jeton de 256 bits rend la devinette sans objet).
+- **Reste de la gestion des membres (D9) non construit** : changer le rôle d'un membre, retirer un membre, promouvoir un gérant, quitter l'agence. Les événements d'audit correspondants (changement de rôle, révocation d'accès) restent donc à écrire avec ces écrans.
+- Le nom d'utilisateur du compte créé est l'adresse e-mail (convention de l'application).
+- `makemigrations --check` signale encore la migration `auth` 0013 « fantôme » (SEC-12), antérieure à ces changements.
+
+## Phase 4 — Hébergement, sauvegarde, intégration continue (D4 : agnostique)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R4.1 intégration continue minimale | **TESTED en local ; workflow GitHub NON exécuté** | `scripts/ci.sh` (5 étapes : `check`, aucune modification de modèle sans migration pour nos applications, migrations depuis une base vide, `check --deploy` **sans aucun avertissement** en configuration de production, tests) exécuté de bout en bout dans une copie jetable : toutes les étapes réussies, 227 tests OK. `tests/test_ci_contract.py` (9 tests) et `tests/test_production_settings.py` (7 tests) : `check --deploy` propre devient un test ; le chemin SQLite est pilotable (`DJANGO_SQLITE_PATH`) ; HSTS sous-domaines et préchargement sont des **choix irréversibles, faux par défaut** (`DJANGO_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_HSTS_PRELOAD`), activés seulement dans la vérification de CI. |
+
+**Limites R4.1 :**
+- `.github/workflows/ci.yml` (lecture seule du dépôt, aucun secret) n'a **jamais tourné** : le dépôt n'est pas poussé. Les actions `actions/checkout@v4` et `actions/setup-python@v5` sont référencées par version majeure, non vérifiées ici ; épingler par empreinte avant un usage sensible.
+- La tâche `pip-audit` (SEC-17) n'a pas été exécutée ici.
+- `makemigrations --check` ne porte que sur **nos** applications : la migration `auth` 0013 « fantôme » (SEC-12, e-mail unique obtenu en modifiant le champ à l'import) la ferait échouer si elle était incluse ; la corriger relève de D6 (modèle utilisateur).
+- La CI n'exécute que SQLite : le comportement sur PostgreSQL sera vérifié avec R4.3.
+
+| R4.3 PostgreSQL (UE) et transfert depuis SQLite ; base et e-mail par l'environnement | **TESTED sur un PostgreSQL 16 local jetable ; aucun hébergeur** | `DJANGO_DATABASE_URL` (analyse testée : `tests/test_database_settings.py`, 10 tests ; TLS exigé pour une base distante en production ; aucun message d'erreur ne reproduit le mot de passe). Dépendances ajoutées : `psycopg[binary]`, `gunicorn`. **Suite complète sur PostgreSQL : 239 OK** (et SQLite). A révélé que la piste d'audit n'était **pas** protégée sur PostgreSQL : migration `audit/0004` (déclencheurs UPDATE, DELETE, TRUNCATE) vérifiée (installation, retour arrière, rejeu). Modèle de rôles (`scripts/postgresql_roles.sql`) : le rôle d'exécution n'a que SELECT et INSERT sur l'audit, vérifié avec l'application réelle. Transfert SQLite → PostgreSQL d'un jeu d'exemple : effectifs, liens et séquences corrects. Procédure, vérifications et **non vérifié** : `docs/ops/POSTGRESQL.md`. Job PostgreSQL ajouté au workflow (jamais exécuté). La configuration de l'e-mail par l'environnement existe déjà (`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DJANGO_DEFAULT_FROM_EMAIL`) ; l'hôte et le port SMTP restent écrits dans le code (Gmail). |
+
+| R4.2 conteneur d'exécution | **TESTED (image construite et exécutée contre PostgreSQL en conteneur) ; aucun hébergeur** | `Dockerfile`, `.dockerignore`, `scripts/healthcheck.py`, `core/health.py` (`/healthz/`), WhiteNoise (statiques), dossiers de données par l'environnement (`DJANGO_MEDIA_ROOT`, `DJANGO_STATIC_ROOT`). 17 tests Python (`tests/test_health.py`, `tests/test_container_files.py`, rouges avant) + contrôle réel de l'image (hors dépôt) : construction, aucun secret dans l'image, uid 10001, TLS exigé par défaut pour une base distante, `migrate` depuis une base vide, HEALTHCHECK `healthy`, 301 vers HTTPS, page de connexion et statique servis derrière un proxy déclaré, base arrêtée → 503 sans détail, aucun résidu Docker. Suite : 256 OK ; `scripts/ci.sh` complet OK. Détails et **non vérifié** : `docs/ops/CONTENEUR.md`. |
+
+| R4.4 sauvegarde et **restauration testée** | **TESTED sur un PostgreSQL 16 local jetable ; aucun hébergeur** | `scripts/backup.sh`, `restore.sh`, `restore_drill.py/.sh`, `checksums.py`, `with_pg_env.py` (le mot de passe passe par l'environnement, jamais par un argument) ; analyse de l'URL de base factorisée dans `src/dburl.py` (partagée avec les réglages). `tests/test_backup_restore.py` (14 tests, rouges avant). **Exercice réel** : sauvegarde puis restauration dans une base neuve, 73 tables et 386 lignes identiques, déclencheurs d'audit restaurés et efficaces, migrations à jour, fichiers identiques, écriture possible ensuite, sauvegarde altérée et base non vide refusées. **Sabotage volontaire détecté** (données d'audit omises : `3 → 0`). Suite : 270 OK sur PostgreSQL et SQLite. Détails et **non vérifié** : `docs/ops/SAUVEGARDE.md`. |
+
+**Limites R4.4 (décisions à prendre) :** objectifs de reprise RPO/RTO, fréquence et conservation (D11) ; chiffrement et copie hors site, non faits (D12) ; cohérence entre conservation des sauvegardes et droit à l'effacement (juridique) ; aucune planification installée ; PITR et services gérés non évalués.
+
+## Relecture du code de la Phase 4 (secrets, entrées-sorties, nommage)
+
+- **Secrets** : aucun littéral dans les scripts ni le code (clés, mots de passe et noms de bases de contrôle tirés au hasard) ; le mot de passe de la base ne passe jamais par un argument de commande ni par un message d'erreur.
+- **Nommage** : sans remarque.
+- **Gestion d'erreurs : 4 défauts trouvés et corrigés (tests rouges d'abord, `tests/test_backup_restore.py` et `tests/test_ci_contract.py`)** : fichier illisible ou nom à séparateur dans `SHA256SUMS` (trace Python au lieu d'un refus clair) ; refus de permission à l'exécution dans `with_pg_env.py` ; `pg_dump` absent ou fichier restauré manquant dans l'exercice ; **`scripts/ci.sh` migrait la base désignée par `DJANGO_DATABASE_URL` si elle était définie dans l'environnement du développeur** (l'étape « base vide » n'était vide que sous SQLite) : la variable est désormais ignorée sauf `CI_ALLOW_DATABASE_URL=true`, que seul le job PostgreSQL (base jetable) positionne. Exercice de restauration rejoué après correction : 12 vérifications OK ; suite : 277 OK sur PostgreSQL.
+- `pip-audit` exécuté : aucune vulnérabilité connue.
+
+**Passe outillée avec `ruff` (nommage `N`, sécurité de type bandit `S`, exceptions larges `BLE` et `E722`, logique `B`, `F`)**, sur tout le code ajouté par la branche. Commande : `uvx ruff check --select N,S,BLE,E722,B,F --no-cache <fichiers Python nouveaux>` (et `--select S105,S106,S107,BLE,E722,F` sur les tests nouveaux).
+- Résultat final : **aucun constat** sur les 29 fichiers Python nouveaux (hors migrations et tests) ni sur les tests nouveaux. Aucun mot de passe codé en dur n'a jamais été signalé dans le code ; la sentinelle de fuite de secret des tests est désormais aléatoire.
+- 13 constats au premier passage, traités : exceptions renommées `InvitationInvalideError` et `AdresseDejaUtiliseeError` (convention, avec test) ; variable `User` renommée `user_model` ; **`PORT` du contrôle de santé non validé** (une valeur comme `8000/../x` envoyait une requête : défaut réel, test rouge d'abord, corrigé) ; noms de tables interpolés dans une requête SQL de l'exercice de restauration (désormais échappés par `quote_identifier`, avec test) ; appels de processus et ouverture d'URL justifiés ligne par ligne (`noqa` avec raison : arguments internes, sans shell, schéma `http` et hôte écrits en dur).
+- **Constats hérités, volontairement non touchés** : 88 dans les fichiers que j'ai modifiés, dont 2 sur des lignes que j'ai retouchées mais dont le nom existait déjà (`typCpt_id`, paramètre d'URL existant ; `typCptables`). Les renommer changerait des URL ou des gabarits existants : hors périmètre.
+- Exercice de restauration et suite complète rejoués sur PostgreSQL après ces changements : 12 vérifications OK, 287 tests OK.
+- **Passe `ruff` branchée dans la CI** (`scripts/ci.sh`, étape 1/6, échec rapide ; `ruff==0.17.6` épinglé dans `requirements-dev.txt`, absent des dépendances d'exécution et donc de l'image). Périmètre : le code écrit pendant la remise à niveau (`core`, `audit`, `scripts`, `src/dburl.py`, trois fichiers de `accounts/utility`) avec les règles `N,S,BLE,E722,B,F`, et tout `tests/` avec `S105,S106,S107,BLE,E722,F`. **Prouvé par sabotage** : un mot de passe en dur (S105) et une exception nue (E722) font échouer le script dès l'étape 1 (code 1) ; sur le code sain, les six étapes passent (290 tests). Les 8 imports inutiles d'anciens tests ont été retirés pour que `tests/` entier soit vérifiable.
+- **Périmètre volontairement limité** : les 88 constats hérités des fichiers modifiés ne sont pas dans cette porte (voir ci-dessus). Étendre la porte au reste du dépôt = nettoyer ces constats d'abord, ce qui touche des noms d'URL et de gabarits : à planifier comme un chantier à part.
+
+## Bilan de la Phase 4
+
+R4.1 à R4.4 sont **TESTED en local** ; **aucun hébergeur n'est choisi** (D4 : agnostique). Rien de ce qui touche GitHub (workflow, `pip-audit`, job PostgreSQL) n'a été exécuté, le dépôt n'étant pas poussé.
+

@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from django.db.models import Min
 from django.urls import reverse
 
+from core.scope import utilisateurs_du_perimetre
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
 from md_reg.models import FICHE_PROJET_MANDAT
@@ -58,7 +59,7 @@ def _jours(n):
 
 
 def _mandats(user, today, horizon):
-    mandats = FICHE_PROJET_MANDAT.objects.filter(user=user, is_mandat=True)
+    mandats = FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(user), is_mandat=True)
     url = reverse("liste_mandat")
     urgentes, a_preparer = [], []
 
@@ -82,7 +83,7 @@ def _mandats(user, today, horizon):
 
 
 def _echeances_de_pret(user, today, horizon):
-    echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user=user, is_regle=False)
+    echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user__in=utilisateurs_du_perimetre(user), is_regle=False)
     url = reverse("index_md_finance")
     urgentes, a_preparer = [], []
 
@@ -101,11 +102,11 @@ def _echeances_de_pret(user, today, horizon):
         a_preparer.append(Ligne(
             _pluriel(n, "échéance de prêt à régler", "échéances de prêt à régler") + f" d'ici {HORIZON_JOURS} jours",
             f"La prochaine est le {prochaine:%d/%m/%Y}.", url, "Voir les prêts"))
-    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user=user).count()
+    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user)).count()
 
 
 def _travaux(user, today, horizon):
-    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user=user, fin_travaux=False).exclude(statut="terminee")
+    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(user), fin_travaux=False).exclude(statut="terminee")
     url = reverse("liste_dossier_travaux")
     urgentes, a_preparer = [], []
 
@@ -140,9 +141,9 @@ def construire_accueil(user, today=None):
         suivis += n
 
     documents = tuple(
-        FICHE_DOCUMENT.objects.filter(user=user).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
+        FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
     a_des_donnees = bool(
-        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user=user).exists())
+        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(user)).exists())
 
     return Accueil(
         prenom=(user.first_name or "").strip(),

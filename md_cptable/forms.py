@@ -1,10 +1,15 @@
 from django import forms
+from core.scope import utilisateurs_du_perimetre
+from accounts.utility.per_account_unique import PerAccountUniqueMixin
+from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 
 
 
 
-class ClasseComptableForm(forms.ModelForm):
+class ClasseComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('designation',)
+
 
     class Meta:
         model = FICHE_CLASSE_COMPTABLE
@@ -17,15 +22,27 @@ class CompteComptableForm(forms.ModelForm):
         model = FICHE_COMPTE_COMPTABLE
         fields = ['classe_comptable','code','designation',]
 
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
+        self.fields['classe_comptable'].queryset = (
+            FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(user)) if user is not None
+            else FICHE_CLASSE_COMPTABLE.objects.none()
+        )
 
-class TypeComptableForm(forms.ModelForm):
+
+class TypeComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('designation',)
+
 
     class Meta:
         model = FICHE_TYPE_COMPTABILITE
         fields = ['designation',]
 
 
-class JournalComptableForm(forms.ModelForm):
+class JournalComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('code', 'designation')
+
 
     class Meta:
         model = FICHE_JOURNAL_COMPTABLE
@@ -48,6 +65,17 @@ class OperationDiverseForm(forms.ModelForm):
                     'journal', 'ref_piece', 'libelle', 'debit',
                     'credit', 'date_op',
                 ]
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
+        mine = {
+            'compte_cptable': FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(user)),
+            'proprio': FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user)),
+            'journal': FICHE_JOURNAL_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(user)),
+        }
+        for name, queryset in mine.items():
+            self.fields[name].queryset = queryset if user is not None else queryset.none()
 
 
 
