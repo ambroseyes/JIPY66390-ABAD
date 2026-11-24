@@ -140,8 +140,9 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, user_id):
         try:
+            # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
             self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id
+                id=user_id, user=request.user
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
@@ -189,8 +190,9 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, user_id):
         try:
+            # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
             self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id
+                id=user_id, user=request.user
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
