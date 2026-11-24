@@ -89,3 +89,19 @@ class TakeOverMigrationTests(TestCase):
         self.assertEqual(Historical.objects.filter(user__username__in=["marie@agence.fr", "paul"], role="gerant").count(), 2)
         migration.reprise(apps, None)  # rejouable
         self.assertEqual(Historical.objects.filter(user__username__in=["marie@agence.fr", "paul"]).count(), 2)
+
+
+class NoAutomaticAgencyOptOutTests(TestCase):
+    """Un compte peut être créé sans agence automatique (jeu de démo : l'agence est choisie, jamais créée puis jetée)."""
+
+    def test_the_opt_out_attribute_prevents_the_automatic_agency(self):
+        user = User(username="demo-sans-agence", email="demo-sans-agence@demo.example")
+        user.sans_agence_automatique = True
+        user.save()
+        self.assertFalse(Membre.objects.filter(user=user).exists())
+        self.assertEqual(Organisation.objects.count(), 0)
+
+    def test_the_default_behaviour_is_unchanged(self):
+        user = User.objects.create_user("normal", "normal@agence.fr")
+        self.assertTrue(Membre.objects.filter(user=user, role=Role.GERANT).exists())
+

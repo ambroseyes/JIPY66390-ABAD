@@ -1,0 +1,100 @@
+"""Données de démo des modules de gestion : propriétaires, mandats, documents, travaux, extranet."""
+from django.core.files.base import ContentFile
+
+from core.demo.outils import dans, obtenir
+from md_extranet.models import FICHE_EXTRANET
+from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
+from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATION_locat, FICHE_PROPRIETAIRE_locat,
+                                TYPE_BAIL)
+from md_reg.models import FICHE_AUTRE_INFOS, FICHE_PROJET_MANDAT
+from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_TYPE_TRAVAUX
+
+ADRESSE_FICTIVE = "12 rue de l'Exemple, 00000 Ville-Test"
+PROPRIETAIRES = (
+    ("sci-les-tilleuls", "SCI Les Tilleuls (exemple)"), ("alain-exemple", "M. Alain Exemple"),
+    ("claire-modele", "Mme Claire Modèle"), ("indivision-test", "Indivision Test-Dupont"),
+    ("sarl-horizon", "SARL Horizon Démo"),
+)
+TYPES_DE_BAIL = ("Bail d'habitation vide (démo)", "Bail meublé (démo)", "Bail commercial (démo)")
+LIEUX = ("Appartement T3 – Les Tilleuls (démo)", "Local commercial – rue de l'Exemple (démo)")
+BIENS = ("Lot 12 – 2e étage (démo)", "Garage n°4 (démo)", "Boutique en rez-de-chaussée (démo)")
+TYPES_DE_TRAVAUX = ("Plomberie (démo)", "Électricité (démo)", "Toiture (démo)")
+CONTENU_DOCUMENT = "Document de démonstration.\nToutes les données de cette plateforme sont fictives.\n"
+
+
+PROPRIETAIRES_TEMOIN = (  # noms différents : l'agence témoin doit se distinguer au premier coup d'œil
+    ("beatrice-temoin", "Mme Béatrice Témoin"), ("sci-horizon-temoin", "SCI Horizon Témoin"),
+)
+
+
+def proprietaires(responsable, liste):
+    return [obtenir(FICHE_PROPRIETAIRE_locat, {"user": responsable, "email": f"{slug}@demo.example"},
+                    name=nom, adress=ADRESSE_FICTIVE) for slug, nom in liste]
+
+
+def lieux_et_biens():
+    """Tables communes à toutes les agences (elles n'ont pas de propriétaire en base) : valeurs neutres de démo."""
+    lieux = [obtenir(FICHE_LOCATION_locat, {"name": nom}) for nom in LIEUX]
+    biens = [obtenir(FICHE_BIEN_LOCATIVE_locat, {"designation": nom}) for nom in BIENS]
+    baux = [obtenir(TYPE_BAIL, {"designation": nom}) for nom in TYPES_DE_BAIL]
+    return lieux, biens, baux
+
+
+def mandats(responsable, collegue, proprietaires_, baux, complet):
+    """Un mandat expiré, un qui expire bientôt, un en cours, un projet : de quoi voir les alertes de l'accueil."""
+    plan = [
+        ("MAN-DEMO-001", 0, -377, -12, True, "Mandat arrivé à échéance : à renouveler.", responsable),
+        ("MAN-DEMO-002", 1, -345, 20, True, "Échéance dans vingt jours.", collegue or responsable),
+        ("MAN-DEMO-003", 2, -60, 305, True, "Mandat en cours.", responsable),
+        ("PRJ-DEMO-004", 3, -5, 360, False, "Projet de mandat : à transformer en mandat.", responsable),
+        ("MAN-DEMO-005", 4, -200, 165, True, "Mandat de gestion locative.", responsable),
+    ]
+    creees = []
+    for numero, rang, debut, fin, est_mandat, observation, auteur in (plan if complet else plan[2:3]):
+        mandat = obtenir(
+            FICHE_PROJET_MANDAT, {"user": auteur, "numero_projet_mandat": numero},
+            proprio_mandat=proprietaires_[rang % len(proprietaires_)], adress_mandat=ADRESSE_FICTIVE,
+            date_deb=dans(debut), date_fin=dans(fin), observations=observation, is_mandat=est_mandat)
+        obtenir(FICHE_AUTRE_INFOS, {"projet_mandat": mandat}, type_bail=baux[rang % len(baux)],
+                taux_ht="8", taux_tva="20", base_calcul="loyer")
+        creees.append(mandat)
+    return creees
+
+
+def documents(responsable, collegue, proprietaires_, etiquette, complet):
+    classeurs = [obtenir(FICHE_CLASSEUR, {"user": responsable, "name": nom}) for nom in
+                 (("Mandats (démo)", "Baux (démo)", "Factures travaux (démo)") if complet else ("Documents (démo)",))]
+    plan = [("Mandat MAN-DEMO-001 signé", 0, 0, responsable), ("Bail appartement Les Tilleuls", 1, 0, responsable),
+            ("Facture plomberie TRV-DEMO-001", 2, 1, responsable), ("État des lieux d'entrée", 1, 2, responsable),
+            ("Mandat MAN-DEMO-002 (projet)", 0, 1, collegue or responsable)]
+    for nom, rang_classeur, rang_proprietaire, auteur in (plan if complet else plan[:1]):
+        # Le nom d'un document est unique dans toute l'application : l'étiquette de l'agence le distingue.
+        titre = f"{nom} – {etiquette}"
+        obtenir(FICHE_DOCUMENT, {"user": auteur, "name": titre},
+                classeur=classeurs[rang_classeur % len(classeurs)],
+                proprietaire=proprietaires_[rang_proprietaire % len(proprietaires_)],
+                fichier=ContentFile(CONTENU_DOCUMENT.encode("utf-8"), name="document-demo.txt"))
+
+
+def travaux(responsable, proprietaires_, complet):
+    types = [obtenir(FICHE_TYPE_TRAVAUX, {"designation": nom}) for nom in TYPES_DE_TRAVAUX]
+    lieux, biens, _ = lieux_et_biens()
+    plan = [
+        ("TRV-DEMO-001", "Remplacement de la chaudière – Les Tilleuls", "en_cours", 0, -40, -5, False),
+        ("TRV-DEMO-002", "Réfection du tableau électrique", "terminee", 1, -120, -80, True),
+        ("TRV-DEMO-003", "Réparation de la toiture – local commercial", "prevision", 2, 30, 60, False),
+    ]
+    for reference, designation, statut, rang, debut, fin, termine in (plan if complet else plan[:1]):
+        obtenir(FICHE_DOSSIER_TRAVAUX, {"user": responsable, "reference_travaux": reference},
+                designation=designation, statut=statut, type_travaux=types[rang], date_deb=dans(debut),
+                date_fin=dans(fin), fin_travaux=termine, proprietaire=proprietaires_[rang % len(proprietaires_)],
+                location=lieux[rang % len(lieux)], bien=biens[rang % len(biens)],
+                description_travaux="Dossier fictif de démonstration.")
+
+
+def espaces_proprietaires(responsable, complet):
+    plan = [("Espace propriétaires – Cabinet Démo", 100000001), ("Espace locataires – Cabinet Démo", 100000002)]
+    for rang, (enseigne, telephone) in enumerate(plan if complet else plan[:1], start=1):
+        obtenir(FICHE_EXTRANET, {"user": responsable, "nom_enseigne": enseigne},
+                adresse=ADRESSE_FICTIVE, code_postal="00000", ville="Ville-Test", pays="France", tel=telephone,
+                email=f"contact{rang}@demo.example", presentation="Espace de démonstration (données fictives).")

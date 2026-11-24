@@ -70,7 +70,12 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# Mode démonstration : plateforme d'essai sur données FICTIVES (voir docs/DEMO.md). Jamais en production réelle.
+DEMO_MODE = _env_bool('DJANGO_DEMO_MODE', 'false')
+# Le moteur d'e-mail se choisit par l'environnement ; en démo, par défaut, les e-mails (liens d'invitation) s'affichent
+# dans la console du serveur plutôt que de partir vers de vraies boîtes.
+EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or (
+    'django.core.mail.backends.console.EmailBackend' if DEMO_MODE else 'django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
@@ -111,6 +116,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.demo',
             ],
         },
     },

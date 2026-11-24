@@ -204,3 +204,16 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 
 **Limites :** la page 500 n'a pas été éprouvée avec une vraie base en panne (seulement un incident simulé dans une vue) ; `403_csrf.html` (échec CSRF) existait déjà et n'a pas été harmonisée ; la 404 des utilisateurs déconnectés n'a pas de menu.
 
+## Plateforme de démonstration (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Jeu de données de démo, tous types d'utilisateurs, tous les modules | **TESTED** (SQLite et PostgreSQL 16 jetable) | `python manage.py seed_demo [--with-admin]` (`core/demo/`, `core/management/commands/seed_demo.py`, guide `docs/DEMO.md`). Agence principale (gérant, collaborateur, lecteur) + agence témoin (isolation) + administrateur en option. Données fictives pour : propriétaires, mandats et projets, GED (classeurs et fichiers), comptabilité (classes, comptes, journaux, opérations, clé de paiement factice), prêts et échéances, travaux, espaces propriétaires. Dates relatives à aujourd'hui : les alertes de l'accueil s'affichent. `tests/test_demo_platform.py` (30 tests) et `tests/test_core_organisations.py` (+2). |
+| **Jamais destructif** | **TESTED** | `get_or_create` sur des clés naturelles : relancer ne change rien (comptes, mots de passe, données éditées à la main, données sans rapport) ; aucun appel de suppression dans le code de démo (vérifié par un test). |
+| Mode démo | **TESTED** | `DJANGO_DEMO_MODE` : bandeau « Plateforme de démonstration : toutes les données sont fictives » ; moteur d'e-mail choisi par `DJANGO_EMAIL_BACKEND`, console par défaut en démo (les liens d'invitation s'affichent dans le serveur) ; la commande **refuse de s'exécuter** hors démo ou développement. Option `sans_agence_automatique` du signal de création de compte (aucune agence vide à jeter). |
+| Mots de passe | **TESTED** | Aucun dans le dépôt : générés au hasard (16 caractères) à la création, affichés **une fois** ; ou `DEMO_PASSWORD` commun (12 caractères minimum, validé, vide ou blanc = non défini, valeur jamais répétée dans les erreurs). Valeurs limites testées (11 refusé, 12 accepté, 16 chiffres refusés). |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 397 tests) ; suite complète sur PostgreSQL (397) ; la vraie commande exécutée deux fois sur SQLite et sur PostgreSQL (« (inchangé) » à la seconde) ; alertes de l'accueil lues sur une base de démo réelle (le guide a été corrigé d'après elles) ; **six sabotages détectés** (mode démo non vérifié, mise à jour de l'existant, mot de passe réinitialisé, option sans agence ignorée, longueur minimale non contrôlée, agence témoin aux mêmes noms). Une première série de sabotages était **invalide** : mon harnais ne découpait pas les modules de test, et l'état sain échouait lui aussi ; refaite avec un harnais correct, état sain vérifié avant et après.
+
+**Limites :** pas d'écran de liste des prêts (un prêt s'ouvre par son adresse) ; lieux, biens, types de bail et de travaux communs à toutes les agences ; dates figées au premier jour de création ; pas de remise à zéro (volontaire) ; un échec en cours d'exécution annule la base (transaction) mais peut laisser des fichiers fictifs orphelins dans le stockage privé ; **ne pas ouvrir la démo à des personnes extérieures avant la rotation des secrets (SEC-04) et le choix d'un hébergeur (D4).**
+
