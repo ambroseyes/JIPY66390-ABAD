@@ -14,19 +14,19 @@ from django.views.decorators.http import require_POST
 
 from audit.models import Action
 from audit.services import record
-from core import invitations
-from core.forms import AcceptationForm, InvitationForm
-from core.models import Invitation, Membre, VALIDITE_INVITATION
+from core import invitations, members
+from core.forms import AcceptationForm, InvitationForm, RoleForm
+from core.models import Invitation, Membre, Role, VALIDITE_INVITATION
 from core.permissions import gerant_requis
 from core.services import organisation_de
 
 logger = logging.getLogger(__name__)
 
 
-def _page_equipe(request, form, status=200):
+def _page_equipe(request, form, status=200, erreur=None):
     organisation = organisation_de(request.user)
     return render(request, "core/equipe.html", {
-        "nav_actif": "compte", "organisation": organisation, "form": form,
+        "nav_actif": "compte", "organisation": organisation, "form": form, "erreur": erreur, "roles": Role.choices,
         "membres": Membre.objects.filter(organisation=organisation).select_related("user").order_by("id"),
         "invitations": Invitation.objects.filter(organisation=organisation).en_attente(),
     }, status=status)
@@ -82,6 +82,58 @@ def equipe_revoquer_invitation(request, pk):
     Invitation.objects.filter(pk=invitation.pk).update(revoquee_le=timezone.now())
     record(Action.INVITATION_REVOQUEE, request=request, objet_type="invitation", objet_id=invitation.pk)
     messages.success(request, "Invitation révoquée.")
+    return redirect("equipe_membres")
+
+
+MESSAGE_DERNIER_GERANT = "Impossible : ce membre est le dernier gérant actif de l'agence. Nommez d'abord un autre gérant."
+
+
+def _membre_de_mon_agence(request, pk):
+    return get_object_or_404(Membre.objects.select_related("user"), pk=pk, organisation=organisation_de(request.user))
+
+
+@gerant_requis
+@require_POST
+def equipe_changer_role(request, pk):
+    membre = _membre_de_mon_agence(request, pk)
+    form = RoleForm(request.POST)
+    if not form.is_valid():
+        return _page_equipe(request, InvitationForm(), erreur="Rôle invalide.")
+    try:
+        changement = members.changer_role(membre.pk, form.cleaned_data["role"])
+    except members.DernierGerantError:
+        return _page_equipe(request, InvitationForm(), erreur=MESSAGE_DERNIER_GERANT)
+    if changement is not None:
+        ancien, nouveau = changement
+        record(Action.ROLE_MODIFIE, request=request, objet_type="membre", objet_id=membre.pk,
+               details={"ancien_role": ancien, "nouveau_role": nouveau})
+        messages.success(request, "Rôle modifié.")
+    return redirect("equipe_membres")
+
+
+@gerant_requis
+@require_POST
+def equipe_desactiver_membre(request, pk):
+    membre = _membre_de_mon_agence(request, pk)
+    try:
+        changed = members.desactiver(membre.pk, acteur=request.user)
+    except members.AutoDesactivationError:
+        return _page_equipe(request, InvitationForm(), erreur="Vous ne pouvez pas désactiver votre propre accès.")
+    except members.DernierGerantError:
+        return _page_equipe(request, InvitationForm(), erreur=MESSAGE_DERNIER_GERANT)
+    if changed:
+        record(Action.MEMBRE_DESACTIVE, request=request, objet_type="membre", objet_id=membre.pk)
+        messages.success(request, "Accès désactivé : le compte et les fiches de ce membre sont conservés.")
+    return redirect("equipe_membres")
+
+
+@gerant_requis
+@require_POST
+def equipe_reactiver_membre(request, pk):
+    membre = _membre_de_mon_agence(request, pk)
+    if members.reactiver(membre.pk):
+        record(Action.MEMBRE_REACTIVE, request=request, objet_type="membre", objet_id=membre.pk)
+        messages.success(request, "Accès réactivé.")
     return redirect("equipe_membres")
 
 

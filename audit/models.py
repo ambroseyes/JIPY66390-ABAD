@@ -18,6 +18,9 @@ class Action(models.TextChoices):
     INVITATION_ENVOYEE = "invitation_envoyee", "Invitation envoyée"
     INVITATION_REVOQUEE = "invitation_revoquee", "Invitation révoquée"
     INVITATION_ACCEPTEE = "invitation_acceptee", "Invitation acceptée"
+    ROLE_MODIFIE = "role_modifie", "Rôle d'un membre modifié"
+    MEMBRE_DESACTIVE = "membre_desactive", "Accès d'un membre désactivé"
+    MEMBRE_REACTIVE = "membre_reactive", "Accès d'un membre réactivé"
 
 
 class Resultat(models.TextChoices):
