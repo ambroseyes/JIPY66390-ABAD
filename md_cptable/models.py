@@ -8,19 +8,31 @@ from md_locative.models import FICHE_PROPRIETAIRE_locat
 class FICHE_COMPTE_COMPTABLE(models.Model):
     classe_comptable = models.ForeignKey(
         'FICHE_CLASSE_COMPTABLE', on_delete=models.CASCADE)
+    # Rattachement direct à l'agence, recopié de la classe (voir save) : permet de contraindre le code et la
+    # désignation « par agence » en base, ce qu'une clé étrangère indirecte ne permet pas.
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, editable=False, db_index=True,
+        verbose_name="Propriétaire (suit la classe)", related_name="comptes_comptables")
     code = models.PositiveIntegerField(
         "Code",
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Code déjà utilisé'}
     )
     designation = models.CharField(
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'code'], name='fiche_compte_comptable_code_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_compte_comptable_designation_unique_par_compte'),
+        ]
+
+    def save(self, *args, **kwargs):
+        # Le propriétaire suit toujours la classe : il ne peut pas être forcé (cohérence avec la portée d'accès).
+        self.user_id = self.classe_comptable.user_id
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Compte {self.code} {self.designation}"

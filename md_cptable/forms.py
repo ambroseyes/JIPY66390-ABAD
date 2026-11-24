@@ -16,14 +16,15 @@ class ClasseComptableForm(PerAccountUniqueMixin, forms.ModelForm):
         fields = ['designation',]
 
 
-class CompteComptableForm(forms.ModelForm):
+class CompteComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('code', 'designation')
 
     class Meta:
         model = FICHE_COMPTE_COMPTABLE
         fields = ['classe_comptable','code','designation',]
 
     def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, user=user, **kwargs)
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
         self.fields['classe_comptable'].queryset = (
             FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(user)) if user is not None

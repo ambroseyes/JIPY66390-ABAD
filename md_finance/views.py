@@ -135,7 +135,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
-        self.context['form_echeance'] = self.form_echeance()
+        self.context['form_echeance'] = self.form_echeance(pret=self.pret)
         self.context['pret'] = self.pret
         
         return render(request, self.template_name, self.context)
@@ -143,7 +143,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
-        form_echeance = self.form_echeance(request.POST)
+        form_echeance = self.form_echeance(request.POST, pret=self.pret)
 
         if form_echeance.is_valid():
             echeance = form_echeance.save(commit=False)
@@ -153,6 +153,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, f"Echeance ajouter avec success dans « {self.pret.designation} »")
             return redirect('ajouter_echeance', self.pret.id)
 
+        self.context['pret'] = self.pret  # le gabarit construit l'action du formulaire avec le prêt
         self.context['form_echeance'] = form_echeance
         return render(request, self.template_name, self.context)
 
@@ -192,7 +193,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             form_echeance.save()
 
             messages.success(request, "Echéance modifier avec success")
-            return redirect('update_echeance_immo', self.echeance.id)
+            return redirect('update_echeance_immo', self.echeance.pret_immo_id, self.echeance.id)
 
         self.context['echeance'] = self.echeance
 

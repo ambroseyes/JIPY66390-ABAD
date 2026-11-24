@@ -155,3 +155,17 @@ La branche `security/phase1-isolation` a été poussée (35 commits, `8e87435`).
 
 **Limites :** pas de page de confirmation avant la désactivation (action réversible) ; la concurrence réelle (deux retraits simultanés du dernier gérant) n'est pas testée, seulement l'effet de verrouillage de la transaction ; un membre désactivé reste dans la liste de l'agence ; la réinitialisation de mot de passe d'un compte désactivé n'a pas été examinée ; l'e-mail d'un membre n'est pas modifiable par le gérant.
 
+## R1.8 (fin) — Unicités des comptes comptables et des échéances
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Échéance : numéro **unique par prêt** (et non plus dans toute l'application) | **TESTED** (SQLite et PostgreSQL 16 jetable) | `UniqueConstraint(pret_immo, numero_echeance)` ; le numéro 1 peut exister dans chaque prêt ; un doublon dans le même prêt est refusé **avec un message** par les formulaires de création et de modification (le prêt n'est pas un champ du formulaire : Django ignorerait la contrainte et provoquerait une erreur 500). Le message ne révèle plus la donnée d'un autre client (SEC-05). |
+| Compte comptable : code et désignation **uniques par agence** | **TESTED** (SQLite et PostgreSQL 16 jetable) | Nouvelle colonne `user` recopiée de la classe à chaque enregistrement (ne peut pas être forcée) ; `UniqueConstraint(user, code)` et `(user, désignation)` ; contrôle étendu à toute l'organisation dans le formulaire. **Migration en trois temps** (`0003` colonne nullable, `0004` remplissage depuis la classe, `0005` non nul + contraintes) : sur PostgreSQL, mélanger données et schéma dans une transaction échoue. |
+| `tests/test_unique_accounts_installments.py` | 14 tests, 8 rouges avant | Migration validée sur **bases peuplées avant migration** (SQLite et PostgreSQL) : 3 comptes de 2 agences reçoivent le bon propriétaire, retour arrière et rejeu OK. Suite : 335 OK sur SQLite et sur PostgreSQL. |
+
+**Défauts antérieurs révélés par ces tests, corrigés :** (1) après une modification **réussie** d'une échéance, la vue redirigeait avec un seul argument alors que la route en exige deux : la donnée était enregistrée puis l'utilisateur recevait une erreur 500 ; (2) un formulaire de création d'échéance refusé était réaffiché sans le prêt dans le contexte : erreur 500 sur toute saisie invalide.
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 335 tests) ; mes lignes ajoutées passent `ruff` (N,S,BLE,E722,B,F), aucun motif de secret, aucune entrée-sortie ; **quatre sabotages détectés** (propriétaire non recopié, contrôle d'agence retiré, contrôle par prêt retiré, redirection annulée). Un cinquième essai n'avait pas été appliqué (motif présent deux fois) : refait en ciblant le seul formulaire de compte.
+
+**Limites :** la contrainte reste par compte en base (étendue à l'agence par le formulaire seulement) ; un compte dont la classe change de propriétaire change de propriétaire (le propriétaire suit la classe) ; les unicités restantes de R1.8 (`FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name`) ne sont pas traitées ; la donnée étant antérieure à D3, la migration n'a été éprouvée que sur des jeux d'exemple.
+

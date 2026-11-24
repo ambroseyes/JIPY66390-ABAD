@@ -7,6 +7,16 @@ from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 
 
 
+MESSAGE_NUMERO_PRIS = "Ce numéro d'échéance existe déjà pour ce prêt."
+
+
+def numero_deja_pris(pret, numero, exclure_pk=None):
+    """Vrai si ce numéro est déjà utilisé dans CE prêt (jamais dans les autres : le n° 1 existe dans chaque prêt)."""
+    if pret is None or numero is None:
+        return False
+    return FICHE_ECHEANCE.objects.filter(pret_immo=pret, numero_echeance=numero).exclude(pk=exclure_pk).exists()
+
+
 class CalculPretForm(forms.Form):
     montant = forms.CharField(label="Montant du prêt (en €)", widget=forms.NumberInput)
     taux = forms.CharField(label="Taux d'intérêt (en %)", widget=forms.NumberInput)
@@ -52,6 +62,18 @@ class EcheanceForm(forms.ModelForm):
                     'echeance', 'capital_restant'
                 ]
 
+    def __init__(self, *args, pret=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Le prêt n'est pas un champ du formulaire : sans lui, Django ignorerait la contrainte (prêt, numéro)
+        # et un doublon finirait en erreur 500.
+        self.pret = pret
+
+    def clean_numero_echeance(self):
+        numero = self.cleaned_data["numero_echeance"]
+        if numero_deja_pris(self.pret, numero):
+            raise forms.ValidationError(MESSAGE_NUMERO_PRIS)
+        return numero
+
 class UpdateForm(forms.ModelForm):
     date_echeance = forms.DateField(label="Date d'écheance", 
         widget=forms.TextInput(attrs={'type':'date'}))
@@ -68,3 +90,9 @@ class UpdateForm(forms.ModelForm):
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
         loans = FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user))
         self.fields['pret_immo'].queryset = loans if user is not None else loans.none()
+
+    def clean(self):
+        cleaned = super().clean()
+        if numero_deja_pris(cleaned.get("pret_immo"), cleaned.get("numero_echeance"), exclure_pk=self.instance.pk):
+            self.add_error("numero_echeance", MESSAGE_NUMERO_PRIS)
+        return cleaned
