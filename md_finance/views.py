@@ -8,6 +8,7 @@ from django.contrib import messages
 from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateForm
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from accounts.utility.request_context import request_context
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from django.http import Http404
 
 
@@ -84,7 +85,12 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeletePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce prêt'
+    retour = 'index_md_finance'
+    libelle_retour = 'Prêts'
+    nav_actif = 'prets'
 
     pret = None
 
@@ -99,7 +105,7 @@ class DeletePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, pret_id, *args, **kwargs):
+    def post(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
         self.pret.delete()
         messages.error(request, "Pret supprimer avec success")
@@ -196,7 +202,12 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
 
-class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteEcheancePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cette échéance'
+    retour = 'index_md_finance'
+    libelle_retour = 'Prêts'
+    nav_actif = 'prets'
 
     echeance = None
 
@@ -211,7 +222,7 @@ class DeleteEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, echean_id, *args, **kwargs):
+    def post(self, request, echean_id, *args, **kwargs):
         self.echeance = self.get_model(request, echean_id)
         self.echeance.delete()
         messages.error(request, "Écheance supprimer avec success")

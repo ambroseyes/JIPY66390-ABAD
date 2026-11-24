@@ -14,6 +14,7 @@ from md_extranet.models import FICHE_EXTRANET
 from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from accounts.utility.request_context import request_context
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from django.http import Http404
 
 
@@ -103,7 +104,12 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteExtranet(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cet extranet'
+    retour = 'list_extranet'
+    libelle_retour = 'Extranets'
+    nav_actif = 'proprietaires'
 
     extranet = None
 
@@ -118,7 +124,7 @@ class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, extra_id, *args, **kwargs):
+    def post(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
         if self.extranet.image_logo:
             self.extranet.image_logo.close()

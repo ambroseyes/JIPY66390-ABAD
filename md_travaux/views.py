@@ -7,6 +7,7 @@ from md_travaux.forms import DossierTravauxForm
 
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 from accounts.utility.request_context import request_context
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from django.http import Http404
 
 
@@ -95,7 +96,12 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteDossierTravaux(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce dossier de travaux'
+    retour = 'liste_dossier_travaux'
+    libelle_retour = 'Dossiers de travaux'
+    nav_actif = 'travaux'
 
     d_travo = None
 
@@ -110,7 +116,7 @@ class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, id, *args, **kwargs):
+    def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
         self.d_travo.delete()
         messages.error(request, "Dossier travaux supprimer avec success")
@@ -198,7 +204,12 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
 
-class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteDemandeDevis(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce dossier de travaux'
+    retour = 'liste_dossier_travaux'
+    libelle_retour = 'Dossiers de travaux'
+    nav_actif = 'travaux'
 
     d_travo = None
 
@@ -213,7 +224,7 @@ class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, id, *args, **kwargs):
+    def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
         self.d_travo.delete()
         messages.error(request, "Dossier travaux supprimer avec success")

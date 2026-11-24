@@ -18,6 +18,7 @@ from md_cptable.models import (
     FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 )
 from accounts.utility.request_context import request_context
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from django.http import Http404
 
 
@@ -108,7 +109,12 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteClasseComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cette classe comptable'
+    retour = 'list_classe_comptable'
+    libelle_retour = 'Classes comptables'
+    nav_actif = 'comptabilite'
 
     classe = None
 
@@ -123,7 +129,7 @@ class DeleteClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, classe_id, *args, **kwoargs):
+    def post(self, request, classe_id, *args, **kwoargs):
         self.classe = self.get_model(request, classe_id)
         self.classe.delete()
         messages.error(request, "Classe comptable supprimer avec success")
@@ -208,7 +214,12 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce compte comptable'
+    retour = 'list_cpt_comptable'
+    libelle_retour = 'Comptes comptables'
+    nav_actif = 'comptabilite'
 
     cpt = None
 
@@ -223,7 +234,7 @@ class DeleteCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, cpt_id, *args, **kwoargs):
+    def post(self, request, cpt_id, *args, **kwoargs):
         self.cpt = self.get_model(request, cpt_id)
         self.cpt.delete()
         messages.error(request, "Compte comptable supprimer avec success")
@@ -311,7 +322,12 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteTypeCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce type de comptabilité'
+    retour = 'list_typCpt_comptable'
+    libelle_retour = 'Types de comptabilité'
+    nav_actif = 'comptabilite'
 
     typCpt = None
 
@@ -326,7 +342,7 @@ class DeleteTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, typCpt_id, *args, **kwoargs):
+    def post(self, request, typCpt_id, *args, **kwoargs):
         self.typCpt = self.get_model(request, typCpt_id)
         self.typCpt.delete()
         messages.error(request, "Type comptabilité supprimer avec success")
@@ -415,7 +431,12 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
         return render(request, self.template_name, self.context)
 
 
-class DeleteJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteJournalCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce journal comptable'
+    retour = 'list_journalCpt_comptable'
+    libelle_retour = 'Journaux comptables'
+    nav_actif = 'comptabilite'
 
     journal = None
 
@@ -430,7 +451,7 @@ class DeleteJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
             raise Http404
 
 
-    def get(self, request, journal_id, *args, **kwoargs):
+    def post(self, request, journal_id, *args, **kwoargs):
         self.journal = self.get_model(request, journal_id)
         self.journal.delete()
         messages.error(request, "Journal comptable supprimer avec success")
@@ -520,7 +541,12 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteOdCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteOdCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cette opération diverse'
+    retour = 'list_ODCpt_comptable'
+    libelle_retour = 'Opérations diverses'
+    nav_actif = 'comptabilite'
 
     od = None
 
@@ -535,7 +561,7 @@ class DeleteOdCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, od_id, *args, **kwoargs):
+    def post(self, request, od_id, *args, **kwoargs):
         self.od = self.get_model(request, od_id)
         self.od.delete()
         messages.error(request, "OD comptable supprimer avec success")
@@ -623,7 +649,12 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteAPIs(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cette API bancaire'
+    retour = 'list_APIs'
+    libelle_retour = 'APIs bancaires'
+    nav_actif = 'comptabilite'
 
     api = None
 
@@ -638,7 +669,7 @@ class DeleteAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
             raise Http404
 
 
-    def get(self, request, api_id, *args, **kwoargs):
+    def post(self, request, api_id, *args, **kwoargs):
         self.api = self.get_model(request, api_id)
         self.api.delete()
         messages.error(request, "APIs BANCAIRE supprimer avec success")
