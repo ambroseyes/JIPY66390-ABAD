@@ -48,7 +48,8 @@ Python 3.12 (image de base **épinglée par tag, pas par empreinte**), utilisate
 ## Non vérifié
 
 - Aucun hébergeur réel, aucun proxy TLS réel (le comportement derrière un proxy a été simulé avec l'en-tête), aucun certificat.
-- Image de base non épinglée par empreinte ; `pip-audit` non exécuté sur les dépendances ajoutées (`psycopg`, `gunicorn`, `whitenoise`).
+- Image de base épinglée par tag, **pas par empreinte** (l'épingler garantit la reproductibilité mais demande de la mettre à jour pour recevoir les correctifs de sécurité : à décider avec le rythme de mise à jour).
+- `pip-audit` du 2026-11-24 : aucune vulnérabilité connue sur les dépendances verrouillées, `gunicorn` et `whitenoise` compris.
 - Aucun essai de charge ; le nombre de processus (2) est un défaut non dimensionné.
 - Les fichiers téléversés (`/data`) et leur sauvegarde ne sont pas couverts ici (voir R4.4). Les logos publics dans `/data/media` ne sont servis par aucune route en production : **la diffusion des fichiers publics reste à décider** (SEC-15).
 - Architecture : construit et essayé sur ARM (Apple Silicon) ; une image pour une autre architecture n'a pas été construite.

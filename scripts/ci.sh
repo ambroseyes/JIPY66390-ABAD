@@ -5,6 +5,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 PYTHON="${PYTHON:-python}"
+# Garde-fou : ne jamais migrer ni toucher une base fournie par l'environnement de la personne qui lance ce script
+# (étape « migrations depuis une base vide »). Seul le job PostgreSQL de la CI, dont la base est jetable, l'autorise.
+if [ "${CI_ALLOW_DATABASE_URL:-}" != "true" ]; then
+    unset DJANGO_DATABASE_URL
+fi
 APPS="accounts annonces core audit md_cptable md_etat_lieu md_extranet md_finance md_GED md_locative md_reg md_syndic md_transaction md_travaux"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

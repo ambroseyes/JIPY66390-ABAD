@@ -82,3 +82,27 @@ class CiFilesTests(unittest.TestCase):
         self.assertIn("POSTGRES_HOST_AUTH_METHOD: trust", text)
         self.assertNotRegex(text, r"postgres(ql)?://[^:@\s]+:[^@\s]+@")
 
+
+class CiNeverTouchesAnExternalDatabaseByDefaultTests(unittest.TestCase):
+    """Un développeur qui a DJANGO_DATABASE_URL dans son environnement ne doit pas voir `ci.sh` migrer cette base."""
+
+    def _seen_url(self, extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Path(tmp) / "vu.txt"
+            shim = Path(tmp) / "python-factice"
+            # Faux interpréteur : note la valeur vue par la première commande de ci.sh, puis fait échouer le script.
+            shim.write_text(f'#!/bin/sh\nprintf "%s" "${{DJANGO_DATABASE_URL:-<absente>}}" > "{record}"\nexit 1\n', encoding="utf-8")
+            shim.chmod(0o755)
+            env = {"PATH": os.environ.get("PATH", ""), "PYTHON": str(shim), "DJANGO_DATABASE_URL": "postgresql://u:p@h/vraie", **extra}
+            subprocess.run(["sh", str(SCRIPT)], cwd=ROOT, env=env, capture_output=True, text=True)
+            return record.read_text(encoding="utf-8")
+
+    def test_the_variable_is_ignored_unless_explicitly_allowed(self):
+        self.assertEqual(self._seen_url({}), "<absente>")
+
+    def test_the_variable_is_kept_when_explicitly_allowed(self):
+        self.assertEqual(self._seen_url({"CI_ALLOW_DATABASE_URL": "true"}), "postgresql://u:p@h/vraie")
+
+    def test_the_postgresql_job_opts_in_explicitly(self):
+        self.assertIn('CI_ALLOW_DATABASE_URL: "true"', WORKFLOW.read_text(encoding="utf-8"))
+

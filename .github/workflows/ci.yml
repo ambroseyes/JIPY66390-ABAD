@@ -54,6 +54,8 @@ jobs:
           --health-retries 10
     env:
       DJANGO_DATABASE_URL: postgresql://abad@localhost:5432/abad
+      # Autorise scripts/ci.sh à utiliser cette base : elle est jetable, propre à ce job.
+      CI_ALLOW_DATABASE_URL: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -52,6 +52,8 @@ def main(argv):
         os.execvpe(command[0], command, env)
     except FileNotFoundError:
         return fail(f"commande introuvable : {command[0]}", 127)
+    except OSError as error:  # permission refusée, format d'exécutable invalide...
+        return fail(f"impossible d'exécuter {command[0]} : {error.strerror}", 126)
 
 
 if __name__ == "__main__":

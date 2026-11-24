@@ -99,7 +99,11 @@ def row_counts(url):
 
 
 def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    """Empreinte du fichier, ou None s'il manque ou est illisible (la vérification échoue alors, sans trace)."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return None
 
 
 def main():
@@ -109,8 +113,15 @@ def main():
         return 2
     admin = url_for(base_url, "postgres")
 
-    tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True).stdout
-    server = int(query(admin, "SHOW server_version_num")) // 10000
+    try:
+        tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True).stdout
+        server = int(query(admin, "SHOW server_version_num")) // 10000
+    except FileNotFoundError:
+        print("pg_dump est introuvable : installer les outils clients PostgreSQL.", file=sys.stderr)
+        return 2
+    except (RuntimeError, ValueError) as error:
+        print(f"Impossible d'interroger le serveur PostgreSQL : {error}", file=sys.stderr)
+        return 2
     if major(tool) < server:
         print(f"pg_dump {major(tool)} est plus ancien que le serveur {server} : exercice impossible.", file=sys.stderr)
         return SKIP
@@ -165,7 +176,8 @@ def main():
               f"triggers={triggers!r} rc={refusal.returncode}")
         check("migrations à jour sur la base restaurée", manage(urls["dst"], "migrate", "--check").returncode == 0)
         check("fichier restauré identique",
-              all(sha(data / r) == sha(restored_files / r) for r in ("media/logo.bin", "private_media/document.bin")))
+              all(sha(data / r) is not None and sha(data / r) == sha(restored_files / r)
+                  for r in ("media/logo.bin", "private_media/document.bin")))
         wrote = manage(urls["dst"], "shell", "-c", WRITE_AFTER)
         check("écriture possible après restauration (séquences correctes)", wrote.returncode == 0, wrote.stderr[-300:])
 
@@ -179,7 +191,7 @@ def main():
               f"rc={refused.returncode}")
         not_empty = script("restore.sh", BACKUP=str(backup), RESTORE_DATABASE_URL=urls["dst"])
         check("base non vide refusée", not_empty.returncode == 3, f"rc={not_empty.returncode}")
-    except RuntimeError as error:
+    except (RuntimeError, OSError) as error:
         failures.append(str(error))
         print(f"ÉCHEC {error}")
     finally:

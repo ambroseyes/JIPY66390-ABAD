@@ -117,6 +117,13 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 
 **Limites R4.4 (décisions à prendre) :** objectifs de reprise RPO/RTO, fréquence et conservation (D11) ; chiffrement et copie hors site, non faits (D12) ; cohérence entre conservation des sauvegardes et droit à l'effacement (juridique) ; aucune planification installée ; PITR et services gérés non évalués.
 
+## Relecture du code de la Phase 4 (secrets, entrées-sorties, nommage)
+
+- **Secrets** : aucun littéral dans les scripts ni le code (clés, mots de passe et noms de bases de contrôle tirés au hasard) ; le mot de passe de la base ne passe jamais par un argument de commande ni par un message d'erreur.
+- **Nommage** : sans remarque.
+- **Gestion d'erreurs : 4 défauts trouvés et corrigés (tests rouges d'abord, `tests/test_backup_restore.py` et `tests/test_ci_contract.py`)** : fichier illisible ou nom à séparateur dans `SHA256SUMS` (trace Python au lieu d'un refus clair) ; refus de permission à l'exécution dans `with_pg_env.py` ; `pg_dump` absent ou fichier restauré manquant dans l'exercice ; **`scripts/ci.sh` migrait la base désignée par `DJANGO_DATABASE_URL` si elle était définie dans l'environnement du développeur** (l'étape « base vide » n'était vide que sous SQLite) : la variable est désormais ignorée sauf `CI_ALLOW_DATABASE_URL=true`, que seul le job PostgreSQL (base jetable) positionne. Exercice de restauration rejoué après correction : 12 vérifications OK ; suite : 277 OK sur PostgreSQL.
+- `pip-audit` exécuté : aucune vulnérabilité connue.
+
 ## Bilan de la Phase 4
 
 R4.1 à R4.4 sont **TESTED en local** ; **aucun hébergeur n'est choisi** (D4 : agnostique). Rien de ce qui touche GitHub (workflow, `pip-audit`, job PostgreSQL) n'a été exécuté, le dépôt n'étant pas poussé.

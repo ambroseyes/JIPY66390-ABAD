@@ -32,7 +32,14 @@ def write(folder):
     if not files:
         print("Aucun fichier à signer.", file=sys.stderr)
         return 1
-    (folder / SUMS_NAME).write_text("".join(f"{digest(p)}  {p.name}\n" for p in files), encoding="utf-8")
+    lines = []
+    for path in files:
+        try:
+            lines.append(f"{digest(path)}  {path.name}\n")
+        except OSError:
+            print(f"ILLISIBLE : {path.name}", file=sys.stderr)
+            return 1
+    (folder / SUMS_NAME).write_text("".join(lines), encoding="utf-8")
     return 0
 
 
@@ -41,17 +48,32 @@ def verify(folder):
     if not sums.is_file():
         print(f"{SUMS_NAME} absent : intégrité invérifiable.", file=sys.stderr)
         return 1
+    try:
+        text = sums.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        print(f"ILLISIBLE : {SUMS_NAME}", file=sys.stderr)
+        return 1
     expected = {}
-    for line in sums.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         value, _, name = line.partition("  ")
         if value and name:
             expected[name] = value
     problems = []
     for name, value in expected.items():
+        if name in (".", "..") or name != Path(name).name:
+            # Un nom avec séparateur désignerait un fichier hors du dossier de la sauvegarde.
+            problems.append(f"NOM INVALIDE : {name}")
+            continue
         path = folder / name
         if not path.is_file():
             problems.append(f"MANQUANT : {name}")
-        elif not hmac.compare_digest(digest(path), value):
+            continue
+        try:
+            actual = digest(path)
+        except OSError:
+            problems.append(f"ILLISIBLE : {name}")
+            continue
+        if not hmac.compare_digest(actual, value):
             problems.append(f"ALTÉRÉ : {name}")
     problems += [f"NON LISTÉ : {p.name}" for p in backup_files(folder) if p.name not in expected]
     for problem in problems:
@@ -67,7 +89,11 @@ def main(argv):
     if not folder.is_dir():
         print(f"Dossier introuvable : {folder}", file=sys.stderr)
         return 2
-    return write(folder) if argv[1] == "write" else verify(folder)
+    try:
+        return write(folder) if argv[1] == "write" else verify(folder)
+    except OSError as error:
+        print(f"Erreur d'accès au dossier : {error.strerror}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

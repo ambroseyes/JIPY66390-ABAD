@@ -56,5 +56,6 @@ DJANGO_DATABASE_URL="$URL_PROPRIETAIRE" python manage.py loaddata export.json
 - Aucun hébergeur ni PostgreSQL géré réel : TLS, `verify-full`, pooleur de connexions intermédiaire, extensions et quotas dépendent du fournisseur.
 - Aucun volume de données : le transfert par `dumpdata` charge tout en mémoire ; pour une base volumineuse, préférer un transfert par outil dédié.
 - Le job PostgreSQL de `.github/workflows/ci.yml` n'a jamais tourné (dépôt non poussé) ; son équivalent local a été exécuté.
-- `pip-audit` n'a pas été exécuté sur les nouvelles dépendances (`psycopg`, `psycopg-binary`, `gunicorn`, `typing-extensions`).
+- `pip-audit` (le 2026-11-24, sur `requirements.txt`, option `--no-deps` car l'export est complet) : **aucune vulnérabilité connue**, `psycopg`, `psycopg-binary` et `gunicorn` compris. Cet audit date du jour ; il est à relancer régulièrement (la CI le prévoit, sans l'avoir jamais exécuté).
+- `sslmode=verify-full` : le paramètre `sslrootcert` n'est pas accepté dans l'URL (seul `sslmode` l'est). libpq lit normalement la variable d'environnement `PGSSLROOTCERT` ; **non essayé ici** (aucun serveur avec certificat).
 - Le moteur par défaut reste SQLite : rien n'empêche de lancer la production sans `DJANGO_DATABASE_URL`.

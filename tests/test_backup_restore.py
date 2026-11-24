@@ -57,6 +57,26 @@ class ChecksumTests(unittest.TestCase):
     def test_without_a_checksum_file_nothing_is_trusted(self):
         self.assertNotEqual(self.verify().returncode, 0)
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lit tout : le cas ne peut pas être produit")
+    def test_an_unreadable_file_is_reported_cleanly_not_with_a_traceback(self):
+        self.write()
+        locked = self.dir / "base.dump"
+        locked.chmod(0o000)
+        self.addCleanup(locked.chmod, 0o600)
+        done = self.verify()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("ILLISIBLE", done.stderr)
+        self.assertIn("base.dump", done.stderr)
+
+    def test_a_listed_name_with_a_path_separator_is_refused(self):
+        self.write()
+        (self.dir / "SHA256SUMS").write_text("0" * 64 + "  ../ailleurs.txt\n", encoding="utf-8")
+        done = self.verify()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("NOM INVALIDE", done.stderr)
+
     def test_the_checksum_file_itself_is_not_listed_in_itself(self):
         self.write()
         listed = [line.split("  ", 1)[1] for line in (self.dir / "SHA256SUMS").read_text(encoding="utf-8").splitlines()]
@@ -93,6 +113,16 @@ class ConnectionLauncherTests(unittest.TestCase):
                 self.assertNotEqual(done.returncode, 0)
                 self.assertNotIn(secret, done.stdout + done.stderr)
 
+    def test_a_command_that_cannot_be_executed_is_reported_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            not_executable = Path(tmp) / "pas-executable"
+            not_executable.write_text("#!/bin/sh\n", encoding="utf-8")
+            not_executable.chmod(0o600)
+            done = self.launch(str(not_executable), env={"DJANGO_DATABASE_URL": self.URL})
+        self.assertEqual(done.returncode, 126)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertNotIn("pa@ss", done.stdout + done.stderr)
+
     def test_the_launcher_never_prints_the_password(self):
         done = self.launch("true", env={"DJANGO_DATABASE_URL": self.URL})
         self.assertNotIn("pa@ss", done.stdout + done.stderr)
@@ -121,6 +151,17 @@ class ScriptGuardTests(unittest.TestCase):
         self.assertIn("checksums.py", text)
         self.assertIn("verify", text)
         self.assertRegex(text, r"(?i)vide|empty")
+
+
+class DrillRobustnessTests(unittest.TestCase):
+    def test_missing_client_tools_give_a_clear_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as empty_path:
+            done = run([sys.executable, str(SCRIPTS / "restore_drill.py")],
+                       env_extra={"PATH": empty_path, "DJANGO_DATABASE_URL": "postgresql://u:p@localhost/x"})
+        self.assertEqual(done.returncode, 2)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("pg_dump", done.stderr)
+        self.assertNotIn(":p@", done.stdout + done.stderr)
 
 
 def _postgres_available():
