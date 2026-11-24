@@ -84,7 +84,7 @@ def _mandats(user, today, horizon):
 
 def _echeances_de_pret(user, today, horizon):
     echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user__in=utilisateurs_du_perimetre(user), is_regle=False)
-    url = reverse("index_md_finance")
+    url = reverse("list_prets")
     urgentes, a_preparer = [], []
 
     en_retard = echeances.filter(date_echeance__lt=today)

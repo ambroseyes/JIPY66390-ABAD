@@ -270,7 +270,7 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
 
     LISTS = ["liste_proprietaires", "liste_mandat", "liste_projet_mandat", "list_classGD", "list_docGD",
              "list_classe_comptable", "list_cpt_comptable", "list_typCpt_comptable", "list_journalCpt_comptable",
-             "list_ODCpt_comptable", "list_APIs", "liste_dossier_travaux", "list_extranet", "index_md_finance",
+             "list_ODCpt_comptable", "list_APIs", "liste_dossier_travaux", "list_extranet", "index_md_finance", "list_prets",
              "index_annones", "accounts_mon_compte"]
 
     @classmethod
@@ -289,6 +289,17 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
             for name in self.LISTS:
                 with self.subTest(compte=email, page=name):
                     self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+    def test_the_loans_and_their_schedules_are_reachable_by_navigation(self):
+        """Les testeurs n'ont pas à connaître d'adresse : la liste des prêts mène à chaque échéancier."""
+        self.login(GERANT)
+        page = self.client.get(reverse("list_prets"))
+        self.assertContains(page, "PRET-DEMO-01")
+        pret = FICHE_PRET_IMMOBILIER.objects.get(user__email=GERANT, code="PRET-DEMO-01")
+        self.assertContains(page, reverse("list_echeances", args=[pret.pk]))
+        schedule = self.client.get(reverse("list_echeances", args=[pret.pk]))
+        self.assertContains(schedule, "Échéance n°", count=pret.echeances.count())
+        self.assertContains(schedule, "En retard", count=1)
 
     def test_the_reader_can_look_but_not_touch(self):
         self.login(LECTEUR)

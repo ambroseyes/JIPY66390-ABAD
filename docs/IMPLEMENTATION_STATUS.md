@@ -219,3 +219,16 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 
 **Correction après la revue de la démo :** le contrôle de nommage (`ruff N`) a relevé deux constats `N806` dans un de mes tests antérieurs (`tests/test_core_organisations.py`, variables `HistoricalUser` et `Historical`), pas dans le code de démo : renommés. Les 11 sous-processus lancés par les tests (`S603`, `S607`) sont maintenant **justifiés ligne par ligne** et la porte de la CI applique ces deux règles aux tests : prouvé par sabotage (un sous-processus non justifié dans un test fait échouer `scripts/ci.sh` à l'étape 1). Script CI complet : 6 étapes, 397 tests.
 
+## Écrans des prêts (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Liste des prêts de l'agence (`/md_finance/prets/`) : code, désignation, propriétaire, montant, échéances réglées / total, retards, prochaine échéance | **TESTED** | `tests/test_loans_screen.py` (20 tests), une seule série de requêtes quel que soit le nombre de prêts (test N+1) |
+| Échéancier d'un prêt (`/md_finance/prets/<n>/echeances/`) : ordre, statut réglée / en retard / à venir | **TESTED** | statut vérifié échéance par échéance ; prêt d'une autre agence = 404 |
+| Navigation, accueil et retours de suppression / création rebranchés sur la liste | **TESTED** | menu et alertes de l'accueil, redirections testées |
+| Démo : les testeurs atteignent les prêts sans connaître d'adresse | **TESTED** | parcours réel sur PostgreSQL : 2 prêts (« 5 / 12 1 en retard », « 0 / 6 »), 12 échéances (5 réglées, 1 en retard, 6 à venir), agence témoin : rien, accès direct 404 |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 418 tests) ; suite complète sur PostgreSQL (418) ; six sabotages détectés (périmètre de la liste, N+1, règle de retard, périmètre de l'échéancier, redirection, échappement), état sain avant et après ; l'un d'eux (règle de retard inversée) n'était d'abord pas détecté par le test de l'échéancier seul, qui comparait des totaux symétriques : test renforcé (statut par échéance) puis sabotage rejoué ; ruff N,S,BLE,E722,B,F sur les lignes modifiées : 0 ; aucun motif de secret ; aucune entrée-sortie ajoutée ; aucun `|safe` dans les nouveaux gabarits.
+
+**Limites :** la page d'accueil de ma vérification manuelle a répondu 404 à une adresse que j'avais mal écrite (non liée au code : le lien de l'accueil est couvert par un test) ; pas de pagination ni de tri sur la liste ; les rôles ne sont pas affichés différemment (les boutons de suppression restent visibles pour tous, le refus s'applique à la page).
+

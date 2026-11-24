@@ -1,0 +1,34 @@
+{% extends "base_app.html" %}
+{% block titre %}Échéances de {{ pret.code }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'list_prets' %}">Prêts</a></li><li>Échéances de {{ pret.code }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Échéances du prêt {{ pret.code }}</h1>
+<p>{{ pret.designation }} · {{ pret.montant }} €</p>
+<div class="actions">
+  <a class="bouton" href="{% url 'ajouter_echeance' pret.pk %}">Ajouter une échéance</a>
+  <a class="bouton bouton--secondaire" href="{% url 'update_pret_immo' pret.pk %}">Modifier le prêt</a>
+</div>
+{% if lignes %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Échéancier du prêt {{ pret.code }}</caption>
+    <thead><tr><th scope="col">Échéance</th><th scope="col">Date</th><th scope="col">Capital</th><th scope="col">Intérêts</th><th scope="col">Assurance</th><th scope="col">Montant</th><th scope="col">Capital restant</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for ligne in lignes %}{% with e=ligne.echeance %}
+      <tr>
+        <th scope="row">Échéance n°{{ e.numero_echeance }}</th>
+        <td>{{ e.date_echeance|date:"d/m/Y" }}</td>
+        <td>{{ e.capital }}</td><td>{{ e.interet }}</td><td>{{ e.assurance }}</td><td>{{ e.echeance }}</td><td>{{ e.capital_restant }}</td>
+        <td>{{ ligne.statut }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_echeance_immo' pret.pk e.pk %}" aria-label="Modifier l'échéance n°{{ e.numero_echeance }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'supprimer_echeance_immo' e.pk %}" aria-label="Supprimer l'échéance n°{{ e.numero_echeance }}">Supprimer</a>
+        </div></td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucune échéance enregistrée pour ce prêt.</strong></p>
+<div class="actions"><a class="bouton" href="{% url 'ajouter_echeance' pret.pk %}">Ajouter la première échéance</a></div></div>
+{% endif %}
+{% endblock %}

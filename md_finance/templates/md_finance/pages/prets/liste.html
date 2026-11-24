@@ -1,0 +1,36 @@
+{% extends "base_app.html" %}
+{% block titre %}Prêts{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Prêts</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Prêts</h1>
+<div class="actions">
+  <a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt</a>
+  <a class="bouton bouton--secondaire" href="{% url 'index_md_finance' %}">Simuler un prêt</a>
+</div>
+{% if prets %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Prêts de l'agence</caption>
+    <thead><tr><th scope="col">Code</th><th scope="col">Désignation</th><th scope="col">Propriétaire</th><th scope="col">Montant</th><th scope="col">Échéances réglées</th><th scope="col">Prochaine échéance</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for p in prets %}
+      <tr>
+        <th scope="row">{{ p.code }}</th>
+        <td>{{ p.designation }}</td>
+        <td>{{ p.proprio.name|default:"—" }}</td>
+        <td>{{ p.montant }} €</td>
+        <td>{{ p.nb_reglees }} / {{ p.nb_echeances }}{% if p.nb_en_retard %} <strong>{{ p.nb_en_retard }} en retard</strong>{% endif %}</td>
+        <td>{{ p.prochaine|date:"d/m/Y"|default:"—" }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'list_echeances' p.pk %}" aria-label="Voir les échéances du prêt {{ p.code }}">Échéances</a>
+          <a class="lien-seul" href="{% url 'update_pret_immo' p.pk %}" aria-label="Modifier le prêt {{ p.code }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'supprimer_pret_immo' p.pk %}" aria-label="Supprimer le prêt {{ p.code }}">Supprimer</a>
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun prêt enregistré pour le moment.</strong></p>
+<div class="actions"><a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter mon premier prêt</a></div></div>
+{% endif %}
+{% endblock %}

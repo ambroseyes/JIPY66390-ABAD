@@ -34,7 +34,7 @@ python manage.py seed_demo --with-admin     # + un administrateur du site /admin
 
 ## Parcours à essayer, par type d'utilisateur
 
-**Gérant.** Ouvrir l'accueil : des alertes s'affichent (« 1 mandat expiré », « 1 échéance de prêt non réglée », « 1 dossier de travaux en retard », puis, à préparer, « 1 mandat arrive à échéance d'ici 30 jours » et « 3 échéances de prêt à régler d'ici 30 jours »). Le collaborateur et le lecteur voient les mêmes alertes (même agence) ; l'agence témoin n'a qu'une alerte de travaux. Parcourir chaque module (propriétaires, mandats, documents, comptabilité, travaux, espace propriétaires). Créer une classe comptable puis la **supprimer** (page de confirmation, puis suppression). Ouvrir **Équipe** : inviter une personne (le lien d'invitation s'affiche dans la console du serveur), changer le rôle du collaborateur, **désactiver** puis réactiver son accès.
+**Gérant.** Ouvrir l'accueil : des alertes s'affichent (« 1 mandat expiré », « 1 échéance de prêt non réglée », « 1 dossier de travaux en retard », puis, à préparer, « 1 mandat arrive à échéance d'ici 30 jours » et « 3 échéances de prêt à régler d'ici 30 jours »). Le collaborateur et le lecteur voient les mêmes alertes (même agence) ; l'agence témoin n'a qu'une alerte de travaux. Parcourir chaque module (propriétaires, mandats, documents, comptabilité, **prêts**, travaux, espace propriétaires). Dans « Prêts », ouvrir les échéances d'un prêt : réglées, une en retard, à venir. Créer une classe comptable puis la **supprimer** (page de confirmation, puis suppression). Ouvrir **Équipe** : inviter une personne (le lien d'invitation s'affiche dans la console du serveur), changer le rôle du collaborateur, **désactiver** puis réactiver son accès.
 
 **Collaborateur.** Créer et modifier des fiches dans les mêmes modules. Essayer de **supprimer** : la page « Accès refusé » explique que seul le gérant le peut. Essayer d'ouvrir **Équipe** : refus.
 
@@ -50,7 +50,6 @@ Agence principale : 5 propriétaires, 5 mandats ou projets (dont 1 expiré, 1 qu
 
 ## Limites connues
 
-- **Pas d'écran de liste des prêts.** La page « Prêts » n'est qu'une calculette ; un prêt s'ouvre par son adresse (`/XXL-IMMO/md_finance/<n>/modifier-pretimmo/`). Les testeurs ne peuvent donc pas naviguer jusqu'aux prêts sans cette adresse.
 - **Lieux, biens, types de bail et types de travaux sont communs à toutes les agences** (ces tables n'ont pas de propriétaire en base) : les valeurs neutres de démo y sont visibles de tous.
 - **Les dates sont relatives au jour de la création.** Relancer plus tard n'actualise pas les dates des objets déjà créés (on ne modifie rien) : les alertes de l'accueil vieillissent.
 - **Les modules locataires, baux, loyers et quittances n'existent pas encore** (Phase 6, conditionnelle) ; l'inscription au portail propriétaire est désactivée (décision D5).
