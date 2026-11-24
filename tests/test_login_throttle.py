@@ -1,5 +1,6 @@
 """Les tentatives de connexion échouées sont limitées (audit S5, force brute)."""
 import secrets
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -53,3 +54,30 @@ class LoginThrottleTests(TestCase):
         for _ in range(MAX_FAILURES):
             self._attempt("faux-" + secrets.token_hex(4), REMOTE_ADDR="203.0.113.5")
         self.assertEqual(self._attempt(self.password, REMOTE_ADDR="198.51.100.7").status_code, 302)
+
+
+class CacheOutageTests(TestCase):
+    """Si le cache est indisponible, la connexion continue de fonctionner (échec ouvert) et l'erreur est journalisée."""
+
+    def setUp(self):
+        self.password = secrets.token_urlsafe(16)
+        User.objects.create_user("marie@agence.fr", "marie@agence.fr", self.password)
+
+    def _outage(self):
+        return mock.patch("django.core.cache.cache.get", side_effect=ConnectionError("cache hors service")), \
+               mock.patch("django.core.cache.cache.add", side_effect=ConnectionError("cache hors service")), \
+               mock.patch("django.core.cache.cache.delete", side_effect=ConnectionError("cache hors service"))
+
+    def test_login_works_when_the_cache_is_down(self):
+        get, add, delete = self._outage()
+        with get, add, delete, self.assertLogs("accounts.login_throttle", level="ERROR"):
+            response = self.client.post(reverse("accounts_login"),
+                                        {"email": "marie@agence.fr", "password": self.password})
+        self.assertEqual(response.status_code, 302)
+
+    def test_a_failed_login_does_not_crash_when_the_cache_is_down(self):
+        get, add, delete = self._outage()
+        with get, add, delete, self.assertLogs("accounts.login_throttle", level="ERROR"):
+            response = self.client.post(reverse("accounts_login"),
+                                        {"email": "marie@agence.fr", "password": "faux-" + secrets.token_hex(4)})
+        self.assertEqual(response.status_code, 200)
