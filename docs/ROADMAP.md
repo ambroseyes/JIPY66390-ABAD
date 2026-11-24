@@ -22,7 +22,7 @@ Heures : estimations DÉDUITES ; la capacité du projet est de **6 h par semaine
 | R1.3 | Les 11 suppressions passent en confirmation puis POST (modèle : `md_reg`) | S3 | test générique R1.0 vert ; aucune suppression par GET | 8 |
 | R1.4 | Retirer `\|safe` de `success.html` ; HSTS, en-tête de proxy TLS, `CSRF_TRUSTED_ORIGINS` ; `LOGGING` | S6, S7 | `check --deploy` sans avertissement hors clé ; message HTML injecté s'affiche échappé | 5 |
 | R1.5 | Limitation des tentatives de connexion | S9 | test : blocage après N échecs | 3 |
-| R1.6 | Petits défauts : `print`, `KeyError` dans `clean_date_fin`, `__str__`, `return` manquant | D12 | tests ciblés verts | 2 |
+| R1.6 | Petits défauts : `print`, `KeyError` dans `clean_date_fin`, `__str__`, `return` manquant ; **README qui annonce le dépôt « remplacé »** (contredit REQ-DEC-09) | D12, QL-04 | tests ciblés verts ; README conforme à la décision | 2,5 |
 | R1.7 | **Extranet** : corriger (jeton d'activation, aucun mot de passe par e-mail) **ou** désactiver l'inscription | S5 | selon décision **D5** | 2 à 12 |
 | R1.8 | Unicités par compte pour `md_cptable`, `md_finance`, `md_travaux`, `md_extranet`, `md_GED` | S4 | test : deux comptes peuvent utiliser le même code ; migration jouée depuis une base vide et depuis une copie de données | 6 à 8 (décision **D3**) |
 | | **Sous-total Phase 1** | | | **42 à 54 h ≈ 7 à 9 semaines** |

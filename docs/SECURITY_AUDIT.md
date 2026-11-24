@@ -1,5 +1,7 @@
 # SECURITY_AUDIT — audit de sécurité de JIPY66390-ABAD
 
+> **Version synthétique de la première mission.** La version détaillée, à jour et avec la gravité CRITICAL à INFORMATIONAL, est `docs/audit/03_SECURITY_AUDIT.md` ; en cas d'écart, **elle prévaut**.
+
 Date : 24 novembre 2026. Analyse **en lecture seule** plus quelques exécutions dans une copie jetable. Aucune valeur secrète n'est reproduite ici.
 Preuves : **[V]** vérifié par moi (commande, exécution, analyse syntaxique) · **[R]** relevé par une relecture de code, non revérifié.
 Statuts : CONFIRMÉ PAR LE CODE · OBSERVÉ À L'EXÉCUTION · DÉDUIT · À VÉRIFIER · BLOQUÉ (action humaine).
@@ -19,7 +21,7 @@ Invariants : numéros de `PROJECT_INVARIANTS.md` (n° 11 isolation, n° 12 fichi
 | S8 | MOYENNE | **SQLite en dur, sans sauvegarde ni supervision** ; e-mail via un compte Gmail avec hôte en dur. Inadapté à la production multi-utilisateur. | CONFIRMÉ PAR LE CODE | [R] + [V] | — | cf. Phase 4 |
 | S9 | MOYENNE | **Aucune limitation des tentatives de connexion ni des inscriptions** (force brute possible). | DÉDUIT (absence relevée) | [R] | — | 3 h |
 | S10 | FAIBLE | **Unicité de l'e-mail non garantie en base** : obtenue en modifiant le champ à l'import du module (`accounts/models.py:11`), sans migration ; la migration fantôme `auth` 0013 observée en est la trace. | DÉDUIT (base réelle À VÉRIFIER) | [V] texte et migration | — | 3 h |
-| S11 | FAIBLE | **`FICHE_PAIEMENT_CARTE_BANCAIRE.cle_privee`** : champ texte en clair pour une clé privée (`md_cptable/models.py:85`). Son contenu réel est inconnu. | CONFIRMÉ PAR LE CODE (champ) ; contenu : À VÉRIFIER | [V] | — | 2 h + décision |
+| S11 | MOYENNE | **`FICHE_PAIEMENT_CARTE_BANCAIRE.cle_privee`** : champ texte en clair pour une clé privée, **indexé et affiché dans la liste** (`md_cptable/models.py:85`, `md_cptable/templates/md_cptable/pages/api/list-api.html:43`). Son contenu réel est inconnu. | CONFIRMÉ PAR LE CODE (champ et affichage) ; contenu : À VÉRIFIER | [V] | — | 4 h + décision D8 |
 | S12 | FAIBLE | **Données financières en texte** : `debit`, `credit`, `taux_interet`, `duree_pret` sont des `CharField` ; aucun contrôle de cohérence numérique. | CONFIRMÉ PAR LE CODE | [V] | — | 6 h (migration de types) |
 | S13 | FAIBLE | **Images de `md_travaux` et logo extranet sous `MEDIA_ROOT`** sans contrôle d'accès ni validation de taille ou de type ; un fichier HTML de 2022 est suivi sous `media/moduleGED/` (contenu et nécessité À VÉRIFIER). | DÉDUIT / À VÉRIFIER | [R] + [V] (1 fichier) | n° 12 | 3 h |
 | S14 | FAIBLE | **Pas de contrôle du type réel des fichiers téléversés (MIME) ni d'antivirus** ; validation par extension et par taille (10 Mo). | À VÉRIFIER | [R] | n° 12 | 3 h |

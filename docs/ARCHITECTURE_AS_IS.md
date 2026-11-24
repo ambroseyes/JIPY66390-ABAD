@@ -17,7 +17,7 @@ Preuves : **[V]** vérifié par commande ou exécution lors de cette analyse ; *
 
 ## 2. Volumétrie [V]
 
-797 fichiers suivis (350 SVG, 142 `.py`, 108 PNG, 80 HTML, 61 CSS, 19 JS), environ 8 000 lignes de Python, 28 commits, 3 identités d'auteur, branches `master` et `chore/security-and-deps` (PR n° 1, 2 et 3 fusionnées).
+797 fichiers suivis (350 SVG, 142 `.py`, 108 PNG, 80 HTML, 61 CSS, 19 JS), ≈ 5 800 lignes de Python applicatif (≈ 8 100 avec migrations et tests), 28 commits, 3 identités d'auteur, branches `master` et `chore/security-and-deps` (PR n° 1, 2 et 3 fusionnées).
 
 ## 3. Cartographie des applications
 

@@ -10,6 +10,22 @@ Date : 24 novembre 2026.
 | M1 | La première mission est une **analyse** : aucune ligne de code modifiée, documents seuls, sur la branche locale `docs/transformation-analysis`, **non poussée** | appliquée |
 | M2 | En cas de conflit entre la mission d'ambition et le cadre du projet (CLAUDE.md), **le cadre prévaut** jusqu'à décision contraire ; les ambitions deviennent des phases conditionnelles | appliquée, à confirmer par D1 |
 
+## 1bis. Missions reçues et traitement
+
+Neuf missions successives ont été transmises pour ce dépôt. Traitement retenu, au regard du CLAUDE.md du projet (après G0 : seule la phase **Fondations** est autorisée ; réserve n° 3).
+
+| Mission | Nature | Traitement | Statut |
+|---|---|---|---|
+| 1 Audit intégral | analyse | `docs/audit/01` à `07` | IMPLEMENTED (documents) |
+| 2 Architecture cible | analyse | `docs/architecture/01` à `07` et 15 ADR | IMPLEMENTED (documents) |
+| 3 Renforcement de la sécurité | code et tests | = Phase 1 de `ROADMAP.md` ; **attend l'accord sur le plan** | NOT_STARTED |
+| 4 Normalisation des données | code, migrations | = Phase 1 (types, contraintes) et Phase 4 ; **attend D3** | DEFERRED_PENDING_DECISION |
+| 5 Organisations et accès SaaS | code, migrations | = Phase 2 ; **attend D2 et D3** | DEFERRED_PENDING_DECISION |
+| 6 Qualité et tests | code, CI | = Phase 1 (tests génériques) et Phase 4 (CI) | NOT_STARTED |
+| 7 Property Intelligence Graph | développement fonctionnel | hors Fondations : **suspendu** (réserve n° 3) ; conception relationnelle déjà posée (ADR-0013) | BLOCKED |
+| 8 Cycle de vie immobilier unifié | développement fonctionnel | hors Fondations : **suspendu** ; machines à états (ADR-0014) | BLOCKED |
+| 9 Moteur d'autonomisation des opérations | développement fonctionnel | hors Fondations : **suspendu** ; AI Gateway et niveaux d'autonomie conçus (`06`, ADR-0012) | BLOCKED |
+
 ## 2. Décisions requises du responsable humain
 
 | # | Question | Recommandation | Bloque | Lien avec le registre |
@@ -23,6 +39,8 @@ Date : 24 novembre 2026.
 | **D7** | **Rotation des secrets** et **droits sur le code** avant toute poussée ou tout partage | à faire d'abord ; ce dépôt reste local d'ici là | tout partage | REQ-DEC-18, STRAT-DEC-07 (OUVERTS) |
 | **D8** | Que contient `FICHE_PAIEMENT_CARTE_BANCAIRE.cle_privee` ? Si une vraie clé : la retirer ou la chiffrer | vérifier d'abord | S11 | nouveau |
 | **D9** | Pousser la branche de documentation `docs/transformation-analysis` ? | non tant que D7 n'est pas levé | partage | réserve n° 2 |
+| **D10** | **Lever la réserve n° 3** (aucun développement fonctionnel avant les entretiens) pour tout ou partie des missions 7 à 9 ? | non : conserver la conception (ADR, documents) et attendre les entretiens | missions 7 à 9 | réserve n° 3 de G-STRAT, levée « seulement par le responsable humain » |
+| **D11** | Corriger le **README** du dépôt, qui le déclare « remplacé par xxl-lockimmo + xxl-lockimmo-backend » | oui, dans l'incrément R1.6 : il contredit REQ-DEC-09 | clarté pour tout nouvel arrivant | REQ-DEC-09 |
 
 ## 3. Conflits entre la mission d'ambition et le cadre du projet
 

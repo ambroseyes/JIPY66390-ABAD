@@ -5,7 +5,7 @@ Documents liés : `ARCHITECTURE_AS_IS.md` · `FEATURE_INVENTORY.md` · `SECURITY
 
 ## 1. Ce qu'est le projet aujourd'hui, en dix lignes
 
-1. Une application Django 6.1.3 de ≈ 8 000 lignes, 12 applications, rendu côté serveur, SQLite. [V]
+1. Une application Django 6.1.3 de ≈ 5 800 lignes applicatives (≈ 8 100 avec migrations et tests), 12 applications, rendu côté serveur, SQLite. [V]
 2. **Deux modules sont solides et testés** : GED et mandats ; avec l'accueil et la charte, ce sont les 78 tests, qui passent. [V]
 3. Quatre applications (`md_locative`, `md_etat_lieu`, `md_syndic`, `md_transaction`) n'ont **aucun écran** ; `md_locative`, centrale, n'a que des modèles. [V]
 4. `md_travaux`, `md_cptable`, `md_finance`, `md_extranet` ont des écrans, mais **sans tests** et avec les **trous de sécurité les plus sérieux** : accès par identifiant sans filtre (extranet), clés étrangères d'autres comptes acceptées par les formulaires, 11 suppressions par GET.

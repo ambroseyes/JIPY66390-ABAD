@@ -7,7 +7,10 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 
 | Mission | Contenu | Statut | Preuve |
 |---|---|---|---|
-| **Mission 1 — analyse** | cartographie, risques, architecture cible, plan, feuille de route ; **aucun code modifié** | **IMPLEMENTED** (documents rédigés ; en attente de relecture et d'approbation humaine) | 10 documents dans `docs/`, branche locale `docs/transformation-analysis` ; exécutions : `check`, `makemigrations --check`, `check --deploy`, 78 tests |
+| **Mission 1 — audit intégral** | audits fonctionnel, architecture, sécurité, base de données, UX, qualité, registre des risques ; **aucun code modifié** | **IMPLEMENTED** (documents ; en attente de relecture et d'approbation) | `docs/audit/01` à `07` ; exécutions : `check`, `makemigrations --check`, `check --deploy`, 78 tests, `pip-audit`, test du champ SIRET ; analyse syntaxique du code |
+| **Mission 2 — architecture cible** | technologies évaluées, modules, modèle de domaine, sécurité, API, événements, AI Gateway, migration, 15 ADR ; **aucun code modifié** | **IMPLEMENTED** (documents ; PROPOSÉ, rien n'est décidé) | `docs/architecture/01` à `07`, `docs/architecture/adr/` |
+| Synthèses de la première passe | plan directeur, feuille de route, dette, décisions | **IMPLEMENTED** | `docs/*.md` |
+| Missions 3 à 9 | voir `DECISION_LOG.md` §1bis | NOT_STARTED, DEFERRED_PENDING_DECISION ou BLOCKED | — |
 
 ## 2. Fondations (phases 1 à 4 de `ROADMAP.md`)
 

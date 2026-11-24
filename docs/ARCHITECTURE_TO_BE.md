@@ -1,5 +1,7 @@
 # ARCHITECTURE_TO_BE — architecture cible de JIPY66390-ABAD
 
+> **Synthèse de la première mission.** Le détail (technologies évaluées, modules, modèle de domaine, sécurité, API, événements, AI Gateway, migration, ADR) est dans `docs/architecture/` ; en cas d'écart, **le détail prévaut**.
+
 Date : 24 novembre 2026. **PROPOSÉ** : rien de ce document n'est réalisé ni décidé. Les points qui demandent une décision humaine sont renvoyés à `DECISION_LOG.md`.
 Fondements : `ARCHITECTURE_AS_IS.md` (état réel), `SECURITY_AUDIT.md`, et le cadre du projet (CLAUDE.md : Django seule base, monolithe modulaire, un incrément vérifié à la fois).
 
