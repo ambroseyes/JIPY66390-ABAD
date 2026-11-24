@@ -22,6 +22,7 @@ fi
 # Code écrit pendant la remise à niveau (le code hérité reste à nettoyer : renommer changerait des URL existantes).
 "$PYTHON" -m ruff check --no-cache --select N,S,BLE,E722,B,F \
     core audit scripts src/dburl.py \
+    accounts/authentication.py \
     accounts/utility/confirm_delete.py accounts/utility/login_throttle.py accounts/utility/per_account_unique.py
 # Tests : secrets littéraux, exceptions larges, erreurs de logique.
 "$PYTHON" -m ruff check --no-cache --select S105,S106,S107,BLE,E722,F tests

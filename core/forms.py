@@ -2,7 +2,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from core.invitations import adresse_deja_utilisee, normaliser
-from core.models import INVITABLE_ROLES
+from core.models import INVITABLE_ROLES, Role
 
 
 class InvitationForm(forms.Form):
@@ -28,3 +28,8 @@ class AcceptationForm(forms.Form):
                 and cleaned["mot_de_passe"] != cleaned["confirmation"]:
             self.add_error("confirmation", "Les deux mots de passe ne correspondent pas.")
         return cleaned
+
+
+class RoleForm(forms.Form):
+    role = forms.ChoiceField(label="Rôle", choices=Role.choices)
+

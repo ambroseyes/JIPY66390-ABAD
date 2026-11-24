@@ -136,3 +136,22 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 
 R4.1 à R4.4 sont **TESTED en local** ; **aucun hébergeur n'est choisi** (D4 : agnostique). Rien de ce qui touche GitHub (workflow, `pip-audit`, job PostgreSQL) n'a été exécuté, le dépôt n'étant pas poussé.
 
+## Première exécution du workflow GitHub (2026-11-24)
+
+La branche `security/phase1-isolation` a été poussée (35 commits, `8e87435`). **L'exécution déclenchée par la poussée a échoué au démarrage** : `startup_failure`, 0 job lancé, aucune ligne de journal. Constats :
+- `.github/workflows/ci.yml` est **valide** : `actionlint 1.7.12` ne signale rien, alors qu'il détecte bien une erreur volontaire dans un fichier témoin ; le YAML se charge et contient les 3 jobs attendus.
+- Les Actions sont activées pour le dépôt (`enabled=true`, `allowed_actions=all`).
+- **Cause : au niveau du compte ou du dépôt, pas du fichier.** Un workflow **trivial** (`echo ok`, poussé sur une branche jetable puis supprimée) échoue de la même façon (`startup_failure`) : aucun workflow ne démarre sur ce dépôt. Ce n'est donc pas une erreur de syntaxe ni de contenu de `ci.yml`. **Cause exacte non lue** : l'API accessible avec le jeton actuel ne l'affiche pas. À lire dans l'interface GitHub (onglet Actions de la branche) ; pistes les plus courantes : limite de minutes ou facturation du compte pour un dépôt privé, politique du compte sur les Actions. Aucune correction du dépôt n'est à attendre tant que ce point n'est pas réglé côté compte.
+- **Conséquence : la CI GitHub n'a donc toujours jamais exécuté `scripts/ci.sh`**, le job PostgreSQL ni `pip-audit`. Les 290 tests restent vérifiés localement uniquement.
+
+## Phase 2 (suite) — Gestion des membres (D9, reste)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R2.5 le gérant gère les membres : rôle, promotion, retrait d'accès | **TESTED** (SQLite et PostgreSQL 16 jetable) | `core/members.py`, vues `equipe_changer_role`, `equipe_desactiver_membre`, `equipe_reactiver_membre`, page d'équipe. `tests/test_members.py` (30 tests). Retirer l'accès = **désactiver le compte** (réversible) : ni le compte, ni l'appartenance, ni les fiches ne sont supprimés ; les fiches du membre restent visibles de l'agence. Une agence garde toujours au moins un gérant actif (un gérant désactivé ne compte pas) ; on ne peut pas désactiver son propre accès ; promotion en gérant par changement de rôle. Audit : rôle modifié (ancien et nouveau rôle), accès désactivé, accès réactivé, sans adresse e-mail. |
+| Correctif d'authentification découvert en chemin | **TESTED** | `EmailAuthBackend` **ne vérifiait pas `is_active`** : un compte désactivé pouvait se connecter par e-mail et sa session restait valide. Il refuse maintenant les comptes inactifs (connexion et session en cours), les identifiants vides ou `None`, et les adresses en double (`MultipleObjectsReturned`, SEC-12) au lieu d'une erreur 500. |
+
+**Vérifié avant de conclure (et non après) :** script CI complet (étape `ruff` comprise, `accounts/authentication.py` ajouté à son périmètre) : 6 étapes OK, 319 tests ; suite complète sur PostgreSQL : 320 OK (les verrous de lignes `select_for_update` n'ont d'effet que là) ; **trois sabotages détectés** : backend sans test d'activité, règle du dernier gérant supprimée, auto-désactivation permise. Le troisième n'était **pas** détecté au premier essai (mon test était protégé par la règle du dernier gérant) : un test isolé a été ajouté.
+
+**Limites :** pas de page de confirmation avant la désactivation (action réversible) ; la concurrence réelle (deux retraits simultanés du dernier gérant) n'est pas testée, seulement l'effet de verrouillage de la transaction ; un membre désactivé reste dans la liste de l'agence ; la réinitialisation de mot de passe d'un compte désactivé n'a pas été examinée ; l'e-mail d'un membre n'est pas modifiable par le gérant.
+
