@@ -21,8 +21,8 @@ from tests.factories import make
 class ForgedReferenceCptableTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def setUp(self):
         self.client.raise_request_exception = False
@@ -81,8 +81,8 @@ class ForgedReferenceCptableTests(TestCase):
 class ForgedReferenceFinanceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def setUp(self):
         self.client.raise_request_exception = False
@@ -129,8 +129,8 @@ class ForgedReferenceFinanceTests(TestCase):
 class ForgedReferenceTravauxTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def setUp(self):
         self.client.raise_request_exception = False

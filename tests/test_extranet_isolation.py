@@ -17,10 +17,10 @@ from tests.factories import make
 class ExtranetCrossAccountTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
         cls.owner = make(FICHE_PROPRIETAIRE_locat, cls.alice)  # un propriétaire du compte d'Alice
-        portal = User.objects.create_user("portail-a", "portail@agence-a.fr", "Portail-2026-pass!")
+        portal = User.objects.create_user("portail-a", "portail@agence-a.fr")
         cls.infos = FICHE_INFOS_PROPRIETAIRE_EXTRANET.objects.create(
             proprietaire=cls.owner, extranet=make(FICHE_EXTRANET, cls.alice), user=portal, iscription=True,
         )
