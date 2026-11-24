@@ -78,6 +78,8 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Pret modifier avec success")
             return redirect('update_pret_immo', self.pret.id)
 
+        self.context['pret'] = self.pret
+
         self.context['form_pret'] = form_pret
         return render(request, self.template_name, self.context)
 
@@ -190,6 +192,8 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
             messages.success(request, "Echéance modifier avec success")
             return redirect('update_echeance_immo', self.echeance.id)
+
+        self.context['echeance'] = self.echeance
 
         self.context['form_echeance'] = form_echeance
         return render(request, self.template_name, self.context)

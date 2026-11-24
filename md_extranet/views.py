@@ -100,6 +100,8 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Extranet modifier avec success")
             return redirect("list_extranet")
 
+        self.context['extranet'] = self.extranet
+
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 

@@ -105,6 +105,8 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Classe comptable modifier avec success")
             return redirect("list_classe_comptable")
 
+        self.context['classe'] = self.classe
+
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
@@ -206,6 +208,8 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             form.save()
             messages.success(request, "Compte comptable modifier avec success")
             return redirect("list_cpt_comptable")
+
+        self.context['cpt'] = self.cpt
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -314,6 +318,8 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             form.save()
             messages.success(request, "Type comptabilité modifier avec success")
             return redirect("list_typCpt_comptable")
+
+        self.context['typCpt'] = self.typCpt
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -424,6 +430,8 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
             messages.success(request, "Journal comptable modifier avec success")
             return redirect("list_journalCpt_comptable")
 
+        self.context['journal'] = self.journal
+
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
@@ -530,6 +538,8 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             form.save()
             messages.success(request, "OD comptable modifier avec success")
             return redirect("list_ODCpt_comptable")
+
+        self.context['od'] = self.od
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -638,6 +648,8 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
             form.save()
             messages.success(request, "APIs BANCAIRE modifier avec success")
             return redirect("list_APIs")
+
+        self.context['api'] = self.api
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
