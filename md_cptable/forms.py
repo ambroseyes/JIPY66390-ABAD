@@ -51,10 +51,28 @@ class JournalComptableForm(PerAccountUniqueMixin, forms.ModelForm):
 
 
 class PaiementBancaireAPIForm(forms.ModelForm):
+    """La clé privée est en écriture seule : jamais renvoyée dans la page ; vide à la modification = conserver."""
+
+    cle_privee = forms.CharField(
+        label="Clé privée", max_length=200, strip=True,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}))
 
     class Meta:
         model = FICHE_PAIEMENT_CARTE_BANCAIRE
         fields = ['cle_public', 'cle_privee',]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            field = self.fields['cle_privee']
+            field.required = False
+            field.help_text = "Une clé est enregistrée. Laissez vide pour la conserver, ou saisissez-en une nouvelle."
+
+    def clean_cle_privee(self):
+        valeur = self.cleaned_data.get('cle_privee', '')
+        if not valeur and self.instance.pk:
+            return self.instance.cle_privee
+        return valeur
 
 
 class OperationDiverseForm(forms.ModelForm):

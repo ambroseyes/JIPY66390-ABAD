@@ -181,3 +181,16 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 
 **Limite :** l'outil de sabotage vit dans le dossier temporaire de la session (chemins en dur) et n'est pas versionné. Les résultats sont ici ; un outil portable reste à écrire si l'on veut le rejouer à l'avenir.
 
+## SEC-06 — Clé privée de paiement : cesser de l'exposer (D8 reste ouverte)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| La clé privée n'est plus affichée, renvoyée, indexée ni visible dans l'administration | **TESTED** (SQLite et PostgreSQL 16 jetable) | `tests/test_payment_key.py` (12 tests, 8 rouges avant). Liste : « Enregistrée » à la place de la valeur ; formulaires : champ de type mot de passe, **jamais renvoyé** dans la page, y compris après une saisie refusée ; à la modification, **vide = conserver** la clé enregistrée ; obligatoire à la création ; index de la colonne retiré (migration `0006`) ; administration : le champ est exclu. Autres agences : toujours 404. |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 351 tests) ; suite complète sur PostgreSQL (351) ; **quatre sabotages détectés** (liste qui réaffiche la clé, champ redevenu texte, « vide » qui écrase la clé, administration qui réaffiche le champ) ; migration éprouvée sur une base SQLite déjà peuplée (la clé enregistrée survit, l'index disparaît, retour arrière OK) ; `ruff` N,S,BLE,E722,B,F : 0 constat sur mes lignes ; 0 motif de secret.
+
+**Ce que cet incrément NE résout PAS :**
+- **La valeur reste stockée en clair en base** et dans toute sauvegarde déjà faite. Une clé réelle déjà saisie doit être considérée comme exposée : **la révoquer chez le prestataire** et en émettre une nouvelle.
+- **Décision D8, toujours ouverte :** que contient réellement ce champ ? **Aucun code de l'application ne l'utilise** (aucun appel à un service de paiement). Recommandation : **retirer le champ** (une clé secrète que rien n'utilise n'est qu'un risque) ; si un usage réel apparaît, la **chiffrer** avec une clé tenue hors de la base, ce qui demande une dépendance de chiffrement et une décision sur la gestion de cette clé. Aucun des deux n'a été fait.
+- La clé est encore transmise une fois en HTTP(S) lors de la saisie (inévitable) et visible de toute personne qui lit la base.
+

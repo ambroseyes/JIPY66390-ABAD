@@ -8,5 +8,13 @@ admin.site.register(FICHE_COMPTE_COMPTABLE)
 admin.site.register(FICHE_CLASSE_COMPTABLE)
 admin.site.register(FICHE_TYPE_COMPTABILITE)
 admin.site.register(FICHE_JOURNAL_COMPTABLE)
-admin.site.register(FICHE_PAIEMENT_CARTE_BANCAIRE)
+
+
+@admin.register(FICHE_PAIEMENT_CARTE_BANCAIRE)
+class PaiementCarteBancaireAdmin(admin.ModelAdmin):
+    """La clé privée n'est affichée ni modifiable depuis l'administration."""
+
+    exclude = ("cle_privee",)
+    list_display = ("cle_public", "user")
+
 admin.site.register(OPERATION_DIVERSE)

@@ -103,8 +103,9 @@ class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):
                              verbose_name="Autheur", db_index=True)
     cle_public = models.CharField("Clé public", max_length=200,
                                   db_index=True)
-    cle_privee = models.CharField("Clé privée", max_length=200,
-                                  db_index=True)
+    # Secret : jamais indexé, jamais affiché (liste, formulaire, administration). Reste stocké en clair en base :
+    # la retirer ou la chiffrer est la décision D8 (aucun code ne l'utilise aujourd'hui).
+    cle_privee = models.CharField("Clé privée", max_length=200)
 
     def __str__(self):
         return f"carte bancaire de clé public : {self.cle_public}"
