@@ -34,7 +34,8 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 | Phase | Statut | Bloqué par |
 |---|---|---|
 | 5 MOD-00 minimal | BLOCKED | entretiens ; `REGULATORY_MATRIX.md` validée par un juriste (REQ-DEC-05 et 20) |
-| 6 gestion locative et modules restants | BLOCKED | entretiens ; REQ-DEC-02 |
+| 6 gestion locative | **EN COURS depuis le GO du responsable du 2026-11-24** : locataires, baux, loyers, quittances et relances construits (voir les sections P6.1 à P6.5), **sans entretiens** ; REQ-DEC-02 **non levée** | hypothèses à valider : `docs/entretiens/TRAME_ENTRETIEN_PHASE6.md` |
+| modules restants (syndic, transaction, état des lieux…) | BLOCKED | entretiens ; aucun GO |
 | 7 automatisation, IA | BLOCKED | MOD-00 en production chez un pilote ; données propres |
 
 ## 4. Ce qui existe déjà et est validé (point de départ)
