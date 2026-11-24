@@ -5,7 +5,7 @@ from accounts.models import Module
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 
 
-class FICHE_COMPTE_COMPTABLE(models.Model):
+class FICHE_COMPTE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     classe_comptable = models.ForeignKey(
         'FICHE_CLASSE_COMPTABLE', on_delete=models.CASCADE)
     # Rattachement direct à l'agence, recopié de la classe (voir save) : permet de contraindre le code et la
@@ -38,7 +38,7 @@ class FICHE_COMPTE_COMPTABLE(models.Model):
         return f"Compte {self.code} {self.designation}"
 
 
-class FICHE_CLASSE_COMPTABLE(models.Model):
+class FICHE_CLASSE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     designation = models.CharField(
@@ -56,7 +56,7 @@ class FICHE_CLASSE_COMPTABLE(models.Model):
         return f"{self.designation}"
 
 
-class FICHE_TYPE_COMPTABILITE(models.Model):
+class FICHE_TYPE_COMPTABILITE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     designation = models.CharField(
@@ -74,7 +74,7 @@ class FICHE_TYPE_COMPTABILITE(models.Model):
         return f"Type de comptabilité --- {self.designation}"
 
 
-class FICHE_JOURNAL_COMPTABLE(models.Model):
+class FICHE_JOURNAL_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     code = models.PositiveIntegerField(
@@ -98,7 +98,7 @@ class FICHE_JOURNAL_COMPTABLE(models.Model):
         return f"journal : {self.designation}"
 
 
-class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):
+class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     cle_public = models.CharField("Clé public", max_length=200,
@@ -112,7 +112,7 @@ class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):
 
 
 
-class OPERATION_DIVERSE(models.Model):
+class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     compte_cptable = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 

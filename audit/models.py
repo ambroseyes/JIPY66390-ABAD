@@ -21,6 +21,7 @@ class Action(models.TextChoices):
     ROLE_MODIFIE = "role_modifie", "Rôle d'un membre modifié"
     MEMBRE_DESACTIVE = "membre_desactive", "Accès d'un membre désactivé"
     MEMBRE_REACTIVE = "membre_reactive", "Accès d'un membre réactivé"
+    REGLEMENT_LOYER = "reglement_loyer", "Règlement de loyer"
 
 
 class Resultat(models.TextChoices):

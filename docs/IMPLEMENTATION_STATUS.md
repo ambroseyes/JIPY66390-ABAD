@@ -127,7 +127,7 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 **Passe outillée avec `ruff` (nommage `N`, sécurité de type bandit `S`, exceptions larges `BLE` et `E722`, logique `B`, `F`)**, sur tout le code ajouté par la branche. Commande : `uvx ruff check --select N,S,BLE,E722,B,F --no-cache <fichiers Python nouveaux>` (et `--select S105,S106,S107,BLE,E722,F` sur les tests nouveaux).
 - Résultat final : **aucun constat** sur les 29 fichiers Python nouveaux (hors migrations et tests) ni sur les tests nouveaux. Aucun mot de passe codé en dur n'a jamais été signalé dans le code ; la sentinelle de fuite de secret des tests est désormais aléatoire.
 - 13 constats au premier passage, traités : exceptions renommées `InvitationInvalideError` et `AdresseDejaUtiliseeError` (convention, avec test) ; variable `User` renommée `user_model` ; **`PORT` du contrôle de santé non validé** (une valeur comme `8000/../x` envoyait une requête : défaut réel, test rouge d'abord, corrigé) ; noms de tables interpolés dans une requête SQL de l'exercice de restauration (désormais échappés par `quote_identifier`, avec test) ; appels de processus et ouverture d'URL justifiés ligne par ligne (`noqa` avec raison : arguments internes, sans shell, schéma `http` et hôte écrits en dur).
-- **Constats hérités, volontairement non touchés** : 88 dans les fichiers que j'ai modifiés, dont 2 sur des lignes que j'ai retouchées mais dont le nom existait déjà (`typCpt_id`, paramètre d'URL existant ; `typCptables`). Les renommer changerait des URL ou des gabarits existants : hors périmètre.
+- **Constats hérités, volontairement non touchés** (*mention périmée : soldés le 2026-11-24, voir « Nettoyage du lint » ci-dessous*) : 88 dans les fichiers que j'ai modifiés, dont 2 sur des lignes que j'ai retouchées mais dont le nom existait déjà (`typCpt_id`, paramètre d'URL existant ; `typCptables`). Les renommer changerait des URL ou des gabarits existants : hors périmètre.
 - Exercice de restauration et suite complète rejoués sur PostgreSQL après ces changements : 12 vérifications OK, 287 tests OK.
 - **Passe `ruff` branchée dans la CI** (`scripts/ci.sh`, étape 1/6, échec rapide ; `ruff==0.17.6` épinglé dans `requirements-dev.txt`, absent des dépendances d'exécution et donc de l'image). Périmètre : le code écrit pendant la remise à niveau (`core`, `audit`, `scripts`, `src/dburl.py`, trois fichiers de `accounts/utility`) avec les règles `N,S,BLE,E722,B,F`, et tout `tests/` avec `S105,S106,S107,BLE,E722,F`. **Prouvé par sabotage** : un mot de passe en dur (S105) et une exception nue (E722) font échouer le script dès l'étape 1 (code 1) ; sur le code sain, les six étapes passent (290 tests). Les 8 imports inutiles d'anciens tests ont été retirés pour que `tests/` entier soit vérifiable.
 - **Périmètre volontairement limité** : les 88 constats hérités des fichiers modifiés ne sont pas dans cette porte (voir ci-dessus). Étendre la porte au reste du dépôt = nettoyer ces constats d'abord, ce qui touche des noms d'URL et de gabarits : à planifier comme un chantier à part.
@@ -282,4 +282,75 @@ Même réserve que P6.1 : **aucun entretien client**, contenu du bail = hypothè
 **Vérifié avant de conclure :** script CI complet (6 étapes, 536 tests) ; suite complète sur PostgreSQL (536) ; vraie commande de démo deux fois sur PostgreSQL ; parcours des quatre comptes ; **douze sabotages détectés** (périmètre de la liste, choix de locataires, choix de colocataires, principal en colocataire, fin avant début, jour de fin, garde locataire, garde documents, N+1, charges vides, colocataires remis à chaque relance, `PROTECT` remplacé par `CASCADE`), état sain avant et après. **Une erreur de ma part rattrapée par les tests :** l'agence témoin recevait d'abord la même référence de bail que la principale.
 
 **Limites :** pas de recherche ni de pagination ; pas de contrôle de chevauchement (deux baux simultanés pour un même bien) ; le bien n'est pas une fiche (texte libre) ; pas de loyers, quittances, indexation ni état des lieux (P6.3 et suivants) ; les anciennes lignes de bail (avant migration) n'ont pas de compte : elles sont invisibles (aucune donnée réelle, décision D3).
+
+## Phase 6, incrément P6.3 : loyers (2026-11-24)
+
+Même réserve : **aucun entretien client**. Les trois questions de conception posées sont restées sans réponse explicite (« passe à P6.3 ») ; j'ai appliqué les valeurs annoncées.
+
+| Choix retenu | Raison |
+|---|---|
+| Échéancier généré **à la création du bail seulement** (une échéance par mois, au jour du début, le dernier jour du mois s'il n'existe pas) ; jusqu'à la date de fin comprise, ou 12 mois après aujourd'hui si la durée est indéterminée | valeur annoncée ; modifier un bail **ne réécrit jamais** un échéancier existant ; « Ajouter les mois manquants » complète après une prolongation |
+| Montant dû = loyer + charges **au moment de la génération** | une révision du loyer n'altère pas les mois déjà créés (**indexation reportée**) |
+| Règlement **partiel autorisé**, trop-perçu refusé (formulaire, contrôle sous verrou, contrainte de base) ; date future refusée | valeur annoncée |
+| Plafond de 360 échéances par bail ; début entre −30 et +10 ans ; durée ≤ 30 ans | une faute de frappe sur l'année ne doit pas créer des milliers de lignes |
+| Annuler un règlement = remettre le cumul à zéro, **réservé au gérant** ; règlements et annulations dans la piste d'audit (action `reglement_loyer`, montant et opération, aucune donnée personnelle) | pas de journal de versements : **une quittance par règlement partiel demandera de le revoir** |
+| Un bail dont une échéance a un règlement ne se supprime pas ; sinon il part avec son échéancier non réglé | l'historique financier ne disparaît pas en silence |
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Échéance de loyer (numéro et date uniques par bail, montants ≥ 0, réglé ≤ dû) ; migrations `md_locative/0005`, `audit/0006` | **TESTED** | `tests/test_rents.py` (54 tests) |
+| Génération (mois courts, année bissextile, jour de fin, durée indéterminée, idempotence, plafond) | **TESTED** | 10 tests dédiés |
+| Page « Loyers » d'un bail (statut par ligne, totaux, requêtes constantes), règlement, annulation ; agences et rôles | **TESTED** | autre agence : 404 ; lecture seule : consulte sans payer ; collaborateur règle, seul le gérant annule |
+| Alertes d'accueil « N loyers impayés » (échu ; soldé exclu ; partiel compté) et « à encaisser d'ici 30 jours » | **TESTED** | 7 tests ; vu sur la démo : « 2 loyers impayés », « 3 loyers à encaisser d'ici 30 jours » |
+| Démo : échéanciers des 5 baux ; règlements posés **à la création du bail seulement** | **TESTED** | un règlement annulé par un testeur ne revient pas à la relance |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 593 tests) ; suite complète sur PostgreSQL (593) ; vraie commande de démo deux fois ; parcours des quatre comptes ; **quatorze sabotages détectés** (échéances d'une autre agence, contrôle sous verrou, ordre des statuts, 31 du mois, jour de fin, réécriture de l'échéancier, audit du règlement, annulation à vide, suppression avec règlements, alerte sur loyers soldés, date future, plafond, bornes de dates, règlements de démo reposés), état sain avant et après. **Erreurs de ma part rattrapées :** un test de modèle réutilisait la même référence de bail ; un jeu de test avait deux échéances à la même date (refusé par la base, à juste titre) ; **la graine de démo concaténait des textes** (`"720.00" + "60.00"`) au lieu d'additionner des montants, car `get_or_create` conserve les valeurs d'entrée : corrigé avec de vrais `Decimal` ; la revue a relevé deux `B008` dans mon test (appel de fonction en valeur par défaut), corrigés. Lacune repérée avant le sabotage : le contrôle sous verrou d'un règlement n'était couvert par aucun test (le formulaire attrape déjà le trop-perçu) ; test ajouté qui neutralise le formulaire.
+
+**Limites :** pas de journal de versements (cumul et dernière date seulement) ; pas de quittances, relances ni indexation ; pas de prorata du dernier mois ; pas de gestion des jours fériés ni de la date de valeur bancaire ; pas de contrôle de chevauchement de baux ; l'échéancier d'un bail à durée indéterminée n'est prolongé que par le bouton (aucune tâche planifiée : Phase 7) ; la porte de lint des tests n'applique pas B008 (corrigé ici, non imposé).
+
+## Phase 6, incrément P6.4 : quittances de loyer (2026-11-24)
+
+Même réserve : **aucun entretien client et aucune validation juridique**. Les deux questions posées sont restées sans réponse explicite (« passe à P6.4 ») ; j'ai appliqué ma valeur recommandée.
+
+| Choix retenu | Raison |
+|---|---|
+| Quittance **seulement pour un mois entièrement réglé** ; un règlement partiel n'en donne pas (redirection avec explication) | sans journal de versements, un reçu partiel n'aurait pas de base fiable ; annuler un règlement retire le droit à la quittance |
+| Détail **loyer / charges conservé sur chaque échéance** (migration `md_locative/0006`) ; pour les lignes antérieures, la quittance n'imprime que le total et le dit | une quittance doit distinguer loyer et charges ; ne jamais les déduire du bail d'aujourd'hui (il a pu changer) |
+| Chaque quittance imprime : « Document généré à titre indicatif : son contenu n'a pas été validé juridiquement » | le contenu légal n'a pas été validé avec un juriste |
+| Numéro = référence du bail / numéro d'échéance (déterministe, sans table de séquence) | simple ; à reprendre si l'on veut une numérotation continue par agence |
+| Texte dessiné ligne à ligne (aucun balisage interprété), caractères hors police remplacés par « ? », lignes coupées à la largeur, pagination, plafond de 400 lignes | un nom contenant `<b>`, `%` ou un caractère non latin ne doit ni s'interpréter ni faire échouer le document |
+| Téléchargement : `application/pdf`, pièce jointe, nom de fichier assaini (slug), jamais mis en cache, **journalisé** (action `telechargement_document`, type « quittance », aucune donnée personnelle), GET seulement | document personnel |
+
+**Nouvelle dépendance : `reportlab==5.1.0`** (BSD, pur Python) + `charset-normalizer==3.5.3`. Choisie après comparaison : `fpdf2` est sous LGPL ; la dernière `reportlab` (5.1.1) datait **du jour même** et n'a pas été retenue (5.1.0 : 33 jours). `uv.lock` ne gagne que ces deux paquets (vérifié ligne par ligne), `requirements.txt` régénéré avec la commande de son en-tête. À revoir périodiquement (mises à jour de sécurité).
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Contenu, PDF, téléchargement, lien dans l'échéancier (mois réglés seulement) | **TESTED** | `tests/test_receipts.py` (33 tests) ; démo : test par rôle et par agence |
+| Texte du PDF relu par un outil **indépendant** (`pypdf`, lancé hors du projet) | **VERIFIED** | accents et « € » corrects, une page, mention juridique présente |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 627 tests) ; suite complète sur PostgreSQL ; vraie commande de démo deux fois ; **seize sabotages détectés** (partiel, autre agence, cache, audit, nom de fichier, caractères hors police, caractères de contrôle, mot trop long, détail du bail actuel, POST, mention, milliers, détail non enregistré, lien sur tous les mois, mois décalé, contrainte total = détail), état sain avant et après. **Erreurs de ma part rattrapées :** l'exception s'appelait `QuittanceImpossible` (la porte de lint exige le suffixe `Error`) ; une ligne de test se comparait à elle-même ; **le PDF portait la date de création du 1er janvier 2000** (rendu « invariant » demandé sans nécessité) : retiré et test ajouté, vérifié dans les deux sens ; mon harnais de sabotage a affiché une sortie vide pour S7 parce que le message d'échec contient un octet nul (`grep` passe en mode binaire) : rejoué et confirmé détecté.
+
+**Limites :** contenu non validé juridiquement ; pas de signature ni de numérotation continue ; pas de reçu pour règlement partiel ; une seule police standard (caractères hors Latin-1/Windows-1252 remplacés par « ? ») ; pas d'envoi par e-mail ; pas de conservation du PDF (régénéré à chaque demande à partir des données, avec la date du jour pour « Fait le »).
+
+## Nettoyage du lint des anciennes applications (2026-11-24)
+
+Demandé par le responsable après le constat de 101 écarts hérités (`docs/TECHNICAL_DEBT.md`). **Aucune fonctionnalité nouvelle** ; comportement inchangé, vérifié par la suite existante.
+
+| Constat | Nombre | Traitement |
+|---|---|---|
+| F401 / F811 : imports inutiles | 20 | supprimés par `ruff --fix` limité à ces règles ; **aucun n'était réexporté** (vérifié fichier par fichier : aucune référence `module.nom` ni `from module import nom` ailleurs) ; le diff ne contient que des suppressions d'imports |
+| B904 : `raise` sans `from` dans un `except` | 26 | 25 × `raise Http404 from None` (objet introuvable) ; 1 × `from erreur` pour le fichier manquant de la GED (la cause reste dans les journaux) |
+| N801 : noms de modèles historiques | 41 | `noqa` motivé ligne par ligne (tables, migrations et références en dépendent) : **aucun renommage de table** |
+| N999 : package `md_GED` | 1 | `noqa` motivé (INSTALLED_APPS, tables `md_ged_*`) |
+| N802 : `index_GED`, `index_EXTRANET`, `index_TRAVAUX` | 3 | fonctions renommées en minuscules ; **les noms de route** (`index_GED`…, utilisés par les gabarits) **ne changent pas** |
+| N803 / N806 / N815 : `GED_id`, `typCpt_id`, `typCptables`, `typCpt` | 10 | identifiants renommés (adresses, vues) ; **les chaînes** (clés de contexte `'typCpt'`, noms de gabarits `list-typCpt.html`) **restent** |
+| F401 dans `src/urls.py` | 1 | import inutile retiré |
+
+**Porte de la CI étendue** : `scripts/ci.sh` analyse maintenant **toutes** les applications de la liste `APPS`, plus `scripts` et `src`, hors dossiers de migrations et `tests.py` vides (exclus explicitement). Deux gardes de contrat nouveaux : une application ajoutée au dépôt doit figurer dans `APPS` (découverte dans le système de fichiers), et chaque paramètre d'adresse doit exister dans la signature de sa vue (`tests/test_urls_contract.py`).
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 630 tests) ; suite complète sur PostgreSQL (630) ; vraie commande de démo deux fois ; 224 requêtes sur les pages sans paramètre pour les quatre rôles : **aucune erreur 5xx** ; **six sabotages détectés** (import inutile, `raise` sans `from`, nom de classe, application hors liste, lint qui ne lit plus la liste, paramètre d'adresse renommé d'un seul côté), état sain avant et après.
+
+**Erreurs de ma part rattrapées :** ma recherche préalable des usages de `typCpt_id` / `GED_id` avait **raté 5 occurrences dans les tests** (appels avec paramètres nommés construits autrement que `kwargs={…}`) : la suite a échoué sur 8 tests, je les ai mis à jour et vérifié par une recherche exhaustive (0 occurrence restante). Mon harnais de sabotage a laissé du **bytecode périmé** (un nom remplacé par un autre de même longueur dans la même seconde) : l'état sain a échoué à tort, le dépôt n'était pas en cause ; vérifié en vidant les caches (à faire à chaque restauration).
+
+**Limites :** la règle `B008` n'est pas dans la porte des tests (j'en ai écrit deux, corrigés à la main) ; les constats d'autres jeux de règles (par exemple style, complexité) n'ont pas été mesurés ; les `noqa` historiques masquent aussi un futur nom non conforme **sur la même ligne** seulement (une nouvelle classe est analysée normalement).
 

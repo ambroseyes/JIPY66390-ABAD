@@ -10,6 +10,7 @@ dependencies = [
     "gunicorn>=27.0.1",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.9",
+    "reportlab==5.1.0",
     "whitenoise>=6.12.0",
 ]
 

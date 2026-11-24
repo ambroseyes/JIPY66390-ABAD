@@ -26,7 +26,7 @@ from tests.factories import make
 DELETE_ROUTES = [
     ("supprimer_classe_comptable", "classe_id", FICHE_CLASSE_COMPTABLE),
     ("supprimer_cpt_comptable", "cpt_id", FICHE_COMPTE_COMPTABLE),
-    ("supprimer_typCpt_comptable", "typCpt_id", FICHE_TYPE_COMPTABILITE),
+    ("supprimer_typCpt_comptable", "typcpt_id", FICHE_TYPE_COMPTABILITE),
     ("supprimer_journalCpt_comptable", "journal_id", FICHE_JOURNAL_COMPTABLE),
     ("supprimer_ODCpt_comptable", "od_id", OPERATION_DIVERSE),
     ("supprimer_APIs", "api_id", FICHE_PAIEMENT_CARTE_BANCAIRE),

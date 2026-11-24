@@ -1,11 +1,19 @@
 """Formulaires de la gestion locative."""
 from django import forms
+from django.utils import timezone
 
 from core.scope import utilisateurs_du_perimetre
+import datetime
 from decimal import Decimal
 
 from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.forms import appliquer_les_styles
+
+
+DEBUT_LE_PLUS_ANCIEN_EN_JOURS = 30 * 366
+DEBUT_LE_PLUS_LOINTAIN_EN_JOURS = 10 * 366
+DUREE_LA_PLUS_LONGUE_EN_JOURS = 30 * 366
+MONTANT_MINIMUM = Decimal("0.01")
 
 
 class LocataireForm(forms.ModelForm):
@@ -84,7 +92,39 @@ class BailForm(forms.ModelForm):
         debut, fin = cleaned.get("date_debut"), cleaned.get("date_fin")
         if debut and fin and fin < debut:
             self.add_error("date_fin", "La date de fin doit être postérieure ou égale à la date de début.")
+        # Bornes qui évitent un échéancier de milliers de lignes à partir d'une faute de frappe sur l'année.
+        aujourd_hui = timezone.localdate()
+        if debut and debut < aujourd_hui - datetime.timedelta(days=DEBUT_LE_PLUS_ANCIEN_EN_JOURS):
+            self.add_error("date_debut", "La date de début remonte à plus de 30 ans : vérifiez l'année.")
+        if debut and debut > aujourd_hui + datetime.timedelta(days=DEBUT_LE_PLUS_LOINTAIN_EN_JOURS):
+            self.add_error("date_debut", "La date de début est dans plus de 10 ans : vérifiez l'année.")
+        if debut and fin and fin > debut + datetime.timedelta(days=DUREE_LA_PLUS_LONGUE_EN_JOURS):
+            self.add_error("date_fin", "Un bail ne peut pas dépasser 30 ans : vérifiez l'année.")
         principal = cleaned.get("locataire")
         if principal is not None and principal in (cleaned.get("colocataires") or []):
             self.add_error("colocataires", "Le locataire principal ne peut pas être aussi colocataire.")
         return cleaned
+
+
+class ReglementForm(forms.Form):
+    """Un règlement (éventuellement partiel) d'une échéance : jamais plus que le reste à payer, jamais dans le futur."""
+    montant = forms.DecimalField(label="Montant réglé (€)", max_digits=10, decimal_places=2, min_value=MONTANT_MINIMUM)
+    date_reglement = forms.DateField(label="Date du règlement (aujourd'hui si vide)", required=False,
+                                     widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+
+    def __init__(self, *args, echeance, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.echeance = echeance
+        appliquer_les_styles(self)
+
+    def clean_montant(self):
+        montant = self.cleaned_data["montant"]
+        if montant > self.echeance.reste_a_payer:
+            raise forms.ValidationError(f"Ce montant dépasse le reste à payer ({self.echeance.reste_a_payer} €).")
+        return montant
+
+    def clean_date_reglement(self):
+        date = self.cleaned_data.get("date_reglement") or timezone.localdate()
+        if date > timezone.localdate():
+            raise forms.ValidationError("Un règlement ne peut pas être daté dans le futur.")
+        return date

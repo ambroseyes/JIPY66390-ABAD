@@ -1,5 +1,6 @@
 """R4.1 : l'intégration continue et la configuration de production sont vérifiables, pas seulement décrites."""
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -126,3 +127,30 @@ class StaticAnalysisInCiTests(unittest.TestCase):
     def test_both_workflow_jobs_install_the_development_requirements(self):
         text = WORKFLOW.read_text(encoding="utf-8")
         self.assertEqual(text.count("-r requirements-dev.txt"), 2, "les deux jobs qui lancent ci.sh doivent installer ruff")
+
+
+class LintScopeTests(unittest.TestCase):
+    """La porte de lint couvre TOUTES les applications du dépôt, pas une liste de fichiers choisis un à un."""
+
+    def ruff_command(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        start = text.index('"$PYTHON" -m ruff check --no-cache --select N,S,BLE,E722,B,F')
+        return text[start:text.index("# Tests :", start)]
+
+    def apps_of_the_script(self):
+        match = re.search(r'(?m)^APPS="([^"]+)"', SCRIPT.read_text(encoding="utf-8"))
+        self.assertIsNotNone(match, "la liste APPS de scripts/ci.sh est introuvable")
+        return set(match.group(1).split())
+
+    def test_every_application_directory_of_the_repository_is_in_the_script_list(self):
+        on_disk = {path.parent.name for path in ROOT.glob("*/apps.py")}
+        self.assertTrue(on_disk, "aucune application trouvée : le test ne vérifierait rien")
+        self.assertEqual(on_disk - self.apps_of_the_script(), set(), "application absente de APPS : hors porte de lint")
+
+    def test_the_lint_step_uses_that_list_and_skips_only_migrations_and_empty_test_stubs(self):
+        command = self.ruff_command()
+        self.assertIn("$APPS", command, "le lint doit analyser la liste APPS, pas des fichiers choisis")
+        for excluded in ("migrations", "tests.py"):
+            self.assertRegex(command, rf"--extend-exclude\s+['\"]?{re.escape(excluded)}", f"{excluded} doit être exclu explicitement")
+        self.assertNotRegex(command, r"--exclude\s", "--exclude remplacerait les exclusions par défaut (venv, .git…)")
+

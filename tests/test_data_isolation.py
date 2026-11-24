@@ -110,11 +110,11 @@ def tearDownModule():
 DETAIL_CASES = [
     ("update_classe_comptable", "supprimer_classe_comptable", "classe_id", FICHE_CLASSE_COMPTABLE),
     ("update_cpt_comptable", "supprimer_cpt_comptable", "cpt_id", FICHE_COMPTE_COMPTABLE),
-    ("update_typCpt_comptable", "supprimer_typCpt_comptable", "typCpt_id", FICHE_TYPE_COMPTABILITE),
+    ("update_typCpt_comptable", "supprimer_typCpt_comptable", "typcpt_id", FICHE_TYPE_COMPTABILITE),
     ("update_journalCpt_comptable", "supprimer_journalCpt_comptable", "journal_id", FICHE_JOURNAL_COMPTABLE),
     ("update_ODCpt_comptable", "supprimer_ODCpt_comptable", "od_id", OPERATION_DIVERSE),
     ("update_APIs", "supprimer_APIs", "api_id", FICHE_PAIEMENT_CARTE_BANCAIRE),
-    ("update_classGD", "supprimer_classGD", "GED_id", FICHE_CLASSEUR),
+    ("update_classGD", "supprimer_classGD", "ged_id", FICHE_CLASSEUR),
     ("update_docGD", "supprimer_docGD", "doc_id", FICHE_DOCUMENT),
     ("update_extranet", "supprimer_extranet", "extra_id", FICHE_EXTRANET),
     ("update_dossier_travaux", "supprimer_dossier_travaux", "id", FICHE_DOSSIER_TRAVAUX),

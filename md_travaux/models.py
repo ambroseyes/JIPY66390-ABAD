@@ -1,6 +1,5 @@
 from django.db import models
 from django.contrib.auth.models import User
-import uuid
 
 
 from md_locative.models import (
@@ -15,7 +14,7 @@ from md_syndic.models import FICHE_COPROPRIETE
 
 
 
-class FICHE_EQUIPEMENT(models.Model):
+class FICHE_EQUIPEMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date_installation = models.DateField(
         "Date d'installation",
         auto_now=False, 
@@ -46,7 +45,7 @@ class FICHE_EQUIPEMENT(models.Model):
         abstract = True
 
 
-class FICHE_EQUIPEMENT_GESTION_LOCATIVE(FICHE_EQUIPEMENT):
+class FICHE_EQUIPEMENT_GESTION_LOCATIVE(FICHE_EQUIPEMENT):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     periode_demd_attest = models.CharField(
         "Période de demande d'attestation", 
         max_length=200
@@ -69,7 +68,7 @@ class FICHE_EQUIPEMENT_GESTION_LOCATIVE(FICHE_EQUIPEMENT):
 
 
 
-class FICHE_EQUIPEMENT_COPROPRIETE(FICHE_EQUIPEMENT):
+class FICHE_EQUIPEMENT_COPROPRIETE(FICHE_EQUIPEMENT):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     coproprio = models.ForeignKey(
         FICHE_COPROPRIETE, 
         on_delete=models.CASCADE,
@@ -83,7 +82,7 @@ class FICHE_EQUIPEMENT_COPROPRIETE(FICHE_EQUIPEMENT):
 
 
 
-class FICHE_TYPE_EQUIPEMENT(models.Model):
+class FICHE_TYPE_EQUIPEMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     code = models.CharField("Code", max_length=50)
     desigantion = models.CharField(
         "Désigantion", 
@@ -96,7 +95,7 @@ class FICHE_TYPE_EQUIPEMENT(models.Model):
 
 
 
-class FICHE_NUMEROTATION_ORDRE_SERVICE(models.Model):
+class FICHE_NUMEROTATION_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     racine_numero = models.CharField("Racine des numéro", max_length=4)
     dernier_numro = models.CharField("Dernier numéro", max_length=4)
 
@@ -105,7 +104,7 @@ class FICHE_NUMEROTATION_ORDRE_SERVICE(models.Model):
 
 
 
-class FICHE_PHOTO_SINISTRE(models.Model):
+class FICHE_PHOTO_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     desigantion = models.CharField(
         "Désignation", 
         max_length=250,
@@ -125,7 +124,7 @@ class FICHE_PHOTO_SINISTRE(models.Model):
         return f"{self.id}-{self.desigantion}"
 
 
-class FICHE_CARNET_BORD(models.Model):
+class FICHE_CARNET_BORD(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date = models.DateField(
         "Date", 
         auto_now=False, 
@@ -147,7 +146,7 @@ class FICHE_CARNET_BORD(models.Model):
 
 
 
-class FICHE_TYPE_INCIDENT(models.Model):
+class FICHE_TYPE_INCIDENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     designation = models.CharField(
         "Désignation", 
         max_length=250,
@@ -168,7 +167,7 @@ class FICHE_TYPE_INCIDENT(models.Model):
 
 
 
-class FICHE_SINISTRE(models.Model):
+class FICHE_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     STATUTS = (
         ('ouvert','Ouvert'),
         ('fermer','Fermé/Cloturé'),
@@ -237,7 +236,7 @@ class FICHE_SINISTRE(models.Model):
         return f"{self.id} sinistre-{self.desigantion}"
 
 
-class FICHE_INTERVENTION(models.Model):
+class FICHE_INTERVENTION(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
 
     STATUTS = (
         ('prevision','Prévision'),
@@ -317,7 +316,7 @@ class FICHE_INTERVENTION(models.Model):
 
 
 
-class FICHE_ORDRE_SERVICE(models.Model):
+class FICHE_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date_creation = models.DateField(
         "Date de création", 
         auto_now=False, 
@@ -391,7 +390,7 @@ class FICHE_ORDRE_SERVICE(models.Model):
 
 
 
-class FICHE_DOSSIER_TRAVAUX(models.Model):
+class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     STATUTS = (
         ('prevision','Prévision'),
         ('en_attente','En attente'),
@@ -486,7 +485,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):
 
 
 
-class FICHE_PHOTO(models.Model):
+class FICHE_PHOTO(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     desigantion = models.CharField(
         "Désignation", 
         max_length=250,
@@ -508,7 +507,7 @@ class FICHE_PHOTO(models.Model):
 
 
 
-class FICHE_TYPE_TRAVAUX(models.Model):
+class FICHE_TYPE_TRAVAUX(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     designation = models.CharField(
         "Nom de la catégorie", 
         max_length=250,
@@ -519,7 +518,7 @@ class FICHE_TYPE_TRAVAUX(models.Model):
         return f"{self.id}-{self.designation}"
 
 
-class FICHE_AUTRE_INFOS(models.Model):
+class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     artisan = models.ForeignKey(
         FICHE_FOURNISSEUR, 
         on_delete=models.DO_NOTHING
@@ -570,7 +569,7 @@ class FICHE_AUTRE_INFOS(models.Model):
         return f"{self.dossier_travaux}--infos supplémentaire"
     
 
-class COMMONFIELD_PROPOSITION(models.Model):
+class COMMONFIELD_PROPOSITION(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date = models.DateField(
         "Date", 
         auto_now=False, 
@@ -633,7 +632,7 @@ class COMMONFIELD_PROPOSITION(models.Model):
 
 
 
-class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):
+class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     dossier_travaux = models.ForeignKey(
         FICHE_DOSSIER_TRAVAUX, 
         on_delete=models.CASCADE,
@@ -649,7 +648,7 @@ class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):
     def __str__(self):
         return f"{self.id}-proposition dossier travaux"
 
-class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):
+class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     sinistre = models.ForeignKey(
         FICHE_SINISTRE, 
         on_delete=models.CASCADE,
@@ -668,7 +667,7 @@ class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):
 
 
 
-class COMMONFIELD_DEMANDE_DEVIS(models.Model):
+class COMMONFIELD_DEMANDE_DEVIS(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date = models.DateField(
         "Date", 
         auto_now=False, 
@@ -690,7 +689,7 @@ class COMMONFIELD_DEMANDE_DEVIS(models.Model):
 
 
 
-class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):
+class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     sinistre = models.ForeignKey(
         "FICHE_SINISTRE", 
         on_delete=models.CASCADE,
@@ -711,7 +710,7 @@ class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):
 
 
 
-class FICHE_DEMANDE_AVIS_TRAVAUX(COMMONFIELD_DEMANDE_DEVIS):
+class FICHE_DEMANDE_AVIS_TRAVAUX(COMMONFIELD_DEMANDE_DEVIS):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     dossier_travaux = models.ForeignKey(
         "FICHE_DOSSIER_TRAVAUX", 
         on_delete=models.CASCADE,

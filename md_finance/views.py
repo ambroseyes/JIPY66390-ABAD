@@ -97,7 +97,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -141,7 +141,7 @@ class DeletePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, pret_id, *args, **kwargs):
@@ -169,7 +169,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, pret_id, *args, **kwargs):
@@ -212,7 +212,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, echean_id, *args, **kwargs):
@@ -258,7 +258,7 @@ class DeleteEcheancePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginReq
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, echean_id, *args, **kwargs):

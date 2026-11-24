@@ -17,7 +17,7 @@ from tests.factories import make
 ROUTES = [
     ("update_classe_comptable", lambda o: {"classe_id": o.pk}, FICHE_CLASSE_COMPTABLE),
     ("update_cpt_comptable", lambda o: {"cpt_id": o.pk}, FICHE_COMPTE_COMPTABLE),
-    ("update_typCpt_comptable", lambda o: {"typCpt_id": o.pk}, FICHE_TYPE_COMPTABILITE),
+    ("update_typCpt_comptable", lambda o: {"typcpt_id": o.pk}, FICHE_TYPE_COMPTABILITE),
     ("update_journalCpt_comptable", lambda o: {"journal_id": o.pk}, FICHE_JOURNAL_COMPTABLE),
     ("update_ODCpt_comptable", lambda o: {"od_id": o.pk}, OPERATION_DIVERSE),
     ("update_APIs", lambda o: {"api_id": o.pk}, FICHE_PAIEMENT_CARTE_BANCAIRE),

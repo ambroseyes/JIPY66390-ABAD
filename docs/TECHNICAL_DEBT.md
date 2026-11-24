@@ -39,3 +39,5 @@ Proposition : un incrément dédié, tests d'abord (les vues concernées sont co
 
 **Erreur de méthode à ne pas répéter :** une première mesure de ce périmètre a affiché « All checks passed! » parce que la liste de fichiers n'était pas découpée par zsh ; la mesure valide passe par `xargs` et vérifie l'absence de l'avertissement « Failed to lint ».
 
+**Mise à jour du 2026-11-24 : dette de lint soldée** (101 → 0 constat sur les règles N, S, BLE, E722, B, F ; voir « Nettoyage du lint » dans `IMPLEMENTATION_STATUS.md`). Les noms historiques sont marqués un à un ; la porte de la CI couvre maintenant toutes les applications.
+

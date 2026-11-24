@@ -22,7 +22,7 @@ from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, F
 from md_extranet.models import FICHE_EXTRANET
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
-from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -33,7 +33,7 @@ GERANT, COLLAB, LECTEUR, AUTRE = ("gerant@demo.example", "collaborateur@demo.exa
 # Seuils de la démo, nommés : un changement de règle se fait ici, pas dans les tests.
 LONGUEUR_MINIMALE_MOT_DE_PASSE = 12          # mot de passe fourni par DEMO_PASSWORD
 LONGUEUR_MOT_DE_PASSE_GENERE = 12            # au moins, pour les mots de passe tirés au hasard
-MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "baux": 4, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
+MINIMUM_PAR_MODULE = {"propriétaires": 5, "locataires": 4, "baux": 4, "loyers": 40, "mandats et projets": 4, "classeurs": 3, "documents": 4, "classes": 4,
                       "comptes": 8, "types de comptabilité": 2, "journaux": 3, "opérations diverses": 3, "clés API": 1,
                       "prêts": 2, "échéances": 12, "dossiers de travaux": 3, "extranets": 2}
 MINIMUM_ECHEANCES_REGLEES = 3
@@ -47,7 +47,7 @@ def fixed_length_password(length):
     alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
     return "".join(secrets.choice(alphabet) for _ in range(length - 2)) + "7-"
 MODELS = {
-    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "baux": FICHE_CONTRAT_BAIL_locat, "mandats et projets": FICHE_PROJET_MANDAT,
+    "propriétaires": FICHE_PROPRIETAIRE_locat, "locataires": FICHE_LOCATAIRE_locat, "baux": FICHE_CONTRAT_BAIL_locat, "loyers": EcheanceLoyer, "mandats et projets": FICHE_PROJET_MANDAT,
     "classeurs": FICHE_CLASSEUR, "documents": FICHE_DOCUMENT, "classes": FICHE_CLASSE_COMPTABLE,
     "comptes": FICHE_COMPTE_COMPTABLE, "types de comptabilité": FICHE_TYPE_COMPTABILITE,
     "journaux": FICHE_JOURNAL_COMPTABLE, "opérations diverses": OPERATION_DIVERSE,
@@ -364,6 +364,55 @@ class EveryUserTypeCanTryTheModulesTests(TestCase):
         self.login(AUTRE)
         self.assertNotContains(self.client.get(reverse("liste_baux")), mine.first().designation)
         self.assertEqual(self.client.get(reverse("modifier_bail", args=[mine.first().pk])).status_code, 404)
+
+    def test_the_rents_show_every_status_and_the_home_raises_the_rent_alerts(self):
+        today = datetime.date.today()
+        mine = EcheanceLoyer.objects.filter(user__email=GERANT)
+        self.assertEqual({e.statut(today) for e in mine}, {"Réglé", "Partiel", "En retard", "À venir"})
+        for bail in FICHE_CONTRAT_BAIL_locat.objects.filter(user__email=GERANT):
+            self.assertTrue(bail.echeances_loyer.exists(), f"{bail.designation} sans échéancier")
+        self.login(GERANT)
+        home = self.client.get(reverse("index_annones"))
+        self.assertContains(home, "loyers impayés")
+        self.assertContains(home, "à encaisser")
+        schedule = self.client.get(reverse("liste_loyers", args=[mine.first().bail_id]))
+        self.assertContains(schedule, "Échéance n°")
+
+    def test_each_role_gets_the_expected_rent_permissions(self):
+        due = EcheanceLoyer.objects.filter(user__email=GERANT, date_echeance__gt=datetime.date.today()).first()
+        url = reverse("enregistrer_reglement", args=[due.pk])
+        self.login(LECTEUR)
+        self.assertEqual(self.client.post(url, {"montant": "10"}).status_code, 403)
+        self.login(AUTRE)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.login(COLLAB)
+        self.assertEqual(self.client.post(url, {"montant": "10"}).status_code, 302)
+        self.assertEqual(self.client.post(reverse("supprimer_reglement", args=[due.pk])).status_code, 403)
+        self.login(GERANT)
+        self.assertEqual(self.client.post(reverse("supprimer_reglement", args=[due.pk])).status_code, 302)
+
+    def test_a_tester_can_download_a_receipt_for_a_settled_demo_month_but_not_for_an_unpaid_one(self):
+        today = datetime.date.today()
+        mine = EcheanceLoyer.objects.filter(user__email=GERANT)
+        settled = next(e for e in mine if e.statut(today) == "Réglé")
+        late = next(e for e in mine if e.statut(today) == "En retard")
+        for compte in (GERANT, COLLAB, LECTEUR):
+            with self.subTest(compte=compte):
+                self.login(compte)
+                response = self.client.get(reverse("telecharger_quittance", args=[settled.pk]))
+                self.assertEqual((response.status_code, response["Content-Type"]), (200, "application/pdf"))
+                self.assertTrue(response.content.startswith(b"%PDF-"))
+        self.assertEqual(self.client.get(reverse("telecharger_quittance", args=[late.pk])).status_code, 302)
+        self.login(AUTRE)
+        self.assertEqual(self.client.get(reverse("telecharger_quittance", args=[settled.pk])).status_code, 404)
+        self.assertTrue(all(e.loyer is not None and e.charges is not None for e in mine), "détail conservé dans la démo")
+
+    def test_a_tester_who_cancels_a_demo_payment_does_not_get_it_back_on_the_next_run(self):
+        paid = EcheanceLoyer.objects.filter(user__email=GERANT, montant_regle__gt=0).first()
+        EcheanceLoyer.objects.filter(pk=paid.pk).update(montant_regle=0, date_dernier_reglement=None)
+        seed()
+        paid.refresh_from_db()
+        self.assertEqual(paid.montant_regle, 0)
 
     def test_the_other_agency_has_its_own_leases(self):
         self.assertGreaterEqual(FICHE_CONTRAT_BAIL_locat.objects.filter(user__email=AUTRE).count(), 1)

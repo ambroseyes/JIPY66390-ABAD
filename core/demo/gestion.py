@@ -1,7 +1,10 @@
 """Données de démo des modules de gestion : propriétaires, mandats, documents, travaux, extranet."""
+from decimal import Decimal
+
 from django.core.files.base import ContentFile
 
 from core.demo.outils import dans, obtenir
+from md_locative.loyers import generer_echeances
 from md_extranet.models import FICHE_EXTRANET
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat,
@@ -46,28 +49,52 @@ def locataires(responsable, liste):
                     adress=ADRESSE_FICTIVE) for _, nom, email, telephone in liste]
 
 
+def _regler(bail, mode):
+    """Règlements de démonstration des mois échus : tous (sauf le dernier : en retard), un seul partiel, ou aucun."""
+    echus = list(bail.echeances_loyer.filter(date_echeance__lt=dans(0)).order_by("numero"))
+    if mode == "retard":
+        regles = echus[:-1]
+    elif mode == "tout":
+        regles = echus
+    else:
+        regles = []
+    for echeance in regles:
+        echeance.montant_regle, echeance.date_dernier_reglement = echeance.montant, echeance.date_echeance
+        echeance.save(update_fields=["montant_regle", "date_dernier_reglement"])
+    if mode == "partiel":  # un mois échu réglé en partie (donc en retard) et un acompte sur le prochain (donc partiel)
+        prochaine = bail.echeances_loyer.filter(date_echeance__gte=dans(0)).order_by("numero").first()
+        for echeance, montant, date in ((echus[0] if echus else None, "200.00", None), (prochaine, "100.00", dans(0))):
+            if echeance is not None:
+                echeance.montant_regle = Decimal(montant)
+                echeance.date_dernier_reglement = date or echeance.date_echeance
+                echeance.save(update_fields=["montant_regle", "date_dernier_reglement"])
+
+
 def baux(responsable, locataires_, proprietaires_, complet):
     """Un bail en cours, un avec colocataire, un terminé, un à venir : de quoi voir chaque statut.
 
     Les colocataires ne sont posés qu'à la création du bail : un testeur qui en retire un ne le voit pas revenir.
     """
-    plan = [  # référence, rang du locataire, colocataires (rangs), début, fin, loyer
-        ("BAIL-DEMO-01", 0, (), -200, 165, "720.00"),
-        ("BAIL-DEMO-02", 1, (2,), -30, 700, "950.00"),
-        ("BAIL-DEMO-03", 3, (), -500, -20, "540.00"),
-        ("BAIL-DEMO-04", 2, (), 15, None, "610.00"),
+    plan = [  # référence, rang du locataire, colocataires (rangs), début, fin, loyer, règlements
+        ("BAIL-DEMO-01", 0, (), -200, 165, "720.00", "retard"),
+        ("BAIL-DEMO-02", 1, (2,), -30, 700, "950.00", "partiel"),
+        ("BAIL-DEMO-03", 3, (), -500, -20, "540.00", "tout"),
+        ("BAIL-DEMO-04", 2, (), 15, None, "610.00", None),
     ]
     if not complet:  # l'agence témoin se distingue au premier coup d'œil : autre référence, un seul bail
-        plan = [("BAIL-TEMOIN-01", 0, (), -90, 270, "480.00")]
+        plan = [("BAIL-TEMOIN-01", 0, (), -90, 270, "480.00", "tout")]
     creees = []
-    for reference, rang, colocs, debut, fin, loyer in plan:
+    for reference, rang, colocs, debut, fin, loyer, reglements in plan:
         bail, cree = FICHE_CONTRAT_BAIL_locat.objects.get_or_create(
             user=responsable, designation=reference,
             defaults={"locataire": locataires_[rang % len(locataires_)], "proprietaire": proprietaires_[rang % len(proprietaires_)],
                       "adresse_du_bien": ADRESSE_FICTIVE, "date_debut": dans(debut), "date_fin": None if fin is None else dans(fin),
-                      "loyer_mensuel": loyer, "charges_mensuelles": "60.00", "depot_garantie": loyer, "nature": "habitation"})
-        if cree:
+                      "loyer_mensuel": Decimal(loyer), "charges_mensuelles": Decimal("60.00"), "depot_garantie": Decimal(loyer),
+                      "nature": "habitation"})
+        if cree:  # tout ce qui suit n'est posé qu'à la création : un testeur qui modifie ne voit rien revenir
             bail.colocataires.set([locataires_[c % len(locataires_)] for c in colocs])
+            generer_echeances(bail)
+            _regler(bail, reglements)
         creees.append(bail)
     return creees
 

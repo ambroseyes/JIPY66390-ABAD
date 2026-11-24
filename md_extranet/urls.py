@@ -7,7 +7,7 @@ from md_extranet import views
 urlpatterns = [
     path(
         '', 
-        views.index_EXTRANET, 
+        views.index_extranet, 
         name="index_EXTRANET"
     ),
 
