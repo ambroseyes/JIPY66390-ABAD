@@ -17,7 +17,7 @@ Conséquence : tant que ces valeurs sont actives, quiconque obtient le dépôt (
 
 1. **Mot de passe de la messagerie (le plus exposé).** Dans le fournisseur du compte d'envoi : révoquer l'ancien mot de passe ou « mot de passe d'application », en créer un nouveau, vérifier dans le journal de connexions du compte qu'aucun accès inconnu n'a eu lieu. Si le même mot de passe sert ailleurs : le changer partout.
 2. **Clé secrète Django.** En générer une nouvelle (50 caractères aléatoires minimum) avec un générateur local, la placer **uniquement** dans le gestionnaire de secrets ou l'environnement de l'hébergeur (`DJANGO_SECRET_KEY`), jamais dans un fichier suivi. Effet à annoncer : les sessions ouvertes, les jetons de réinitialisation de mot de passe et les liens signés en cours sont invalidés (tout le monde doit se reconnecter). Les invitations de l'application utilisent des jetons hachés en base : elles ne dépendent pas de cette clé.
-3. **Comptes de la base SQLite historique.** Si ce fichier a contenu de vrais comptes ou de vraies données : considérer ces mots de passe compromis, demander leur changement, et décider avec vous de la suite pour les données personnelles (information des personnes concernées si elles sont réelles).
+3. **Comptes de la base SQLite historique.** **Réponse du propriétaire le 2026-11-24 : ce fichier ne contient que des données d'essai** (déclaré, non vérifié par l'assistant). Aucune information de personnes à faire. Si un mot de passe d'essai y sert aussi ailleurs, le changer ailleurs. Si une vraie donnée y apparaît un jour, reprendre cette étape.
 4. **Clé de paiement conservée pour la démo (D8).** Elle est stockée en clair en base (SEC-06 partiel). Si c'est une vraie clé : la révoquer chez le prestataire de paiement et en créer une autre ; la démo n'utilise qu'une fausse clé.
 5. **Purger l'historique (après 1 à 4, pas avant).** Réécrire l'historique (par exemple avec `git filter-repo`) pour retirer la base SQLite et les anciennes versions de `settings.py`, sur **toutes** les branches, puis pousser en forçant et demander à chaque collaborateur de recloner. La purge ne remplace pas la rotation : les copies existantes gardent les anciennes valeurs. **Ne rien forcer sans votre accord explicite** ; sauvegarder le dépôt avant.
 6. **Rechercher d'autres secrets.** Lancer un détecteur sur tout l'historique (par exemple `gitleaks detect` ou `trufflehog git file://.`) et traiter chaque trouvaille comme ci-dessus.
@@ -28,7 +28,7 @@ Conséquence : tant que ces valeurs sont actives, quiconque obtient le dépôt (
 - [ ] Ancien mot de passe de messagerie refusé à la connexion
 - [ ] Nouvelle clé Django en place sur la plateforme de démo, absente de tout fichier suivi
 - [ ] Journal de connexions de la messagerie sans accès inconnu
-- [ ] Décision prise sur la base SQLite historique (données réelles ou fictives)
+- [x] Décision prise sur la base SQLite historique : données d'essai (déclaré le 2026-11-24)
 - [ ] Historique purgé et recloné, ou décision écrite de ne pas purger
 - [ ] Détecteur de secrets : zéro résultat actif
 
