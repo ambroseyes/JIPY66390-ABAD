@@ -1,3 +1,8 @@
+import logging
+import smtplib
+
+from django.core.exceptions import ObjectDoesNotExist
+from django.core.mail import BadHeaderError
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.generic.base import TemplateResponseMixin, View
@@ -15,6 +20,8 @@ from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404, HttpResponse
+
+logger = logging.getLogger(__name__)
 
 
 @login_required(login_url="accounts_login")
@@ -89,7 +96,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
-        form = self.form(instance=self.extranet, data=request.POST, user=request.user)
+        form = self.form(instance=self.extranet, data=request.POST, files=request.FILES, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -187,14 +194,22 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     
     def post(self, request, user_id, *args, **kwargs):
         user = self.get_model(request, user_id)
-        user.extranet_infos.iscription = False
-        user.extranet_infos.save()
-
-        BaseEmailMessage(
-            template_name='email/desinscrip_extra.html').send(to=[user.email]
-        )
-
-        messages.error(request, "Désinscription réussis avec success")
+        try:
+            infos = user.extranet_infos
+        except ObjectDoesNotExist:  # ce propriétaire ne s'est jamais inscrit : rien à désinscrire
+            raise Http404 from None
+        if not infos.iscription:
+            messages.info(request, "Ce propriétaire est déjà désinscrit.")
+            return redirect("inscription_extranet")
+        infos.iscription = False
+        infos.save()
+        try:
+            BaseEmailMessage(template_name='email/desinscrip_extra.html').send(to=[user.email])
+        except (OSError, smtplib.SMTPException, BadHeaderError):
+            logger.exception("e-mail de désinscription non envoyé (propriétaire %s)", user.pk)
+            messages.warning(request, "Désinscription enregistrée, mais l'e-mail de confirmation n'a pas pu être envoyé.")
+        else:
+            messages.success(request, "Désinscription effectuée.")
         return redirect("inscription_extranet")
 
 

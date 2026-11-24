@@ -106,7 +106,8 @@ def _formulaire(request, instance, est_mandat):
             dossier = form.save(commit=False)
             if instance is None:  # l'auteur reste celui qui a créé la fiche
                 dossier.user = request.user
-            dossier.adress_mandat = dossier.proprio_mandat.adress or ""
+            if instance is None or "proprio_mandat" in form.changed_data:  # l'adresse signée ne bouge pas si le propriétaire déménage
+                dossier.adress_mandat = dossier.proprio_mandat.adress or ""
             if instance is None:
                 dossier.is_mandat = est_mandat
             dossier.save()

@@ -58,9 +58,16 @@ class NoSecretInTheKitTests(unittest.TestCase):
                 with self.subTest(path=path.name, line=number):
                     self.assertIsNone(pattern.search(line))
 
+    def test_a_database_url_in_the_kit_never_carries_a_real_password(self):
+        pattern = re.compile(r"://[^:/\s@]+:([^@\s]+)@")
+        for path in (COMPOSE, ENV_EXAMPLE, INIT):
+            for number, line in enumerate(text(path).splitlines(), 1):
+                for password in pattern.findall(line):
+                    with self.subTest(path=path.name, line=number):
+                        self.assertTrue(password.startswith("CHANGER") or password.startswith("$"), "mot de passe en clair dans une adresse")
+
     def test_the_real_env_file_is_never_tracked(self):
-        ignore = text(ROOT / ".gitignore") + text(ROOT / ".dockerignore")
-        self.assertRegex(ignore, r"(?m)^\.env$|^deploy/demo/\.env$|^\*\.env$")
+        self.assertRegex(text(ROOT / ".gitignore"), r"(?m)^\.env$|^deploy/demo/\.env$|^\*\.env$", "c'est Git qu'il faut protéger, pas seulement Docker")
 
 
 class ExposureTests(unittest.TestCase):
@@ -111,9 +118,16 @@ class LeastPrivilegeTests(unittest.TestCase):
 
     def test_only_the_one_shot_init_service_gets_the_owner_credentials(self):
         self.assertRegex(service_block("init"), r"(?m)^\s+env_file:")
-        for name in ("app", "proxy"):
+        services = [n for n in re.findall(r"(?m)^  ([a-z_]+):\s*$", text(COMPOSE).split("\nnetworks:")[0]) if n != "init"]
+        self.assertTrue({"app", "proxy"} <= set(services), services)
+        for name in services:
+            block = service_block(name)
             with self.subTest(service=name):
-                self.assertNotIn("OWNER", service_block(name))
+                if name != "db":  # la base crée le rôle propriétaire : elle le connaît forcément
+                    self.assertNotIn("OWNER", block)
+                self.assertNotRegex(block, r"(?m)^\s+env_file:", "tout le .env, propriétaire compris, atteindrait ce conteneur")
+                self.assertNotRegex(block, r"(?m)^\s+-\s*\S*\.env\b", "le fichier .env ne se monte pas non plus")
+                self.assertNotIn("<<:", block, "une ancre YAML pourrait importer l'environnement de init")
 
 
 class DemoSafetyTests(unittest.TestCase):
@@ -137,8 +151,8 @@ class DemoSafetyTests(unittest.TestCase):
 
     def test_the_init_script_migrates_with_the_owner_role_and_runs_the_app_with_the_runtime_role(self):
         script = text(INIT)
-        self.assertIn("DJANGO_DATABASE_URL_OWNER", script)
-        self.assertIn("migrate", script)
+        self.assertRegex(script, r'(?m)^\s*DJANGO_DATABASE_URL="\$DJANGO_DATABASE_URL_OWNER"\s+python manage\.py migrate',
+                         "la migration doit s'exécuter AVEC l'adresse du rôle propriétaire, sur la même ligne")
 
     def test_every_variable_of_the_compose_file_is_documented_in_the_env_example(self):
         used = set(re.findall(r"\$\{([A-Z][A-Z0-9_]+)", text(COMPOSE) + text(CADDY)))

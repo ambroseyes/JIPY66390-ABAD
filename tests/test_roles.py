@@ -98,7 +98,7 @@ class RoleEnforcementTests(TestCase):
         response = self.client.post(reverse("accounts_login"), {"email": "lecteur2@agence.fr", "password": password})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.client.get(reverse("accounts_mon_compte")).status_code, 200)
-        self.assertIn(self.client.get(reverse("accounts_logout")).status_code, (200, 302))
+        self.assertIn(self.client.post(reverse("accounts_logout")).status_code, (200, 302))
 
     def test_anonymous_requests_are_left_to_the_login_redirect(self):
         self.assertEqual(self.client.post(reverse("add_classe_comptable"), {"designation": "X"}).status_code, 302)

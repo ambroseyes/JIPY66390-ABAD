@@ -1,3 +1,9 @@
+import logging
+import smtplib
+
+from django.core.mail import BadHeaderError
+from django.db import IntegrityError, transaction
+from django.views.decorators.http import require_POST
 from django.shortcuts import redirect, render
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
@@ -23,6 +29,31 @@ from audit.services import record
 
 def accounts_register_index(request):
     return render(request, "accounts/index_creation_compt.html")
+
+
+logger = logging.getLogger(__name__)
+
+
+def _creer_compte(request, form_user, form):
+    """Crée l'utilisateur ET son profil dans UNE transaction (jamais d'utilisateur sans profil), puis envoie l'e-mail.
+
+    L'e-mail part après la création : sa panne est journalisée et signalée, elle n'annule pas l'inscription.
+    Renvoie (utilisateur, e-mail_envoyé).
+    """
+    with transaction.atomic():
+        new_user = form_user.save(commit=False)
+        new_user.username = form.cleaned_data['email']
+        new_user.set_password(form.cleaned_data['password'])
+        new_user.save()
+        profil = form.save(commit=False)
+        profil.user = new_user
+        profil.save()
+    try:
+        send_email_login(request, new_user)
+    except (OSError, smtplib.SMTPException, BadHeaderError):
+        logger.exception("e-mail de connexion non envoyé (utilisateur %s)", new_user.pk)
+        return new_user, False
+    return new_user, True
 
 
 def accounts_login(request):
@@ -73,15 +104,15 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
         form = self.form(request.POST)
         
         if form_user.is_valid() and form.is_valid():
-            new_user = form_user.save(commit=False)
-            new_user.username = form.cleaned_data['email']
-            new_user.set_password(form.cleaned_data['password'])
-            new_user.save()
-
-            particulier = form.save(commit=False)
-            particulier.user = new_user
-            particulier.save()
-            send_email_login(request, new_user)
+            try:
+                new_user, mail_envoye = _creer_compte(request, form_user, form)
+            except IntegrityError:
+                logger.exception("inscription refusée par la base")
+                form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
+                self.context['form'] = form
+                return render(request, self.template_name, self.context)
+            if not mail_envoye:
+                messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
             messages.success(
                 request, 
                 "Votre compte <b>PARTICULIER</b>  a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
@@ -110,16 +141,15 @@ class AccountsRegisterEntrep(TemplateResponseMixin, View):
         form = self.form(request.POST)
 
         if form_user.is_valid() and form.is_valid():
-            new_user = form_user.save(commit=False)
-            new_user.username = form.cleaned_data['email']
-            new_user.set_password(form.cleaned_data['password'])
-            new_user.save()
-
-            entrep = form.save(commit=False)
-            entrep.user = new_user
-            entrep.save()
-
-            send_email_login(request, new_user)
+            try:
+                new_user, mail_envoye = _creer_compte(request, form_user, form)
+            except IntegrityError:
+                logger.exception("inscription refusée par la base")
+                form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
+                self.context['form'] = form
+                return render(request, self.template_name, self.context)
+            if not mail_envoye:
+                messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
             messages.success(
                 request, 
                 "Votre compte <b>ENTREPRISE</b> a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
@@ -148,16 +178,15 @@ class AccountsRegisterPro(TemplateResponseMixin, View):
         form = self.form(request.POST)
 
         if form_user.is_valid() and form.is_valid():
-            new_user = form_user.save(commit=False)
-            new_user.username = form.cleaned_data['email']
-            new_user.set_password(form.cleaned_data['password'])
-            new_user.save()
-
-            pro = form.save(commit=False)
-            pro.user = new_user
-            pro.save()
-
-            send_email_login(request, new_user)
+            try:
+                new_user, mail_envoye = _creer_compte(request, form_user, form)
+            except IntegrityError:
+                logger.exception("inscription refusée par la base")
+                form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
+                self.context['form'] = form
+                return render(request, self.template_name, self.context)
+            if not mail_envoye:
+                messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
             messages.success(
                 request, 
                 "Votre compte <b>PRO</b> a été crée avec succès<br> <b>Merci de vous connecter</b>"
@@ -170,6 +199,7 @@ class AccountsRegisterPro(TemplateResponseMixin, View):
 
 
 @login_required(login_url="accounts_login")
+@require_POST  # une déconnexion par simple lien (GET) pourrait être déclenchée depuis un autre site
 def accounts_logout(request):
     if request.user.is_authenticated:
         record(Action.DECONNEXION, request=request)

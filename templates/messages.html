@@ -6,5 +6,11 @@
         {% if message.tags == 'success' %}
             {% include 'code-messages/success.html' %}
         {% endif %}
+        {% if message.tags == 'warning' %}
+            {% include 'code-messages/warning.html' %}
+        {% endif %}
+        {% if message.tags == 'info' %}
+            {% include 'code-messages/info.html' %}
+        {% endif %}
     {% endfor %}
 {% endif %}
