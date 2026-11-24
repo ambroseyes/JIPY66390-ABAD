@@ -1,11 +1,12 @@
 """R3.1 : piste d'audit en ajout seul (ADR-0006) et journalisation des actions sensibles."""
 import secrets
 import tempfile
+import unittest
 from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db import DatabaseError, connection
+from django.db import DatabaseError, connection, transaction
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
@@ -50,9 +51,17 @@ class AppendOnlyTests(TestCase):
         statements = (f"UPDATE {table} SET resultat = 'echec' WHERE id = %s",
                       f"DELETE FROM {table} WHERE id = %s")
         for sql in statements:
-            with self.subTest(sql=sql.split(" WHERE")[0]), self.assertRaises(DatabaseError), connection.cursor() as cursor:
+            # Point de sauvegarde : sur PostgreSQL, une requête refusée abandonne sinon toute la transaction du test.
+            with self.subTest(sql=sql.split(" WHERE")[0]), self.assertRaises(DatabaseError), transaction.atomic(), \
+                    connection.cursor() as cursor:
                 cursor.execute(sql, [self.event.pk])
         self.assertEqual(AuditEvent.objects.filter(pk=self.event.pk, resultat=Resultat.SUCCES).count(), 1)
+
+    @unittest.skipUnless(connection.vendor == "postgresql", "TRUNCATE n'existe pas sur SQLite")
+    def test_postgresql_also_refuses_truncate(self):
+        with self.assertRaises(DatabaseError), transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(f"TRUNCATE {AuditEvent._meta.db_table}")
+        self.assertEqual(AuditEvent.objects.filter(pk=self.event.pk).count(), 1)
 
 
 class RecordServiceTests(TestCase):

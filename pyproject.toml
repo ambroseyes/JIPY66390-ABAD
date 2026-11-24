@@ -7,5 +7,7 @@ dependencies = [
     "django-phonenumber-field[phonenumbers]>=9.0.0",
     "django-templated-mail>=1.1.1",
     "django-widget-tweaks>=1.6.0",
+    "gunicorn>=27.0.1",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.9",
 ]

@@ -73,3 +73,12 @@ class CiFilesTests(unittest.TestCase):
         self.assertIn("pull_request", text)
         self.assertRegex(text, r"permissions:\s*\n\s+contents:\s*read")
         self.assertNotIn("secrets.", text, "la CI n'a besoin d'aucun secret")
+
+    def test_the_workflow_also_runs_the_suite_on_postgresql_without_any_password(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("image: postgres:16", text)
+        self.assertIn("DJANGO_DATABASE_URL", text)
+        # Service éphémère isolé du job : authentification « trust », donc aucun mot de passe à écrire dans le dépôt.
+        self.assertIn("POSTGRES_HOST_AUTH_METHOD: trust", text)
+        self.assertNotRegex(text, r"postgres(ql)?://[^:@\s]+:[^@\s]+@")
+

@@ -13,11 +13,21 @@ django-templated-mail==1.1.1
     # via xxl-webdesign-django
 django-widget-tweaks==1.6.0
     # via xxl-webdesign-django
+gunicorn==27.0.1
+    # via xxl-webdesign-django
 phonenumbers==9.0.44
     # via django-phonenumber-field
 pillow==13.0.0
     # via xxl-webdesign-django
+psycopg==3.3.9
+    # via xxl-webdesign-django
+psycopg-binary==3.3.9 ; implementation_name != 'pypy'
+    # via psycopg
 sqlparse==0.6.1
     # via django
+typing-extensions==4.16.0 ; python_full_version < '3.13'
+    # via psycopg
 tzdata==2026.6 ; sys_platform == 'win32'
-    # via django
+    # via
+    #   django
+    #   psycopg
