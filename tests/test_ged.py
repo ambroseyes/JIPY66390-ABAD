@@ -32,8 +32,8 @@ def tearDownModule():
 class GedBase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!", first_name="Alice")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!", first_name="Bob")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", first_name="Alice")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", first_name="Bob")
 
     def as_user(self, user):
         self.client.force_login(user)

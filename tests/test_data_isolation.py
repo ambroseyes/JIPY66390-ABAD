@@ -45,8 +45,8 @@ LISTS = [
 class DataIsolationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def test_each_list_shows_only_own_objects(self):
         for url, model in LISTS:
@@ -75,8 +75,8 @@ class DataIsolationTests(TestCase):
 class DocumentOwnershipTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def test_document_outside_any_classeur_belongs_to_its_creator(self):
         doc = make(FICHE_DOCUMENT, self.alice)
@@ -134,8 +134,8 @@ class ForeignObjectAccessTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def test_other_account_gets_404_on_edit_and_delete(self):
         self.client.raise_request_exception = False

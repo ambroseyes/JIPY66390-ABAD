@@ -19,7 +19,7 @@ def parameterless_routes(resolver, prefix=""):
 
 class PagesSmokeTests(TestCase):
     def test_no_page_crashes_for_a_logged_in_user(self):
-        user = User.objects.create_user("demo", "demo@example.fr", "Demo-2026-pass!")
+        user = User.objects.create_user("demo", "demo@example.fr")
         self.client.raise_request_exception = False  # une page cassée doit être signalée, pas interrompre le parcours
         self.client.force_login(user)
         routes = [r for r in parameterless_routes(get_resolver()) if not r.startswith(SKIPPED_PREFIXES)]
