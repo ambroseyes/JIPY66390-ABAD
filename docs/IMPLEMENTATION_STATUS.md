@@ -169,3 +169,15 @@ La branche `security/phase1-isolation` a été poussée (35 commits, `8e87435`).
 
 **Limites :** la contrainte reste par compte en base (étendue à l'agence par le formulaire seulement) ; un compte dont la classe change de propriétaire change de propriétaire (le propriétaire suit la classe) ; les unicités restantes de R1.8 (`FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name`) ne sont pas traitées ; la donnée étant antérieure à D3, la migration n'a été éprouvée que sur des jeux d'exemple.
 
+## Preuve des gardes d'erreur des scripts (revue de l'ensemble de la branche)
+
+Chaque garde d'exception des scripts (`with_pg_env.py`, `checksums.py`, `restore_drill.py`, `healthcheck.py`) a été **neutralisée une à une** dans une copie jetable, et le test correspondant doit échouer. Résultat final : **11 gardes sur 11 détectées** (commande introuvable 127, exécution impossible 126, URL invalide, accès au dossier, `SHA256SUMS` illisible, signature et vérification d'un fichier illisible, `pg_dump` introuvable, serveur injoignable, empreinte d'un fichier absent, contrôle de santé).
+
+Ce passage a trouvé des trous que les revues précédentes avaient laissés :
+- **4 gardes sans aucun test** (commande introuvable, accès au dossier, serveur injoignable, fichier restauré manquant) : tests ajoutés.
+- **1 garde dont le test était trop faible** (URL invalide de `with_pg_env`) : il n'exigeait qu'un code non nul, ce qu'une trace Python aurait aussi satisfait. Il exige maintenant le code 2, l'absence de trace et un message explicite. Le sabotage ne l'avait pas détectée avant ce durcissement.
+
+Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sensible ni motif de secret sur l'ensemble des différences avec `master`.
+
+**Limite :** l'outil de sabotage vit dans le dossier temporaire de la session (chemins en dur) et n'est pas versionné. Les résultats sont ici ; un outil portable reste à écrire si l'on veut le rejouer à l'avenir.
+
