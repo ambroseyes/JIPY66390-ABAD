@@ -1,0 +1,9 @@
+{% extends request.user.is_authenticated|yesno:"base_app.html,base_erreur.html" %}
+{% block titre %}Accès refusé{% endblock %}
+{% block content %}
+<h1>Accès refusé</h1>
+<div class="carte carte--danger">
+  <p>{% if message %}{{ message }}{% else %}Vous n'avez pas le droit d'effectuer cette action.{% endif %}</p>
+  <div class="actions"><a class="bouton bouton--secondaire" href="/">Retour à l'accueil</a></div>
+</div>
+{% endblock %}

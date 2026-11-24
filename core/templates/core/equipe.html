@@ -1,0 +1,57 @@
+{% extends "base_app.html" %}
+{% block titre %}Équipe{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Équipe</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Équipe de {{ organisation.nom }}</h1>
+
+{% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+
+<div class="carte">
+  <h2>Membres</h2>
+  {% for membre in membres %}
+    <div class="actions">
+      <span>{{ membre.user.email }}{% if not membre.user.is_active %} <strong>(désactivé)</strong>{% endif %} — {{ membre.get_role_display }}</span>
+      <form method="post" action="{% url 'equipe_changer_role' membre.pk %}">{% csrf_token %}
+        <label class="visuellement-cache" for="role-{{ membre.pk }}">Rôle de {{ membre.user.email }}</label>
+        <select name="role" id="role-{{ membre.pk }}">
+          {% for valeur, libelle in roles %}<option value="{{ valeur }}"{% if valeur == membre.role %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="bouton bouton--secondaire" aria-label="Changer le rôle de {{ membre.user.email }}">Changer le rôle</button>
+      </form>
+      {% if membre.user.is_active %}
+        {% if membre.user_id != request.user.pk %}
+          <form method="post" action="{% url 'equipe_desactiver_membre' membre.pk %}">{% csrf_token %}
+            <button type="submit" class="bouton bouton--secondaire" aria-label="Désactiver l'accès de {{ membre.user.email }}">Désactiver l'accès</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'equipe_reactiver_membre' membre.pk %}">{% csrf_token %}
+          <button type="submit" class="bouton bouton--secondaire" aria-label="Réactiver l'accès de {{ membre.user.email }}">Réactiver l'accès</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<div class="carte">
+  <h2>Invitations en attente</h2>
+  {% for invitation in invitations %}
+    <form method="post" action="{% url 'equipe_revoquer_invitation' invitation.pk %}" class="actions">{% csrf_token %}
+      <span>{{ invitation.email }} — {{ invitation.get_role_display }} (jusqu'au {{ invitation.expire_le|date:"d/m/Y" }})</span>
+      <button type="submit" class="bouton bouton--secondaire" aria-label="Révoquer l'invitation de {{ invitation.email }}">Révoquer</button>
+    </form>
+  {% empty %}
+    <p>Aucune invitation en attente.</p>
+  {% endfor %}
+</div>
+
+<div class="carte">
+  <h2>Inviter une personne</h2>
+  <p>Elle reçoit un lien à usage unique pour créer son accès et choisir son mot de passe. Aucun mot de passe n'est envoyé par e-mail.</p>
+  <form method="post" action="{% url 'equipe_inviter' %}">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="erreur">{{ form.non_field_errors|first }}</p>{% endif %}
+    {% for field in form %}{% include "champ_formulaire.html" with field=field %}{% endfor %}
+    <div class="actions"><button type="submit" class="bouton">Envoyer l'invitation</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -5,20 +5,20 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 #from django.core.mail import send_mail
 from templated_mail.mail import BaseEmailMessage
-from django.utils.crypto import get_random_string
 
 
 from md_extranet.forms import ExtranetForm
 
 from md_extranet.models import FICHE_EXTRANET
-from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from accounts.utility.request_context import request_context
-from django.http import Http404
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
+from django.http import Http404, HttpResponse
 
 
 @login_required(login_url="accounts_login")
-def index_EXTRANET(request):
+def index_extranet(request):
     return render(request, "md_extranet/index.html")
 
 
@@ -30,7 +30,7 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_extranet/pages/extranet/list_extranet.html"
 
     def get(self, request, *args, **kwargs):
-        extranets = FICHE_EXTRANET.objects.filter(user=request.user)
+        extranets = FICHE_EXTRANET.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['extranets'] = extranets
         return render(request, self.template_name, self.context)
 
@@ -43,12 +43,12 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form = self.form(request.POST, request.FILES)
+        form = self.form(request.POST, request.FILES, user=request.user)
 
         if form.is_valid():
             extranet = form.save(commit=False)
@@ -72,38 +72,42 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.extranet = FICHE_EXTRANET.objects.get(
                 id=extra_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
 
-        self.context['form'] = self.form(instance=self.extranet)
+        self.context['form'] = self.form(instance=self.extranet, user=request.user)
         self.context['extranet'] = self.extranet
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
-        form = self.form(
-            instance=self.extranet, 
-            data=request.POST
-        )
+        form = self.form(instance=self.extranet, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
             messages.success(request, "Extranet modifier avec success")
             return redirect("list_extranet")
 
+        self.context['extranet'] = self.extranet
+
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
 
-class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteExtranet(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'cet extranet'
+    retour = 'list_extranet'
+    libelle_retour = 'Extranets'
+    nav_actif = 'proprietaires'
 
     extranet = None
 
@@ -111,14 +115,14 @@ class DeleteExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.extranet = FICHE_EXTRANET.objects.get(
                 id=extra_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
-    def get(self, request, extra_id, *args, **kwargs):
+    def post(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
         if self.extranet.image_logo:
             self.extranet.image_logo.close()
@@ -140,46 +144,29 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, user_id):
         try:
+            # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
             self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id
+                id=user_id, user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
     def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
-        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user=request.user)
+        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user__in=utilisateurs_du_perimetre(request.user))
         self.context['proprios'] = proprios
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, user_id, *args, **kwargs):
-        user = self.get_model(request, user_id)
-        if user.extranet_infos:
-            user.extranet_infos.iscription = True
-            send_email_extranet(
-                request, 
-                user
-            )
-        else:
-            self.extranet = FICHE_EXTRANET.objects.first()
-            user.extranet_infos.username = user.email
-            user.extranet_infos.password = get_random_string(10)
-
-            #================send email
-            send_email_extranet(
-                request, 
-                user
-            )
-            user.extranet_infos.iscription = True
-            user.extranet_infos.email_envoye = True
-        
-        user.extranet_infos.save()
-
-        messages.success(request, "Inscription réussis avec success")
-        return redirect("inscription_extranet")
-
+        # Inscription désactivée (décision D5) : l'ancien code lisait des champs inexistants et prévoyait
+        # d'envoyer un mot de passe par e-mail. À remplacer par un jeton d'activation avec MOD-08.
+        self.get_model(request, user_id)  # un propriétaire d'un autre compte reste un 404
+        return HttpResponse(
+            "L'inscription à l'espace propriétaires est indisponible pour le moment.",
+            status=410, content_type="text/plain; charset=utf-8",
+        )
 
 
 class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
@@ -189,12 +176,13 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, user_id):
         try:
+            # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
             self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id
+                id=user_id, user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
-            raise Http404
+            raise Http404 from None
     
     
     def post(self, request, user_id, *args, **kwargs):

@@ -1,0 +1,92 @@
+# Démo publique : application + PostgreSQL + proxy HTTPS (Caddy). Indépendant de l'hébergeur (décision D4) : toute machine
+# Linux avec Docker et un nom de domaine qui pointe dessus convient.
+#
+#   cp deploy/demo/env.example deploy/demo/.env      # puis remplir (le fichier .env n'est JAMAIS suivi par Git)
+#   docker compose -f deploy/demo/docker-compose.yml --env-file deploy/demo/.env up -d --build
+#
+# Seul le proxy est joignable depuis Internet (80 et 443). L'application et la base ne publient aucun port.
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_OWNER_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_OWNER_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [interne]
+
+  app:
+    build:
+      context: ../..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Seulement ce dont l'application a besoin : jamais le fichier .env entier. Les identifiants du rôle PROPRIÉTAIRE de la
+    # base ne vont qu'au service d'initialisation ; une faille dans l'application ne les donne donc pas.
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS}
+      DJANGO_DEMO_MODE: ${DJANGO_DEMO_MODE:-true}
+      DJANGO_EMAIL_BACKEND: ${DJANGO_EMAIL_BACKEND}
+      DJANGO_RENT_REMINDER_EMAIL: ${DJANGO_RENT_REMINDER_EMAIL:-false}
+      DJANGO_BEHIND_TLS_PROXY: ${DJANGO_BEHIND_TLS_PROXY:-true}
+      DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-3600}
+      DJANGO_HSTS_INCLUDE_SUBDOMAINS: ${DJANGO_HSTS_INCLUDE_SUBDOMAINS:-false}
+      DJANGO_HSTS_PRELOAD: ${DJANGO_HSTS_PRELOAD:-false}
+      DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-true}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-WARNING}
+      DJANGO_DEFAULT_FROM_EMAIL: ${DJANGO_DEFAULT_FROM_EMAIL:-}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY}
+      DJANGO_DATABASE_URL: ${DJANGO_DATABASE_URL}
+    volumes:
+      - app-data:/data
+    networks: [interne]
+
+  # Une seule exécution par déploiement : migrations (rôle propriétaire) puis jeu de données fictives (sans rien effacer).
+  init:
+    build:
+      context: ../..
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    entrypoint: ["sh", "scripts/demo_init.sh"]
+    volumes:
+      - app-data:/data
+    restart: "no"
+    networks: [interne]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [interne]
+
+volumes:
+  db-data:
+  app-data:
+  caddy-data:
+
+networks:
+  interne:

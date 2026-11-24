@@ -1,4 +1,3 @@
-from random import choices
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -7,7 +6,7 @@ from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_loc
 
 
 
-class FICHE_ELEMENT(models.Model):
+class FICHE_ELEMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE, 
             verbose_name="Autheur", db_index=True)
     designation = models.CharField("Désignation",max_length=200)
@@ -20,7 +19,7 @@ class FICHE_ELEMENT(models.Model):
 
 
 
-class FICHE_SOUS_ELEMENT(models.Model):
+class FICHE_SOUS_ELEMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     element = models.ForeignKey(FICHE_ELEMENT, on_delete=models.CASCADE, 
             verbose_name="Élement concerné")
     designation = models.CharField("Désignation",max_length=50)
@@ -31,7 +30,7 @@ class FICHE_SOUS_ELEMENT(models.Model):
 
 
 
-class FICHE_DESCRIPTION_LOCATION(models.Model):
+class FICHE_DESCRIPTION_LOCATION(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     bien = models.ForeignKey(FICHE_BIEN_LOCATIVE_locat, on_delete=models.CASCADE)
     element = models.ManyToManyField(FICHE_ELEMENT,
             verbose_name="Liste des élements") #une description de bien concerne plusieurs élements
@@ -46,7 +45,7 @@ class FICHE_DESCRIPTION_LOCATION(models.Model):
 
 
 
-class FICHE_REDACTION_ETAT_LIEUX(models.Model):
+class FICHE_REDACTION_ETAT_LIEUX(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     CHOICES = (
         ('entrée', 'Entrée'),
         ('sortie', 'Sortie')

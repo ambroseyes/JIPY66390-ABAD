@@ -30,8 +30,8 @@ def tearDownModule():
 class MandatsBase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!", first_name="Alice")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!", first_name="Bob")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", first_name="Alice")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", first_name="Bob")
         cls.owner_a = make(FICHE_PROPRIETAIRE_locat, cls.alice)
         cls.owner_a.adress = "12 rue des Lilas, 97118 Saint-François"
         cls.owner_a.save()

@@ -6,6 +6,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from core.scope import utilisateurs_du_perimetre
+from audit.models import Action
+from audit.services import record
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
@@ -17,11 +20,11 @@ LOGIN = "accounts_login"
 
 
 def _mes_classeurs(request):
-    return FICHE_CLASSEUR.objects.filter(user=request.user)
+    return FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
 
 
 def _mes_documents(request):
-    return FICHE_DOCUMENT.objects.filter(user=request.user).select_related("classeur", "proprietaire")
+    return FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related("classeur", "proprietaire")
 
 
 def _supprimer_le_fichier(document):
@@ -33,7 +36,7 @@ def _supprimer_le_fichier(document):
 
 
 @login_required(login_url=LOGIN)
-def index_GED(request):
+def index_ged(request):
     return render(request, "md_GD/hub.html", {
         "nav_actif": "documents",
         "nb_classeurs": _mes_classeurs(request).count(),
@@ -56,7 +59,8 @@ def _formulaire_classeur(request, instance):
     form = ClasseGDForm(request.POST if request.method == "POST" else None, instance=instance, user=request.user)
     if request.method == "POST" and form.is_valid():
         classeur = form.save(commit=False)
-        classeur.user = request.user
+        if instance is None:  # l'auteur reste celui qui a créé la fiche
+            classeur.user = request.user
         classeur.save()
         messages.success(request, "Classeur modifié." if instance else "Classeur enregistré.")
         return redirect("list_classGD")
@@ -74,14 +78,14 @@ def add_classeur(request):
 
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
-def update_classeur(request, GED_id):
-    return _formulaire_classeur(request, get_object_or_404(_mes_classeurs(request), pk=GED_id))
+def update_classeur(request, ged_id):
+    return _formulaire_classeur(request, get_object_or_404(_mes_classeurs(request), pk=ged_id))
 
 
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
-def supprimer_classeur(request, GED_id):
-    classeur = get_object_or_404(_mes_classeurs(request), pk=GED_id)
+def supprimer_classeur(request, ged_id):
+    classeur = get_object_or_404(_mes_classeurs(request), pk=ged_id)
     nb = FICHE_DOCUMENT.objects.filter(classeur=classeur).count()
     refus = None
     if nb:
@@ -117,7 +121,8 @@ def _formulaire_document(request, instance):
                           instance=instance, user=request.user)
     if request.method == "POST" and form.is_valid():
         document = form.save(commit=False)
-        document.user = request.user
+        if instance is None:
+            document.user = request.user
         document.save()
         if ancien_fichier and ancien_fichier != document.fichier.name:
             try:
@@ -169,7 +174,8 @@ def telecharger_document(request, doc_id):
     document = get_object_or_404(_mes_documents(request), pk=doc_id)
     try:
         fichier = document.fichier.open("rb")
-    except (FileNotFoundError, ValueError):
-        raise Http404("Fichier introuvable")
+    except (FileNotFoundError, ValueError) as erreur:
+        raise Http404("Fichier introuvable") from erreur  # la cause reste dans les journaux : un fichier manquant se diagnostique
     nom = f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"
+    record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="document", objet_id=document.pk)
     return FileResponse(fichier, as_attachment=True, filename=nom)

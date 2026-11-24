@@ -1,0 +1,71 @@
+"""Gestion des membres d'une agence par son gérant (décision D9).
+
+Retirer l'accès d'un membre = désactiver son compte (réversible), jamais le supprimer : ses fiches restent à
+l'agence et la piste d'audit garde son acteur. Une agence garde toujours au moins un gérant actif.
+"""
+from django.contrib.auth import get_user_model
+from django.db import transaction
+
+from core.models import Membre, Role
+
+
+class DernierGerantError(Exception):
+    """L'opération laisserait l'agence sans gérant actif."""
+
+
+class AutoDesactivationError(Exception):
+    """Un gérant ne peut pas désactiver son propre accès (il s'enfermerait dehors)."""
+
+
+def _verrouiller(organisation):
+    """Fige les membres de l'agence pendant l'opération (évite deux retraits simultanés du dernier gérant)."""
+    return list(Membre.objects.select_for_update().select_related("user").filter(organisation=organisation))
+
+
+def _autres_gerants_actifs(membres, cible):
+    return sum(1 for m in membres if m.pk != cible.pk and m.role == Role.GERANT and m.user.is_active)
+
+
+def _est_gerant_actif(membre):
+    return membre.role == Role.GERANT and membre.user.is_active
+
+
+@transaction.atomic
+def changer_role(membre_id, nouveau_role):
+    """Renvoie (ancien_role, nouveau_role), ou None si rien ne change. DernierGerantError si le dernier gérant actif descend."""
+    cible = Membre.objects.get(pk=membre_id)
+    membres = _verrouiller(cible.organisation)
+    cible = next(m for m in membres if m.pk == cible.pk)
+    if cible.role == nouveau_role:
+        return None
+    if _est_gerant_actif(cible) and nouveau_role != Role.GERANT and _autres_gerants_actifs(membres, cible) == 0:
+        raise DernierGerantError()
+    ancien, cible.role = cible.role, nouveau_role
+    cible.save(update_fields=["role"])
+    return ancien, nouveau_role
+
+
+@transaction.atomic
+def desactiver(membre_id, acteur):
+    """Désactive le compte du membre ; renvoie False s'il l'était déjà."""
+    cible = Membre.objects.get(pk=membre_id)
+    if cible.user_id == acteur.pk:
+        raise AutoDesactivationError()
+    membres = _verrouiller(cible.organisation)
+    cible = next(m for m in membres if m.pk == cible.pk)
+    if not cible.user.is_active:
+        return False
+    if _est_gerant_actif(cible) and _autres_gerants_actifs(membres, cible) == 0:
+        raise DernierGerantError()
+    get_user_model().objects.filter(pk=cible.user_id).update(is_active=False)
+    return True
+
+
+@transaction.atomic
+def reactiver(membre_id):
+    """Réactive le compte du membre ; renvoie False s'il l'était déjà."""
+    cible = Membre.objects.select_related("user").get(pk=membre_id)
+    if cible.user.is_active:
+        return False
+    get_user_model().objects.filter(pk=cible.user_id).update(is_active=True)
+    return True

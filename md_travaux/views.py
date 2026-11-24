@@ -7,12 +7,14 @@ from md_travaux.forms import DossierTravauxForm
 
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 from accounts.utility.request_context import request_context
+from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 
 
 
 @login_required(login_url="accounts_login")
-def index_TRAVAUX(request):
+def index_travaux(request):
     return render(request, "md_travaux/index.html")
 
 
@@ -24,7 +26,7 @@ class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         return render(request, self.template_name, self.context)
 
 
@@ -36,12 +38,12 @@ class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             dossier_travo = form.save(commit=False)
@@ -65,26 +67,23 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
 
-        self.context['form'] = self.form(instance=self.d_travo)
+        self.context['form'] = self.form(instance=self.d_travo, user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
-        form = self.form(
-            instance=self.d_travo, 
-            data=request.POST
-        )
+        form = self.form(instance=self.d_travo, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -95,7 +94,12 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteDossierTravaux(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce dossier de travaux'
+    retour = 'liste_dossier_travaux'
+    libelle_retour = 'Dossiers de travaux'
+    nav_actif = 'travaux'
 
     d_travo = None
 
@@ -103,14 +107,14 @@ class DeleteDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
-    def get(self, request, id, *args, **kwargs):
+    def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
         self.d_travo.delete()
         messages.error(request, "Dossier travaux supprimer avec success")
@@ -126,7 +130,7 @@ class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         return render(request, self.template_name, self.context)
 
 
@@ -138,12 +142,12 @@ class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             dossier_travo = form.save(commit=False)
@@ -167,26 +171,23 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
 
-        self.context['form'] = self.form(instance=self.d_travo)
+        self.context['form'] = self.form(instance=self.d_travo, user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
-        form = self.form(
-            instance=self.d_travo, 
-            data=request.POST
-        )
+        form = self.form(instance=self.d_travo, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -198,7 +199,12 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
 
-class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
+class DeleteDemandeDevis(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, View):
+    # GET : confirmation sans écriture ; POST : suppression (ConfirmDeleteMixin).
+    libelle = 'ce dossier de travaux'
+    retour = 'liste_dossier_travaux'
+    libelle_retour = 'Dossiers de travaux'
+    nav_actif = 'travaux'
 
     d_travo = None
 
@@ -206,14 +212,14 @@ class DeleteDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
-    def get(self, request, id, *args, **kwargs):
+    def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
         self.d_travo.delete()
         messages.error(request, "Dossier travaux supprimer avec success")

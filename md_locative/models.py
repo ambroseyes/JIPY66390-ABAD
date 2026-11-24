@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -6,7 +8,7 @@ from md_extranet.models import FICHE_EXTRANET
 
         
 
-class FICHE_PROPRIETAIRE_locat(models.Model):
+class FICHE_PROPRIETAIRE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -30,20 +32,40 @@ class FICHE_PROPRIETAIRE_locat(models.Model):
 
 
 
-class FICHE_LOCATAIRE_locat(models.Model):
+class FICHE_LOCATAIRE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="locataires",
+        verbose_name="Compte auquel appartient la fiche",
+        null=True,
+        blank=True,
+        editable=False,
+    )
     name = models.CharField("Nom du locataire", max_length=200)
+    # Facultatifs : hypothèses de départ, à confirmer avec de vrais utilisateurs.
+    email = models.EmailField("Adresse e-mail", max_length=254, blank=True, default="")
+    telephone = models.CharField("Téléphone", max_length=30, blank=True, default="")
+    adress = models.TextField("Adresse", null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            # Unique par compte, mais plusieurs locataires sans e-mail restent possibles.
+            models.UniqueConstraint(fields=["user", "email"], condition=~models.Q(email=""),
+                                    name="locataire_email_unique_par_compte"),
+        ]
 
     def __str__(self):
         return self.name
 
-class FICHE_LOCATION_locat(models.Model):
+class FICHE_LOCATION_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     name = models.CharField("Nom de la location", max_length=200)
 
     def __str__(self):
         return self.name
 
 
-class FICHE_FOURNISSEUR(models.Model):
+class FICHE_FOURNISSEUR(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     name = models.CharField("Nom de l'artisan", max_length=200)
 
     def __str__(self):
@@ -51,14 +73,14 @@ class FICHE_FOURNISSEUR(models.Model):
 
 
 
-class FICHE_CONTACT_locat(models.Model):
+class FICHE_CONTACT_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     name = models.CharField("Nom du contact", max_length=200)
 
     def __str__(self):
         return self.name
 
 
-class FICHE_BIEN_LOCATIVE_locat(models.Model):
+class FICHE_BIEN_LOCATIVE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation du bien", 
         max_length=200)
     
@@ -67,7 +89,7 @@ class FICHE_BIEN_LOCATIVE_locat(models.Model):
         return self.designation
 
 
-class TYPE_BAIL(models.Model):
+class TYPE_BAIL(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation", 
         max_length=50)
 
@@ -75,7 +97,7 @@ class TYPE_BAIL(models.Model):
         return self.designation 
 
 
-class FICHE_IMMEUBLE_locat(models.Model):
+class FICHE_IMMEUBLE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation", 
         max_length=50)    
 
@@ -84,13 +106,157 @@ class FICHE_IMMEUBLE_locat(models.Model):
 
 
 
-class FICHE_CONTRAT_BAIL_locat(models.Model):
-    designation = models.CharField("Désignation", max_length=200)
+class FICHE_CONTRAT_BAIL_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+    """Un bail : un locataire principal, des colocataires facultatifs, une période et un loyer.
+
+    Hypothèses de départ (aucun entretien client) : le bien est décrit en texte libre, la nature est une liste fixe,
+    le propriétaire et la date de fin sont facultatifs. Les colonnes qui n'existaient pas sont nulles en base pour
+    les anciennes lignes ; le formulaire exige les champs utiles.
+    """
+    STATUT_A_VENIR, STATUT_EN_COURS, STATUT_TERMINE, STATUT_INCOMPLET = "À venir", "En cours", "Terminé", "À compléter"
+    NATURES = [("habitation", "Habitation (vide)"), ("meuble", "Habitation meublée"),
+               ("commercial", "Commercial"), ("autre", "Autre")]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="baux", verbose_name="Compte auquel appartient la fiche",
+        null=True, blank=True, editable=False,
+    )
+    designation = models.CharField("Référence du bail", max_length=200)
+    nature = models.CharField("Nature du bail", max_length=20, choices=NATURES, default="habitation")
+    # PROTECT : un locataire lié à un bail (même terminé) ne disparaît pas en silence avec son historique.
+    locataire = models.ForeignKey(
+        FICHE_LOCATAIRE_locat, on_delete=models.PROTECT, related_name="baux", verbose_name="Locataire principal",
+        null=True, blank=True,
+    )
+    colocataires = models.ManyToManyField(
+        FICHE_LOCATAIRE_locat, related_name="baux_en_colocation", verbose_name="Colocataires", blank=True,
+    )
+    proprietaire = models.ForeignKey(
+        FICHE_PROPRIETAIRE_locat, on_delete=models.PROTECT, related_name="baux", verbose_name="Propriétaire",
+        null=True, blank=True,
+    )
+    adresse_du_bien = models.CharField("Adresse du bien loué", max_length=255, blank=True, default="")
+    date_debut = models.DateField("Date de début", null=True, blank=True)
+    date_fin = models.DateField("Date de fin (vide : durée indéterminée)", null=True, blank=True)
+    loyer_mensuel = models.DecimalField("Loyer mensuel (€)", max_digits=10, decimal_places=2, default=0)
+    charges_mensuelles = models.DecimalField("Charges mensuelles (€)", max_digits=10, decimal_places=2, default=0)
+    depot_garantie = models.DecimalField("Dépôt de garantie (€)", max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "designation"], name="bail_reference_unique_par_compte"),
+            models.CheckConstraint(
+                condition=models.Q(date_fin__isnull=True) | models.Q(date_debut__isnull=True)
+                | models.Q(date_fin__gte=models.F("date_debut")),
+                name="bail_fin_apres_debut"),
+            models.CheckConstraint(condition=models.Q(loyer_mensuel__gte=0), name="bail_loyer_positif"),
+        ]
+
+    def statut(self, aujourd_hui):
+        """À venir, en cours (le jour de fin compris) ou terminé ; « à compléter » si la date de début manque."""
+        if self.date_debut is None:
+            return self.STATUT_INCOMPLET
+        if aujourd_hui < self.date_debut:
+            return self.STATUT_A_VENIR
+        if self.date_fin is not None and aujourd_hui > self.date_fin:
+            return self.STATUT_TERMINE
+        return self.STATUT_EN_COURS
 
     def __str__(self):
         return self.designation
 
 
+
+
+class EcheanceLoyer(models.Model):
+    """Un mois de loyer d'un bail : ce qui est dû (loyer + charges à la génération) et ce qui a été réglé.
+
+    Hypothèses de départ (aucun entretien client) : règlement partiel autorisé, trop-perçu refusé ; seul le cumul
+    réglé et la date du dernier règlement sont conservés (pas de journal de versements : une quittance par
+    règlement partiel demandera de le revoir). Un bail dont une échéance a un règlement ne se supprime pas.
+    """
+    STATUT_REGLE, STATUT_PARTIEL, STATUT_EN_RETARD, STATUT_A_VENIR = "Réglé", "Partiel", "En retard", "À venir"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="echeances_loyer",
+                             verbose_name="Compte auquel appartient la fiche", null=True, blank=True, editable=False)
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="echeances_loyer",
+                             verbose_name="Bail")
+    numero = models.PositiveIntegerField("Numéro de l'échéance")
+    date_echeance = models.DateField("Date d'échéance")
+    montant = models.DecimalField("Montant dû (€)", max_digits=10, decimal_places=2)
+    # Détail du moment de la génération (une quittance doit distinguer loyer et charges) ; nul pour les lignes
+    # créées avant que le détail soit conservé : la quittance n'en invente alors aucun.
+    loyer = models.DecimalField("Dont loyer (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    charges = models.DecimalField("Dont charges (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    montant_regle = models.DecimalField("Montant réglé (€)", max_digits=10, decimal_places=2, default=0)
+    date_dernier_reglement = models.DateField("Date du dernier règlement", null=True, blank=True)
+
+    class Meta:
+        ordering = ["bail", "numero"]
+        constraints = [
+            models.UniqueConstraint(fields=["bail", "numero"], name="echeance_loyer_numero_unique_par_bail"),
+            models.UniqueConstraint(fields=["bail", "date_echeance"], name="echeance_loyer_date_unique_par_bail"),
+            models.CheckConstraint(condition=models.Q(montant__gte=0), name="echeance_loyer_montant_positif"),
+            models.CheckConstraint(condition=models.Q(montant_regle__gte=0), name="echeance_loyer_regle_positif"),
+            models.CheckConstraint(condition=models.Q(montant_regle__lte=models.F("montant")),
+                                   name="echeance_loyer_pas_de_trop_percu"),
+            # Tolérance d'un demi-centime : SQLite additionne en virgule flottante (0,10 + 0,20 n'y vaut pas 0,30).
+            models.CheckConstraint(
+                condition=models.Q(loyer__isnull=True) | models.Q(charges__isnull=True) | (
+                    models.Q(montant__gte=models.F("loyer") + models.F("charges") - models.Value(Decimal("0.005")))
+                    & models.Q(montant__lte=models.F("loyer") + models.F("charges") + models.Value(Decimal("0.005")))),
+                name="echeance_loyer_total_egal_detail"),
+        ]
+
+    @property
+    def reste_a_payer(self):
+        return self.montant - self.montant_regle
+
+    def statut(self, aujourd_hui):
+        """Réglé ; sinon en retard si la date est passée (règlement partiel compris) ; sinon partiel ou à venir."""
+        if self.montant_regle >= self.montant:
+            return self.STATUT_REGLE
+        if self.date_echeance < aujourd_hui:
+            return self.STATUT_EN_RETARD
+        return self.STATUT_PARTIEL if self.montant_regle > 0 else self.STATUT_A_VENIR
+
+    def __str__(self):
+        return f"Échéance n°{self.numero} du bail {self.bail.designation}"
+
+
+class RelanceLoyer(models.Model):
+    """Une relance (brouillon puis envoyée) pour un mois de loyer en retard : deux niveaux au plus, un par mois.
+
+    Hypothèses de départ (aucun entretien client, aucune validation juridique) : rappel amiable puis second rappel, sans
+    aucun langage juridique ; le texte est un brouillon que la personne relit et modifie. Une relance envoyée fait partie
+    de l'historique : elle n'est ni modifiable ni supprimable.
+    """
+    STATUT_BROUILLON, STATUT_ENVOYEE = "brouillon", "envoyee"
+    STATUTS = [(STATUT_BROUILLON, "Brouillon"), (STATUT_ENVOYEE, "Envoyée")]
+    MODES = [("", "—"), ("manuel", "Marquée envoyée à la main"), ("email", "Envoyée par e-mail")]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="relances_loyer",
+                             verbose_name="Compte auquel appartient la fiche", null=True, blank=True, editable=False)
+    echeance = models.ForeignKey(EcheanceLoyer, on_delete=models.PROTECT, related_name="relances", verbose_name="Loyer relancé")
+    niveau = models.PositiveSmallIntegerField("Niveau de la relance")
+    objet = models.CharField("Objet", max_length=200)
+    corps = models.TextField("Texte")
+    statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=STATUT_BROUILLON)
+    mode_envoi = models.CharField("Mode d'envoi", max_length=10, choices=MODES, blank=True, default="")
+    date_envoi = models.DateField("Date d'envoi", null=True, blank=True)
+    cree_le = models.DateTimeField("Créée le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["echeance_id", "niveau"]
+        constraints = [
+            models.UniqueConstraint(fields=["echeance", "niveau"], name="relance_loyer_niveau_unique_par_echeance"),
+            models.CheckConstraint(condition=models.Q(niveau__in=[1, 2]), name="relance_loyer_niveau_connu"),
+            models.CheckConstraint(condition=models.Q(statut="brouillon") | models.Q(date_envoi__isnull=False),
+                                   name="relance_loyer_envoyee_a_une_date"),
+        ]
+
+    def __str__(self):
+        return f"Relance {self.niveau} du loyer n°{self.echeance.numero}"
 
 
 #====================================================================================================================================
@@ -99,7 +265,7 @@ class FICHE_CONTRAT_BAIL_locat(models.Model):
 
 
 
-class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):
+class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     proprietaire = models.OneToOneField(
         FICHE_PROPRIETAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -123,7 +289,7 @@ class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):
         return f"Extranet du propriétaire -- {self.proprietaire}"
 
 
-class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):
+class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     locataire = models.OneToOneField(
         FICHE_LOCATAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -147,7 +313,7 @@ class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):
         return f"Extranet du locataire -- {self.locataire}"
 
 
-class FICHE_INFOS_CONTACT_EXTRANET(models.Model):
+class FICHE_INFOS_CONTACT_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     contact = models.OneToOneField(FICHE_CONTACT_locat, 
         on_delete=models.CASCADE, related_name='extranet_infos')
     extranet = models.ForeignKey(FICHE_EXTRANET, on_delete=models.CASCADE, 
@@ -162,7 +328,7 @@ class FICHE_INFOS_CONTACT_EXTRANET(models.Model):
     email_envoye = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"Extranet du contact -- {self.proprietaire}"
+        return f"Extranet du contact -- {self.contact}"
 
 
 

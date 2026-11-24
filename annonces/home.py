@@ -6,11 +6,13 @@ n'apparaît que si aucune échéance n'est en retard ni proche.
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from django.db.models import Min
+from django.db.models import F, Min
 from django.urls import reverse
 
+from core.scope import utilisateurs_du_perimetre
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
+from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -58,7 +60,7 @@ def _jours(n):
 
 
 def _mandats(user, today, horizon):
-    mandats = FICHE_PROJET_MANDAT.objects.filter(user=user, is_mandat=True)
+    mandats = FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(user), is_mandat=True)
     url = reverse("liste_mandat")
     urgentes, a_preparer = [], []
 
@@ -82,8 +84,8 @@ def _mandats(user, today, horizon):
 
 
 def _echeances_de_pret(user, today, horizon):
-    echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user=user, is_regle=False)
-    url = reverse("index_md_finance")
+    echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user__in=utilisateurs_du_perimetre(user), is_regle=False)
+    url = reverse("list_prets")
     urgentes, a_preparer = [], []
 
     en_retard = echeances.filter(date_echeance__lt=today)
@@ -101,11 +103,36 @@ def _echeances_de_pret(user, today, horizon):
         a_preparer.append(Ligne(
             _pluriel(n, "échéance de prêt à régler", "échéances de prêt à régler") + f" d'ici {HORIZON_JOURS} jours",
             f"La prochaine est le {prochaine:%d/%m/%Y}.", url, "Voir les prêts"))
-    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user=user).count()
+    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user)).count()
+
+
+def _loyers(user, today, horizon):
+    """Loyers impayés (échéance passée, règlement nul ou partiel) et loyers à encaisser d'ici l'horizon."""
+    perimetre = utilisateurs_du_perimetre(user)
+    non_regles = EcheanceLoyer.objects.filter(user__in=perimetre, montant_regle__lt=F("montant"))
+    url = reverse("liste_baux")
+    urgentes, a_preparer = [], []
+
+    en_retard = non_regles.filter(date_echeance__lt=today)
+    n = en_retard.count()
+    if n:
+        plus_ancien = en_retard.aggregate(d=Min("date_echeance"))["d"]
+        urgentes.append(Ligne(
+            _pluriel(n, "loyer impayé", "loyers impayés"),
+            f"Le plus ancien date de {_jours((today - plus_ancien).days)}.", reverse("liste_relances"), "Préparer les relances"))
+
+    proches = non_regles.filter(date_echeance__gte=today, date_echeance__lte=horizon)
+    n = proches.count()
+    if n:
+        prochain = proches.aggregate(d=Min("date_echeance"))["d"]
+        a_preparer.append(Ligne(
+            _pluriel(n, "loyer à encaisser", "loyers à encaisser") + f" d'ici {HORIZON_JOURS} jours",
+            f"Le prochain est dû le {prochain:%d/%m/%Y}.", url, "Voir les baux"))
+    return urgentes, a_preparer, FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre).count()
 
 
 def _travaux(user, today, horizon):
-    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user=user, fin_travaux=False).exclude(statut="terminee")
+    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(user), fin_travaux=False).exclude(statut="terminee")
     url = reverse("liste_dossier_travaux")
     urgentes, a_preparer = [], []
 
@@ -133,16 +160,16 @@ def construire_accueil(user, today=None):
     horizon = today + timedelta(days=HORIZON_JOURS)
 
     urgentes, a_preparer, suivis = [], [], 0
-    for calcul in (_mandats, _echeances_de_pret, _travaux):
+    for calcul in (_mandats, _echeances_de_pret, _loyers, _travaux):
         u, p, n = calcul(user, today, horizon)
         urgentes += u
         a_preparer += p
         suivis += n
 
     documents = tuple(
-        FICHE_DOCUMENT.objects.filter(user=user).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
+        FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
     a_des_donnees = bool(
-        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user=user).exists())
+        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(user)).exists())
 
     return Accueil(
         prenom=(user.first_name or "").strip(),

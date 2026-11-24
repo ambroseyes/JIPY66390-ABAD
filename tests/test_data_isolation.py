@@ -1,12 +1,6 @@
 """Un compte ne doit jamais voir les données d'un autre compte."""
-import datetime
-import decimal
-import itertools
 
 from django.contrib.auth.models import User
-from django.core.files.base import ContentFile
-from django.db import models
-from django.db.models.query import QuerySet
 import importlib
 import shutil
 import tempfile
@@ -45,8 +39,8 @@ LISTS = [
 class DataIsolationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def test_each_list_shows_only_own_objects(self):
         for url, model in LISTS:
@@ -75,8 +69,8 @@ class DataIsolationTests(TestCase):
 class DocumentOwnershipTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def test_document_outside_any_classeur_belongs_to_its_creator(self):
         doc = make(FICHE_DOCUMENT, self.alice)
@@ -116,11 +110,11 @@ def tearDownModule():
 DETAIL_CASES = [
     ("update_classe_comptable", "supprimer_classe_comptable", "classe_id", FICHE_CLASSE_COMPTABLE),
     ("update_cpt_comptable", "supprimer_cpt_comptable", "cpt_id", FICHE_COMPTE_COMPTABLE),
-    ("update_typCpt_comptable", "supprimer_typCpt_comptable", "typCpt_id", FICHE_TYPE_COMPTABILITE),
+    ("update_typCpt_comptable", "supprimer_typCpt_comptable", "typcpt_id", FICHE_TYPE_COMPTABILITE),
     ("update_journalCpt_comptable", "supprimer_journalCpt_comptable", "journal_id", FICHE_JOURNAL_COMPTABLE),
     ("update_ODCpt_comptable", "supprimer_ODCpt_comptable", "od_id", OPERATION_DIVERSE),
     ("update_APIs", "supprimer_APIs", "api_id", FICHE_PAIEMENT_CARTE_BANCAIRE),
-    ("update_classGD", "supprimer_classGD", "GED_id", FICHE_CLASSEUR),
+    ("update_classGD", "supprimer_classGD", "ged_id", FICHE_CLASSEUR),
     ("update_docGD", "supprimer_docGD", "doc_id", FICHE_DOCUMENT),
     ("update_extranet", "supprimer_extranet", "extra_id", FICHE_EXTRANET),
     ("update_dossier_travaux", "supprimer_dossier_travaux", "id", FICHE_DOSSIER_TRAVAUX),
@@ -134,8 +128,8 @@ class ForeignObjectAccessTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
 
     def test_other_account_gets_404_on_edit_and_delete(self):
         self.client.raise_request_exception = False

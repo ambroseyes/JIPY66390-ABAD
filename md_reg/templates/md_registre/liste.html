@@ -23,7 +23,7 @@
         {% if est_mandat %}<td>{% if d.date_fin < today %}<strong class="etat etat--expire">Expiré</strong>{% else %}En cours{% endif %}</td>{% endif %}
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url type.modifier d.pk %}" aria-label="Modifier le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Modifier</a>
-          {% if not est_mandat %}<a class="lien-seul" href="{% url 'transform_projet_mandat_en_mandat' d.pk %}" aria-label="Transformer le projet N° {{ d.numero_projet_mandat }} en mandat">Transformer en mandat</a>{% endif %}
+          {% if not est_mandat %}<a class="lien-seul" href="{% url 'transform_projet_mandat_en_mandat' d.pk %}" aria-label="Transformer en mandat (projet N° {{ d.numero_projet_mandat }})">Transformer en mandat</a>{% endif %}
           <a class="lien-seul" href="{% url type.supprimer d.pk %}" aria-label="Supprimer le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Supprimer</a>
         </div></td>
       </tr>

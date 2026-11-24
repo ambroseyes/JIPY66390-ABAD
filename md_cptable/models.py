@@ -5,92 +5,114 @@ from accounts.models import Module
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 
 
-class FICHE_COMPTE_COMPTABLE(models.Model):
+class FICHE_COMPTE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     classe_comptable = models.ForeignKey(
         'FICHE_CLASSE_COMPTABLE', on_delete=models.CASCADE)
+    # Rattachement direct à l'agence, recopié de la classe (voir save) : permet de contraindre le code et la
+    # désignation « par agence » en base, ce qu'une clé étrangère indirecte ne permet pas.
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, editable=False, db_index=True,
+        verbose_name="Propriétaire (suit la classe)", related_name="comptes_comptables")
     code = models.PositiveIntegerField(
         "Code",
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Code déjà utilisé'}
     )
     designation = models.CharField(
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'code'], name='fiche_compte_comptable_code_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_compte_comptable_designation_unique_par_compte'),
+        ]
+
+    def save(self, *args, **kwargs):
+        # Le propriétaire suit toujours la classe : il ne peut pas être forcé (cohérence avec la portée d'accès).
+        self.user_id = self.classe_comptable.user_id
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Compte {self.code} {self.designation}"
 
 
-class FICHE_CLASSE_COMPTABLE(models.Model):
+class FICHE_CLASSE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     designation = models.CharField(
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_classe_comptable_designation_unique_par_compte'),
+        ]
 
     def __str__(self):
         return f"{self.designation}"
 
 
-class FICHE_TYPE_COMPTABILITE(models.Model):
+class FICHE_TYPE_COMPTABILITE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     designation = models.CharField(
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_type_comptabilite_designation_unique_par_compte'),
+        ]
 
     def __str__(self):
         return f"Type de comptabilité --- {self.designation}"
 
 
-class FICHE_JOURNAL_COMPTABLE(models.Model):
+class FICHE_JOURNAL_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     code = models.PositiveIntegerField(
         "Code",
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Code déjà utilisé'}
     )
     designation = models.CharField(
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
     
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'code'], name='fiche_journal_comptable_code_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_journal_comptable_designation_unique_par_compte'),
+        ]
+
     def __str__(self):
         return f"journal : {self.designation}"
 
 
-class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):
+class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     cle_public = models.CharField("Clé public", max_length=200,
                                   db_index=True)
-    cle_privee = models.CharField("Clé privée", max_length=200,
-                                  db_index=True)
+    # Secret : jamais indexé, jamais affiché (liste, formulaire, administration). Reste stocké en clair en base :
+    # la retirer ou la chiffrer est la décision D8 (aucun code ne l'utilise aujourd'hui).
+    cle_privee = models.CharField("Clé privée", max_length=200)
 
     def __str__(self):
         return f"carte bancaire de clé public : {self.cle_public}"
 
 
 
-class OPERATION_DIVERSE(models.Model):
+class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     compte_cptable = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 

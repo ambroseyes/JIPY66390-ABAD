@@ -7,7 +7,7 @@ from md_travaux import views
 urlpatterns = [
     path(
         "", 
-        views.index_TRAVAUX, 
+        views.index_travaux, 
         name="index_TRAVAUX"
     ),
 

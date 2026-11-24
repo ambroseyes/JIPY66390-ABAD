@@ -1,4 +1,3 @@
-from enum import unique
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -11,7 +10,7 @@ from md_syndic.models import FICHE_COPROPRIETE
 
 
 
-class FICHE_PRET_IMMOBILIER(models.Model):
+class FICHE_PRET_IMMOBILIER(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     #============================= COMPTABILITÉ ===========================================================================
     cpt_comptable_capital = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
         on_delete=models.CASCADE, 
@@ -55,10 +54,8 @@ class FICHE_PRET_IMMOBILIER(models.Model):
 
     proprio = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.CASCADE, 
         verbose_name="Propriétaire")
-    code = models.CharField("Code", max_length=200, unique=True,
-        error_messages={'unique':"Ce code existe déjà"})
-    designation = models.CharField("Désignation", max_length=200, unique=True, 
-        error_messages={'unique':"Cette désignation existe déjà"})
+    code = models.CharField("Code", max_length=200)
+    designation = models.CharField("Désignation", max_length=200)
     montant = models.DecimalField("Montant", max_digits=10, decimal_places=2)
     date_pret = models.DateField("Date du pret", auto_now=False, auto_now_add=False)
     taux_interet = models.CharField("Taux d'intéret", max_length=50,
@@ -66,13 +63,19 @@ class FICHE_PRET_IMMOBILIER(models.Model):
     duree_pret = models.CharField("Durée du pret", max_length=20, 
         help_text="exemple: 12jr, 02mois, 5ans, etc...")
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'code'], name='fiche_pret_immobilier_code_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_pret_immobilier_designation_unique_par_compte'),
+        ]
+
     def __str__(self):
         return f"Fiche pret {self.code}--{self.designation}"
  
 
 
 
-class FICHE_ECHEANCE(models.Model):
+class FICHE_ECHEANCE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     pret_immo = models.ForeignKey(
         FICHE_PRET_IMMOBILIER, 
         on_delete=models.CASCADE, 
@@ -83,9 +86,7 @@ class FICHE_ECHEANCE(models.Model):
         "Numéro écheance", validators=[
         MinValueValidator(0),
         MaxValueValidator(99999999999999999999999)
-    ],
-    unique=True,
-    error_messages={'unique':"Ce numéro existe déjà"})   
+    ])
     date_echeance = models.DateField("Date d'écheance", 
                                     auto_now=False, 
                                     auto_now_add=False)
@@ -104,6 +105,12 @@ class FICHE_ECHEANCE(models.Model):
     capital_restant = models.DecimalField("Capital restant", 
         max_digits=10, decimal_places=3)
     is_regle = models.BooleanField("Échéance réglée ?", default=False)
+
+    class Meta:
+        constraints = [
+            # Le numéro d'une échéance est propre à son prêt : le n° 1 existe dans chaque prêt.
+            models.UniqueConstraint(fields=['pret_immo', 'numero_echeance'], name='echeance_numero_unique_par_pret'),
+        ]
 
     def __str__(self):
         return f"Numéro d'écheance {self.numero_echeance}"

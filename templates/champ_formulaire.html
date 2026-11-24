@@ -1,6 +1,12 @@
 {% load widget_tweaks %}{% with erreur_id="erreur-"|add:field.html_name aide_id="aide-"|add:field.html_name %}
 <div class="champ-groupe">
-  {% if field.field.widget.input_type == "checkbox" %}
+  {% if field.field.widget.allow_multiple_selected and field.field.widget.input_type == "checkbox" %}
+    <fieldset class="groupe-cases"{% if field.errors and field.help_text %} aria-describedby="{{ aide_id }} {{ erreur_id }}"{% elif field.errors %} aria-describedby="{{ erreur_id }}"{% elif field.help_text %} aria-describedby="{{ aide_id }}"{% endif %}>
+      <legend>{{ field.label }}{% if field.field.required %} <span class="requis">(obligatoire)</span>{% endif %}</legend>
+      {% if field.help_text %}<p class="aide-champ" id="{{ aide_id }}">{{ field.help_text }}</p>{% endif %}
+      {{ field }}
+    </fieldset>
+  {% elif field.field.widget.input_type == "checkbox" %}
     <label class="case-label" for="{{ field.id_for_label }}">
       {% if field.errors %}{% render_field field aria-invalid="true" aria-describedby=erreur_id %}{% else %}{{ field }}{% endif %}
       <span>{{ field.label }}</span>
@@ -8,7 +14,10 @@
   {% else %}
     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="requis">(obligatoire)</span>{% endif %}</label>
     {% if field.help_text %}<p class="aide-champ" id="{{ aide_id }}">{{ field.help_text }}</p>{% endif %}
-    {% if field.errors %}{% render_field field class+="champ--erreur" aria-invalid="true" aria-describedby=erreur_id %}{% else %}{{ field }}{% endif %}
+    {% if field.errors and field.help_text %}{% with ids=aide_id|add:" "|add:erreur_id %}{% render_field field class+="champ--erreur" aria-invalid="true" aria-describedby=ids %}{% endwith %}
+    {% elif field.errors %}{% render_field field class+="champ--erreur" aria-invalid="true" aria-describedby=erreur_id %}
+    {% elif field.help_text %}{% render_field field aria-describedby=aide_id %}
+    {% else %}{{ field }}{% endif %}
   {% endif %}
   {% if field.errors %}<p class="erreur" id="{{ erreur_id }}">{{ field.errors|first }}</p>{% endif %}
 </div>

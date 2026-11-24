@@ -16,6 +16,10 @@ def _env_bool(name: str, default: str) -> bool:
 
 DEBUG = _env_bool('DJANGO_DEBUG', 'false')
 
+# Un proxy qui termine le TLS (kit de déploiement) est la seule porte d'entrée : on lui fait alors confiance pour le schéma
+# HTTPS et pour l'adresse du client (dernière valeur de X-Forwarded-For, celle qu'il a ajoutée lui-même).
+BEHIND_TLS_PROXY = _env_bool('DJANGO_BEHIND_TLS_PROXY', 'false')
+
 # Pas de clé par défaut : en production la variable est obligatoire.
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
@@ -26,6 +30,26 @@ if not SECRET_KEY:
     SECRET_KEY = get_random_secret_key()
 
 ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h]
+
+
+def _csrf_trusted_origins() -> list:
+    """Origines (https://nom) dont les formulaires sont acceptés derrière un proxy ; rien par défaut.
+
+    Refusées au démarrage : sans schéma (Django les ignorerait), en http hors développement, avec joker (la confiance
+    s'étendrait à tous les sous-domaines).
+    """
+    origins = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+    for origin in origins:
+        if '*' in origin:
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : le joker n'est pas accepté ({origin!r}).")
+        if not origin.startswith(('https://', 'http://')):
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : un schéma est exigé, par exemple https://nom ({origin!r}).")
+        if origin.startswith('http://') and not DEBUG:
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : https est exigé hors développement ({origin!r}).")
+    return origins
+
+
+CSRF_TRUSTED_ORIGINS = _csrf_trusted_origins()
 
 
 # Application definition
@@ -47,6 +71,8 @@ INSTALLED_APPS = [
     'widget_tweaks',
     "phonenumber_field",
     #=================XXL-IMMO APPS
+    'core.apps.CoreConfig',
+    'audit.apps.AuditConfig',
     'annonces.apps.AnnoncesConfig',
     'md_reg.apps.MdRegConfig',
     'md_cptable.apps.MdCptableConfig',
@@ -68,12 +94,23 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# Mode démonstration : plateforme d'essai sur données FICTIVES (voir docs/DEMO.md). Jamais en production réelle.
+DEMO_MODE = _env_bool('DJANGO_DEMO_MODE', 'false')
+# Le moteur d'e-mail se choisit par l'environnement ; en démo, par défaut, les e-mails (liens d'invitation) s'affichent
+# dans la console du serveur plutôt que de partir vers de vraies boîtes.
+EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or (
+    'django.core.mail.backends.console.EmailBackend' if DEMO_MODE else 'django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_TIMEOUT = 10  # secondes : un serveur de messagerie muet ne doit jamais garder une transaction (et son verrou) ouverte sans limite
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER or 'webmaster@localhost'
+
+# Relances de loyer : l'envoi réel par e-mail à un locataire est DÉSACTIVÉ par défaut (tant que la rotation des secrets
+# SEC-04 n'est pas faite, aucun message ne doit partir vers de vraies boîtes). Sans lui, une relance se télécharge en PDF.
+RENT_REMINDER_EMAIL_ENABLED = _env_bool('DJANGO_RENT_REMINDER_EMAIL', 'false')
 
 
 
@@ -83,9 +120,17 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'core.middleware.RolesMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+if not DEBUG:
+    # Fichiers statiques servis par l'application elle-même (conteneur sans serveur web devant).
+    # Juste après SecurityMiddleware, comme le demande WhiteNoise.
+    MIDDLEWARE.insert(MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+                      'whitenoise.middleware.WhiteNoiseMiddleware')
 
 ROOT_URLCONF = 'src.urls'
 
@@ -100,6 +145,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.demo',
             ],
         },
     },
@@ -110,12 +156,10 @@ WSGI_APPLICATION = 'src.wsgi.application'
 
 # Database
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+from src.dburl import database_from_env
+
+
+DATABASES = {'default': database_from_env(DEBUG, BASE_DIR)}
 
 
 # Password validation
@@ -154,9 +198,10 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT') or BASE_DIR / 'staticfiles')
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media/'
+MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media')
 
 #=================================== Default primary key field type
 
@@ -168,10 +213,35 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = _env_bool('DJANGO_SSL_REDIRECT', 'true')
+    # Le contrôle de santé interne arrive en HTTP simple : sans exemption, il serait redirigé et échouerait.
+    SECURE_REDIRECT_EXEMPT = [r'^healthz/$']
     try:
         SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     except ValueError as exc:
         raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
+    # Choix irréversibles (tous les sous-domaines ; liste de préchargement des navigateurs) : jamais par défaut.
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('DJANGO_HSTS_INCLUDE_SUBDOMAINS', 'false')
+    SECURE_HSTS_PRELOAD = _env_bool('DJANGO_HSTS_PRELOAD', 'false')
+    # Derrière un proxy qui termine le TLS, sans cet en-tête SECURE_SSL_REDIRECT redirige en boucle.
+    # Désactivé par défaut : l'en-tête est forgeable si l'application est joignable sans le proxy.
+    if BEHIND_TLS_PROXY:
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Journalisation : sortie standard (collectée par Docker/systemd), jamais de corps de requête ni de mot de passe.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'standard': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'standard'},
+    },
+    'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'WARNING')},
+    'loggers': {
+        'django.security': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}
 
 
 # Documents (GED) : stockés hors de MEDIA_ROOT, jamais servis directement par une URL publique.

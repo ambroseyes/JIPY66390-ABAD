@@ -5,7 +5,7 @@ from md_locative.models import (TYPE_BAIL, FICHE_PROPRIETAIRE_locat)
 
 
 
-class FICHE_PROJET_MANDAT(models.Model):
+class FICHE_PROJET_MANDAT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     numero_projet_mandat = models.CharField(
         "Numéro du projet de mandat", 
         max_length=200, 
@@ -55,7 +55,7 @@ class FICHE_PROJET_MANDAT(models.Model):
 
 
 
-class FICHE_AUTRE_INFOS(models.Model):
+class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     #====================clés étrangères=========================================================
     projet_mandat = models.OneToOneField(
         FICHE_PROJET_MANDAT, 

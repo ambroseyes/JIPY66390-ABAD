@@ -1,0 +1,9 @@
+{% extends request.user.is_authenticated|yesno:"base_app.html,base_erreur.html" %}
+{% block titre %}Page introuvable{% endblock %}
+{% block content %}
+<h1>Page introuvable</h1>
+<div class="carte">
+  <p>La page que vous cherchez n'existe pas ou n'est plus disponible.</p>
+  <div class="actions"><a class="bouton" href="/">Retour à l'accueil</a></div>
+</div>
+{% endblock %}

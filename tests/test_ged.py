@@ -2,7 +2,6 @@
 import importlib
 import os
 from html import unescape
-import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -11,7 +10,7 @@ from django.apps import apps as django_apps
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
@@ -32,8 +31,8 @@ def tearDownModule():
 class GedBase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!", first_name="Alice")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!", first_name="Bob")
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", first_name="Alice")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", first_name="Bob")
 
     def as_user(self, user):
         self.client.force_login(user)

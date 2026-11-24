@@ -54,6 +54,7 @@
 </head>
 
 <body>
+    <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
     <script>
         window.theme = {
@@ -96,9 +97,9 @@
         };
     </script>
 
-    <div class="wrapper">
+    <main class="wrapper" id="contenu">
         {% block content %} {% endblock %}
-    </div>
+    </main>
 
     <div class="footer">
         <div class="wrapper-footer-account">
@@ -106,10 +107,10 @@
                 Conditions d’utilisation&nbsp;&nbsp;|&nbsp;&nbsp;FAQs&nbsp;&nbsp;|&nbsp;&nbsp;Contact-nous
             </div>
             <div class="icons social-media-icons">
-                <a class="link-icon" href="http://www.facebook.com"><i class="fa fa-facebook"></i></a>
-                <a class="link-icon" href="http://www.twitter.com"><i class="fa fa-twitter"></i></a>
-                <a class="link-icon" href="http://www.instagram.com"><i class="fa fa-instagram"></i></a>
-                <a class="link-icon" href="http://www.instagram.com"><i class="fa fa-linkedin"></i></a>
+                <a class="link-icon" href="http://www.facebook.com" aria-label="Facebook" rel="noopener noreferrer"><i class="fa fa-facebook" aria-hidden="true"></i></a>
+                <a class="link-icon" href="http://www.twitter.com" aria-label="Twitter" rel="noopener noreferrer"><i class="fa fa-twitter" aria-hidden="true"></i></a>
+                <a class="link-icon" href="http://www.instagram.com" aria-label="Instagram" rel="noopener noreferrer"><i class="fa fa-instagram" aria-hidden="true"></i></a>
+                <a class="link-icon" href="http://www.linkedin.com" aria-label="LinkedIn" rel="noopener noreferrer"><i class="fa fa-linkedin" aria-hidden="true"></i></a>
             </div>
         </div>
     </div>
@@ -129,7 +130,7 @@
               <div class="frame-7652">
                 <div class="frame-2373">
                   <div class="wrapper-icon-close">
-                    <img class="icon-close" src="{% static 'images/frame-7683@1x.svg' %}" alt="icon-close" />
+                    <img class="icon-close" src="{% static 'images/frame-7683@1x.svg' %}" alt="" />
                   </div>
                   <div class="frame-7684">
                     <p class="conditions-gnrales poppins-semi-bold-deep-sea-24px">

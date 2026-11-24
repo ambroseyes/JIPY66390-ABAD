@@ -1,0 +1,33 @@
+{% extends "base_app.html" %}
+{% block titre %}Baux{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Baux</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Baux</h1>
+<div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>
+{% if lignes %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des baux">
+  <table class="tableau">
+    <caption class="visuellement-cache">Baux de l'agence</caption>
+    <thead><tr><th scope="col">Référence</th><th scope="col">Locataire</th><th scope="col">Bien</th><th scope="col">Période</th><th scope="col">Loyer</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for ligne in lignes %}{% with b=ligne.bail %}
+      <tr>
+        <th scope="row">{{ b.designation }}</th>
+        <td>{{ b.locataire.name|default:"—" }}{% for c in b.colocataires.all %}{% if forloop.first %}<br><small>avec {% endif %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% if forloop.last %}</small>{% endif %}{% endfor %}</td>
+        <td>{{ b.adresse_du_bien|default:"—" }}</td>
+        <td>{{ b.date_debut|date:"d/m/Y"|default:"—" }} → {{ b.date_fin|date:"d/m/Y"|default:"indéterminée" }}</td>
+        <td>{{ b.loyer_mensuel }} €{% if b.charges_mensuelles %} + {{ b.charges_mensuelles }} € de charges{% endif %}</td>
+        <td>{{ ligne.statut }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'liste_loyers' b.pk %}" aria-label="Voir les loyers du bail {{ b.designation }}">Loyers</a>
+          <a class="lien-seul" href="{% url 'modifier_bail' b.pk %}" aria-label="Modifier le bail {{ b.designation }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'supprimer_bail' b.pk %}" aria-label="Supprimer le bail {{ b.designation }}">Supprimer</a>
+        </div></td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun bail enregistré pour le moment.</strong></p><p>Il faut d'abord un locataire : ajoutez-le dans « Locataires », puis créez son bail.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter mon premier bail</a> <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">Voir les locataires</a></div></div>
+{% endif %}
+{% endblock %}

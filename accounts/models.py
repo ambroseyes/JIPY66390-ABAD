@@ -4,7 +4,6 @@ from django.utils import timezone
 from django.utils.text import slugify
 #from phonenumber_field.modelfields import PhoneNumberField
 from django.core.validators import RegexValidator
-from django.core.validators import MinValueValidator, MaxValueValidator
 
 #override username(max_length, help_text), email(_unique) and password(max_length, help_text)
 #User._meta.get_field('username').validators[1].limit_value = 150
