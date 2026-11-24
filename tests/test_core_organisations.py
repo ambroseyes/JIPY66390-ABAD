@@ -81,14 +81,14 @@ class TakeOverMigrationTests(TestCase):
 
         migration = importlib.import_module("core.migrations.0002_reprise_des_comptes")
         apps = MigrationExecutor(connection).loader.project_state([("core", "0001_initial")]).apps
-        HistoricalUser = apps.get_model("auth", "User")
-        Historical = apps.get_model("core", "Membre")
-        HistoricalUser.objects.create(username="marie@agence.fr", first_name="Marie", last_name="D", password="!")  # noqa: S106 - marqueur Django de mot de passe inutilisable, pas un secret
-        HistoricalUser.objects.create(username="paul", password="!")  # noqa: S106 - marqueur Django de mot de passe inutilisable, pas un secret
+        historical_user = apps.get_model("auth", "User")
+        historical_membre = apps.get_model("core", "Membre")
+        historical_user.objects.create(username="marie@agence.fr", first_name="Marie", last_name="D", password="!")  # noqa: S106 - marqueur Django de mot de passe inutilisable, pas un secret
+        historical_user.objects.create(username="paul", password="!")  # noqa: S106 - marqueur Django de mot de passe inutilisable, pas un secret
         migration.reprise(apps, None)
-        self.assertEqual(Historical.objects.filter(user__username__in=["marie@agence.fr", "paul"], role="gerant").count(), 2)
+        self.assertEqual(historical_membre.objects.filter(user__username__in=["marie@agence.fr", "paul"], role="gerant").count(), 2)
         migration.reprise(apps, None)  # rejouable
-        self.assertEqual(Historical.objects.filter(user__username__in=["marie@agence.fr", "paul"]).count(), 2)
+        self.assertEqual(historical_membre.objects.filter(user__username__in=["marie@agence.fr", "paul"]).count(), 2)
 
 
 class NoAutomaticAgencyOptOutTests(TestCase):

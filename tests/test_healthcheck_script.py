@@ -40,7 +40,7 @@ class _Server:
 
 def run_check(port, allowed_hosts="exemple.fr"):
     env = {"PATH": os.environ.get("PATH", ""), "PORT": str(port), "DJANGO_ALLOWED_HOSTS": allowed_hosts}
-    return subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=30)
+    return subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=30)  # noqa: S603 - arguments internes fixes, sans shell
 
 
 class HealthcheckScriptTests(unittest.TestCase):

@@ -14,7 +14,7 @@ READ = "import json, src.settings as s; print(json.dumps(s.DATABASES['default'],
 def load(extra=None, debug="true"):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": debug,
            "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", **(extra or {})}
-    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "échec")
     return json.loads(done.stdout.strip().splitlines()[-1])

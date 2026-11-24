@@ -19,7 +19,7 @@ READ = ("import json, src.settings as s; print(json.dumps({k: getattr(s, k, None
 
 def load_settings(extra=None):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), **PROD, **(extra or {})}
-    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     if done.returncode != 0:
         raise AssertionError(done.stderr[-400:])
     return json.loads(done.stdout.strip().splitlines()[-1])
@@ -62,9 +62,9 @@ class ProductionSettingsTests(unittest.TestCase):
         READ_DB = ("import json, src.settings as s; print(json.dumps(str(s.DATABASES['default']['NAME'])))")
         import subprocess, sys, os, json
         env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "true"}
-        default = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env=env, cwd=ROOT, capture_output=True, text=True).stdout)
+        default = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env=env, cwd=ROOT, capture_output=True, text=True).stdout)  # noqa: S603 - arguments internes fixes, sans shell
         self.assertTrue(default.endswith("db.sqlite3"))
-        moved = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env={**env, "DJANGO_SQLITE_PATH": "/tmp/ailleurs.sqlite3"},
+        moved = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env={**env, "DJANGO_SQLITE_PATH": "/tmp/ailleurs.sqlite3"},  # noqa: S603 - arguments internes fixes, sans shell
                                           cwd=ROOT, capture_output=True, text=True).stdout)
         self.assertEqual(moved, "/tmp/ailleurs.sqlite3")
 

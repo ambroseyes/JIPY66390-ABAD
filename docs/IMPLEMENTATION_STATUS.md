@@ -217,3 +217,5 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 
 **Limites :** pas d'écran de liste des prêts (un prêt s'ouvre par son adresse) ; lieux, biens, types de bail et de travaux communs à toutes les agences ; dates figées au premier jour de création ; pas de remise à zéro (volontaire) ; un échec en cours d'exécution annule la base (transaction) mais peut laisser des fichiers fictifs orphelins dans le stockage privé ; **ne pas ouvrir la démo à des personnes extérieures avant la rotation des secrets (SEC-04) et le choix d'un hébergeur (D4).**
 
+**Correction après la revue de la démo :** le contrôle de nommage (`ruff N`) a relevé deux constats `N806` dans un de mes tests antérieurs (`tests/test_core_organisations.py`, variables `HistoricalUser` et `Historical`), pas dans le code de démo : renommés. Les 11 sous-processus lancés par les tests (`S603`, `S607`) sont maintenant **justifiés ligne par ligne** et la porte de la CI applique ces deux règles aux tests : prouvé par sabotage (un sous-processus non justifié dans un test fait échouer `scripts/ci.sh` à l'étape 1). Script CI complet : 6 étapes, 397 tests.
+

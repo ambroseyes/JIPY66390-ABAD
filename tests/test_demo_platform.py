@@ -340,7 +340,7 @@ class DemoBannerAndMailTests(TestCase):
 
         def read(extra):
             env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(root), "DJANGO_DEBUG": "true", **extra}
-            done = subprocess.run([sys.executable, "-c", code], env=env, cwd=root, capture_output=True, text=True)
+            done = subprocess.run([sys.executable, "-c", code], env=env, cwd=root, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
             self.assertEqual(done.returncode, 0, done.stderr[-300:])
             return json.loads(done.stdout.strip().splitlines()[-1])
 
