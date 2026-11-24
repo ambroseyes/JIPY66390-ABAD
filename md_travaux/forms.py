@@ -1,6 +1,7 @@
 from django import forms
 
 
+from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
 
@@ -21,6 +22,13 @@ class DossierTravauxForm(forms.ModelForm):
             'bien', 'description_travaux', 'infos_en_indisp_cplt'
         ]
     
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sans compte connecté, aucun choix : jamais les propriétaires de tous les comptes (SEC-02).
+        # location, bien et type_travaux n'ont pas de propriétaire en base : voir D3.
+        owners = FICHE_PROPRIETAIRE_locat.objects.filter(user=user)
+        self.fields['proprietaire'].queryset = owners if user is not None else owners.none()
+
     def clean_date_fin(self):
         date_deb = self.cleaned_data["date_deb"]
         date_fin = self.cleaned_data["date_fin"]

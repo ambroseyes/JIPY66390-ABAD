@@ -37,12 +37,12 @@ class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             dossier_travo = form.save(commit=False)
@@ -76,16 +76,13 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
 
-        self.context['form'] = self.form(instance=self.d_travo)
+        self.context['form'] = self.form(instance=self.d_travo, user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
-        form = self.form(
-            instance=self.d_travo, 
-            data=request.POST
-        )
+        form = self.form(instance=self.d_travo, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -144,12 +141,12 @@ class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             dossier_travo = form.save(commit=False)
@@ -183,16 +180,13 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
 
-        self.context['form'] = self.form(instance=self.d_travo)
+        self.context['form'] = self.form(instance=self.d_travo, user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
-        form = self.form(
-            instance=self.d_travo, 
-            data=request.POST
-        )
+        form = self.form(instance=self.d_travo, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()

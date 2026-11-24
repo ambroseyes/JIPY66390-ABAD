@@ -14,6 +14,7 @@ from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, F
                                OPERATION_DIVERSE)
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_TYPE_TRAVAUX
 from tests.factories import make
 
 
@@ -123,3 +124,31 @@ class ForgedReferenceFinanceTests(TestCase):
         )
         mine.refresh_from_db()
         self.assertNotEqual(mine.pret_immo_id, loan_alice.pk)
+
+
+class ForgedReferenceTravauxTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+
+    def setUp(self):
+        self.client.raise_request_exception = False
+        self.client.force_login(self.bob)
+
+    def _data(self, owner):
+        return {"reference_travaux": "TRV-F", "designation": "Dossier forgé", "date_deb": "2026-01-01",
+                "date_fin": "2026-02-01", "statut": "prevision", "proprietaire": owner.pk,
+                "type_travaux": make(FICHE_TYPE_TRAVAUX, self.bob).pk}
+
+    def test_dossier_cannot_reference_another_accounts_owner(self):
+        response = self.client.post(reverse("add_dossier_travaux"),
+                                    self._data(make(FICHE_PROPRIETAIRE_locat, self.alice)))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(FICHE_DOSSIER_TRAVAUX.objects.filter(reference_travaux="TRV-F").exists())
+
+    def test_the_account_can_still_use_its_own_owner(self):
+        response = self.client.post(reverse("add_dossier_travaux"),
+                                    self._data(make(FICHE_PROPRIETAIRE_locat, self.bob)))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(FICHE_DOSSIER_TRAVAUX.objects.filter(reference_travaux="TRV-F").exists())
