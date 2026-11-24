@@ -354,3 +354,30 @@ Demandé par le responsable après le constat de 101 écarts hérités (`docs/TE
 
 **Limites :** la règle `B008` n'est pas dans la porte des tests (j'en ai écrit deux, corrigés à la main) ; les constats d'autres jeux de règles (par exemple style, complexité) n'ont pas été mesurés ; les `noqa` historiques masquent aussi un futur nom non conforme **sur la même ligne** seulement (une nouvelle classe est analysée normalement).
 
+## Phase 6, incrément P6.5 : relances de loyers impayés (2026-11-24)
+
+Même réserve : **aucun entretien client et aucune validation juridique**. Mes questions de conception sont restées sans réponse explicite (« passe p6.5 ») ; j'ai appliqué mes valeurs annoncées.
+
+| Choix retenu | Raison |
+|---|---|
+| **Deux niveaux** : rappel amiable, puis second rappel au moins **7 jours après l'envoi** du premier (marqué envoyé) | valeur annoncée ; un seul de chaque niveau par mois (contrainte de base) |
+| **Aucun vocabulaire juridique** (mise en demeure, huissier, commandement, poursuite, contentieux, tribunal, expulsion, résiliation, clause résolutoire : testé) | un acte légal ne se fabrique pas ici |
+| Le texte est un **brouillon** : généré, relu et modifiable par une personne ; le montant est le **reste à payer** (pas le loyer entier) | un règlement partiel doit être pris en compte |
+| Envoi : PDF, ou « marquer comme envoyée (à la main) », ou **e-mail réel désactivé par défaut** (`DJANGO_RENT_REMINDER_EMAIL=false`, y compris dans le modèle de déploiement) | SEC-04 ouvert : aucun message ne doit partir vers de vraies boîtes |
+| Une relance **envoyée** n'est ni modifiable ni supprimable ; un brouillon se supprime (gérant seulement) ; un bail ou un loyer qui a une relance ne se supprime pas | l'historique de relance se conserve |
+| Piste d'audit : action `relance_loyer` (création, envoi, suppression, échec d'envoi) avec **niveau et mode seulement** ; téléchargement du PDF journalisé | aucune donnée personnelle dans la piste |
+| Envoi par e-mail : un seul destinataire (le locataire principal), adresse revalidée, objet sur une ligne (sinon refusé par la couche d'envoi), panne du serveur rattrapée avec un message sans détail technique, échec journalisé, la relance reste un brouillon | un en-tête d'e-mail ne doit jamais recevoir un saut de ligne ; aucune fuite d'infrastructure à l'écran |
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Modèle `RelanceLoyer` (migrations `md_locative/0007`, `audit/0007`) ; règles d'éligibilité (en retard, pas de doublon, délai du second rappel) | **TESTED** | `tests/test_reminders.py` (60 tests) |
+| Page « Relances » (loyers en retard, état de chaque niveau), création, modification du texte, marquage, PDF, suppression du brouillon ; agences et rôles | **TESTED** | autre agence : 404 ; lecture seule : consulte et télécharge sans écrire ; collaborateur crée, modifie, marque ; seul le gérant supprime ; requêtes constantes |
+| Alerte d'accueil « N loyers impayés » → mène aux relances | **TESTED** | test d'alerte mis à jour (le lien change volontairement) |
+| Démo : un brouillon de première relance sur le loyer en retard ; envoi réel inactif | **TESTED** | testeur : lire, télécharger, marquer ; l'envoi par e-mail répond « désactivé » |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 691 tests) ; suite complète sur PostgreSQL (691) ; vraie commande de démo deux fois ; parcours : alerte → page → brouillon → PDF → envoi e-mail refusé → marquage à la main → second rappel impossible tout de suite → relance envoyée non modifiable ; **vingt et un sabotages détectés** (loyer pas en retard, second rappel sans premier, délai ignoré, vocabulaire juridique, montant total au lieu du reste, envoi non désactivé, adresse non validée, panne de messagerie non rattrapée, relances d'une autre agence, envoyée modifiable, envoyée supprimable, création non journalisée, objet multiligne, N+1, bail avec relances supprimable, envoi activé par défaut, PDF mis en cache, double envoi, modèle de déploiement à `true`, mention retirée du PDF, `PROTECT` → `CASCADE`), état sain avant et après, caches de bytecode vidés à chaque exécution.
+
+**Erreurs de ma part rattrapées :** trois tests cherchaient l'apostrophe brute alors que Django l'échappe dans un message affiché (`n&#x27;a`) ; une ligne de test absurde (`… if False else …`) écrite puis corrigée avant exécution ; mon harnais de parcours a utilisé `mail.outbox`, qui n'existe qu'en test (fin du parcours rejouée sans lui, en vérifiant l'état de la relance).
+
+**Limites :** les textes ne sont **pas validés juridiquement** ; deux niveaux seulement (pas de lettre recommandée, de SMS ni de suivi d'accusé de réception) ; une seule adresse destinataire (le locataire principal) ; pas de planification automatique (Phase 7) ; pas de frais ni d'intérêts de retard ; l'envoi par e-mail n'a été testé qu'avec le moteur de test (aucun vrai serveur) ; la relance n'est pas liée à un « motif de retard » saisi par la personne.
+

@@ -224,6 +224,41 @@ class EcheanceLoyer(models.Model):
         return f"Échéance n°{self.numero} du bail {self.bail.designation}"
 
 
+class RelanceLoyer(models.Model):
+    """Une relance (brouillon puis envoyée) pour un mois de loyer en retard : deux niveaux au plus, un par mois.
+
+    Hypothèses de départ (aucun entretien client, aucune validation juridique) : rappel amiable puis second rappel, sans
+    aucun langage juridique ; le texte est un brouillon que la personne relit et modifie. Une relance envoyée fait partie
+    de l'historique : elle n'est ni modifiable ni supprimable.
+    """
+    STATUT_BROUILLON, STATUT_ENVOYEE = "brouillon", "envoyee"
+    STATUTS = [(STATUT_BROUILLON, "Brouillon"), (STATUT_ENVOYEE, "Envoyée")]
+    MODES = [("", "—"), ("manuel", "Marquée envoyée à la main"), ("email", "Envoyée par e-mail")]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="relances_loyer",
+                             verbose_name="Compte auquel appartient la fiche", null=True, blank=True, editable=False)
+    echeance = models.ForeignKey(EcheanceLoyer, on_delete=models.PROTECT, related_name="relances", verbose_name="Loyer relancé")
+    niveau = models.PositiveSmallIntegerField("Niveau de la relance")
+    objet = models.CharField("Objet", max_length=200)
+    corps = models.TextField("Texte")
+    statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=STATUT_BROUILLON)
+    mode_envoi = models.CharField("Mode d'envoi", max_length=10, choices=MODES, blank=True, default="")
+    date_envoi = models.DateField("Date d'envoi", null=True, blank=True)
+    cree_le = models.DateTimeField("Créée le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["echeance_id", "niveau"]
+        constraints = [
+            models.UniqueConstraint(fields=["echeance", "niveau"], name="relance_loyer_niveau_unique_par_echeance"),
+            models.CheckConstraint(condition=models.Q(niveau__in=[1, 2]), name="relance_loyer_niveau_connu"),
+            models.CheckConstraint(condition=models.Q(statut="brouillon") | models.Q(date_envoi__isnull=False),
+                                   name="relance_loyer_envoyee_a_une_date"),
+        ]
+
+    def __str__(self):
+        return f"Relance {self.niveau} du loyer n°{self.echeance.numero}"
+
+
 #====================================================================================================================================
 #====================================== EXTRANET ====================================================================================
 #====================================================================================================================================

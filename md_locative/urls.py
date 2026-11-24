@@ -17,5 +17,12 @@ urlpatterns = [
     path('baux/<int:pk>/loyers/completer', views.completer_echeancier, name='completer_echeancier'),
     path('loyers/<int:pk>/reglement', views.enregistrer_reglement, name='enregistrer_reglement'),
     path('loyers/<int:pk>/quittance.pdf', views.telecharger_quittance, name='telecharger_quittance'),
+    path('relances/', views.liste_relances, name='liste_relances'),
+    path('loyers/<int:pk>/relance/<int:niveau>/creer', views.creer_relance, name='creer_relance'),
+    path('relances/<int:pk>/modifier', views.modifier_relance, name='modifier_relance'),
+    path('relances/<int:pk>/envoyee', views.marquer_relance_envoyee, name='marquer_relance_envoyee'),
+    path('relances/<int:pk>/email', views.envoyer_relance_email, name='envoyer_relance_email'),
+    path('relances/<int:pk>/relance.pdf', views.telecharger_relance, name='telecharger_relance'),
+    path('relances/<int:pk>/supprimer/', views.SupprimerRelance.as_view(), name='supprimer_relance'),
     path('loyers/<int:pk>/supprimer-reglement/', views.SupprimerReglement.as_view(), name='supprimer_reglement'),
 ]

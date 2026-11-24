@@ -4,9 +4,11 @@ from django.utils import timezone
 
 from core.scope import utilisateurs_du_perimetre
 import datetime
+import re
 from decimal import Decimal
 
-from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat
+from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat, RelanceLoyer
+from md_locative.relances import CORPS_MAX, OBJET_MAX
 from md_reg.forms import appliquer_les_styles
 
 
@@ -128,3 +130,33 @@ class ReglementForm(forms.Form):
         if date > timezone.localdate():
             raise forms.ValidationError("Un règlement ne peut pas être daté dans le futur.")
         return date
+
+
+_CONTROLE_SAUF_SAUT_DE_LIGNE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+class RelanceForm(forms.ModelForm):
+    """Le texte d'un brouillon : rien d'autre ne se modifie (ni statut, ni mois, ni niveau)."""
+    class Meta:
+        model = RelanceLoyer
+        fields = ["objet", "corps"]
+        labels = {"objet": "Objet", "corps": "Texte de la relance"}
+        widgets = {"corps": forms.Textarea(attrs={"rows": 14})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["objet"].max_length = OBJET_MAX
+        self.fields["corps"].max_length = CORPS_MAX
+        appliquer_les_styles(self)
+
+    def clean_objet(self):
+        objet = (self.cleaned_data.get("objet") or "").strip()
+        if re.search(r"[\x00-\x1f\x7f]", objet):
+            raise forms.ValidationError("L'objet doit tenir sur une seule ligne, sans caractère de contrôle.")
+        return objet
+
+    def clean_corps(self):
+        corps = (self.cleaned_data.get("corps") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+        if len(corps) > CORPS_MAX:
+            raise forms.ValidationError(f"Le texte ne peut pas dépasser {CORPS_MAX} caractères.")
+        return _CONTROLE_SAUF_SAUT_DE_LIGNE.sub("", corps)

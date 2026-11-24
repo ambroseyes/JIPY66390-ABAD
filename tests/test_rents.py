@@ -467,7 +467,7 @@ class HomeAlertTests(Base):
         lines = [ligne for ligne in construire_accueil(self.alice, TODAY).urgentes if "loyer" in ligne.texte]
         self.assertEqual([ligne.texte for ligne in lines], ["2 loyers impayés"])
         self.assertIn("40 jours", lines[0].detail)
-        self.assertEqual(lines[0].url, reverse("liste_baux"))
+        self.assertEqual(lines[0].url, reverse("liste_relances"), "l'alerte des loyers impayés mène aux relances")
 
     def test_a_partially_paid_overdue_rent_is_still_unpaid_but_a_fully_paid_one_is_not(self):
         self.schedule(self.alice, self.camille, "B1", [-40, -20, -5], n1=Decimal("650"), n2=Decimal("100"))

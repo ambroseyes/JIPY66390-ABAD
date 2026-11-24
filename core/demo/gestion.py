@@ -5,10 +5,11 @@ from django.core.files.base import ContentFile
 
 from core.demo.outils import dans, obtenir
 from md_locative.loyers import generer_echeances
+from md_locative.relances import rediger_relance
 from md_extranet.models import FICHE_EXTRANET
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat,
-                                FICHE_LOCATION_locat, FICHE_PROPRIETAIRE_locat, TYPE_BAIL)
+                                FICHE_LOCATION_locat, FICHE_PROPRIETAIRE_locat, RelanceLoyer, TYPE_BAIL)
 from md_reg.models import FICHE_AUTRE_INFOS, FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_TYPE_TRAVAUX
 
@@ -54,6 +55,10 @@ def _regler(bail, mode):
     echus = list(bail.echeances_loyer.filter(date_echeance__lt=dans(0)).order_by("numero"))
     if mode == "retard":
         regles = echus[:-1]
+        if echus:  # le dernier mois échu reste impayé : un brouillon de première relance l'attend (à relire, jamais envoyé)
+            objet, corps = rediger_relance(echus[-1], 1, dans(0))
+            RelanceLoyer.objects.get_or_create(echeance=echus[-1], niveau=1, defaults={
+                "user": bail.user, "objet": objet, "corps": corps})
     elif mode == "tout":
         regles = echus
     else:

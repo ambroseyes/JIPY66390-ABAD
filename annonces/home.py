@@ -119,7 +119,7 @@ def _loyers(user, today, horizon):
         plus_ancien = en_retard.aggregate(d=Min("date_echeance"))["d"]
         urgentes.append(Ligne(
             _pluriel(n, "loyer impayé", "loyers impayés"),
-            f"Le plus ancien date de {_jours((today - plus_ancien).days)}.", url, "Voir les baux"))
+            f"Le plus ancien date de {_jours((today - plus_ancien).days)}.", reverse("liste_relances"), "Préparer les relances"))
 
     proches = non_regles.filter(date_echeance__gte=today, date_echeance__lte=horizon)
     n = proches.count()
