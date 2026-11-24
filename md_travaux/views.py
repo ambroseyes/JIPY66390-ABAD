@@ -8,6 +8,7 @@ from md_travaux.forms import DossierTravauxForm
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 
 
@@ -25,7 +26,7 @@ class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         return render(request, self.template_name, self.context)
 
 
@@ -66,7 +67,7 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
@@ -106,7 +107,7 @@ class DeleteDossierTravaux(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
@@ -129,7 +130,7 @@ class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user=request.user)
+        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         return render(request, self.template_name, self.context)
 
 
@@ -170,7 +171,7 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
@@ -211,7 +212,7 @@ class DeleteDemandeDevis(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequire
         try:
             self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
                 id=id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:

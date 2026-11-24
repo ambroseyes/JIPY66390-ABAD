@@ -1,4 +1,5 @@
 from django import forms
+from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
@@ -29,7 +30,7 @@ class DossierTravauxForm(PerAccountUniqueMixin, forms.ModelForm):
         super().__init__(*args, user=user, **kwargs)
         # Sans compte connecté, aucun choix : jamais les propriétaires de tous les comptes (SEC-02).
         # location, bien et type_travaux n'ont pas de propriétaire en base : voir D3.
-        owners = FICHE_PROPRIETAIRE_locat.objects.filter(user=user)
+        owners = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user))
         self.fields['proprietaire'].queryset = owners if user is not None else owners.none()
 
     def clean_date_fin(self):

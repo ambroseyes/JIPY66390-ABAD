@@ -14,6 +14,7 @@ from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
 from django.http import Http404, HttpResponse
 
 
@@ -30,7 +31,7 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_extranet/pages/extranet/list_extranet.html"
 
     def get(self, request, *args, **kwargs):
-        extranets = FICHE_EXTRANET.objects.filter(user=request.user)
+        extranets = FICHE_EXTRANET.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['extranets'] = extranets
         return render(request, self.template_name, self.context)
 
@@ -72,7 +73,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.extranet = FICHE_EXTRANET.objects.get(
                 id=extra_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
@@ -115,7 +116,7 @@ class DeleteExtranet(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
         try:
             self.extranet = FICHE_EXTRANET.objects.get(
                 id=extra_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
@@ -146,7 +147,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
             self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id, user=request.user
+                id=user_id, user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
@@ -154,7 +155,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
-        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user=request.user)
+        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user__in=utilisateurs_du_perimetre(request.user))
         self.context['proprios'] = proprios
         return render(request, self.template_name, self.context)
     
@@ -178,7 +179,7 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
             self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id, user=request.user
+                id=user_id, user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:

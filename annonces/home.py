@@ -106,7 +106,7 @@ def _echeances_de_pret(user, today, horizon):
 
 
 def _travaux(user, today, horizon):
-    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user=user, fin_travaux=False).exclude(statut="terminee")
+    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(user), fin_travaux=False).exclude(statut="terminee")
     url = reverse("liste_dossier_travaux")
     urgentes, a_preparer = [], []
 
