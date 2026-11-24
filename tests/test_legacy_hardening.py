@@ -325,6 +325,22 @@ class ExtranetTests(Base):
         self.extranet.refresh_from_db()
         self.assertEqual(self.extranet.nom_enseigne, "Cabinet A")
 
+    def test_a_logo_that_cannot_be_written_is_explained_not_a_500_and_changes_nothing(self):
+        """Disque plein ou dossier inaccessible : le formulaire revient avec un message, sans détail technique, sans fiche créée ni modifiée."""
+        chemin_interne = "/var/interne/secret-disque"
+        with mock.patch("django.core.files.storage.FileSystemStorage._save", side_effect=OSError(chemin_interne)):
+            modification = self.as_alice().post(self.url, {**self.base, "nom_enseigne": RENAMED_SHOP,
+                                                           "image_logo": SimpleUploadedFile("logo.png", png(), "image/png")})
+            creation = self.client.post(reverse("add_extranet"), {**self.base, "nom_enseigne": "Autre", "tel": "987654321",
+                                        "email": "autre@exemple.test", "image_logo": SimpleUploadedFile("logo.png", png(), "image/png")})
+        for response in (modification, creation):
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "pas pu être enregistré")
+            self.assertNotContains(response, chemin_interne)
+        self.extranet.refresh_from_db()
+        self.assertEqual(self.extranet.nom_enseigne, "Cabinet A")
+        self.assertFalse(FICHE_EXTRANET.objects.filter(nom_enseigne="Autre").exists())
+
     def test_a_file_that_is_not_an_image_is_refused(self):
         page = self.as_alice().post(self.url, {**self.base, "image_logo": SimpleUploadedFile("faux.png", b"pas une image", "image/png")})
         self.assertEqual(page.status_code, 200)

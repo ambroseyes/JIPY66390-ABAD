@@ -3,6 +3,7 @@ import smtplib
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.mail import BadHeaderError
+from django.db import transaction
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.generic.base import TemplateResponseMixin, View
@@ -22,6 +23,22 @@ from core.scope import utilisateurs_du_perimetre
 from django.http import Http404, HttpResponse
 
 logger = logging.getLogger(__name__)
+
+
+def _enregistrer_avec_logo(enregistrer, form):
+    """Écrit la fiche (et son logo sur le disque). Renvoie False, avec une erreur sur le formulaire, si le fichier n'a pas pu être écrit.
+
+    Le fichier est écrit avant la ligne en base : en cas d'échec, rien n'est créé ni modifié. La cause (chemin, disque plein)
+    reste dans les journaux, jamais à l'écran.
+    """
+    try:
+        with transaction.atomic():  # point de sauvegarde : l'échec reste local, la requête peut encore répondre
+            enregistrer()
+    except OSError:
+        logger.exception("extranet : écriture du logo impossible")
+        form.add_error("image_logo", "Le logo n'a pas pu être enregistré : réessayez plus tard ou choisissez un autre fichier.")
+        return False
+    return True
 
 
 @login_required(login_url="accounts_login")
@@ -60,10 +77,9 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         if form.is_valid():
             extranet = form.save(commit=False)
             extranet.user = request.user
-            extranet.save()
-
-            messages.success(request, "Extranet crée avec success")
-            return redirect("list_extranet")
+            if _enregistrer_avec_logo(extranet.save, form):
+                messages.success(request, "Extranet crée avec success")
+                return redirect("list_extranet")
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -99,9 +115,9 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         form = self.form(instance=self.extranet, data=request.POST, files=request.FILES, user=request.user)
 
         if form.is_valid():
-            form.save()
-            messages.success(request, "Extranet modifier avec success")
-            return redirect("list_extranet")
+            if _enregistrer_avec_logo(form.save, form):
+                messages.success(request, "Extranet modifier avec success")
+                return redirect("list_extranet")
 
         self.context['extranet'] = self.extranet
 
