@@ -87,9 +87,7 @@ class FICHE_ECHEANCE(models.Model):
         "Numéro écheance", validators=[
         MinValueValidator(0),
         MaxValueValidator(99999999999999999999999)
-    ],
-    unique=True,
-    error_messages={'unique':"Ce numéro existe déjà"})   
+    ])
     date_echeance = models.DateField("Date d'écheance", 
                                     auto_now=False, 
                                     auto_now_add=False)
@@ -108,6 +106,12 @@ class FICHE_ECHEANCE(models.Model):
     capital_restant = models.DecimalField("Capital restant", 
         max_digits=10, decimal_places=3)
     is_regle = models.BooleanField("Échéance réglée ?", default=False)
+
+    class Meta:
+        constraints = [
+            # Le numéro d'une échéance est propre à son prêt : le n° 1 existe dans chaque prêt.
+            models.UniqueConstraint(fields=['pret_immo', 'numero_echeance'], name='echeance_numero_unique_par_pret'),
+        ]
 
     def __str__(self):
         return f"Numéro d'écheance {self.numero_echeance}"

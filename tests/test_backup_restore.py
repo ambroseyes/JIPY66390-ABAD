@@ -92,6 +92,17 @@ class ChecksumTests(unittest.TestCase):
         self.assertNotIn("Traceback", done.stderr)
         self.assertIn("ILLISIBLE", done.stderr)
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root lit tout : le cas ne peut pas être produit")
+    def test_an_inaccessible_folder_is_reported_cleanly(self):
+        self.write()
+        self.dir.chmod(0o000)
+        self.addCleanup(self.dir.chmod, 0o700)
+        for action in ("write", "verify"):
+            with self.subTest(action=action):
+                done = run([sys.executable, str(CHECKSUMS), action, str(self.dir)])
+                self.assertNotEqual(done.returncode, 0)
+                self.assertNotIn("Traceback", done.stderr)
+
     def test_a_listed_name_with_a_path_separator_is_refused(self):
         self.write()
         (self.dir / "SHA256SUMS").write_text("0" * 64 + "  ../ailleurs.txt\n", encoding="utf-8")
@@ -133,8 +144,18 @@ class ConnectionLauncherTests(unittest.TestCase):
         for env in ({"DJANGO_DATABASE_URL": f"mysql://u:{secret}@h/n"}, {"DJANGO_DATABASE_URL": f"sqlite:///{secret}.db"}, {}):
             with self.subTest(env=list(env)):
                 done = self.launch("true", env=env)
-                self.assertNotEqual(done.returncode, 0)
+                # Code 2 et message clair : un plantage non géré donnerait aussi un code non nul, mais avec une trace.
+                self.assertEqual(done.returncode, 2, done.stderr[-200:])
+                self.assertNotIn("Traceback", done.stderr)
+                self.assertIn("DJANGO_DATABASE_URL", done.stderr)
                 self.assertNotIn(secret, done.stdout + done.stderr)
+
+    def test_an_unknown_command_is_reported_cleanly_with_exit_127(self):
+        done = self.launch("commande-qui-n-existe-pas-abad", env={"DJANGO_DATABASE_URL": self.URL})
+        self.assertEqual(done.returncode, 127)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("introuvable", done.stderr)
+        self.assertNotIn("pa@ss", done.stdout + done.stderr)
 
     def test_a_command_that_cannot_be_executed_is_reported_cleanly(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -187,6 +208,17 @@ class DrillRobustnessTests(unittest.TestCase):
         self.assertNotIn(":p@", done.stdout + done.stderr)
 
 
+@unittest.skipUnless(shutil.which("pg_dump") and shutil.which("psql"), "outils clients PostgreSQL requis")
+class DrillUnreachableServerTests(unittest.TestCase):
+    def test_an_unreachable_server_gives_a_clear_message_not_a_traceback(self):
+        secret = "mdp-" + secrets.token_hex(6)
+        done = run([sys.executable, str(SCRIPTS / "restore_drill.py")],
+                   env_extra={"PATH": os.environ.get("PATH", ""), "DJANGO_DATABASE_URL": f"postgresql://u:{secret}@127.0.0.1:1/x"})
+        self.assertEqual(done.returncode, 2, done.stderr[-300:])
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertNotIn(secret, done.stdout + done.stderr)
+
+
 def _postgres_available():
     url = os.environ.get("DJANGO_DATABASE_URL", "")
     return url.startswith(("postgres://", "postgresql://")) and all(shutil.which(t) for t in ("pg_dump", "pg_restore", "psql"))
@@ -219,6 +251,13 @@ class DrillHelpersTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("restore_drill", SCRIPTS / "restore_drill.py")
         cls.drill = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.drill)
+
+    def test_the_hash_of_a_missing_file_is_none_not_an_exception(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(self.drill.sha(Path(folder) / "absent.bin"))
+            present = Path(folder) / "present.bin"
+            present.write_bytes(b"contenu")
+            self.assertEqual(len(self.drill.sha(present)), 64)
 
     def test_identifiers_are_quoted_and_embedded_quotes_doubled(self):
         quote = self.drill.quote_identifier

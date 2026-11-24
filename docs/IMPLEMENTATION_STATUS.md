@@ -155,3 +155,42 @@ La branche `security/phase1-isolation` a été poussée (35 commits, `8e87435`).
 
 **Limites :** pas de page de confirmation avant la désactivation (action réversible) ; la concurrence réelle (deux retraits simultanés du dernier gérant) n'est pas testée, seulement l'effet de verrouillage de la transaction ; un membre désactivé reste dans la liste de l'agence ; la réinitialisation de mot de passe d'un compte désactivé n'a pas été examinée ; l'e-mail d'un membre n'est pas modifiable par le gérant.
 
+## R1.8 (fin) — Unicités des comptes comptables et des échéances
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Échéance : numéro **unique par prêt** (et non plus dans toute l'application) | **TESTED** (SQLite et PostgreSQL 16 jetable) | `UniqueConstraint(pret_immo, numero_echeance)` ; le numéro 1 peut exister dans chaque prêt ; un doublon dans le même prêt est refusé **avec un message** par les formulaires de création et de modification (le prêt n'est pas un champ du formulaire : Django ignorerait la contrainte et provoquerait une erreur 500). Le message ne révèle plus la donnée d'un autre client (SEC-05). |
+| Compte comptable : code et désignation **uniques par agence** | **TESTED** (SQLite et PostgreSQL 16 jetable) | Nouvelle colonne `user` recopiée de la classe à chaque enregistrement (ne peut pas être forcée) ; `UniqueConstraint(user, code)` et `(user, désignation)` ; contrôle étendu à toute l'organisation dans le formulaire. **Migration en trois temps** (`0003` colonne nullable, `0004` remplissage depuis la classe, `0005` non nul + contraintes) : sur PostgreSQL, mélanger données et schéma dans une transaction échoue. |
+| `tests/test_unique_accounts_installments.py` | 14 tests, 8 rouges avant | Migration validée sur **bases peuplées avant migration** (SQLite et PostgreSQL) : 3 comptes de 2 agences reçoivent le bon propriétaire, retour arrière et rejeu OK. Suite : 335 OK sur SQLite et sur PostgreSQL. |
+
+**Défauts antérieurs révélés par ces tests, corrigés :** (1) après une modification **réussie** d'une échéance, la vue redirigeait avec un seul argument alors que la route en exige deux : la donnée était enregistrée puis l'utilisateur recevait une erreur 500 ; (2) un formulaire de création d'échéance refusé était réaffiché sans le prêt dans le contexte : erreur 500 sur toute saisie invalide.
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 335 tests) ; mes lignes ajoutées passent `ruff` (N,S,BLE,E722,B,F), aucun motif de secret, aucune entrée-sortie ; **quatre sabotages détectés** (propriétaire non recopié, contrôle d'agence retiré, contrôle par prêt retiré, redirection annulée). Un cinquième essai n'avait pas été appliqué (motif présent deux fois) : refait en ciblant le seul formulaire de compte.
+
+**Limites :** la contrainte reste par compte en base (étendue à l'agence par le formulaire seulement) ; un compte dont la classe change de propriétaire change de propriétaire (le propriétaire suit la classe) ; les unicités restantes de R1.8 (`FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name`) ne sont pas traitées ; la donnée étant antérieure à D3, la migration n'a été éprouvée que sur des jeux d'exemple.
+
+## Preuve des gardes d'erreur des scripts (revue de l'ensemble de la branche)
+
+Chaque garde d'exception des scripts (`with_pg_env.py`, `checksums.py`, `restore_drill.py`, `healthcheck.py`) a été **neutralisée une à une** dans une copie jetable, et le test correspondant doit échouer. Résultat final : **11 gardes sur 11 détectées** (commande introuvable 127, exécution impossible 126, URL invalide, accès au dossier, `SHA256SUMS` illisible, signature et vérification d'un fichier illisible, `pg_dump` introuvable, serveur injoignable, empreinte d'un fichier absent, contrôle de santé).
+
+Ce passage a trouvé des trous que les revues précédentes avaient laissés :
+- **4 gardes sans aucun test** (commande introuvable, accès au dossier, serveur injoignable, fichier restauré manquant) : tests ajoutés.
+- **1 garde dont le test était trop faible** (URL invalide de `with_pg_env`) : il n'exigeait qu'un code non nul, ce qu'une trace Python aurait aussi satisfait. Il exige maintenant le code 2, l'absence de trace et un message explicite. Le sabotage ne l'avait pas détectée avant ce durcissement.
+
+Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sensible ni motif de secret sur l'ensemble des différences avec `master`.
+
+**Limite :** l'outil de sabotage vit dans le dossier temporaire de la session (chemins en dur) et n'est pas versionné. Les résultats sont ici ; un outil portable reste à écrire si l'on veut le rejouer à l'avenir.
+
+## SEC-06 — Clé privée de paiement : cesser de l'exposer (D8 reste ouverte)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| La clé privée n'est plus affichée, renvoyée, indexée ni visible dans l'administration | **TESTED** (SQLite et PostgreSQL 16 jetable) | `tests/test_payment_key.py` (12 tests, 8 rouges avant). Liste : « Enregistrée » à la place de la valeur ; formulaires : champ de type mot de passe, **jamais renvoyé** dans la page, y compris après une saisie refusée ; à la modification, **vide = conserver** la clé enregistrée ; obligatoire à la création ; index de la colonne retiré (migration `0006`) ; administration : le champ est exclu. Autres agences : toujours 404. |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 351 tests) ; suite complète sur PostgreSQL (351) ; **quatre sabotages détectés** (liste qui réaffiche la clé, champ redevenu texte, « vide » qui écrase la clé, administration qui réaffiche le champ) ; migration éprouvée sur une base SQLite déjà peuplée (la clé enregistrée survit, l'index disparaît, retour arrière OK) ; `ruff` N,S,BLE,E722,B,F : 0 constat sur mes lignes ; 0 motif de secret.
+
+**Ce que cet incrément NE résout PAS :**
+- **La valeur reste stockée en clair en base** et dans toute sauvegarde déjà faite. Une clé réelle déjà saisie doit être considérée comme exposée : **la révoquer chez le prestataire** et en émettre une nouvelle.
+- **Décision D8, toujours ouverte :** que contient réellement ce champ ? **Aucun code de l'application ne l'utilise** (aucun appel à un service de paiement). Recommandation : **retirer le champ** (une clé secrète que rien n'utilise n'est qu'un risque) ; si un usage réel apparaît, la **chiffrer** avec une clé tenue hors de la base, ce qui demande une dépendance de chiffrement et une décision sur la gestion de cette clé. Aucun des deux n'a été fait.
+- La clé est encore transmise une fois en HTTP(S) lors de la saisie (inévitable) et visible de toute personne qui lit la base.
+
