@@ -12,6 +12,7 @@ from django.urls import reverse
 
 from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE,
                                OPERATION_DIVERSE)
+from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from tests.factories import make
 
@@ -74,3 +75,51 @@ class ForgedReferenceCptableTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertTrue(FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable=classe).exists())
+
+
+class ForgedReferenceFinanceTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr", "Alice-2026-pass!")
+        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr", "Bob-2026-pass!")
+
+    def setUp(self):
+        self.client.raise_request_exception = False
+        self.client.force_login(self.bob)
+
+    def _loan_data(self, **forged):
+        mine = {"proprio": make(FICHE_PROPRIETAIRE_locat, self.bob).pk}
+        for name in ("capital", "interet", "frais", "assur_empr"):
+            mine[f"cpt_comptable_{name}"] = make(FICHE_COMPTE_COMPTABLE, self.bob).pk
+        return {"code": "PRET-F", "designation": "Prêt forgé", "montant": "1000", "date_pret": "2026-01-01",
+                "taux_interet": "2", "duree_pret": "12", **mine, **forged}
+
+    def test_loan_cannot_reference_another_accounts_objects(self):
+        forged = {
+            "proprio": make(FICHE_PROPRIETAIRE_locat, self.alice).pk,
+            "cpt_comptable_capital": make(FICHE_COMPTE_COMPTABLE, self.alice).pk,
+            "cpt_comptable_interet": make(FICHE_COMPTE_COMPTABLE, self.alice).pk,
+            "cpt_comptable_frais": make(FICHE_COMPTE_COMPTABLE, self.alice).pk,
+            "cpt_comptable_assur_empr": make(FICHE_COMPTE_COMPTABLE, self.alice).pk,
+        }
+        for field, value in forged.items():
+            with self.subTest(champ=field):
+                response = self.client.post(reverse("ajouter_pret_md_finance"), self._loan_data(**{field: value}))
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(FICHE_PRET_IMMOBILIER.objects.filter(code="PRET-F").exists())
+
+    def test_the_account_can_still_create_a_loan_with_its_own_objects(self):
+        response = self.client.post(reverse("ajouter_pret_md_finance"), self._loan_data())
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(FICHE_PRET_IMMOBILIER.objects.filter(code="PRET-F").exists())
+
+    def test_installment_cannot_be_moved_to_another_accounts_loan(self):
+        mine = make(FICHE_ECHEANCE, self.bob)
+        loan_alice = make(FICHE_PRET_IMMOBILIER, self.alice)
+        self.client.post(
+            reverse("update_echeance_immo", args=[mine.pret_immo_id, mine.pk]),
+            {"pret_immo": loan_alice.pk, "numero_echeance": mine.numero_echeance, "date_echeance": "2026-02-01",
+             "capital": "1", "interet": "1", "assurance": "0", "echeance": "2", "capital_restant": "9"},
+        )
+        mine.refresh_from_db()
+        self.assertNotEqual(mine.pret_immo_id, loan_alice.pk)

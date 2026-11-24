@@ -23,13 +23,13 @@ class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_finance/pages/formulaire/pret-imo/add_pret.html"
     context = request_context
     def get(self, request, *args, **kwargs):
-        self.context['form_pret'] = self.form_pret()
+        self.context['form_pret'] = self.form_pret(user=request.user)
         
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form_pret = self.form_pret(request.POST)
+        form_pret = self.form_pret(request.POST, user=request.user)
 
         if form_pret.is_valid():
             pret = form_pret.save(commit=False)
@@ -62,7 +62,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
-        self.context['form_pret'] = self.form_pret(instance=self.pret)
+        self.context['form_pret'] = self.form_pret(instance=self.pret, user=request.user)
         self.context['pret'] = self.pret
         
         return render(request, self.template_name, self.context)
@@ -70,10 +70,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, pret_id, *args, **kwargs):
         self.pret = self.get_model(request, pret_id)
-        form_pret = self.form_pret(
-            instance=self.pret,
-            data = request.POST
-        )
+        form_pret = self.form_pret(instance=self.pret, data=request.POST, user=request.user)
 
         if form_pret.is_valid():
             form_pret.save()
@@ -178,7 +175,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, echean_id, *args, **kwargs):
         self.echeance = self.get_model(request, echean_id)
 
-        self.context['form_echeance'] = self.form_echeance(instance=self.echeance)
+        self.context['form_echeance'] = self.form_echeance(instance=self.echeance, user=request.user)
         self.context['echeance'] = self.echeance
         
         return render(request, self.template_name, self.context)
@@ -186,10 +183,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def post(self, request, echean_id, *args, **kwargs):
         self.echeance = self.get_model(request, echean_id)
-        form_echeance = self.form_echeance(
-            instance=self.echeance,
-            data = request.POST
-        )
+        form_echeance = self.form_echeance(instance=self.echeance, data=request.POST, user=request.user)
 
         if form_echeance.is_valid():
             form_echeance.save()
