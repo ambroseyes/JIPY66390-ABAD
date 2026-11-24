@@ -2,8 +2,9 @@
 
 Règle unique, appliquée avant la vue : sur les modules métier (`md_*`, `annonces`), une requête qui
 modifie des données (autre chose que GET, HEAD, OPTIONS, TRACE) est refusée (403) si l'utilisateur est en
-lecture seule ou n'appartient à aucune agence. Collaborateur et gérant peuvent écrire ; aucune action
-réservée au gérant n'existe encore (gestion des membres : à venir).
+lecture seule ou n'appartient à aucune agence. Collaborateur et gérant peuvent créer et modifier.
+Décision D9 : la suppression (toute route dont le nom contient « supprim », quelle que soit la méthode,
+page de confirmation comprise) est réservée au gérant. Un test impose ce nom à toute route qui supprime.
 
 Ce n'est pas un filtre de périmètre : le périmètre reste explicite dans chaque requête
 (`core.scope`). Les vues `accounts` (connexion, déconnexion, mon compte) ne sont pas concernées.
@@ -22,17 +23,25 @@ BUSINESS_MODULE_PREFIXES = ("md_", "annonces")
 WRITE_ROLES = frozenset({Role.GERANT, Role.COLLABORATEUR})
 
 
-def _is_business_view(request):
+DELETION_ROUTE_MARKER = "supprim"
+
+
+def _business_match(request):
+    """La résolution de la route si c'est une vue métier, sinon None."""
     try:
         match = resolve(request.path_info)
     except Resolver404:
-        return False
-    return match.func.__module__.startswith(BUSINESS_MODULE_PREFIXES)
+        return None
+    return match if match.func.__module__.startswith(BUSINESS_MODULE_PREFIXES) else None
 
 
-def _may_write(user):
-    role = Membre.objects.filter(user=user).values_list("role", flat=True).first()
-    return role in WRITE_ROLES
+def _role_of(user):
+    return Membre.objects.filter(user=user).values_list("role", flat=True).first()
+
+
+def _refusal(request, user, reason):
+    logger.info("accès refusé (%s) user=%s %s %s", reason, user.pk, request.method, request.path)
+    return HttpResponseForbidden(reason, content_type="text/plain; charset=utf-8")
 
 
 class RolesMiddleware:
@@ -41,13 +50,14 @@ class RolesMiddleware:
 
     def __call__(self, request):
         user = getattr(request, "user", None)
-        if (request.method not in SAFE_METHODS
-                and user is not None and user.is_authenticated
-                and _is_business_view(request)
-                and not _may_write(user)):
-            logger.info("écriture refusée (lecture seule) user=%s %s %s", user.pk, request.method, request.path)
-            return HttpResponseForbidden(
-                "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.",
-                content_type="text/plain; charset=utf-8",
-            )
+        if user is None or not user.is_authenticated:
+            return self.get_response(request)
+        match = _business_match(request)
+        if match is None:
+            return self.get_response(request)
+        role = _role_of(user)
+        if DELETION_ROUTE_MARKER in (match.url_name or "") and role != Role.GERANT:
+            return _refusal(request, user, "Seul le gérant de l'agence peut supprimer des données.")
+        if request.method not in SAFE_METHODS and role not in WRITE_ROLES:
+            return _refusal(request, user, "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.")
         return self.get_response(request)

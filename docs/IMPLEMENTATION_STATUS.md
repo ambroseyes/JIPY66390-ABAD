@@ -65,3 +65,6 @@ Secrets de l'historique : **non révoqués** (REQ-DEC-18). Droits sur le code : 
 
 R1.8 : avec D3 = non, les unicités restantes (`FICHE_COMPTE_COMPTABLE`, `FICHE_ECHEANCE`, tables partagées, GED) seront traitées avec l'application du périmètre par organisation (R2.2), pour éviter de migrer deux fois (utilisateur puis organisation).
 
+### R2.3 affinée par D9 (2026-11-24)
+Suppression réservée au gérant, toutes méthodes (page de confirmation comprise), par le nom de route (« supprim »). Garde structurel : une route qui supprime sans ce nom fait échouer le test. `tests/test_roles.py` : 13 tests. Suite : 166 OK. **Reste : écran de gestion des membres et invitation (D10), après R3.1.**
+
