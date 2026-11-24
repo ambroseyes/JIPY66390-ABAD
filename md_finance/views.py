@@ -9,6 +9,7 @@ from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateF
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 
 
@@ -53,7 +54,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.pret = FICHE_PRET_IMMOBILIER.objects.get(
                 id=pret_id,
-                user = request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
@@ -97,7 +98,7 @@ class DeletePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
         try:
             self.pret = FICHE_PRET_IMMOBILIER.objects.get(
                 id=pret_id,
-                user = request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
@@ -125,7 +126,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.pret = FICHE_PRET_IMMOBILIER.objects.get(
                 id = pret_id,
-                user = request.user,
+                user__in=utilisateurs_du_perimetre(request.user),
             )
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
@@ -167,7 +168,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.echeance = FICHE_ECHEANCE.objects.get(
                 id=echean_id,
-                pret_immo__user = request.user,
+                pret_immo__user__in=utilisateurs_du_perimetre(request.user),
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
@@ -213,7 +214,7 @@ class DeleteEcheancePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginReq
         try:
             self.echeance = FICHE_ECHEANCE.objects.get(
                 id=echean_id,
-                pret_immo__user = request.user,
+                pret_immo__user__in=utilisateurs_du_perimetre(request.user),
             )
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:

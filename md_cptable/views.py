@@ -19,6 +19,7 @@ from md_cptable.models import (
 )
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
+from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 
 
@@ -37,7 +38,7 @@ class ListClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/classe-compte/list-classe.html"
 
     def get(self, request, *args, **kwoargs):
-        classe_cptables = FICHE_CLASSE_COMPTABLE.objects.filter(user=request.user)
+        classe_cptables = FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['classe_cptables'] = classe_cptables
         return render(request, self.template_name, self.context)
     
@@ -78,7 +79,7 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.classe = FICHE_CLASSE_COMPTABLE.objects.get(
                 id=classe_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.classe
         except FICHE_CLASSE_COMPTABLE.DoesNotExist:
@@ -121,7 +122,7 @@ class DeleteClasseComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequ
         try:
             self.classe = FICHE_CLASSE_COMPTABLE.objects.get(
                 id=classe_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.classe
         except FICHE_CLASSE_COMPTABLE.DoesNotExist:
@@ -143,7 +144,7 @@ class ListCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/compte/list-compte.html"
 
     def get(self, request, *args, **kwoargs):
-        cptables = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user=request.user)
+        cptables = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(request.user))
         self.context['cptables'] = cptables
         return render(request, self.template_name, self.context)
 
@@ -182,7 +183,7 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.cpt = FICHE_COMPTE_COMPTABLE.objects.get(
                 id=cpt_id,
-                classe_comptable__user=request.user
+                classe_comptable__user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.cpt
         except FICHE_COMPTE_COMPTABLE.DoesNotExist:
@@ -225,7 +226,7 @@ class DeleteCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequire
         try:
             self.cpt = FICHE_COMPTE_COMPTABLE.objects.get(
                 id=cpt_id,
-                classe_comptable__user=request.user
+                classe_comptable__user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.cpt
         except FICHE_COMPTE_COMPTABLE.DoesNotExist:
@@ -247,7 +248,7 @@ class ListTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/type-comptable/list-typCpt.html"
 
     def get(self, request, *args, **kwoargs):
-        typCptables = FICHE_TYPE_COMPTABILITE.objects.filter(user=request.user)
+        typCptables = FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['typCptables'] = typCptables
         return render(request, self.template_name, self.context)
 
@@ -289,7 +290,7 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.typCpt = FICHE_TYPE_COMPTABILITE.objects.get(
                 id=typCpt_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.typCpt
         except FICHE_TYPE_COMPTABILITE.DoesNotExist:
@@ -332,7 +333,7 @@ class DeleteTypeCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginReq
         try:
             self.typCpt = FICHE_TYPE_COMPTABILITE.objects.get(
                 id=typCpt_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.typCpt
         except FICHE_TYPE_COMPTABILITE.DoesNotExist:
@@ -355,7 +356,7 @@ class ListJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/journal/list-journal.html"
 
     def get(self, request, *args, **kwoargs):
-        journals = FICHE_JOURNAL_COMPTABLE.objects.filter(user=request.user)
+        journals = FICHE_JOURNAL_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['journals'] = journals
         return render(request, self.template_name, self.context)
 
@@ -397,7 +398,7 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
         try:
             self.journal = FICHE_JOURNAL_COMPTABLE.objects.get(
                 id=journal_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.journal
         except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
@@ -440,7 +441,7 @@ class DeleteJournalCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, Login
         try:
             self.journal = FICHE_JOURNAL_COMPTABLE.objects.get(
                 id=journal_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.journal
         except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
@@ -464,7 +465,7 @@ class ListOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/opero-diverse/list-od.html"
 
     def get(self, request, *args, **kwoargs):
-        ods = OPERATION_DIVERSE.objects.filter(user=request.user)
+        ods = OPERATION_DIVERSE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['ods'] = ods
         return render(request, self.template_name, self.context)
 
@@ -506,7 +507,7 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.od = OPERATION_DIVERSE.objects.get(
                 id=od_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.od
         except OPERATION_DIVERSE.DoesNotExist:
@@ -549,7 +550,7 @@ class DeleteOdCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
         try:
             self.od = OPERATION_DIVERSE.objects.get(
                 id=od_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.od
         except OPERATION_DIVERSE.DoesNotExist:
@@ -571,7 +572,7 @@ class ListAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/api/list-api.html"
 
     def get(self, request, *args, **kwoargs):
-        api_bancs = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user=request.user)
+        api_bancs = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['api_bancs'] = api_bancs
         return render(request, self.template_name, self.context)
 
@@ -613,7 +614,7 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
         try:
             self.api = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.get(
                 id=api_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.api
         except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
@@ -659,7 +660,7 @@ class DeleteAPIs(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, 
         try:
             self.api = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.get(
                 id=api_id,
-                user=request.user
+                user__in=utilisateurs_du_perimetre(request.user)
             )
             return self.api
         except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
