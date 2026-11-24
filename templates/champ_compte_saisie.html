@@ -1,0 +1,8 @@
+{% load widget_tweaks %}{% with eid="erreur-"|add:field.html_name aid="aide-"|add:field.html_name %}
+{% if field.help_text %}<div class="aide-champ" id="{{ aid }}">{{ field.help_text|safe }}</div>{% endif %}
+{% if field.errors and field.help_text %}{% with ids=aid|add:" "|add:eid %}{% render_field field class=classe aria-invalid="true" aria-describedby=ids %}{% endwith %}
+{% elif field.errors %}{% render_field field class=classe aria-invalid="true" aria-describedby=eid %}
+{% elif field.help_text %}{% render_field field class=classe aria-describedby=aid %}
+{% else %}{% render_field field class=classe %}{% endif %}
+{% if field.errors %}<div class="invalid-feedback erreur" id="{{ eid }}" role="alert">Erreur : {{ field.errors|first }}</div>{% endif %}
+{% endwith %}

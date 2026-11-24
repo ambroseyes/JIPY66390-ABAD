@@ -1,5 +1,7 @@
 
 from django import forms
+from django.contrib.auth.password_validation import password_validators_help_text_html
+from django.utils.functional import lazy
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 
@@ -16,13 +18,13 @@ class LoginForm(forms.Form):
     email = forms.CharField(
         label="E-mail", 
         widget=forms.EmailInput(
-            attrs={'placeholder': 'Entrez votre email'}
+            attrs={'placeholder': 'Entrez votre email', 'autocomplete': 'username'}
         )
     )
     password = forms.CharField(
         label="Mot de passe", 
         widget=forms.PasswordInput(
-            attrs={'placeholder': 'Entrez votre mot de passe'}
+            attrs={'placeholder': 'Entrez votre mot de passe', 'autocomplete': 'current-password'}
         )
     )
 
@@ -39,15 +41,18 @@ class UserPasswordResetForm(PasswordResetForm):
 
 
 class UserPasswordConfirmForm(SetPasswordForm):
-    new_password1 = forms.CharField( 
+    new_password1 = forms.CharField(
+        label="Nouveau mot de passe",
+        help_text=lazy(password_validators_help_text_html, str)(),
         widget=forms.PasswordInput(
-            attrs={'placeholder': 'Entrez votre nouveau mot de passe'}
+            attrs={'placeholder': 'Entrez votre nouveau mot de passe', 'autocomplete': 'new-password'}
         )
     )
 
     new_password2 = forms.CharField(
+        label="Confirmation du mot de passe",
         widget=forms.PasswordInput(
-            attrs={'placeholder': 'Confirmer votre mot de passe'}
+            attrs={'placeholder': 'Confirmer votre mot de passe', 'autocomplete': 'new-password'}
         )
     )
 

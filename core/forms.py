@@ -1,4 +1,6 @@
 from django import forms
+from django.contrib.auth.password_validation import password_validators_help_text_html
+from django.utils.functional import lazy
 from django.core.exceptions import ValidationError
 
 from core.invitations import adresse_deja_utilisee, normaliser
@@ -17,10 +19,12 @@ class InvitationForm(forms.Form):
 
 
 class AcceptationForm(forms.Form):
-    prenom = forms.CharField(label="Prénom", max_length=150)
-    mot_de_passe = forms.CharField(label="Choisissez votre mot de passe", widget=forms.PasswordInput,
-                                   strip=False)
-    confirmation = forms.CharField(label="Confirmez le mot de passe", widget=forms.PasswordInput, strip=False)
+    prenom = forms.CharField(label="Prénom", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
+    mot_de_passe = forms.CharField(label="Choisissez votre mot de passe", strip=False,
+                                   help_text=lazy(password_validators_help_text_html, str)(),
+                                   widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    confirmation = forms.CharField(label="Confirmez le mot de passe", strip=False,
+                                   widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
     def clean(self):
         cleaned = super().clean()

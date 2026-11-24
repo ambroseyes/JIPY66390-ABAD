@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% block titre %}Relance {{ relance.niveau }}{% endblock %}
+{% block titre %}Relance {{ relance.niveau }} - bail {{ relance.echeance.bail.designation }}{% endblock %}
 {% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_relances' %}">Relances</a></li><li>Relance {{ relance.niveau }}</li></ol></nav>{% endblock %}
 {% block content %}
 <h1>Relance {{ relance.niveau }} · loyer n°{{ relance.echeance.numero }} du bail {{ relance.echeance.bail.designation }}</h1>

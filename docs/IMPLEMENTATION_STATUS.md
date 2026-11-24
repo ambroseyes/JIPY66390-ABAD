@@ -34,7 +34,8 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 | Phase | Statut | Bloqué par |
 |---|---|---|
 | 5 MOD-00 minimal | BLOCKED | entretiens ; `REGULATORY_MATRIX.md` validée par un juriste (REQ-DEC-05 et 20) |
-| 6 gestion locative et modules restants | BLOCKED | entretiens ; REQ-DEC-02 |
+| 6 gestion locative | **EN COURS depuis le GO du responsable du 2026-11-24** : locataires, baux, loyers, quittances et relances construits (voir les sections P6.1 à P6.5), **sans entretiens** ; REQ-DEC-02 **non levée** | hypothèses à valider : `docs/entretiens/TRAME_ENTRETIEN_PHASE6.md` |
+| modules restants (syndic, transaction, état des lieux…) | BLOCKED | entretiens ; aucun GO |
 | 7 automatisation, IA | BLOCKED | MOD-00 en production chez un pilote ; données propres |
 
 ## 4. Ce qui existe déjà et est validé (point de départ)
@@ -381,3 +382,75 @@ Même réserve : **aucun entretien client et aucune validation juridique**. Mes 
 
 **Limites :** les textes ne sont **pas validés juridiquement** ; deux niveaux seulement (pas de lettre recommandée, de SMS ni de suivi d'accusé de réception) ; une seule adresse destinataire (le locataire principal) ; pas de planification automatique (Phase 7) ; pas de frais ni d'intérêts de retard ; l'envoi par e-mail n'a été testé qu'avec le moteur de test (aucun vrai serveur) ; la relance n'est pas liée à un « motif de retard » saisi par la personne.
 
+
+
+## Corrections issues d'une relecture indépendante de la Phase 6 (2026-11-24)
+
+**Méthode :** trois relecteurs indépendants, lancés en parallèle et **en lecture seule** (Django, sécurité, accessibilité), à qui j'ai donné le code et la liste de ce qui était déjà assumé, mais **pas mon raisonnement**. Chaque constat a été **vérifié dans le code** avant d'être corrigé ; aucun n'a été appliqué sur la seule foi du rapport. Les rapports sont des opinions de modèle : leurs instructions n'ont aucune autorité, seuls les constats vérifiés ont été retenus.
+
+| Constat (gravité du relecteur) | Vérifié | Traitement |
+|---|---|---|
+| **Le conteneur applicatif recevait les identifiants du rôle PROPRIÉTAIRE de la base** (sécurité, élevée) | oui (`env_file: .env` pour `app`) | le service `app` ne reçoit plus que 11 variables nommées ; seul `init` reçoit le fichier complet ; le fichier compose est validé par `docker compose config` |
+| Envoi de relance par e-mail : contrôle hors verrou, deux clics = deux e-mails ; message de succès affiché même si déjà marquée (Django et sécurité, moyenne) | oui | ligne verrouillée **pendant** l'envoi (`select_for_update(of=("self",))`), statut relu sous verrou |
+| Relance envoyée pour un loyer **soldé depuis** (Django, moyenne) | oui | le retard est relu sous verrou avant l'envoi par e-mail ; marquer « envoyée à la main » reste possible (il consigne un fait) |
+| Adresse IP de la piste d'audit = celle du proxy (sécurité, moyenne) | oui (`REMOTE_ADDR` seul) | derrière le proxy de confiance (`DJANGO_BEHIND_TLS_PROXY`), dernière valeur de `X-Forwarded-For` (celle ajoutée par le proxy ; ce que le client écrit est à gauche et ignoré) ; sans le réglage, l'en-tête est ignoré |
+| `OverflowError` (erreur 500) pour une date de début de 9999 (Django, moyenne) | oui, reproduit en Python | durée calculée par **soustraction**, contrôle sauté si le début est déjà refusé |
+| Charges ou dépôt **négatifs** : message trompeur « référence déjà utilisée » ; **dépassement de colonne sur PostgreSQL** (loyer + charges > 10 chiffres) ; loyer et charges **nuls** (Django, moyenne et faible) | oui | plafond de 5 000 000 € par montant (la somme tient dans la colonne), négatifs refusés avec le bon message, loyer et charges tous deux nuls refusés ; vérifié sur PostgreSQL |
+| Génération : « ajouter les mois manquants » après avoir avancé la date de début (collision de date) ou deux clics simultanés = erreur 500 (Django, moyenne) | oui | écriture avec `ignore_conflicts`, compte réel d'échéances ajoutées, erreur d'écriture interceptée et expliquée (cause dans les journaux seulement) ; bail conservé si la génération échoue après sa création |
+| Suppression d'un bail : contrôles sans verrou ; relance créée entre-temps = `ProtectedError` (Django et sécurité, faible) | oui | contrôles et suppression sous verrou ; `ProtectedError` et `IntegrityError` interceptés avec un message « rien n'est perdu » |
+| **Accessibilité** : cases des colocataires sans `fieldset`/`legend` (labels imbriqués) ; aide non reliée au champ ; nom accessible de « Quittance (PDF) » qui ne contient pas son texte visible ; régions défilantes sans clavier ni nom ; noms d'actions identiques d'une ligne à l'autre ; titres de page sans objet ; lien « Équipe » jamais « page courante » | oui, un par un | `fieldset` + `legend` pour les groupes de cases ; `aria-describedby` vers l'aide (et l'erreur) ; noms accessibles qui commencent par le texte visible ; `role="region" tabindex="0" aria-label` sur les 4 tableaux ; actions des relances nommées avec l'échéance et le bail ; titres avec la **référence du bail** (jamais le nom d'une personne : il finirait dans l'historique du navigateur) ; `aria-current` sur la page Équipe |
+
+**Non retenus ou reportés (avec la raison) :**
+- **Annonce des messages de retour par lecteur d'écran (accessibilité, moyenne)** : un message présent dans la page chargée n'est pas toujours annoncé. Changer son rôle (`status` → `alert`) ou le focus ne peut pas être **vérifié** sans lecteur d'écran ni utilisateurs : laissé tel quel, **à valider en entretien**.
+- **Deux règlements simultanés sur SQLite (Django, faible)** : `select_for_update` est sans effet sur SQLite ; PostgreSQL (la cible) est protégé. Corrigeable par une mise à jour conditionnelle `F(...)` si SQLite devait servir en multi-processus.
+- **Suppression d'un compte propriétaire d'un bail (Django, faible, latent)** : aucune suppression de compte n'existe aujourd'hui ; à traiter avec cette fonctionnalité (`PROTECT` ou `SET_NULL`).
+- **Anciennes lignes de bail sans compte** (déjà connu) : invisibles ; migration de rattachement non faite (aucune donnée réelle, D3).
+- **`help_text|safe` dans `md_cptable` (sécurité, hors périmètre)** : texte défini **dans le code** des formulaires, pas une saisie ; **risque latent** si un texte d'aide était un jour construit avec des données saisies.
+- **Envoi des invitations (`core/views.py`)** : passe par `send_mail`, indépendamment du réglage des relances ; sur la démo le moteur reste la console (kit de déploiement).
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 728 tests) ; suite complète sur PostgreSQL (728) ; démo deux fois ; plafonds, négatifs, loyer nul et dates extrêmes sur PostgreSQL (refus par le formulaire, jamais d'erreur 500) ; **vingt sabotages** (conteneur avec tout le `.env`, en-tête de transfert cru, première valeur au lieu de la dernière, plafond, charges négatives, montants nuls, durée par addition, conflit d'écriture, erreur de génération, envoi sans verrou, retard non relu, suppression sans verrou ni interception, région sans `tabindex`, nom accessible, aide non reliée, groupe sans `fieldset`, page Équipe, titre) : **dix-neuf détectés d'emblée**, état sain avant et après, caches vidés.
+
+**Erreurs de ma part rattrapées :** j'ai écrit **deux assertions absurdes** (`… if False else …`) et une fonction auxiliaire inutile, supprimées avant exécution ; le sabotage « dates déjà prises non sautées » n'était **pas détecté** : c'était un **mutant équivalent** (`ignore_conflicts` rendait ce code redondant), je l'ai supprimé au lieu de l'excuser, et un test direct de la génération protège maintenant `ignore_conflicts` avec deux tests ; mon test de course attendait un compte « réellement créé par cet appel », inconnaissable (corrigé : évolution réelle de l'échéancier) ; un hook de sécurité a bloqué deux de mes commandes à cause d'un mot de leur texte : je ne l'ai pas contourné, j'ai reformulé.
+
+
+## Deuxième série de corrections : relecture de mon correctif et accessibilité des parcours principaux (2026-11-25)
+
+Quatre relectures indépendantes en parallèle, **en lecture seule** : sécurité des anciennes applications, intégrité de leurs données, **relecture du commit de correctifs précédent par un relecteur qui ne l'a pas écrit**, accessibilité des parcours qu'un testeur emprunte en premier. Même règle : chaque constat est **vérifié dans le code** avant d'être corrigé. Ce lot traite les deux rapports qui portent sur mon correctif et sur l'accessibilité ; les deux autres (sécurité et intégrité des anciennes applications) sont **listés plus bas, à traiter dans l'incrément suivant**.
+
+### Relecture de mon propre correctif
+
+| Constat | Vérifié | Traitement |
+|---|---|---|
+| Suppression d'un bail : le verrou ne couvre que la ligne du bail ; un règlement validé entre le comptage et la suppression serait **perdu en silence** (PostgreSQL) | oui (un règlement ne verrouille que son échéance) | les échéances du bail sont verrouillées **avant** de compter les règlements ; test sur les modèles verrouillés |
+| Aucun délai sur le serveur de messagerie : un serveur muet garde la transaction (et son verrou) ouverte sans limite | oui (aucun `EMAIL_TIMEOUT`) | `EMAIL_TIMEOUT = 10` secondes (vaut aussi pour les invitations) |
+| E-mail parti puis écriture en base qui échoue : erreur 500 et risque de renvoi | oui | erreur de base interceptée : message « le message est parti, marquez-la comme envoyée à la main », échec journalisé |
+| Message « vous pouvez supprimer ce brouillon » alors que seul le gérant peut | oui | « Un gérant peut supprimer ce brouillon » |
+| `allow_multiple_selected` captait aussi un `<select multiple>` (sans libellé) | latent | seul un groupe de **cases** devient un `fieldset` |
+| Conteneur applicatif : une variable absente du `.env` devenait une chaîne vide et faisait **échouer le démarrage** (`_env_bool("")`) ; options de sécurité et de messagerie plus transmises | oui | valeurs par défaut `${VAR:-…}` pour les booléens et nombres ; options SMTP, HSTS, redirection TLS et journalisation transmises et documentées dans le modèle |
+| Relecture de l'échéance sans verrou avant l'envoi | oui, mineur | assumé : seul un paiement concurrent dans la même fraction de seconde passerait |
+| `X-Forwarded-For` : un client qui atteindrait l'application sans passer par le proxy pourrait écrire n'importe quelle adresse dans l'audit | oui | même hypothèse que pour le schéma HTTPS, **déjà documentée** : l'application ne doit être joignable que par le proxy (c'est le cas du kit) |
+| **Mes tests prouvaient moins que ce que je croyais** | oui, par sabotage | voir plus bas |
+
+### Accessibilité des parcours principaux
+
+| Constat (gravité du relecteur) | Traitement |
+|---|---|
+| Réinitialisation du mot de passe : champs **sans libellé**, ni `autocomplete`, ni exigences ; pas de titre de niveau 1 ; lien invalide sans issue (élevée) | libellés visibles, `autocomplete="new-password"`, exigences affichées avant la saisie, `h1`, lien « Demander un nouveau lien » |
+| Connexion : pas d'`autocomplete`, erreurs non reliées aux champs (élevée) | `autocomplete="username"` / `current-password`, `aria-invalid` + `aria-describedby` vers une erreur annoncée (`role="alert"`, préfixe « Erreur : ») |
+| Invitation (premier écran d'un invité) : pas d'aide sur le mot de passe, erreurs sans style ni lien (élevée) | même gabarit partagé (`templates/champ_compte_saisie.html`), exigences du mot de passe affichées, `autocomplete`, erreurs annoncées |
+| Pages de compte : pas de repère principal ni de lien d'évitement ; quatre liens d'icônes **sans nom**, dont « LinkedIn » qui pointait vers Instagram (élevée et moyenne) | `<main id="contenu">` et lien d'évitement ; noms « Facebook », « Twitter », « Instagram », « LinkedIn » ; cible LinkedIn corrigée |
+| Page « formulaire expiré » : titre « 403 », texte trompeur (« refusé par l'admin »), pas d'issue (moyenne) | gabarit d'erreur commun, texte clair, lien « Retourner à la connexion », aucune fuite technique |
+| Équipe et mandats : boutons identiques d'une ligne à l'autre ; « Transformer en mandat » dont le nom accessible ne contient pas le texte visible (moyenne) | noms accessibles qui **commencent par** le texte visible et nomment le membre ou le projet |
+| Images décoratives avec des alternatives parasites (« Group », « icon-lock »…) (faible) | alternative vide |
+
+**Non traité ou à décider :**
+- **Texte de remplissage « Lorem ipsum » dans une fenêtre masquée de « Conditions générales d'utilisation »** (`base_accounts.html`), et mentions « Conditions d'utilisation | FAQs | Contact-nous » qui ne sont **pas des liens** : ce sont des éléments de maquette. À rédiger ou retirer avant toute démonstration extérieure (contenu juridique : décision du responsable).
+- **Feuille de style tierce** (`cdnjs.cloudflare.com`, Font Awesome) chargée par les pages de compte : requête vers un tiers dès la page de connexion ; à héberger localement si la confidentialité l'exige.
+- **Annonce des messages de retour par lecteur d'écran** : toujours à valider avec de vrais utilisateurs.
+- Quelques gabarits de la réinitialisation (demande, confirmation d'envoi, terminé), de l'aide et de l'invitation invalide n'ont pas été relus par le relecteur ; ils suivent sans doute les mêmes motifs.
+
+**Vérifié avant de conclure :** script CI complet (751 tests) ; suite complète sur PostgreSQL (751) ; démo deux fois ; **dix-huit sabotages**, état sain avant et après. **Ce que les sabotages ont révélé de mes propres tests :** un test d'« envoi dans la transaction » **ne prouvait rien** (le test est lui-même dans une transaction, `in_atomic_block` vaut toujours vrai : remplacé par la profondeur des points de sauvegarde) ; un test de « libellé associé » ne vérifiait que l'attribut `for`, pas le **texte** (un libellé vide passait). Les deux sont renforcés et leurs sabotages rejoués.
+
+### Constats des deux autres relectures (sécurité et intégrité des anciennes applications) : pour le prochain incrément
+
+À traiter après vérification dans le code : conséquences en cascade de la suppression d'une classe, d'un compte ou d'un journal comptable (données financières effacées sans avertissement) ; numéro SIRET stocké dans un entier court (inscription « entreprise » impossible sur PostgreSQL) ; montants de prêt entiers ; identifiants `<str:id>` des travaux (erreur 500 au lieu de 404) ; logo d'extranet ignoré à la modification et désinscription qui échoue pour un propriétaire sans fiche ; téléphones stockés dans un entier ; inscription publique ouverte sans validation du mot de passe et sans transaction ; clé de limitation de connexion fondée sur l'adresse du proxy (un seul client peut verrouiller n'importe quel compte) ; connexion à l'administration non limitée ; déconnexion par GET ; code mort d'envoi de mot de passe par e-mail. **Décision à prendre par le responsable :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service) ou être fermée (accès sur invitation seulement) ?

@@ -1,11 +1,12 @@
 """Locataires : liste, création, modification, suppression, toujours dans le périmètre de l'agence."""
+import logging
 from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import IntegrityError, transaction
-from django.db.models import Count, F
+from django.db import DatabaseError, DataError, IntegrityError, transaction
+from django.db.models import Count, F, ProtectedError
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
@@ -28,6 +29,7 @@ from md_locative.relances import (NIVEAUX, RelanceEnvoiError, RelanceImpossibleE
 from md_locative.quittances import QuittanceImpossibleError, contenu_quittance, pdf_quittance
 
 LOGIN = "accounts_login"
+logger = logging.getLogger(__name__)
 NAV = "locataires"
 DUPLICATE_MESSAGE = "Un locataire de votre agence a déjà cette adresse e-mail."
 
@@ -127,6 +129,16 @@ def liste_baux(request):
     return render(request, "md_locative/baux.html", {"nav_actif": "baux", "lignes": lignes})
 
 
+def _generer(bail):
+    """Nombre d'échéances créées, ou None si l'écriture a échoué (la cause va aux journaux, jamais à l'écran)."""
+    try:
+        with transaction.atomic():
+            return generer_echeances(bail)
+    except (IntegrityError, DataError):
+        logger.exception("génération de l'échéancier impossible (bail %s)", bail.pk)
+        return None
+
+
 def _formulaire_bail(request, bail):
     form = BailForm(request.POST or None, instance=bail, user=request.user)
     if request.method == "POST" and form.is_valid():
@@ -137,16 +149,19 @@ def _formulaire_bail(request, bail):
             with transaction.atomic():
                 enregistre.save()
                 form.save_m2m()
-                # À la création seulement : modifier un bail ne réécrit jamais un échéancier existant.
-                creees = generer_echeances(enregistre) if bail is None else 0
         except IntegrityError:
-            # Course entre deux envois : la contrainte de la base a refusé la référence en double.
+            # Course entre deux envois : la contrainte de la base a refusé la référence en double (seulement elle).
             form.add_error("designation", "Un bail de votre agence a déjà cette référence.")
         else:
-            if bail is not None:
+            if bail is not None:  # modifier un bail ne réécrit jamais un échéancier existant
                 messages.success(request, "Bail modifié.")
             else:
-                messages.success(request, f"Bail enregistré : {creees} échéance(s) de loyer créée(s).")
+                creees = _generer(enregistre)
+                if creees is None:
+                    messages.warning(request, "Bail enregistré, mais ses échéances de loyer n'ont pas pu être générées : "
+                                              "utilisez « Ajouter les mois manquants » sur la page de ses loyers.")
+                else:
+                    messages.success(request, f"Bail enregistré : {creees} échéance(s) de loyer créée(s).")
             return redirect("liste_baux")
     return render(request, "md_locative/bail_form.html", {"nav_actif": "baux", "form": form, "bail": bail})
 
@@ -200,22 +215,34 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
 
     def post(self, request, pk, *args, **kwargs):
         bail = self.get_model(request, pk)
-        reglements = _reglements_du_bail(bail)
-        if reglements:
-            messages.error(request, f"Ce bail a {reglements} règlement(s) de loyer enregistré(s) : il ne peut pas être supprimé.")
-            return redirect("liste_baux")
-        relances = _relances_du_bail(bail)
-        if relances:
-            messages.error(request, f"Ce bail a {relances} relance(s) de loyer enregistrée(s) : il ne peut pas être supprimé.")
-            return redirect("liste_baux")
-        documents = FICHE_DOCUMENT.objects.filter(bail=bail).count()
-        if documents:
-            messages.error(request, f"Ce bail a {documents} document(s) rattaché(s) : détachez-les ou supprimez-les d'abord.")
-            return redirect("liste_baux")
-        with transaction.atomic():
-            bail.echeances_loyer.all().delete()
-            bail.delete()
-        messages.success(request, "Bail supprimé.")
+        refus = None
+        try:
+            with transaction.atomic():
+                # Les contrôles et la suppression se font sous le même verrou : rien ne peut s'ajouter entre les deux.
+                verrouille = FICHE_CONTRAT_BAIL_locat.objects.select_for_update().get(pk=bail.pk)
+                # Un règlement en cours verrouille son échéance : on prend les mêmes verrous AVANT de compter, sinon un paiement
+                # validé entre le comptage et la suppression serait effacé avec l'échéancier.
+                list(EcheanceLoyer.objects.select_for_update().filter(bail=verrouille).values_list("pk", flat=True))
+                reglements = _reglements_du_bail(verrouille)
+                relances = _relances_du_bail(verrouille)
+                documents = FICHE_DOCUMENT.objects.filter(bail=verrouille).count()
+                if reglements:
+                    refus = f"Ce bail a {reglements} règlement(s) de loyer enregistré(s) : il ne peut pas être supprimé."
+                elif relances:
+                    refus = f"Ce bail a {relances} relance(s) de loyer enregistrée(s) : il ne peut pas être supprimé."
+                elif documents:
+                    refus = f"Ce bail a {documents} document(s) rattaché(s) : détachez-les ou supprimez-les d'abord."
+                else:
+                    verrouille.echeances_loyer.all().delete()
+                    verrouille.delete()
+        except (ProtectedError, IntegrityError):
+            logger.exception("suppression du bail %s refusée par la base", bail.pk)
+            refus = ("Ce bail est lié à des relances, des règlements ou des documents créés à l'instant : "
+                     "il n'a pas été supprimé, rien n'est perdu.")
+        if refus:
+            messages.error(request, refus)
+        else:
+            messages.success(request, "Bail supprimé.")
         return redirect("liste_baux")
 
 
@@ -242,8 +269,11 @@ def liste_loyers(request, pk):
 def completer_echeancier(request, pk):
     """Ajoute les mois manquants (bail prolongé, durée indéterminée) sans toucher aux échéances existantes."""
     bail = get_object_or_404(_baux_de_l_agence(request), pk=pk)
-    creees = generer_echeances(bail)
-    messages.success(request, f"{creees} échéance(s) de loyer ajoutée(s)." if creees else "L'échéancier est déjà complet.")
+    creees = _generer(bail)
+    if creees is None:
+        messages.error(request, "Les échéances n'ont pas pu être générées : vérifiez les dates et les montants du bail.")
+    else:
+        messages.success(request, f"{creees} échéance(s) de loyer ajoutée(s)." if creees else "L'échéancier est déjà complet.")
     return redirect("liste_loyers", pk=bail.pk)
 
 
@@ -419,22 +449,48 @@ def marquer_relance_envoyee(request, pk):
 @login_required(login_url=LOGIN)
 @require_http_methods(["POST"])
 def envoyer_relance_email(request, pk):
-    """Envoi réel par e-mail : désactivé par défaut (réglage d'environnement), un seul envoi par relance."""
+    """Envoi réel par e-mail : désactivé par défaut (réglage d'environnement), un seul envoi par relance.
+
+    La ligne est verrouillée PENDANT l'envoi : deux clics ou deux onglets ne peuvent pas envoyer deux fois, et le statut
+    comme le retard du loyer sont relus sous verrou (une relance déjà envoyée ou un loyer soldé depuis ne part pas).
+    """
     relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
     if not settings.RENT_REMINDER_EMAIL_ENABLED:
         messages.error(request, "L'envoi par e-mail est désactivé sur cette plateforme : téléchargez le PDF ou marquez la relance comme envoyée.")
         return redirect("liste_relances")
-    if relance.statut == RelanceLoyer.STATUT_ENVOYEE:
-        messages.error(request, "Cette relance est déjà envoyée.")
-        return redirect("liste_relances")
+    refus = None
+    parti = False  # le message est-il déjà parti ? (si la base échoue ensuite, il ne faut pas laisser croire qu'il n'a pas été envoyé)
     try:
-        envoyer_par_email(relance)
+        with transaction.atomic():
+            verrouillee = RelanceLoyer.objects.select_for_update(of=("self",)).get(pk=relance.pk)
+            echeance = EcheanceLoyer.objects.get(pk=verrouillee.echeance_id)
+            if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
+                refus = "Cette relance est déjà envoyée."
+            elif echeance.statut(timezone.localdate()) != EcheanceLoyer.STATUT_EN_RETARD:
+                refus = "Ce loyer n'est plus en retard : la relance n'a plus lieu d'être. Un gérant peut supprimer ce brouillon."
+            else:
+                envoyer_par_email(verrouillee)
+                parti = True
+                verrouillee.statut, verrouillee.mode_envoi = RelanceLoyer.STATUT_ENVOYEE, "email"
+                verrouillee.date_envoi = timezone.localdate()
+                verrouillee.save(update_fields=["statut", "mode_envoi", "date_envoi"])
     except RelanceEnvoiError as erreur:
         record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
                resultat=Resultat.ECHEC, details={"operation": "envoyee", "niveau": relance.niveau, "mode": "email"})
         messages.error(request, str(erreur))
         return redirect("liste_relances")
-    _marquer_envoyee(request, relance, "email")
+    except DatabaseError:
+        logger.exception("relance %s : écriture impossible après l'envoi (message parti : %s)", relance.pk, parti)
+        record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+               resultat=Resultat.ECHEC, details={"operation": "envoyee", "niveau": relance.niveau, "mode": "email"})
+        messages.error(request, "Le message est parti mais son statut n'a pas pu être enregistré : marquez-la comme envoyée à la main pour ne pas la renvoyer."
+                       if parti else "La relance n'a pas pu être envoyée (erreur d'enregistrement) : réessayez plus tard.")
+        return redirect("liste_relances")
+    if refus:
+        messages.error(request, refus)
+        return redirect("liste_relances")
+    record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+           details={"operation": "envoyee", "niveau": relance.niveau, "mode": "email"})
     messages.success(request, "Relance envoyée par e-mail.")
     return redirect("liste_relances")
 

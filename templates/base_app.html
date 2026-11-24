@@ -25,7 +25,7 @@
           <li><a href="{% url 'index_md_comptable' %}"{% if nav_actif == 'comptabilite' %} aria-current="page"{% endif %}>Comptabilité</a></li>
           <li><a href="{% url 'index_EXTRANET' %}"{% if nav_actif == 'proprietaires' %} aria-current="page"{% endif %}>Espace propriétaires</a></li>
           <li><a href="{% url 'accounts_mon_compte' %}"{% if nav_actif == 'compte' %} aria-current="page"{% endif %}>Mon compte</a></li>
-          {% if request.user.membre.role == 'gerant' %}<li><a href="{% url 'equipe_membres' %}">Équipe</a></li>{% endif %}
+          {% if request.user.membre.role == 'gerant' %}<li><a href="{% url 'equipe_membres' %}"{% if nav_actif == 'equipe' %} aria-current="page"{% endif %}>Équipe</a></li>{% endif %}
           <li><a href="{% url 'aide' %}"{% if nav_actif == 'aide' %} aria-current="page"{% endif %}>Aide</a></li>
         </ul>
       </nav>

@@ -29,7 +29,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env
+    # Seulement ce dont l'application a besoin : jamais le fichier .env entier. Les identifiants du rôle PROPRIÉTAIRE de la
+    # base ne vont qu'au service d'initialisation ; une faille dans l'application ne les donne donc pas.
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS}
+      DJANGO_DEMO_MODE: ${DJANGO_DEMO_MODE:-true}
+      DJANGO_EMAIL_BACKEND: ${DJANGO_EMAIL_BACKEND}
+      DJANGO_RENT_REMINDER_EMAIL: ${DJANGO_RENT_REMINDER_EMAIL:-false}
+      DJANGO_BEHIND_TLS_PROXY: ${DJANGO_BEHIND_TLS_PROXY:-true}
+      DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-3600}
+      DJANGO_HSTS_INCLUDE_SUBDOMAINS: ${DJANGO_HSTS_INCLUDE_SUBDOMAINS:-false}
+      DJANGO_HSTS_PRELOAD: ${DJANGO_HSTS_PRELOAD:-false}
+      DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-true}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-WARNING}
+      DJANGO_DEFAULT_FROM_EMAIL: ${DJANGO_DEFAULT_FROM_EMAIL:-}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY}
+      DJANGO_DATABASE_URL: ${DJANGO_DATABASE_URL}
     volumes:
       - app-data:/data
     networks: [interne]

@@ -7,6 +7,8 @@ programmation, à corriger, pas une panne à absorber.
 import ipaddress
 import logging
 
+from django.conf import settings
+
 from audit.models import Action, AuditEvent, Resultat
 from core.services import organisation_de
 
@@ -27,12 +29,23 @@ def _check_details(details, path=""):
             _check_details(value, f"{path}{key}.")
 
 
-def _address(request):
-    raw = (request.META.get("REMOTE_ADDR") or "").strip() if request is not None else ""
+def _valid_address(raw):
     try:
-        return str(ipaddress.ip_address(raw)) if raw else None
+        return str(ipaddress.ip_address(raw.strip())) if raw and raw.strip() else None
     except ValueError:
         return None
+
+
+def _address(request):
+    """L'adresse du client. Derrière le proxy de confiance, la connexion vient toujours du proxy : on lit la DERNIÈRE valeur
+    de X-Forwarded-For (celle qu'il a ajoutée ; ce que le client a écrit se trouve à sa gauche et reste ignoré)."""
+    if request is None:
+        return None
+    if getattr(settings, "BEHIND_TLS_PROXY", False):
+        forwarded = _valid_address((request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[-1])
+        if forwarded:
+            return forwarded
+    return _valid_address(request.META.get("REMOTE_ADDR") or "")
 
 
 def record(action, *, request=None, user=None, objet_type="", objet_id="", resultat=Resultat.SUCCES, details=None):

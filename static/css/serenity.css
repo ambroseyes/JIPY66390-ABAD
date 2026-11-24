@@ -138,6 +138,8 @@ img { max-width: 100%; height: auto; }
 .formulaire fieldset { margin: 0 0 var(--espace-4); }
 .formulaire legend { font-weight: 700; font-size: 1.125rem; padding: 0 var(--espace-2); }
 .champ-groupe { margin-bottom: var(--espace-4); }
+.groupe-cases { border: 0; margin: 0; padding: 0; }
+.groupe-cases legend { font-weight: 600; padding: 0; margin-bottom: var(--espace-1); }
 .champ-groupe label { display: block; font-weight: 600; margin-bottom: var(--espace-1); }
 .requis { font-weight: 400; color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
 .aide-champ { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; margin: 0 0 var(--espace-2); }

@@ -5,7 +5,7 @@
 <h1>Baux</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>
 {% if lignes %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des baux">
   <table class="tableau">
     <caption class="visuellement-cache">Baux de l'agence</caption>
     <thead><tr><th scope="col">Référence</th><th scope="col">Locataire</th><th scope="col">Bien</th><th scope="col">Période</th><th scope="col">Loyer</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
