@@ -5,7 +5,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 #from django.core.mail import send_mail
 from templated_mail.mail import BaseEmailMessage
-from django.utils.crypto import get_random_string
 
 
 from md_extranet.forms import ExtranetForm
@@ -15,7 +14,7 @@ from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
-from django.http import Http404
+from django.http import Http404, HttpResponse
 
 
 @login_required(login_url="accounts_login")
@@ -164,31 +163,13 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     
 
     def post(self, request, user_id, *args, **kwargs):
-        user = self.get_model(request, user_id)
-        if user.extranet_infos:
-            user.extranet_infos.iscription = True
-            send_email_extranet(
-                request, 
-                user
-            )
-        else:
-            self.extranet = FICHE_EXTRANET.objects.first()
-            user.extranet_infos.username = user.email
-            user.extranet_infos.password = get_random_string(10)
-
-            #================send email
-            send_email_extranet(
-                request, 
-                user
-            )
-            user.extranet_infos.iscription = True
-            user.extranet_infos.email_envoye = True
-        
-        user.extranet_infos.save()
-
-        messages.success(request, "Inscription réussis avec success")
-        return redirect("inscription_extranet")
-
+        # Inscription désactivée (décision D5) : l'ancien code lisait des champs inexistants et prévoyait
+        # d'envoyer un mot de passe par e-mail. À remplacer par un jeton d'activation avec MOD-08.
+        self.get_model(request, user_id)  # un propriétaire d'un autre compte reste un 404
+        return HttpResponse(
+            "L'inscription à l'espace propriétaires est indisponible pour le moment.",
+            status=410, content_type="text/plain; charset=utf-8",
+        )
 
 
 class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
