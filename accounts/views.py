@@ -15,6 +15,7 @@ from accounts.forms import (
     UserForm
 )
 from accounts.utility.request_context import request_context
+from accounts.utility import login_throttle
 
 
 
@@ -28,6 +29,9 @@ def accounts_login(request):
         form = LoginForm(request.POST)
         if form.is_valid():
             cd = form.cleaned_data
+            if login_throttle.is_locked(request, cd['email']):
+                messages.error(request, "Trop de tentatives. Réessayez dans quelques minutes.")
+                return render(request, 'accounts/login.html', {'form': form}, status=429)
             user = authenticate(
                 request,
                 username=cd['email'], 
@@ -35,9 +39,11 @@ def accounts_login(request):
             )
             
             if user is not None:
+                login_throttle.reset(request, cd['email'])
                 login(request, user)
                 return redirect('index_annones')
             else:
+                login_throttle.record_failure(request, cd['email'])
                 messages.error(request, "Données incorrectes")
                 redirect('accounts_login')
     else:
