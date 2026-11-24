@@ -53,3 +53,14 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | Transformation **ambitieuse** | capacité de 6 h par semaine et 300 € par mois (REQ-DEC-23) | calendrier chiffré : Fondations en 4 à 5 mois |
 | Après G0, **seul** le développement de la phase Fondations est autorisé | réserve n° 3 | les phases 1 à 4 sont exactement ce périmètre |
 | « Ne présume jamais qu'une fonctionnalité est absente » | principe repris | chaque affirmation de ce dossier porte sa preuve ([V] ou [R]) |
+
+## Décisions de l'utilisateur du 2026-11-24
+
+| # | Réponse | Effet |
+|---|---|---|
+| D2 | « applique le » : **interprété comme valider tel que proposé** (une agence par utilisateur, trois rôles gérant / collaborateur / lecture seule, reprise automatique). Interprétation de l'assistant ; à rectifier si elle est inexacte | Phase 2 lancée (R2.1 fait) |
+| D3 | **Non** : aucune donnée de production à conserver | les migrations n'ont plus à préserver de données réelles ; elles restent testées sur une base peuplée jetable. Cette réponse est une déclaration de l'utilisateur, non vérifiée |
+| D5 | **Oui** : inscription extranet désactivée jusqu'à MOD-08 | R1.7 confirmé |
+| D7 | **Oui** à la rotation des secrets avant tout partage ; **action humaine, non faite** (clé Django et mot de passe d'envoi dans l'historique Git) | ce dépôt reste local ; aucune poussée sans accord explicite |
+| Revue | **Ok** : la branche `security/phase1-isolation` est à relire avant déploiement | aucune poussée |
+

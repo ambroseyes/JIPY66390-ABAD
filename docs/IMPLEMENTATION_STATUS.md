@@ -23,7 +23,7 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 | R1.4 `\|safe`, HTTPS, journalisation (S6, S7) | **TESTED** : messages échappés (`test_message_escaping`, XSS reproduit puis corrigé) ; `SECURE_PROXY_SSL_HEADER` seulement si `DJANGO_BEHIND_TLS_PROXY=true` ; `LOGGING` console (`test_production_settings`, 5 tests dans un interpréteur isolé). Suite : 103 OK. **Non fait : les `help_text\|safe` des formulaires (textes écrits dans le code, risque faible) ; HSTS reste à 0 par défaut, à fixer au déploiement ; aucune vérification sur un vrai proxy.** | — |
 | R1.5 limitation des tentatives de connexion (S9) | **TESTED** : 5 échecs par (IP, identifiant) puis 429 pendant 15 min, remise à zéro au succès, identifiant inconnu limité comme un existant (`tests/test_login_throttle.py`, 5 tests, 2 rouges avant). **Panne du cache : échec ouvert (connexion autorisée, erreur journalisée), testé.** **Limites : compteur dans le cache local = par processus (cache partagé requis avec plusieurs workers) ; derrière un proxy REMOTE_ADDR est celle du proxy ; pas de limite sur l'inscription ni la réinitialisation de mot de passe.** | — |
 | R1.6 qualité (print, KeyError, `__str__`, README) | **TESTED** : `clean_date_fin` ne plante plus si la date de début manque et n'imprime plus ; `__str__` corrigés sur `FICHE_PHOTO` et `FICHE_INFOS_CONTACT_EXTRANET` ; test générique « aucun `__str__` ne lève » (`tests/test_quality_basics.py`) ; README aligné sur REQ-DEC-09. Suite : 115 OK. **La faute de champ `desigantion` est conservée (la renommer exige une migration).** | — |
-| R1.7 extranet : corriger ou désactiver (S5) | **TESTED — option « désactiver » (D5, option recommandée, appliquée sans confirmation explicite de l'utilisateur : à confirmer)** : POST d'inscription → 410, rien modifié, aucun e-mail ; bouton remplacé par un texte ; liste et désinscription conservées (`tests/test_extranet_signup_disabled.py`). Suite : 117 OK | D5 |
+| R1.7 extranet : corriger ou désactiver (S5) | **TESTED — option « désactiver » (D5, option recommandée, confirmée par l'utilisateur le 2026-11-24)** : POST d'inscription → 410, rien modifié, aucun e-mail ; bouton remplacé par un texte ; liste et désinscription conservées (`tests/test_extranet_signup_disabled.py`). Suite : 117 OK | D5 |
 | R1.8 unicités par compte (S4) | **PARTIEL — TESTED pour les modèles qui portent `user`** : classe, type, journal (cptable), prêt (finance), dossier travaux, extranet ; `unique=True` global → `UniqueConstraint(user, champ)`, 4 migrations (assouplissement : toute donnée valide reste valide), formulaires qui refusent le doublon du même compte avec un message (`tests/test_per_account_uniqueness.py`, 5 tests, rouges avant). Migration jouée sur une base peuplée, aller-retour-aller OK (copie jetable ; **aucune donnée réelle testée, D3 reste ouverte**). Suite : 122 OK. **Non fait, exige un modèle de données (D3) : `FICHE_COMPTE_COMPTABLE` (code, désignation) et `FICHE_ECHEANCE` (numéro), qui n'ont pas de `user` direct ; `FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name` ; retour arrière de la migration impossible si des doublons inter-comptes existent entre-temps.** | D3 |
 | Phase 2 organisation et rôles | DEFERRED_PENDING_DECISION | D2, D3 |
 | Phase 3 piste d'audit | NOT_STARTED | Phase 2 |
@@ -54,3 +54,14 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 ## 5. Réserves en vigueur
 
 Secrets de l'historique : **non révoqués** (REQ-DEC-18). Droits sur le code : **non établis** (STRAT-DEC-07). Aucune poussée, aucun partage, aucune démonstration. Aucune porte (G1 à G10) n'est déclarée franchie par ce document.
+
+## Phase 2 — Agence, équipe, rôles (D2 validée le 2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R2.1 application `core` : `Organisation`, `Membre`, `Role`, reprise des comptes | **TESTED** | `tests/test_core_organisations.py` (10 tests : rôles, organisation automatique à la création d'un compte, une agence par utilisateur, reprise rejouable, **fonction de migration exécutée sur modèles historiques**) ; migration jouée sur base peuplée jetable : reprise, retour arrière (comptes conservés), rejeu. Suite : 132 OK. **Le périmètre n'est appliqué à aucun module : c'est R2.2** |
+| R2.2 appliquer le périmètre aux modules (`md_reg`, `md_GED` d'abord) | NOT_STARTED | — |
+| R2.3 rôles appliqués dans les vues | NOT_STARTED | — |
+
+R1.8 : avec D3 = non, les unicités restantes (`FICHE_COMPTE_COMPTABLE`, `FICHE_ECHEANCE`, tables partagées, GED) seront traitées avec l'application du périmètre par organisation (R2.2), pour éviter de migrer deux fois (utilisateur puis organisation).
+

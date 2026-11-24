@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'widget_tweaks',
     "phonenumber_field",
     #=================XXL-IMMO APPS
+    'core.apps.CoreConfig',
     'annonces.apps.AnnoncesConfig',
     'md_reg.apps.MdRegConfig',
     'md_cptable.apps.MdCptableConfig',
