@@ -1,6 +1,6 @@
 """Les messages flash n'interprètent jamais le HTML saisi par l'utilisateur.
 
-Régression de SEC-05 (docs/audit/03_SECURITY_AUDIT.md) : les gabarits de messages affichaient
+Régression de SEC-11 (docs/audit/03_SECURITY_AUDIT.md) : les gabarits de messages affichaient
 `{{ message|safe }}` et la vue d'ajout d'échéance y insérait la désignation du prêt, saisie librement.
 """
 from django.contrib.auth.models import User
