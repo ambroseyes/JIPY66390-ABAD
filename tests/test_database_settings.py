@@ -64,9 +64,9 @@ class DatabaseUrlTests(unittest.TestCase):
             self.fail("une URL invalide doit être refusée")
 
     def test_sqlite_url_and_legacy_path_variable_still_work(self):
-        self.assertEqual(load({"DJANGO_DATABASE_URL": "sqlite:////tmp/x.sqlite3"})["NAME"], "/tmp/x.sqlite3")
-        self.assertEqual(load({"DJANGO_SQLITE_PATH": "/tmp/y.sqlite3"})["NAME"], "/tmp/y.sqlite3")
+        self.assertEqual(load({"DJANGO_DATABASE_URL": "sqlite:////srv/x.sqlite3"})["NAME"], "/srv/x.sqlite3")
+        self.assertEqual(load({"DJANGO_SQLITE_PATH": "/srv/y.sqlite3"})["NAME"], "/srv/y.sqlite3")
 
     def test_the_url_wins_over_the_sqlite_path_variable(self):
-        conf = load({"DJANGO_DATABASE_URL": "postgresql://u:p@h/n", "DJANGO_SQLITE_PATH": "/tmp/y.sqlite3"})
+        conf = load({"DJANGO_DATABASE_URL": "postgresql://u:p@h/n", "DJANGO_SQLITE_PATH": "/srv/y.sqlite3"})
         self.assertEqual(conf["ENGINE"], "django.db.backends.postgresql")

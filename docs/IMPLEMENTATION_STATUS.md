@@ -232,3 +232,16 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 
 **Limites :** la page d'accueil de ma vérification manuelle a répondu 404 à une adresse que j'avais mal écrite (non liée au code : le lien de l'accueil est couvert par un test) ; pas de pagination ni de tri sur la liste ; les rôles ne sont pas affichés différemment (les boutons de suppression restent visibles pour tous, le refus s'applique à la page).
 
+## Kit de déploiement de la démo (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Kit `deploy/demo/` : compose (base, application, initialisation, proxy HTTPS), Caddyfile, modèle de configuration | **TESTED** (fichiers et scripts) ; **NOT VERIFIED** (conteneurs réels) | `tests/test_demo_deployment_kit.py` (15), `docker compose config` valide sur copie jetable, `demo_init.sh` exécuté deux fois sur PostgreSQL 16 jetable |
+| `scripts/demo_roles.py` : rôle d'exécution et droits lus dans `scripts/postgresql_roles.sql` | **TESTED** | `tests/test_demo_roles.py` (12) ; rôle d'exécution : ni UPDATE, ni DELETE, ni TRUNCATE sur la piste d'audit, ni création de table |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` (https obligatoire, ni joker, ni schéma manquant) | **TESTED** | 5 tests ; une origine publique acceptée, une autre refusée (403) |
+| Porte CI des tests étendue (nommage N, S108) | **TESTED** | 10 constats corrigés dans 3 fichiers de tests ; sabotage d'un nom de test : la CI échoue à l'étape 1 |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 449 tests) ; huit sabotages du kit détectés (port de la base, port de l'application, joker CSRF, http accepté, effacement dans l'initialisation, e-mail réel par défaut, vrai mot de passe dans le modèle, ordre des droits d'audit), état sain avant et après ; ruff N,S,BLE,E722,B,F : 0 sur les fichiers de l'incrément. Mon premier parcours avait échoué à cause de mon harnais (mot de passe tiré à chaque appel, mauvaises routes) et non du kit : refait avec un harnais correct.
+
+**Non vérifié :** lancement des quatre conteneurs (aucun démon Docker pendant le travail), certificat Caddy, comportement chez un hébergeur précis. **Non déployé** ; conditions : SEC-04 ouvert, hébergeur D4 non choisi.
+

@@ -1,0 +1,72 @@
+# Démo publique : application + PostgreSQL + proxy HTTPS (Caddy). Indépendant de l'hébergeur (décision D4) : toute machine
+# Linux avec Docker et un nom de domaine qui pointe dessus convient.
+#
+#   cp deploy/demo/env.example deploy/demo/.env      # puis remplir (le fichier .env n'est JAMAIS suivi par Git)
+#   docker compose -f deploy/demo/docker-compose.yml --env-file deploy/demo/.env up -d --build
+#
+# Seul le proxy est joignable depuis Internet (80 et 443). L'application et la base ne publient aucun port.
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_OWNER_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_OWNER_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [interne]
+
+  app:
+    build:
+      context: ../..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    volumes:
+      - app-data:/data
+    networks: [interne]
+
+  # Une seule exécution par déploiement : migrations (rôle propriétaire) puis jeu de données fictives (sans rien effacer).
+  init:
+    build:
+      context: ../..
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    entrypoint: ["sh", "scripts/demo_init.sh"]
+    volumes:
+      - app-data:/data
+    restart: "no"
+    networks: [interne]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [interne]
+
+volumes:
+  db-data:
+  app-data:
+  caddy-data:
+
+networks:
+  interne:

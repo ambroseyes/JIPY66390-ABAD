@@ -25,7 +25,7 @@ fi
     accounts/authentication.py \
     accounts/utility/confirm_delete.py accounts/utility/login_throttle.py accounts/utility/per_account_unique.py
 # Tests : secrets littéraux, exceptions larges, erreurs de logique.
-"$PYTHON" -m ruff check --no-cache --select S105,S106,S107,S603,S607,BLE,E722,F tests
+"$PYTHON" -m ruff check --no-cache --select N,S105,S106,S107,S108,S603,S607,BLE,E722,F tests
 
 echo "== 2/6 manage.py check (développement)"
 DJANGO_DEBUG=true "$PYTHON" manage.py check

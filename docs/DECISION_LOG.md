@@ -92,3 +92,15 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | **D11** | **Objectifs de reprise** : perte de données acceptable (RPO) et délai de remise en service (RTO) ; **fréquence** et **durée de conservation** des sauvegardes | une sauvegarde quotidienne et 30 jours de conservation comme point de départ, à confirmer avec le métier ; chiffrer le besoin avant de choisir l'hébergeur | planification des sauvegardes, choix de l'hébergeur |
 | **D12** | **Chiffrement et copie hors site** des sauvegardes (contiennent des données personnelles) | chiffrer avant tout stockage distant, dans l'UE, hors du fournisseur de la base | toute mise en production |
 
+## Décision du responsable humain, 2026-11-24 : GO pour la Phase 6 (gestion locative)
+
+| Point | Contenu |
+|---|---|
+| Décision | « GO » donné par le responsable humain, en réponse à une question qui citait la Phase 6 (locataires, baux, loyers, quittances) comme demandant un GO explicite |
+| Effet | la réserve n° 3 est levée **pour la Phase 6 seulement** ; les Phases 5 (MOD-00) et 7 (automatisation, IA) restent suspendues, faute de GO qui les nomme |
+| Condition **non levée** | la feuille de route exigeait un « wedge confirmé par le terrain » (REQ-DEC-02, entretiens clients) : **non fait**. Le développement part donc d'hypothèses déclarées, pas de constats de terrain ; chaque écran est à valider avec de vrais utilisateurs |
+| Cadence conservée | un incrément vérifié à la fois, tests d'abord, commits locaux, rien poussé sans accord, aucune donnée réelle |
+| Enregistré par | l'assistant, d'après le message « 2. Go » ; à corriger si le GO visait autre chose |
+
+Même jour : le responsable demande un **kit de déploiement de la démo** (`deploy/demo/`, `docs/ops/DEMO_DEPLOIEMENT.md`), à utiliser une fois les conditions réunies (SEC-04, hébergeur D4).
+

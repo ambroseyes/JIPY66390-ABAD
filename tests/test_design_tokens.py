@@ -33,7 +33,7 @@ class DesignTokenTests(SimpleTestCase):
     def test_every_required_token_is_defined(self):
         self.assertEqual([t for t in REQUIRED if t not in self.tokens], [])
 
-    def test_text_pairs_reach_AA(self):
+    def test_text_pairs_reach_aa(self):
         t = self.tokens
         pairs = [("texte", "fond"), ("texte", "surface"), ("texte-secondaire", "fond"), ("texte-secondaire", "surface"),
                  ("primaire", "fond"), ("primaire", "surface"), ("accent", "fond"), ("accent", "surface"),
@@ -43,7 +43,7 @@ class DesignTokenTests(SimpleTestCase):
             with self.subTest(couple=f"{fg} sur {bg}"):
                 self.assertGreaterEqual(contrast(t[fg], t[bg]), AA_TEXT)
 
-    def test_white_text_on_buttons_and_bar_reaches_AA(self):
+    def test_white_text_on_buttons_and_bar_reaches_aa(self):
         for token in ("primaire", "primaire-survol", "danger"):
             with self.subTest(fond=token):
                 self.assertGreaterEqual(contrast("#FFFFFF", self.tokens[token]), AA_TEXT)

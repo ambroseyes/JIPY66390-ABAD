@@ -28,6 +28,26 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h]
 
 
+def _csrf_trusted_origins() -> list:
+    """Origines (https://nom) dont les formulaires sont acceptés derrière un proxy ; rien par défaut.
+
+    Refusées au démarrage : sans schéma (Django les ignorerait), en http hors développement, avec joker (la confiance
+    s'étendrait à tous les sous-domaines).
+    """
+    origins = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+    for origin in origins:
+        if '*' in origin:
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : le joker n'est pas accepté ({origin!r}).")
+        if not origin.startswith(('https://', 'http://')):
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : un schéma est exigé, par exemple https://nom ({origin!r}).")
+        if origin.startswith('http://') and not DEBUG:
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : https est exigé hors développement ({origin!r}).")
+    return origins
+
+
+CSRF_TRUSTED_ORIGINS = _csrf_trusted_origins()
+
+
 # Application definition
 
 INSTALLED_APPS = [
