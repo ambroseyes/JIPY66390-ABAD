@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 
 
 
-class FICHE_EXTRANET(models.Model):
+class FICHE_EXTRANET(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, 
         on_delete=models.CASCADE, 
         verbose_name="Autheur", 

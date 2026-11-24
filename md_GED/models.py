@@ -10,7 +10,7 @@ from md_GED.validators import valider_fichier
 
 
 
-class FICHE_CLASSEUR(models.Model):
+class FICHE_CLASSEUR(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(
         User, on_delete=models.CASCADE,
         verbose_name="Autheur", 
@@ -32,7 +32,7 @@ class FICHE_CLASSEUR(models.Model):
 #=============INFOS POUR AUTRES ENVOIS DE DOCUMENT=========================
 #==========================================================================
 #==========================================================================
-class FICHE_AUTRE_USER(models.Model):
+class FICHE_AUTRE_USER(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     designation = models.CharField("Désignation", max_length=200)
     email = models.EmailField("Email")
 
@@ -41,7 +41,7 @@ class FICHE_AUTRE_USER(models.Model):
 
 
 
-class FICHE_DOCUMENT(models.Model):
+class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,

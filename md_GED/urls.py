@@ -3,12 +3,12 @@ from django.urls import path
 from md_GED import views
 
 urlpatterns = [
-    path('', views.index_GED, name="index_GED"),
+    path('', views.index_ged, name="index_GED"),
 
     path('classesGD/', views.liste_classeurs, name="list_classGD"),
     path('classesGD/ajouter', views.add_classeur, name="add_classGD"),
-    path('classesGD/<int:GED_id>/modifier/', views.update_classeur, name="update_classGD"),
-    path('classesGD/<int:GED_id>/supprimer/', views.supprimer_classeur, name="supprimer_classGD"),
+    path('classesGD/<int:ged_id>/modifier/', views.update_classeur, name="update_classGD"),
+    path('classesGD/<int:ged_id>/supprimer/', views.supprimer_classeur, name="supprimer_classGD"),
 
     path('docsGD/', views.liste_documents, name="list_docGD"),
     path('docsGD/ajouter', views.add_document, name="add_docGD"),

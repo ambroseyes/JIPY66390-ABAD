@@ -36,7 +36,7 @@ def _supprimer_le_fichier(document):
 
 
 @login_required(login_url=LOGIN)
-def index_GED(request):
+def index_ged(request):
     return render(request, "md_GD/hub.html", {
         "nav_actif": "documents",
         "nb_classeurs": _mes_classeurs(request).count(),
@@ -78,14 +78,14 @@ def add_classeur(request):
 
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
-def update_classeur(request, GED_id):
-    return _formulaire_classeur(request, get_object_or_404(_mes_classeurs(request), pk=GED_id))
+def update_classeur(request, ged_id):
+    return _formulaire_classeur(request, get_object_or_404(_mes_classeurs(request), pk=ged_id))
 
 
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
-def supprimer_classeur(request, GED_id):
-    classeur = get_object_or_404(_mes_classeurs(request), pk=GED_id)
+def supprimer_classeur(request, ged_id):
+    classeur = get_object_or_404(_mes_classeurs(request), pk=ged_id)
     nb = FICHE_DOCUMENT.objects.filter(classeur=classeur).count()
     refus = None
     if nb:
@@ -174,8 +174,8 @@ def telecharger_document(request, doc_id):
     document = get_object_or_404(_mes_documents(request), pk=doc_id)
     try:
         fichier = document.fichier.open("rb")
-    except (FileNotFoundError, ValueError):
-        raise Http404("Fichier introuvable")
+    except (FileNotFoundError, ValueError) as erreur:
+        raise Http404("Fichier introuvable") from erreur  # la cause reste dans les journaux : un fichier manquant se diagnostique
     nom = f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"
     record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="document", objet_id=document.pk)
     return FileResponse(fichier, as_attachment=True, filename=nom)

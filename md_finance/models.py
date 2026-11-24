@@ -1,4 +1,3 @@
-from enum import unique
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -11,7 +10,7 @@ from md_syndic.models import FICHE_COPROPRIETE
 
 
 
-class FICHE_PRET_IMMOBILIER(models.Model):
+class FICHE_PRET_IMMOBILIER(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     #============================= COMPTABILITÉ ===========================================================================
     cpt_comptable_capital = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
         on_delete=models.CASCADE, 
@@ -76,7 +75,7 @@ class FICHE_PRET_IMMOBILIER(models.Model):
 
 
 
-class FICHE_ECHEANCE(models.Model):
+class FICHE_ECHEANCE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     pret_immo = models.ForeignKey(
         FICHE_PRET_IMMOBILIER, 
         on_delete=models.CASCADE, 

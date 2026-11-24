@@ -13,7 +13,7 @@ from tests.factories import make, objects_in
 CPTABLE = [
     ("list_classe_comptable", FICHE_CLASSE_COMPTABLE, "update_classe_comptable", lambda o: {"classe_id": o.pk}),
     ("list_cpt_comptable", FICHE_COMPTE_COMPTABLE, "update_cpt_comptable", lambda o: {"cpt_id": o.pk}),
-    ("list_typCpt_comptable", FICHE_TYPE_COMPTABILITE, "update_typCpt_comptable", lambda o: {"typCpt_id": o.pk}),
+    ("list_typCpt_comptable", FICHE_TYPE_COMPTABILITE, "update_typCpt_comptable", lambda o: {"typcpt_id": o.pk}),
     ("list_journalCpt_comptable", FICHE_JOURNAL_COMPTABLE, "update_journalCpt_comptable", lambda o: {"journal_id": o.pk}),
     ("list_ODCpt_comptable", OPERATION_DIVERSE, "update_ODCpt_comptable", lambda o: {"od_id": o.pk}),
     ("list_APIs", FICHE_PAIEMENT_CARTE_BANCAIRE, "update_APIs", lambda o: {"api_id": o.pk}),

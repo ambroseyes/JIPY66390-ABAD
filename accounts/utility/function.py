@@ -1,5 +1,4 @@
 from templated_mail.mail import BaseEmailMessage
-from django.conf import settings
 
 
 

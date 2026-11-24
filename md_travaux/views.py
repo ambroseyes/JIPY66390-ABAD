@@ -14,7 +14,7 @@ from django.http import Http404
 
 
 @login_required(login_url="accounts_login")
-def index_TRAVAUX(request):
+def index_travaux(request):
     return render(request, "md_travaux/index.html")
 
 
@@ -71,7 +71,7 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, id, *args, **kwargs):
@@ -111,7 +111,7 @@ class DeleteDossierTravaux(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, id, *args, **kwargs):
@@ -175,7 +175,7 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, id, *args, **kwargs):
@@ -216,7 +216,7 @@ class DeleteDemandeDevis(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequire
             )
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, id, *args, **kwargs):

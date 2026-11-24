@@ -10,7 +10,6 @@ from templated_mail.mail import BaseEmailMessage
 from md_extranet.forms import ExtranetForm
 
 from md_extranet.models import FICHE_EXTRANET
-from md_extranet.utily.functions import send_email_extranet
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
@@ -19,7 +18,7 @@ from django.http import Http404, HttpResponse
 
 
 @login_required(login_url="accounts_login")
-def index_EXTRANET(request):
+def index_extranet(request):
     return render(request, "md_extranet/index.html")
 
 
@@ -77,7 +76,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, extra_id, *args, **kwargs):
@@ -120,7 +119,7 @@ class DeleteExtranet(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
             )
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, extra_id, *args, **kwargs):
@@ -151,7 +150,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
     def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
@@ -183,7 +182,7 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
-            raise Http404
+            raise Http404 from None
     
     
     def post(self, request, user_id, *args, **kwargs):

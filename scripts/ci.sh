@@ -19,12 +19,12 @@ if ! "$PYTHON" -m ruff --version >/dev/null 2>&1; then
     echo "ruff est requis : python -m pip install -r requirements-dev.txt" >&2
     exit 1
 fi
-# Code écrit pendant la remise à niveau (le code hérité reste à nettoyer : renommer changerait des URL existantes).
+# Toute l'application : chaque application de la liste APPS, src et scripts. Seuls les dossiers de migrations (générés)
+# et les tests.py vides sont exclus, explicitement : un nouveau code est analysé sans avoir à l'ajouter ici.
+# Les noms hérités qu'on ne peut pas renommer (tables, migrations) portent un « noqa » motivé, ligne par ligne.
 "$PYTHON" -m ruff check --no-cache --select N,S,BLE,E722,B,F \
-    core audit scripts src/dburl.py \
-    accounts/authentication.py \
-    md_locative/models.py md_locative/forms.py md_locative/views.py md_locative/urls.py md_locative/loyers.py md_locative/quittances.py \
-    accounts/utility/confirm_delete.py accounts/utility/login_throttle.py accounts/utility/per_account_unique.py
+    --extend-exclude migrations --extend-exclude tests.py \
+    $APPS scripts src
 # Tests : secrets littéraux, exceptions larges, erreurs de logique.
 "$PYTHON" -m ruff check --no-cache --select N,S105,S106,S107,S108,S603,S607,BLE,E722,F tests
 

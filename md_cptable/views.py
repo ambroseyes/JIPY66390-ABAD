@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.shortcuts import render
-from django.shortcuts import redirect, get_object_or_404
+from django.shortcuts import redirect
 from django.views.generic.base import TemplateResponseMixin, View
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
@@ -83,7 +83,7 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.classe
         except FICHE_CLASSE_COMPTABLE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, classe_id, *args, **kwoargs):
@@ -126,7 +126,7 @@ class DeleteClasseComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequ
             )
             return self.classe
         except FICHE_CLASSE_COMPTABLE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, classe_id, *args, **kwoargs):
@@ -187,7 +187,7 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.cpt
         except FICHE_COMPTE_COMPTABLE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, cpt_id, *args, **kwoargs):
@@ -230,7 +230,7 @@ class DeleteCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequire
             )
             return self.cpt
         except FICHE_COMPTE_COMPTABLE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, cpt_id, *args, **kwoargs):
@@ -248,8 +248,8 @@ class ListTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/type-comptable/list-typCpt.html"
 
     def get(self, request, *args, **kwoargs):
-        typCptables = FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
-        self.context['typCptables'] = typCptables
+        typcptables = FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        self.context['typCptables'] = typcptables
         return render(request, self.template_name, self.context)
 
 
@@ -284,37 +284,37 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     form = TypeComptableForm
     context = request_context
     template_name = "md_cptable/pages/type-comptable/formulaire/update-typCpt.html"
-    typCpt = None
+    typcpt = None
 
-    def get_model(self, request, typCpt_id):
+    def get_model(self, request, typcpt_id):
         try:
-            self.typCpt = FICHE_TYPE_COMPTABILITE.objects.get(
-                id=typCpt_id,
+            self.typcpt = FICHE_TYPE_COMPTABILITE.objects.get(
+                id=typcpt_id,
                 user__in=utilisateurs_du_perimetre(request.user)
             )
-            return self.typCpt
+            return self.typcpt
         except FICHE_TYPE_COMPTABILITE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
-    def get(self, request, typCpt_id, *args, **kwoargs):
-        self.typCpt = self.get_model(request, typCpt_id)
+    def get(self, request, typcpt_id, *args, **kwoargs):
+        self.typcpt = self.get_model(request, typcpt_id)
 
-        self.context['form'] = self.form(instance=self.typCpt, user=request.user)
-        self.context['typCpt'] = self.typCpt
+        self.context['form'] = self.form(instance=self.typcpt, user=request.user)
+        self.context['typCpt'] = self.typcpt
         return render(request, self.template_name, self.context)
     
 
-    def post(self, request, typCpt_id, *args, **kwargs):
-        self.typCpt = self.get_model(request, typCpt_id)
-        form = self.form(instance=self.typCpt, data=request.POST, user=request.user)
+    def post(self, request, typcpt_id, *args, **kwargs):
+        self.typcpt = self.get_model(request, typcpt_id)
+        form = self.form(instance=self.typcpt, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
             messages.success(request, "Type comptabilité modifier avec success")
             return redirect("list_typCpt_comptable")
 
-        self.context['typCpt'] = self.typCpt
+        self.context['typCpt'] = self.typcpt
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -327,22 +327,22 @@ class DeleteTypeCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginReq
     libelle_retour = 'Types de comptabilité'
     nav_actif = 'comptabilite'
 
-    typCpt = None
+    typcpt = None
 
-    def get_model(self, request, typCpt_id):
+    def get_model(self, request, typcpt_id):
         try:
-            self.typCpt = FICHE_TYPE_COMPTABILITE.objects.get(
-                id=typCpt_id,
+            self.typcpt = FICHE_TYPE_COMPTABILITE.objects.get(
+                id=typcpt_id,
                 user__in=utilisateurs_du_perimetre(request.user)
             )
-            return self.typCpt
+            return self.typcpt
         except FICHE_TYPE_COMPTABILITE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
-    def post(self, request, typCpt_id, *args, **kwoargs):
-        self.typCpt = self.get_model(request, typCpt_id)
-        self.typCpt.delete()
+    def post(self, request, typcpt_id, *args, **kwoargs):
+        self.typcpt = self.get_model(request, typcpt_id)
+        self.typcpt.delete()
         messages.error(request, "Type comptabilité supprimer avec success")
         return redirect("list_typCpt_comptable")
 
@@ -402,7 +402,7 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
             )
             return self.journal
         except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, journal_id, *args, **kwoargs):
@@ -445,7 +445,7 @@ class DeleteJournalCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, Login
             )
             return self.journal
         except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, journal_id, *args, **kwoargs):
@@ -511,7 +511,7 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.od
         except OPERATION_DIVERSE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, od_id, *args, **kwoargs):
@@ -554,7 +554,7 @@ class DeleteOdCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
             )
             return self.od
         except OPERATION_DIVERSE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, od_id, *args, **kwoargs):
@@ -618,7 +618,7 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
             )
             return self.api
         except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def get(self, request, api_id, *args, **kwoargs):
@@ -664,7 +664,7 @@ class DeleteAPIs(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, 
             )
             return self.api
         except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
-            raise Http404
+            raise Http404 from None
 
 
     def post(self, request, api_id, *args, **kwoargs):

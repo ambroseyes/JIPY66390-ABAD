@@ -72,12 +72,12 @@ urlpatterns = [
         name="add_typCpt_comptable"
     ),
     path(
-        'type-comptabilite/<int:typCpt_id>/modifier/', 
+        'type-comptabilite/<int:typcpt_id>/modifier/', 
         views.UpdateTypeCptComptable.as_view(), 
         name="update_typCpt_comptable"
     ),
     path(
-        'type-comptabilite/<int:typCpt_id>/supprimer/', 
+        'type-comptabilite/<int:typcpt_id>/supprimer/', 
         views.DeleteTypeCptComptable.as_view(), 
         name="supprimer_typCpt_comptable"
     ),
