@@ -6,7 +6,7 @@ from md_extranet.models import FICHE_EXTRANET
 
         
 
-class FICHE_PROPRIETAIRE_locat(models.Model):
+class FICHE_PROPRIETAIRE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -30,7 +30,7 @@ class FICHE_PROPRIETAIRE_locat(models.Model):
 
 
 
-class FICHE_LOCATAIRE_locat(models.Model):
+class FICHE_LOCATAIRE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -56,14 +56,14 @@ class FICHE_LOCATAIRE_locat(models.Model):
     def __str__(self):
         return self.name
 
-class FICHE_LOCATION_locat(models.Model):
+class FICHE_LOCATION_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     name = models.CharField("Nom de la location", max_length=200)
 
     def __str__(self):
         return self.name
 
 
-class FICHE_FOURNISSEUR(models.Model):
+class FICHE_FOURNISSEUR(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     name = models.CharField("Nom de l'artisan", max_length=200)
 
     def __str__(self):
@@ -71,14 +71,14 @@ class FICHE_FOURNISSEUR(models.Model):
 
 
 
-class FICHE_CONTACT_locat(models.Model):
+class FICHE_CONTACT_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     name = models.CharField("Nom du contact", max_length=200)
 
     def __str__(self):
         return self.name
 
 
-class FICHE_BIEN_LOCATIVE_locat(models.Model):
+class FICHE_BIEN_LOCATIVE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation du bien", 
         max_length=200)
     
@@ -87,7 +87,7 @@ class FICHE_BIEN_LOCATIVE_locat(models.Model):
         return self.designation
 
 
-class TYPE_BAIL(models.Model):
+class TYPE_BAIL(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation", 
         max_length=50)
 
@@ -95,7 +95,7 @@ class TYPE_BAIL(models.Model):
         return self.designation 
 
 
-class FICHE_IMMEUBLE_locat(models.Model):
+class FICHE_IMMEUBLE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation", 
         max_length=50)    
 
@@ -104,7 +104,7 @@ class FICHE_IMMEUBLE_locat(models.Model):
 
 
 
-class FICHE_CONTRAT_BAIL_locat(models.Model):
+class FICHE_CONTRAT_BAIL_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     designation = models.CharField("Désignation", max_length=200)
 
     def __str__(self):
@@ -119,7 +119,7 @@ class FICHE_CONTRAT_BAIL_locat(models.Model):
 
 
 
-class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):
+class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     proprietaire = models.OneToOneField(
         FICHE_PROPRIETAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -143,7 +143,7 @@ class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):
         return f"Extranet du propriétaire -- {self.proprietaire}"
 
 
-class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):
+class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     locataire = models.OneToOneField(
         FICHE_LOCATAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -167,7 +167,7 @@ class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):
         return f"Extranet du locataire -- {self.locataire}"
 
 
-class FICHE_INFOS_CONTACT_EXTRANET(models.Model):
+class FICHE_INFOS_CONTACT_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
     contact = models.OneToOneField(FICHE_CONTACT_locat, 
         on_delete=models.CASCADE, related_name='extranet_infos')
     extranet = models.ForeignKey(FICHE_EXTRANET, on_delete=models.CASCADE, 
