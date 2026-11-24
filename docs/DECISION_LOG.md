@@ -1,0 +1,37 @@
+# DECISION_LOG — décisions liées à la transformation de JIPY66390-ABAD
+
+Date : 24 novembre 2026.
+**Source de vérité des décisions du projet** : `xxl-lockimmo-strategie/xxl-lockimmo-kit/docs/00-governance/DECISION_LOG.md` et `G-STRAT/STRATEGIC_DECISIONS.md`. Ce fichier ne les remplace pas : il liste les décisions que **cette analyse** rend nécessaires, pour les y reporter une fois tranchées. Aucune n'est prise ici ; une décision n'est enregistrée comme tranchée que sur la parole explicite du responsable humain.
+
+## 1. Décisions prises dans cette mission
+
+| # | Décision | Statut |
+|---|---|---|
+| M1 | La première mission est une **analyse** : aucune ligne de code modifiée, documents seuls, sur la branche locale `docs/transformation-analysis`, **non poussée** | appliquée |
+| M2 | En cas de conflit entre la mission d'ambition et le cadre du projet (CLAUDE.md), **le cadre prévaut** jusqu'à décision contraire ; les ambitions deviennent des phases conditionnelles | appliquée, à confirmer par D1 |
+
+## 2. Décisions requises du responsable humain
+
+| # | Question | Recommandation | Bloque | Lien avec le registre |
+|---|---|---|---|---|
+| **D1** | Confirmer que les ambitions de la mission (IA, SaaS multi-organisation, « de bout en bout », automatisation) sont des phases **conditionnelles** après les entretiens, et que seules les Fondations sont engagées maintenant | oui | l'ordre de toute la feuille de route | REQ-DEC-17, invariants stratégiques, réserve n° 3 |
+| **D2** | Valider la notion d'**agence, d'équipe et de rôles** (une agence par utilisateur, trois rôles, reprise automatique) | valider tel que proposé, ou amender | Phase 2 | REQ-DEC-08 (OUVERT, « proposé, jamais validé ») |
+| **D3** | **Existe-t-il des données de production à conserver ?** | à établir en premier ; si oui, toute migration passe par une copie et une étape réversible | R1.8, R2.1, D5 de la dette | REQ-DEC-10 (OUVERT) |
+| **D4** | **Hébergement et base de production** (UE, RGPD) et budget dans la limite de 300 € par mois | PostgreSQL en UE ; chiffrer avant de choisir | Phase 4 | REQ-DEC-11 (OUVERT) |
+| **D5** | **Extranet** : corriger l'inscription (jeton d'activation, aucun mot de passe par e-mail) ou la désactiver jusqu'à MOD-08 (v1.5) | désactiver tant que MOD-08 n'est pas engagé ; corriger l'accès sans filtre (S1) dans tous les cas | R1.7 | nouveau |
+| **D6** | **Modèle utilisateur** : garder `auth.User` avec correctif, ou passer à un modèle personnalisé | ne pas changer maintenant (risque de migration) ; trancher après D3 | D6 de la dette, S10 | nouveau |
+| **D7** | **Rotation des secrets** et **droits sur le code** avant toute poussée ou tout partage | à faire d'abord ; ce dépôt reste local d'ici là | tout partage | REQ-DEC-18, STRAT-DEC-07 (OUVERTS) |
+| **D8** | Que contient `FICHE_PAIEMENT_CARTE_BANCAIRE.cle_privee` ? Si une vraie clé : la retirer ou la chiffrer | vérifier d'abord | S11 | nouveau |
+| **D9** | Pousser la branche de documentation `docs/transformation-analysis` ? | non tant que D7 n'est pas levé | partage | réserve n° 2 |
+
+## 3. Conflits entre la mission d'ambition et le cadre du projet
+
+| Exigence de la mission | Cadre du projet (source) | Traitement dans le plan |
+|---|---|---|
+| Plateforme **SaaS multi-organisation, multi-agence** | cible validée : administrateurs indépendants et petits cabinets (REQ-DEC-21) ; agence, équipe et rôles encore « proposés » (REQ-DEC-08) | `Organisation` en Phase 2 (donne plusieurs agences isolées) ; pas de niveau « site » |
+| **IA** utile, contrôlée, explicable | moteur de données « qui apprennent » **différé** (invariant stratégique) : aucune donnée n'existe | phase 7, conditionnelle ; détection d'échéances et d'anomalies par **règles déterministes** (MOD-00), pas par IA |
+| Gestion immobilière **de bout en bout** | gel de MOD-05 (transaction) et MOD-07 (saisonnier) ; priorité à MOD-00 minimal | modules gelés non touchés ; gestion locative seulement si confirmée par le terrain |
+| **Automatiser** les tâches | un seul incrément vérifié à la fois ; capacité de 6 h par semaine | phase 7, après MOD-00 |
+| Transformation **ambitieuse** | capacité de 6 h par semaine et 300 € par mois (REQ-DEC-23) | calendrier chiffré : Fondations en 4 à 5 mois |
+| Après G0, **seul** le développement de la phase Fondations est autorisé | réserve n° 3 | les phases 1 à 4 sont exactement ce périmètre |
+| « Ne présume jamais qu'une fonctionnalité est absente » | principe repris | chaque affirmation de ce dossier porte sa preuve ([V] ou [R]) |

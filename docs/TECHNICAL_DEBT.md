@@ -1,0 +1,26 @@
+# TECHNICAL_DEBT — dette technique de JIPY66390-ABAD
+
+Date : 24 novembre 2026. Preuves : **[V]** vérifié lors de cette analyse · **[R]** relevé par relecture, non revérifié. Efforts : estimations DÉDUITES en heures, hors décisions. Priorité : **P1** sécurité et isolation (avant tout), **P2** stabilité et maintenabilité, **P3** confort.
+Cette liste ne contient que des constats ; aucune dette n'est traitée dans cette mission.
+
+| ID | Dette | Preuve | Impact | Effort | Prio. |
+|---|---|---|---|---|---|
+| D1 | **CRUD recopié** dans une vingtaine de classes (`get_model` + 404 + suppression) dans `md_cptable`, `md_finance`, `md_extranet`, `md_travaux` ; une 21e copie jamais routée | [R] | cause directe des trous S1 à S3 de `SECURITY_AUDIT.md` : chaque copie doit être corrigée à la main | 16 à 24 h (vues génériques à périmètre automatique) | P2, après P1 |
+| D2 | `md_cptable/views.py` : 879 lignes (plafond souple 800) | [V] | lisibilité ; se résout avec D1 | 4 h | P3 |
+| D3 | **Deux familles de gabarits** et deux mécanismes de messages (`base_app.html` contre `base_*` par module) | [R] | interface incohérente, double maintenance | 12 à 20 h, module par module | P3 |
+| D4 | **Code mort** : classes `*DemandeDevis` jamais routées, gabarits orphelins (`mandat-gest`, `list_devis`, `list_ordre_serv`, page de réinitialisation statique), `FICHE_INFOS_*` sans création | [R] | bruit, faux sentiment de fonctionnalité | 2 h, **après** analyse d'impact | P3 |
+| D5 | **Types financiers en texte** : `debit`, `credit`, `taux_interet`, `duree_pret` en `CharField` ; `assurance` et `echeance` en entier alors que capital et intérêts sont décimaux | [V] | calculs impossibles, données incohérentes | 6 h, avec migration de données (décision D3 du journal) | P2 |
+| D6 | **Modèle utilisateur** : `auth.User` modifié à l'import (`accounts/models.py:11`), migration fantôme `auth` 0013, `accounts` placé avant `django.contrib.auth` dans `INSTALLED_APPS` | [V] texte et migration, [R] ordre | unicité de l'e-mail non garantie en base ; fragile aux mises à jour de Django | 6 à 8 h (**décision D6** : modèle personnalisé ou non) | P2 |
+| D7 | `tests.py` vides dans chaque application ; **aucune mesure de couverture** | [R] + [V] | faux sentiment de couverture | 1 h + cf. `TEST_STRATEGY.md` | P2 |
+| D8 | **Aucune pagination** ; N+1 sur le comptage des documents par classeur (`md_GED/views.py:48`) | [R] | lenteur dès quelques centaines de lignes | 3 à 4 h | P2 |
+| D9 | **Aucun** LOGGING, Docker, CI, sauvegarde ; SQLite en dur ; hôte e-mail en dur ; pas de `DEFAULT_FROM_EMAIL` | [V] + [R] | pas d'exploitation possible | cf. Phase 4 (≈ 23 à 25 h) | P2 |
+| D10 | `django-templated-mail` 1.1.1 ancien (maintenance À VÉRIFIER) ; aucun `pip-audit` lancé | [V] version, [À VÉRIFIER] reste | risque de dépendance | 1 h | P3 |
+| D11 | **Règles métier dupliquées** : contrôle de dates, notion d'échéance, repli `username = email` | [R] | divergences futures | 4 h | P3 |
+| D12 | **Petits défauts** : `print(date_fin > date_deb)` de débogage (`md_travaux/forms.py:27`, [V]) ; `clean_date_fin` lit `cleaned_data["date_deb"]` sans `.get` donc `KeyError` possible [V] ; `FICHE_INFOS_CONTACT_EXTRANET.__str__` référence un attribut inexistant [R] ; `redirect(...)` sans `return` dans le login [R] | mixte | erreurs 500 ou sans effet | 2 h | P1 (le `KeyError` et le `__str__` provoquent des erreurs) |
+| D13 | **`md_locative` sans écran mais centrale** : presque toutes les applications en dépendent ; cycle fragile avec `md_extranet` | [R] | toute évolution métier passe par elle | conception, Phase 6 | P2 |
+| D14 | Routes et noms : `accounts_login` défini deux fois, URL `XXL-IMMO` sans barre finale, accents manquants dans des messages | [R] | confusion | 1 h | P3 |
+| D15 | **Vocabulaire technique** dans les modèles (`FICHE_*`) | [R] | lisibilité ; **ne pas renommer** (coût en migrations disproportionné) | — | hors périmètre |
+
+## Ce qui n'est pas de la dette (à ne pas toucher)
+
+Les modules `md_reg` et `md_GED`, l'accueil et la charte sont migrés, testés et servent de **modèle** pour le reste. Le rendu côté serveur est un choix cohérent avec la cible (petites agences, simplicité de déploiement).

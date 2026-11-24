@@ -1,0 +1,53 @@
+# IMPLEMENTATION_STATUS — état d'avancement de JIPY66390-ABAD
+
+Date : 24 novembre 2026. Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.
+Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLOCKED · DEFERRED_PENDING_DECISION. « DONE » exige une preuve ; « VERIFIED » exige un contrôle indépendant.
+
+## 1. Mission en cours
+
+| Mission | Contenu | Statut | Preuve |
+|---|---|---|---|
+| **Mission 1 — analyse** | cartographie, risques, architecture cible, plan, feuille de route ; **aucun code modifié** | **IMPLEMENTED** (documents rédigés ; en attente de relecture et d'approbation humaine) | 10 documents dans `docs/`, branche locale `docs/transformation-analysis` ; exécutions : `check`, `makemigrations --check`, `check --deploy`, 78 tests |
+
+## 2. Fondations (phases 1 à 4 de `ROADMAP.md`)
+
+| Incrément | Statut | Bloqué par |
+|---|---|---|
+| R1.0 tests génériques d'isolation et de GET non destructif | NOT_STARTED | — |
+| R1.1 filtre de compte dans l'extranet (S1) | NOT_STARTED | R1.0 |
+| R1.2 clés étrangères des formulaires restreintes (S2) | NOT_STARTED | R1.0 |
+| R1.3 suppressions en confirmation puis POST (S3) | NOT_STARTED | R1.0 |
+| R1.4 `\|safe`, HTTPS, journalisation (S6, S7) | NOT_STARTED | — |
+| R1.5 limitation des tentatives de connexion (S9) | NOT_STARTED | — |
+| R1.6 petits défauts (D12) | NOT_STARTED | — |
+| R1.7 extranet : corriger ou désactiver (S5) | DEFERRED_PENDING_DECISION | D5 |
+| R1.8 unicités par compte (S4) | DEFERRED_PENDING_DECISION | D3 |
+| Phase 2 organisation et rôles | DEFERRED_PENDING_DECISION | D2, D3 |
+| Phase 3 piste d'audit | NOT_STARTED | Phase 2 |
+| Phase 4 PostgreSQL, conteneur, sauvegarde, CI | DEFERRED_PENDING_DECISION | D4 |
+
+## 3. Phases conditionnelles
+
+| Phase | Statut | Bloqué par |
+|---|---|---|
+| 5 MOD-00 minimal | BLOCKED | entretiens ; `REGULATORY_MATRIX.md` validée par un juriste (REQ-DEC-05 et 20) |
+| 6 gestion locative et modules restants | BLOCKED | entretiens ; REQ-DEC-02 |
+| 7 automatisation, IA | BLOCKED | MOD-00 en production chez un pilote ; données propres |
+
+## 4. Ce qui existe déjà et est validé (point de départ)
+
+| Élément | Statut | Preuve |
+|---|---|---|
+| GED privée (stockage, téléchargement, validation, unicité par compte) | **TESTED** | `tests/test_ged.py` (23) |
+| Registre des mandats | **TESTED** | `tests/test_mandats.py` (25) |
+| Accueil : échéances réelles, rien d'inventé | **TESTED** | `tests/test_home.py` (14) |
+| Isolation en lecture des listes | **TESTED** | `tests/test_data_isolation.py` (7 tests, 10 listes) |
+| CSRF : aucune vue exemptée | **TESTED** | `tests/test_csrf.py` (3) |
+| Charte et contrastes AA | **TESTED** | `tests/test_design_tokens.py` (5) |
+| Pages principales servies | **TESTED** | `tests/test_pages_smoke.py` (1) |
+| `md_cptable`, `md_finance`, `md_travaux`, `md_extranet`, `accounts` (écrans) | **IMPLEMENTED** (non validés) | aucun test dédié |
+| `md_locative`, `md_etat_lieu`, `md_syndic`, `md_transaction` | modèles seuls ou vides | pas d'écran |
+
+## 5. Réserves en vigueur
+
+Secrets de l'historique : **non révoqués** (REQ-DEC-18). Droits sur le code : **non établis** (STRAT-DEC-07). Aucune poussée, aucun partage, aucune démonstration. Aucune porte (G1 à G10) n'est déclarée franchie par ce document.
