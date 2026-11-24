@@ -499,7 +499,7 @@ class FICHE_PHOTO(models.Model):
     )
 
     def __str__(self) -> str:
-        return f"{self.id}-{self.designation}"
+        return f"{self.id}-{self.desigantion}"
 
 
 

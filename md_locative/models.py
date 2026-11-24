@@ -162,7 +162,7 @@ class FICHE_INFOS_CONTACT_EXTRANET(models.Model):
     email_envoye = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"Extranet du contact -- {self.proprietaire}"
+        return f"Extranet du contact -- {self.contact}"
 
 
 

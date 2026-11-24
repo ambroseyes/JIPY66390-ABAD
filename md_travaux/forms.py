@@ -30,10 +30,10 @@ class DossierTravauxForm(forms.ModelForm):
         self.fields['proprietaire'].queryset = owners if user is not None else owners.none()
 
     def clean_date_fin(self):
-        date_deb = self.cleaned_data["date_deb"]
+        date_deb = self.cleaned_data.get("date_deb")
         date_fin = self.cleaned_data["date_fin"]
-        print(date_fin > date_deb)
-        if date_deb > date_fin:
+        # Date de début absente ou invalide : son propre message d'erreur suffit, rien à comparer.
+        if date_deb is not None and date_deb > date_fin:
             raise forms.ValidationError("La date de fin doit etre supérieur ou égale à la date de début")
         
         return date_fin
