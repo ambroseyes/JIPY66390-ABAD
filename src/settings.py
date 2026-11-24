@@ -172,6 +172,26 @@ if not DEBUG:
         SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     except ValueError as exc:
         raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
+    # Derrière un proxy qui termine le TLS, sans cet en-tête SECURE_SSL_REDIRECT redirige en boucle.
+    # Désactivé par défaut : l'en-tête est forgeable si l'application est joignable sans le proxy.
+    if _env_bool('DJANGO_BEHIND_TLS_PROXY', 'false'):
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Journalisation : sortie standard (collectée par Docker/systemd), jamais de corps de requête ni de mot de passe.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'standard': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'standard'},
+    },
+    'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'WARNING')},
+    'loggers': {
+        'django.security': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}
 
 
 # Documents (GED) : stockés hors de MEDIA_ROOT, jamais servis directement par une URL publique.
