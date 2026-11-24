@@ -7,6 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from core.scope import utilisateurs_du_perimetre
+from audit.models import Action
+from audit.services import record
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
@@ -175,4 +177,5 @@ def telecharger_document(request, doc_id):
     except (FileNotFoundError, ValueError):
         raise Http404("Fichier introuvable")
     nom = f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"
+    record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="document", objet_id=document.pk)
     return FileResponse(fichier, as_attachment=True, filename=nom)

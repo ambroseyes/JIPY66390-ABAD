@@ -14,6 +14,8 @@ import logging
 from django.http import HttpResponseForbidden
 from django.urls import Resolver404, resolve
 
+from audit.models import Action, Resultat
+from audit.services import record
 from core.models import Membre, Role
 
 logger = logging.getLogger("core.roles")
@@ -39,8 +41,10 @@ def _role_of(user):
     return Membre.objects.filter(user=user).values_list("role", flat=True).first()
 
 
-def _refusal(request, user, reason):
-    logger.info("accès refusé (%s) user=%s %s %s", reason, user.pk, request.method, request.path)
+def _refusal(request, user, reason, motif, route):
+    logger.info("accès refusé (%s) user=%s %s %s", motif, user.pk, request.method, request.path)
+    record(Action.REFUS_ACCES, request=request, user=user, resultat=Resultat.REFUS,
+           details={"route": route or "", "methode": request.method, "motif": motif})
     return HttpResponseForbidden(reason, content_type="text/plain; charset=utf-8")
 
 
@@ -57,7 +61,9 @@ class RolesMiddleware:
             return self.get_response(request)
         role = _role_of(user)
         if DELETION_ROUTE_MARKER in (match.url_name or "") and role != Role.GERANT:
-            return _refusal(request, user, "Seul le gérant de l'agence peut supprimer des données.")
+            return _refusal(request, user, "Seul le gérant de l'agence peut supprimer des données.",
+                            "suppression_reservee_au_gerant", match.url_name)
         if request.method not in SAFE_METHODS and role not in WRITE_ROLES:
-            return _refusal(request, user, "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.")
+            return _refusal(request, user, "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.",
+                            "lecture_seule", match.url_name)
         return self.get_response(request)

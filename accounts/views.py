@@ -16,6 +16,8 @@ from accounts.forms import (
 )
 from accounts.utility.request_context import request_context
 from accounts.utility import login_throttle
+from audit.models import Action, Resultat
+from audit.services import record
 
 
 
@@ -30,6 +32,7 @@ def accounts_login(request):
         if form.is_valid():
             cd = form.cleaned_data
             if login_throttle.is_locked(request, cd['email']):
+                record(Action.CONNEXION_BLOQUEE, request=request, resultat=Resultat.REFUS)
                 messages.error(request, "Trop de tentatives. Réessayez dans quelques minutes.")
                 return render(request, 'accounts/login.html', {'form': form}, status=429)
             user = authenticate(
@@ -41,9 +44,12 @@ def accounts_login(request):
             if user is not None:
                 login_throttle.reset(request, cd['email'])
                 login(request, user)
+                record(Action.CONNEXION, request=request, user=user)
                 return redirect('index_annones')
             else:
                 login_throttle.record_failure(request, cd['email'])
+                # Ni l'identifiant saisi ni le mot de passe ne sont conservés : acteur inconnu, adresse seulement.
+                record(Action.CONNEXION, request=request, resultat=Resultat.ECHEC)
                 messages.error(request, "Données incorrectes")
                 redirect('accounts_login')
     else:
@@ -166,6 +172,8 @@ class AccountsRegisterPro(TemplateResponseMixin, View):
 
 @login_required(login_url="accounts_login")
 def accounts_logout(request):
+    if request.user.is_authenticated:
+        record(Action.DECONNEXION, request=request)
     logout(request)
     return redirect('accounts_login')
 

@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "phonenumber_field",
     #=================XXL-IMMO APPS
     'core.apps.CoreConfig',
+    'audit.apps.AuditConfig',
     'annonces.apps.AnnoncesConfig',
     'md_reg.apps.MdRegConfig',
     'md_cptable.apps.MdCptableConfig',
@@ -84,6 +85,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'core.middleware.RolesMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

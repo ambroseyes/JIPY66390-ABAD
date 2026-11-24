@@ -68,3 +68,18 @@ R1.8 : avec D3 = non, les unicités restantes (`FICHE_COMPTE_COMPTABLE`, `FICHE_
 ### R2.3 affinée par D9 (2026-11-24)
 Suppression réservée au gérant, toutes méthodes (page de confirmation comprise), par le nom de route (« supprim »). Garde structurel : une route qui supprime sans ce nom fait échouer le test. `tests/test_roles.py` : 13 tests. Suite : 166 OK. **Reste : écran de gestion des membres et invitation (D10), après R3.1.**
 
+## Phase 3 — Piste d'audit (ADR-0006)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R3.1 `AuditEvent` en ajout seul, service unique, actions sensibles journalisées | **TESTED** | `audit/` (modèle, `record()`, contexte de requête, signaux, administration en lecture seule). `tests/test_audit.py` (26 tests). **Ajout seul** : l'ORM refuse (`PermissionError`) la modification et la suppression, y compris par `QuerySet` ; sur SQLite des **déclencheurs de base** refusent aussi les requêtes directes (vérifié sur une base réelle : installation, effet, retour arrière, rejeu). **Événements** : connexion réussie et échouée (ni identifiant saisi ni mot de passe conservés), connexion bloquée, déconnexion, suppression réelle d'un objet métier (journalisée à l'effacement, pas déduite d'une redirection : un classeur refusé puis redirigé n'est pas compté), refus de rôle (lecture seule, suppression réservée au gérant), téléchargement de document. Une clé de détails évoquant un secret (mot de passe, jeton, clé, secret) est refusée. Une panne d'écriture est journalisée sans interrompre l'utilisateur. Suite : 190 OK |
+
+**Limites et décisions ouvertes :**
+- Pas de chaînage de hachage (« à décider », ADR-0006) ; la durée de conservation n'est pas fixée (métier et juridique).
+- **Déclencheurs seulement sur SQLite.** Sur un autre moteur, l'ajout seul ne repose que sur l'application ; à écrire et tester avec PostgreSQL (Phase 4, D4). `manage.py flush` et les tests de type `TransactionTestCase` échouent tant que les déclencheurs sont installés.
+- Échec d'écriture : ouvert (journalisé dans le logger `audit`), jamais bloquant ; à resserrer pour les objets à valeur légale.
+- Non journalisés : créations et modifications, lectures hors téléchargement, refus par appartenance (réponse 404 uniforme, indiscernable d'un identifiant inexistant), invitations et changements de rôle (écran des membres, D10, pas encore construit), `/admin/`.
+- L'adresse est `REMOTE_ADDR` : derrière un proxy, celle du proxy.
+- Aucun écran de consultation pour le gérant ; l'administration Django (lecture seule) n'est pour l'instant utilisable que par un super-utilisateur.
+- La déconnexion reste une requête GET (défaut préexistant : un lien tiers peut déconnecter un utilisateur).
+
