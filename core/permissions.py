@@ -1,10 +1,10 @@
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
 
 from audit.models import Action, Resultat
 from audit.services import record
+from core.http import forbidden
 from core.models import Membre, Role
 
 
@@ -20,8 +20,7 @@ def gerant_requis(view):
             record(Action.REFUS_ACCES, request=request, resultat=Resultat.REFUS,
                    details={"route": getattr(match, "url_name", None) or "", "methode": request.method,
                             "motif": "gerant_requis"})
-            return HttpResponseForbidden("Seul le gérant de l'agence gère l'équipe.",
-                                         content_type="text/plain; charset=utf-8")
+            return forbidden(request, "Seul le gérant de l'agence gère l'équipe.")
         return view(request, *args, **kwargs)
 
     return enveloppe

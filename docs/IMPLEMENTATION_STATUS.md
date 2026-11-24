@@ -194,3 +194,13 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 - **Décision D8, toujours ouverte :** que contient réellement ce champ ? **Aucun code de l'application ne l'utilise** (aucun appel à un service de paiement). Recommandation : **retirer le champ** (une clé secrète que rien n'utilise n'est qu'un risque) ; si un usage réel apparaît, la **chiffrer** avec une clé tenue hors de la base, ce qui demande une dépendance de chiffrement et une décision sur la gestion de cette clé. Aucun des deux n'a été fait.
 - La clé est encore transmise une fois en HTTP(S) lors de la saisie (inévitable) et visible de toute personne qui lit la base.
 
+## SEC-13 — Pages d'erreur (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Pages 404, 403, 400 et 500 en français, sans détail technique | **TESTED** (SQLite) | `templates/404.html`, `403.html`, `400.html`, `500.html`, `base_erreur.html`, `core/http.py`. `tests/test_error_pages.py` (11 tests, 9 rouges avant). La 404 n'écho jamais l'adresse demandée ; la 403 n'affiche jamais le message interne de l'exception ; la 400 ne révèle ni l'hôte refusé ni `ALLOWED_HOSTS` ; la 500 cache la cause et ne contient **aucune balise de gabarit** (autonome : rendue sans session, parfois base en panne). Les refus de droits du projet (lecture seule, suppression réservée au gérant, équipe réservée au gérant, invitation) étaient du texte brut : ils utilisent maintenant la page 403 avec leur explication. |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 362 tests) ; **quatre sabotages détectés**, dont deux avaient d'abord été mal posés : le sabotage de la page 403 ne prouvait rien au premier essai (test sans message interne à fuiter, puis sabotage placé dans une branche jamais affichée). Test durci, sabotage replacé, détecté.
+
+**Limites :** la page 500 n'a pas été éprouvée avec une vraie base en panne (seulement un incident simulé dans une vue) ; `403_csrf.html` (échec CSRF) existait déjà et n'a pas été harmonisée ; la 404 des utilisateurs déconnectés n'a pas de menu.
+

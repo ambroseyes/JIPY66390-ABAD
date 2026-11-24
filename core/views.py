@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.conf import settings
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +16,7 @@ from audit.models import Action
 from audit.services import record
 from core import invitations, members
 from core.forms import AcceptationForm, InvitationForm, RoleForm
+from core.http import forbidden
 from core.models import Invitation, Membre, Role, VALIDITE_INVITATION
 from core.permissions import gerant_requis
 from core.services import organisation_de
@@ -151,8 +152,7 @@ def _invitation_invalide(request):
 
 def equipe_accepter_invitation(request, jeton):
     if request.user.is_authenticated:
-        return HttpResponseForbidden("Déconnectez-vous pour accepter une invitation.",
-                                     content_type="text/plain; charset=utf-8")
+        return forbidden(request, "Déconnectez-vous pour accepter une invitation.")
     invitation = invitations.trouver_valide(jeton)
     if invitation is None:
         return _invitation_invalide(request)

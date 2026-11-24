@@ -1,0 +1,14 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Erreur{% endblock %} · XXL-immo</title>
+  <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+</head>
+<body>
+  <main id="contenu" class="contenu">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

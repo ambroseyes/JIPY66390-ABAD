@@ -11,11 +11,11 @@ Ce n'est pas un filtre de périmètre : le périmètre reste explicite dans chaq
 """
 import logging
 
-from django.http import HttpResponseForbidden
 from django.urls import Resolver404, resolve
 
 from audit.models import Action, Resultat
 from audit.services import record
+from core.http import forbidden
 from core.models import Membre, Role
 
 logger = logging.getLogger("core.roles")
@@ -45,7 +45,7 @@ def _refusal(request, user, reason, motif, route):
     logger.info("accès refusé (%s) user=%s %s %s", motif, user.pk, request.method, request.path)
     record(Action.REFUS_ACCES, request=request, user=user, resultat=Resultat.REFUS,
            details={"route": route or "", "methode": request.method, "motif": motif})
-    return HttpResponseForbidden(reason, content_type="text/plain; charset=utf-8")
+    return forbidden(request, reason)
 
 
 class RolesMiddleware:
