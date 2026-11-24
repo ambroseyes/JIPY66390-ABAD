@@ -13,6 +13,7 @@ urlpatterns = [
     path('XXL-IMMO/', include('annonces.urls')),
     path('XXL-IMMO/md_reg/', include('md_reg.urls')),
     path('XXL-IMMO/md_finance/', include('md_finance.urls')),
+    path('XXL-IMMO/md_locative/', include('md_locative.urls')),
     path('XXL-IMMO/md_cptable/', include('md_cptable.urls')),
     path('XXL-IMMO/md_GED/', include('md_GED.urls')),
     path('XXL-IMMO/md_extranet/', include('md_extranet.urls')),

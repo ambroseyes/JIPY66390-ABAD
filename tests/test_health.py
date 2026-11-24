@@ -38,7 +38,7 @@ def settings_of(extra, names):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "false",
            "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", **extra}
     code = "import json, src.settings as s; print(json.dumps({n: str(getattr(s, n, None)) for n in %r}))" % (names,)
-    done = subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     assert done.returncode == 0, done.stderr[-300:]
     return json.loads(done.stdout.strip().splitlines()[-1])
 

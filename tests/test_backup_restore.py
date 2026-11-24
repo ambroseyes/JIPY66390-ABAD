@@ -17,7 +17,7 @@ SH_SCRIPTS = ("backup.sh", "restore.sh", "restore_drill.sh")
 
 def run(args, env_extra=None, cwd=ROOT):
     env = {"PATH": os.environ.get("PATH", ""), **(env_extra or {})}
-    return subprocess.run(args, env=env, cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(args, env=env, cwd=cwd, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
 
 
 class ChecksumTests(unittest.TestCase):

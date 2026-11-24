@@ -15,7 +15,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 def run_manage(*args, env_extra=None):
     """Lance manage.py dans un interpréteur séparé, avec un environnement entièrement contrôlé."""
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), **(env_extra or {})}
-    return subprocess.run([sys.executable, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True)
+    return subprocess.run([sys.executable, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
 
 
 # Clé tirée au hasard à chaque exécution : jamais de secret littéral dans le dépôt.
@@ -55,7 +55,7 @@ class CiFilesTests(unittest.TestCase):
     def test_the_script_exists_is_executable_and_valid_shell(self):
         self.assertTrue(SCRIPT.is_file(), "scripts/ci.sh manquant")
         self.assertTrue(os.access(SCRIPT, os.X_OK), "scripts/ci.sh n'est pas exécutable")
-        self.assertEqual(subprocess.run(["sh", "-n", str(SCRIPT)], capture_output=True, text=True).returncode, 0)
+        self.assertEqual(subprocess.run(["sh", "-n", str(SCRIPT)], capture_output=True, text=True).returncode, 0)  # noqa: S603, S607 - arguments internes fixes, sans shell
 
     def test_the_script_runs_every_required_step(self):
         text = SCRIPT.read_text(encoding="utf-8")
@@ -94,7 +94,7 @@ class CiNeverTouchesAnExternalDatabaseByDefaultTests(unittest.TestCase):
             shim.write_text(f'#!/bin/sh\nprintf "%s" "${{DJANGO_DATABASE_URL:-<absente>}}" > "{record}"\nexit 1\n', encoding="utf-8")
             shim.chmod(0o755)
             env = {"PATH": os.environ.get("PATH", ""), "PYTHON": str(shim), "DJANGO_DATABASE_URL": "postgresql://u:p@h/vraie", **extra}
-            subprocess.run(["sh", str(SCRIPT)], cwd=ROOT, env=env, capture_output=True, text=True)
+            subprocess.run(["sh", str(SCRIPT)], cwd=ROOT, env=env, capture_output=True, text=True)  # noqa: S603, S607 - arguments internes fixes, sans shell
             return record.read_text(encoding="utf-8")
 
     def test_the_variable_is_ignored_unless_explicitly_allowed(self):
@@ -119,7 +119,7 @@ class StaticAnalysisInCiTests(unittest.TestCase):
     def test_the_script_runs_ruff_with_the_agreed_rules_and_fails_when_it_is_missing(self):
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("ruff", text)
-        for rule_set in ("N,S,BLE,E722,B,F", "S105,S106,S107,BLE,E722,F"):
+        for rule_set in ("N,S,BLE,E722,B,F", "N,S105,S106,S107,S108,S603,S607,BLE,E722,F"):
             self.assertIn(rule_set, text, f"jeu de règles absent : {rule_set}")
         self.assertIn("requirements-dev.txt", text, "le message d'erreur doit dire comment installer ruff")
 

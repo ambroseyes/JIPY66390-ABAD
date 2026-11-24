@@ -28,6 +28,26 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h]
 
 
+def _csrf_trusted_origins() -> list:
+    """Origines (https://nom) dont les formulaires sont acceptés derrière un proxy ; rien par défaut.
+
+    Refusées au démarrage : sans schéma (Django les ignorerait), en http hors développement, avec joker (la confiance
+    s'étendrait à tous les sous-domaines).
+    """
+    origins = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+    for origin in origins:
+        if '*' in origin:
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : le joker n'est pas accepté ({origin!r}).")
+        if not origin.startswith(('https://', 'http://')):
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : un schéma est exigé, par exemple https://nom ({origin!r}).")
+        if origin.startswith('http://') and not DEBUG:
+            raise RuntimeError(f"DJANGO_CSRF_TRUSTED_ORIGINS : https est exigé hors développement ({origin!r}).")
+    return origins
+
+
+CSRF_TRUSTED_ORIGINS = _csrf_trusted_origins()
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -70,7 +90,12 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# Mode démonstration : plateforme d'essai sur données FICTIVES (voir docs/DEMO.md). Jamais en production réelle.
+DEMO_MODE = _env_bool('DJANGO_DEMO_MODE', 'false')
+# Le moteur d'e-mail se choisit par l'environnement ; en démo, par défaut, les e-mails (liens d'invitation) s'affichent
+# dans la console du serveur plutôt que de partir vers de vraies boîtes.
+EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or (
+    'django.core.mail.backends.console.EmailBackend' if DEMO_MODE else 'django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
@@ -111,6 +136,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.demo',
             ],
         },
     },

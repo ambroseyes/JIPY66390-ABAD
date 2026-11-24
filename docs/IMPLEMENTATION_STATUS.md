@@ -194,3 +194,92 @@ Au même moment : script CI complet OK (6 étapes, 339 tests), aucun fichier sen
 - **Décision D8, toujours ouverte :** que contient réellement ce champ ? **Aucun code de l'application ne l'utilise** (aucun appel à un service de paiement). Recommandation : **retirer le champ** (une clé secrète que rien n'utilise n'est qu'un risque) ; si un usage réel apparaît, la **chiffrer** avec une clé tenue hors de la base, ce qui demande une dépendance de chiffrement et une décision sur la gestion de cette clé. Aucun des deux n'a été fait.
 - La clé est encore transmise une fois en HTTP(S) lors de la saisie (inévitable) et visible de toute personne qui lit la base.
 
+## SEC-13 — Pages d'erreur (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Pages 404, 403, 400 et 500 en français, sans détail technique | **TESTED** (SQLite) | `templates/404.html`, `403.html`, `400.html`, `500.html`, `base_erreur.html`, `core/http.py`. `tests/test_error_pages.py` (11 tests, 9 rouges avant). La 404 n'écho jamais l'adresse demandée ; la 403 n'affiche jamais le message interne de l'exception ; la 400 ne révèle ni l'hôte refusé ni `ALLOWED_HOSTS` ; la 500 cache la cause et ne contient **aucune balise de gabarit** (autonome : rendue sans session, parfois base en panne). Les refus de droits du projet (lecture seule, suppression réservée au gérant, équipe réservée au gérant, invitation) étaient du texte brut : ils utilisent maintenant la page 403 avec leur explication. |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 362 tests) ; **quatre sabotages détectés**, dont deux avaient d'abord été mal posés : le sabotage de la page 403 ne prouvait rien au premier essai (test sans message interne à fuiter, puis sabotage placé dans une branche jamais affichée). Test durci, sabotage replacé, détecté.
+
+**Limites :** la page 500 n'a pas été éprouvée avec une vraie base en panne (seulement un incident simulé dans une vue) ; `403_csrf.html` (échec CSRF) existait déjà et n'a pas été harmonisée ; la 404 des utilisateurs déconnectés n'a pas de menu.
+
+## Plateforme de démonstration (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Jeu de données de démo, tous types d'utilisateurs, tous les modules | **TESTED** (SQLite et PostgreSQL 16 jetable) | `python manage.py seed_demo [--with-admin]` (`core/demo/`, `core/management/commands/seed_demo.py`, guide `docs/DEMO.md`). Agence principale (gérant, collaborateur, lecteur) + agence témoin (isolation) + administrateur en option. Données fictives pour : propriétaires, mandats et projets, GED (classeurs et fichiers), comptabilité (classes, comptes, journaux, opérations, clé de paiement factice), prêts et échéances, travaux, espaces propriétaires. Dates relatives à aujourd'hui : les alertes de l'accueil s'affichent. `tests/test_demo_platform.py` (30 tests) et `tests/test_core_organisations.py` (+2). |
+| **Jamais destructif** | **TESTED** | `get_or_create` sur des clés naturelles : relancer ne change rien (comptes, mots de passe, données éditées à la main, données sans rapport) ; aucun appel de suppression dans le code de démo (vérifié par un test). |
+| Mode démo | **TESTED** | `DJANGO_DEMO_MODE` : bandeau « Plateforme de démonstration : toutes les données sont fictives » ; moteur d'e-mail choisi par `DJANGO_EMAIL_BACKEND`, console par défaut en démo (les liens d'invitation s'affichent dans le serveur) ; la commande **refuse de s'exécuter** hors démo ou développement. Option `sans_agence_automatique` du signal de création de compte (aucune agence vide à jeter). |
+| Mots de passe | **TESTED** | Aucun dans le dépôt : générés au hasard (16 caractères) à la création, affichés **une fois** ; ou `DEMO_PASSWORD` commun (12 caractères minimum, validé, vide ou blanc = non défini, valeur jamais répétée dans les erreurs). Valeurs limites testées (11 refusé, 12 accepté, 16 chiffres refusés). |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 397 tests) ; suite complète sur PostgreSQL (397) ; la vraie commande exécutée deux fois sur SQLite et sur PostgreSQL (« (inchangé) » à la seconde) ; alertes de l'accueil lues sur une base de démo réelle (le guide a été corrigé d'après elles) ; **six sabotages détectés** (mode démo non vérifié, mise à jour de l'existant, mot de passe réinitialisé, option sans agence ignorée, longueur minimale non contrôlée, agence témoin aux mêmes noms). Une première série de sabotages était **invalide** : mon harnais ne découpait pas les modules de test, et l'état sain échouait lui aussi ; refaite avec un harnais correct, état sain vérifié avant et après.
+
+**Limites :** pas d'écran de liste des prêts (un prêt s'ouvre par son adresse) ; lieux, biens, types de bail et de travaux communs à toutes les agences ; dates figées au premier jour de création ; pas de remise à zéro (volontaire) ; un échec en cours d'exécution annule la base (transaction) mais peut laisser des fichiers fictifs orphelins dans le stockage privé ; **ne pas ouvrir la démo à des personnes extérieures avant la rotation des secrets (SEC-04) et le choix d'un hébergeur (D4).**
+
+**Correction après la revue de la démo :** le contrôle de nommage (`ruff N`) a relevé deux constats `N806` dans un de mes tests antérieurs (`tests/test_core_organisations.py`, variables `HistoricalUser` et `Historical`), pas dans le code de démo : renommés. Les 11 sous-processus lancés par les tests (`S603`, `S607`) sont maintenant **justifiés ligne par ligne** et la porte de la CI applique ces deux règles aux tests : prouvé par sabotage (un sous-processus non justifié dans un test fait échouer `scripts/ci.sh` à l'étape 1). Script CI complet : 6 étapes, 397 tests.
+
+## Écrans des prêts (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Liste des prêts de l'agence (`/md_finance/prets/`) : code, désignation, propriétaire, montant, échéances réglées / total, retards, prochaine échéance | **TESTED** | `tests/test_loans_screen.py` (20 tests), une seule série de requêtes quel que soit le nombre de prêts (test N+1) |
+| Échéancier d'un prêt (`/md_finance/prets/<n>/echeances/`) : ordre, statut réglée / en retard / à venir | **TESTED** | statut vérifié échéance par échéance ; prêt d'une autre agence = 404 |
+| Navigation, accueil et retours de suppression / création rebranchés sur la liste | **TESTED** | menu et alertes de l'accueil, redirections testées |
+| Démo : les testeurs atteignent les prêts sans connaître d'adresse | **TESTED** | parcours réel sur PostgreSQL : 2 prêts (« 5 / 12 1 en retard », « 0 / 6 »), 12 échéances (5 réglées, 1 en retard, 6 à venir), agence témoin : rien, accès direct 404 |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 418 tests) ; suite complète sur PostgreSQL (418) ; six sabotages détectés (périmètre de la liste, N+1, règle de retard, périmètre de l'échéancier, redirection, échappement), état sain avant et après ; l'un d'eux (règle de retard inversée) n'était d'abord pas détecté par le test de l'échéancier seul, qui comparait des totaux symétriques : test renforcé (statut par échéance) puis sabotage rejoué ; ruff N,S,BLE,E722,B,F sur les lignes modifiées : 0 ; aucun motif de secret ; aucune entrée-sortie ajoutée ; aucun `|safe` dans les nouveaux gabarits.
+
+**Limites :** la page d'accueil de ma vérification manuelle a répondu 404 à une adresse que j'avais mal écrite (non liée au code : le lien de l'accueil est couvert par un test) ; pas de pagination ni de tri sur la liste ; les rôles ne sont pas affichés différemment (les boutons de suppression restent visibles pour tous, le refus s'applique à la page).
+
+## Kit de déploiement de la démo (2026-11-24)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Kit `deploy/demo/` : compose (base, application, initialisation, proxy HTTPS), Caddyfile, modèle de configuration | **TESTED** (fichiers et scripts) ; **NOT VERIFIED** (conteneurs réels) | `tests/test_demo_deployment_kit.py` (15), `docker compose config` valide sur copie jetable, `demo_init.sh` exécuté deux fois sur PostgreSQL 16 jetable |
+| `scripts/demo_roles.py` : rôle d'exécution et droits lus dans `scripts/postgresql_roles.sql` | **TESTED** | `tests/test_demo_roles.py` (12) ; rôle d'exécution : ni UPDATE, ni DELETE, ni TRUNCATE sur la piste d'audit, ni création de table |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` (https obligatoire, ni joker, ni schéma manquant) | **TESTED** | 5 tests ; une origine publique acceptée, une autre refusée (403) |
+| Porte CI des tests étendue (nommage N, S108) | **TESTED** | 10 constats corrigés dans 3 fichiers de tests ; sabotage d'un nom de test : la CI échoue à l'étape 1 |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 449 tests) ; huit sabotages du kit détectés (port de la base, port de l'application, joker CSRF, http accepté, effacement dans l'initialisation, e-mail réel par défaut, vrai mot de passe dans le modèle, ordre des droits d'audit), état sain avant et après ; ruff N,S,BLE,E722,B,F : 0 sur les fichiers de l'incrément. Mon premier parcours avait échoué à cause de mon harnais (mot de passe tiré à chaque appel, mauvaises routes) et non du kit : refait avec un harnais correct.
+
+**Non vérifié :** lancement des quatre conteneurs (aucun démon Docker pendant le travail), certificat Caddy, comportement chez un hébergeur précis. **Non déployé** ; conditions : SEC-04 ouvert, hébergeur D4 non choisi.
+
+## Phase 6, incrément P6.1 : locataires (2026-11-24)
+
+GO du responsable pour la Phase 6 (voir `DECISION_LOG.md`). **Condition non levée : aucun entretien client** ; le contenu de la fiche est une hypothèse (nom obligatoire ; e-mail, téléphone, adresse facultatifs), à valider avec de vrais utilisateurs.
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Fiche locataire rattachée au compte (migration `md_locative/0003`, reprise des fiches déjà liées à un extranet) | **TESTED** | `tests/test_tenants.py` (35 tests) ; contrainte de base `(user, email)` unique sauf e-mail vide |
+| Liste, création, modification, suppression, limitées à l'agence (`/md_locative/locataires/`) | **TESTED** | autre agence : liste vide, 404 en lecture et en écriture ; lecture seule : 403 ; suppression réservée au gérant (403 pour collaborateur et lecture seule) et journalisée |
+| Doublon d'e-mail refusé (casse ignorée) dans toute l'agence, collègue compris ; course entre deux envois = erreur de formulaire, jamais 500 | **TESTED** | contrôle du formulaire + contrainte de la base ; test de course avec la même casse (la contrainte de la base distingue la casse : un doublon de casse différente ne passe que le contrôle du formulaire) |
+| Démo : 4 locataires (agence principale), 1 (témoin), contacts fictifs | **TESTED** | `tests/test_demo_platform.py` (+5) ; domaine `demo.example`, téléphones 01 99 00 ; vraie commande deux fois sur PostgreSQL ; parcours des quatre comptes |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 487 tests) ; suite complète sur PostgreSQL (487) ; huit sabotages détectés (périmètre de la liste, rattachement au compte, casse du doublon, auto-doublon à la modification, contrainte de base, rattrapage de la course, périmètre de la suppression, faux numéro réel dans la démo), état sain avant et après. **Deux erreurs de mon propre travail rattrapées :** le premier test de course était faux (casse différente : aucun conflit, donc la sauvegarde réussissait) et la première série de sabotages S5 et S6 était **invalide** (l'état sain échouait aussi ; S5 n'avait pas de migration, les tests passant par les migrations) : test corrigé, sabotages refaits avec un état sain vérifié.
+
+**Limites :** pas de recherche ni de pagination ; pas de lien entre un locataire et un bien ou un bail (P6.2 : baux) ; pas de pièces d'identité ni de dossier locataire ; la suppression d'un locataire sera à revoir quand les baux existeront (refuser si un bail actif y est lié) ; la contrainte d'unicité de la base distingue la casse.
+
+## Phase 6, incrément P6.2 : baux (2026-11-24)
+
+Même réserve que P6.1 : **aucun entretien client**, contenu du bail = hypothèses déclarées. Les deux questions de conception posées à l'utilisateur sont restées **sans réponse explicite** (« passe à P6.2 ») : j'ai appliqué les valeurs annoncées, sauf un durcissement signalé ci-dessous.
+
+| Choix retenu | Raison |
+|---|---|
+| Locataire principal obligatoire, colocataires facultatifs | valeur annoncée |
+| **Un locataire lié à un bail, même terminé, ne se supprime pas** (`PROTECT` en base + message lisible + avertissement sur la page de confirmation) | **plus strict que « bail actif » annoncé** : l'historique d'un bail ne doit pas disparaître en silence ; à reprendre si les entretiens disent autre chose |
+| Bien décrit en **texte libre** ; nature = liste fixe (habitation, meublé, commercial, autre) | la table des biens et celle des types de bail sont **communes à toutes les agences** : les proposer ferait fuir les valeurs d'une agence vers l'autre |
+| Propriétaire et date de fin facultatifs ; référence unique par agence (casse ignorée) | hypothèses |
+| Un bail qui a des documents rattachés ne se supprime pas | les documents pointent vers le bail sans cascade : supprimer casserait leur lien |
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| Fiche de bail rattachée au compte, contraintes en base (fin ≥ début, loyer ≥ 0, référence unique par compte) | **TESTED** | migration `md_locative/0004` ; `tests/test_leases.py` (46 tests) |
+| Liste, création, modification, suppression par agence ; rôles ; audit ; statut À venir / En cours / Terminé (le jour de fin compris) | **TESTED** | locataires, colocataires et propriétaires proposés **limités à l'agence** et valeurs falsifiées refusées ; autre agence : liste vide, 404 en lecture et en écriture ; une requête de plus par bail n'apparaît pas (test N+1) |
+| Garde de suppression des locataires + colonne « Baux » | **TESTED** | principal, colocataire, bail terminé |
+| Démo : 4 baux (en cours, avec colocataire, terminé, à venir) + 1 pour l'agence témoin (référence distincte) | **TESTED** | `tests/test_demo_platform.py` (+5) ; les colocataires ne sont posés qu'à la création du bail |
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, 536 tests) ; suite complète sur PostgreSQL (536) ; vraie commande de démo deux fois sur PostgreSQL ; parcours des quatre comptes ; **douze sabotages détectés** (périmètre de la liste, choix de locataires, choix de colocataires, principal en colocataire, fin avant début, jour de fin, garde locataire, garde documents, N+1, charges vides, colocataires remis à chaque relance, `PROTECT` remplacé par `CASCADE`), état sain avant et après. **Une erreur de ma part rattrapée par les tests :** l'agence témoin recevait d'abord la même référence de bail que la principale.
+
+**Limites :** pas de recherche ni de pagination ; pas de contrôle de chevauchement (deux baux simultanés pour un même bien) ; le bien n'est pas une fiche (texte libre) ; pas de loyers, quittances, indexation ni état des lieux (P6.3 et suivants) ; les anciennes lignes de bail (avant migration) n'ont pas de compte : elles sont invisibles (aucune donnée réelle, décision D3).
+

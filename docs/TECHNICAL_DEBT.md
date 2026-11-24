@@ -24,3 +24,18 @@ Cette liste ne contient que des constats ; aucune dette n'est traitée dans cett
 ## Ce qui n'est pas de la dette (à ne pas toucher)
 
 Les modules `md_reg` et `md_GED`, l'accueil et la charte sont migrés, testés et servent de **modèle** pour le reste. Le rendu côté serveur est un choix cohérent avec la cible (petites agences, simplicité de déploiement).
+
+## Lint des anciennes applications `md_*`, `accounts`, `annonces` (mesuré le 2026-11-24)
+
+`ruff --select N,S,BLE,E722,B,F` sur 87 fichiers de production (migrations et `tests.py` exclus) : **101 constats, tous sur des lignes antérieures à la branche de sécurité** (vérifié ligne par ligne avec `git blame` : 0 sur les lignes écrites depuis). Ces applications ne sont **pas** dans la porte de `scripts/ci.sh` (seuls `core`, `audit`, `scripts`, quelques fichiers d'`accounts` et le code locatif y sont).
+
+| Règle | Nature | Constats (ordre de grandeur) |
+|---|---|---|
+| N801, N802, N803, N806, N815, N999 | noms historiques (classes `FICHE_*`, tables et migrations en dépendent) | une cinquantaine |
+| B904 | `raise` dans un `except` sans `from` : le contexte d'erreur est perdu dans les journaux | une trentaine |
+| F401 | imports inutilisés (20 corrigeables automatiquement) | une vingtaine |
+
+Proposition : un incrément dédié, tests d'abord (les vues concernées sont couvertes), qui corrige F401 et B904 puis fait entrer ces fichiers dans la porte ; les noms historiques sont marqués un à un (`noqa` motivé) comme pour `md_locative`, sans renommer les tables.
+
+**Erreur de méthode à ne pas répéter :** une première mesure de ce périmètre a affiché « All checks passed! » parce que la liste de fichiers n'était pas découpée par zsh ; la mesure valide passe par `xargs` et vérifie l'absence de l'avertissement « Failed to lint ».
+

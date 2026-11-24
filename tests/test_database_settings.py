@@ -14,7 +14,7 @@ READ = "import json, src.settings as s; print(json.dumps(s.DATABASES['default'],
 def load(extra=None, debug="true"):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": debug,
            "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", **(extra or {})}
-    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "échec")
     return json.loads(done.stdout.strip().splitlines()[-1])
@@ -64,9 +64,9 @@ class DatabaseUrlTests(unittest.TestCase):
             self.fail("une URL invalide doit être refusée")
 
     def test_sqlite_url_and_legacy_path_variable_still_work(self):
-        self.assertEqual(load({"DJANGO_DATABASE_URL": "sqlite:////tmp/x.sqlite3"})["NAME"], "/tmp/x.sqlite3")
-        self.assertEqual(load({"DJANGO_SQLITE_PATH": "/tmp/y.sqlite3"})["NAME"], "/tmp/y.sqlite3")
+        self.assertEqual(load({"DJANGO_DATABASE_URL": "sqlite:////srv/x.sqlite3"})["NAME"], "/srv/x.sqlite3")
+        self.assertEqual(load({"DJANGO_SQLITE_PATH": "/srv/y.sqlite3"})["NAME"], "/srv/y.sqlite3")
 
     def test_the_url_wins_over_the_sqlite_path_variable(self):
-        conf = load({"DJANGO_DATABASE_URL": "postgresql://u:p@h/n", "DJANGO_SQLITE_PATH": "/tmp/y.sqlite3"})
+        conf = load({"DJANGO_DATABASE_URL": "postgresql://u:p@h/n", "DJANGO_SQLITE_PATH": "/srv/y.sqlite3"})
         self.assertEqual(conf["ENGINE"], "django.db.backends.postgresql")

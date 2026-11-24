@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parent.parent
 PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
 READ = ("import json, src.settings as s; print(json.dumps({k: getattr(s, k, None) for k in "
         "('SECURE_PROXY_SSL_HEADER','SECURE_SSL_REDIRECT','SESSION_COOKIE_SECURE','CSRF_COOKIE_SECURE',"
-        "'SECURE_HSTS_SECONDS','SECURE_HSTS_INCLUDE_SUBDOMAINS','SECURE_HSTS_PRELOAD','LOGGING')}))")
+        "'SECURE_HSTS_SECONDS','SECURE_HSTS_INCLUDE_SUBDOMAINS','SECURE_HSTS_PRELOAD','LOGGING','CSRF_TRUSTED_ORIGINS')}))")
 
 
 def load_settings(extra=None):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), **PROD, **(extra or {})}
-    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     if done.returncode != 0:
         raise AssertionError(done.stderr[-400:])
     return json.loads(done.stdout.strip().splitlines()[-1])
@@ -59,12 +59,38 @@ class ProductionSettingsTests(unittest.TestCase):
         self.assertTrue(opted["SECURE_HSTS_INCLUDE_SUBDOMAINS"] and opted["SECURE_HSTS_PRELOAD"])
 
     def test_the_sqlite_path_is_configurable_and_defaults_to_the_project_file(self):
-        READ_DB = ("import json, src.settings as s; print(json.dumps(str(s.DATABASES['default']['NAME'])))")
+        read_db = ("import json, src.settings as s; print(json.dumps(str(s.DATABASES['default']['NAME'])))")
         import subprocess, sys, os, json
         env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "true"}
-        default = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env=env, cwd=ROOT, capture_output=True, text=True).stdout)
+        default = json.loads(subprocess.run([sys.executable, "-c", read_db], env=env, cwd=ROOT, capture_output=True, text=True).stdout)  # noqa: S603 - arguments internes fixes, sans shell
         self.assertTrue(default.endswith("db.sqlite3"))
-        moved = json.loads(subprocess.run([sys.executable, "-c", READ_DB], env={**env, "DJANGO_SQLITE_PATH": "/tmp/ailleurs.sqlite3"},
+        moved = json.loads(subprocess.run([sys.executable, "-c", read_db], env={**env, "DJANGO_SQLITE_PATH": "/srv/ailleurs.sqlite3"},  # noqa: S603 - arguments internes fixes, sans shell
                                           cwd=ROOT, capture_output=True, text=True).stdout)
-        self.assertEqual(moved, "/tmp/ailleurs.sqlite3")
+        self.assertEqual(moved, "/srv/ailleurs.sqlite3")
+
+
+class CsrfTrustedOriginsTests(unittest.TestCase):
+    """Derrière un proxy, un formulaire envoyé depuis https://demo.exemple.com doit être accepté, rien de plus."""
+
+    def test_no_origin_is_trusted_by_default(self):
+        self.assertEqual(load_settings()["CSRF_TRUSTED_ORIGINS"], [])
+
+    def test_origins_come_from_the_environment_one_per_comma_without_blanks(self):
+        conf = load_settings({"DJANGO_CSRF_TRUSTED_ORIGINS": " https://demo.exemple.com , ,https://autre.exemple.com "})
+        self.assertEqual(conf["CSRF_TRUSTED_ORIGINS"], ["https://demo.exemple.com", "https://autre.exemple.com"])
+
+    def test_an_origin_without_scheme_is_refused_at_startup(self):
+        """Django l'ignorerait en silence, ou échouerait au premier formulaire : mieux vaut échouer au démarrage."""
+        with self.assertRaises(AssertionError) as raised:
+            load_settings({"DJANGO_CSRF_TRUSTED_ORIGINS": "demo.exemple.com"})
+        self.assertIn("DJANGO_CSRF_TRUSTED_ORIGINS", str(raised.exception))
+
+    def test_a_plain_http_origin_is_refused_in_production(self):
+        with self.assertRaises(AssertionError):
+            load_settings({"DJANGO_CSRF_TRUSTED_ORIGINS": "http://demo.exemple.com"})
+
+    def test_a_wildcard_origin_is_refused(self):
+        """Un joker élargirait la confiance à tous les sous-domaines, y compris ceux d'un tiers."""
+        with self.assertRaises(AssertionError):
+            load_settings({"DJANGO_CSRF_TRUSTED_ORIGINS": "https://*.exemple.com"})
 

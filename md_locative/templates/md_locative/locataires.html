@@ -1,0 +1,31 @@
+{% extends "base_app.html" %}
+{% block titre %}Locataires{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Locataires</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Locataires</h1>
+<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter un locataire</a></div>
+{% if locataires %}
+<div class="tableau-defilant">
+  <table class="tableau">
+    <caption class="visuellement-cache">Locataires de l'agence</caption>
+    <thead><tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Téléphone</th><th scope="col">Adresse</th><th scope="col">Baux</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for l in locataires %}
+      <tr>
+        <th scope="row">{{ l.name }}</th>
+        <td>{{ l.email|default:"—" }}</td>
+        <td>{{ l.telephone|default:"—" }}</td>
+        <td>{{ l.adress|default:"—" }}</td>
+        <td>{% if l.nb_baux %}{{ l.nb_baux }} {{ l.nb_baux|pluralize:"bail,baux" }}{% else %}—{% endif %}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'modifier_locataire' l.pk %}" aria-label="Modifier le locataire {{ l.name }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'supprimer_locataire' l.pk %}" aria-label="Supprimer le locataire {{ l.name }}">Supprimer</a>
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucun locataire enregistré pour le moment.</strong></p><p>Ajoutez le premier : seul son nom est obligatoire.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter mon premier locataire</a></div></div>
+{% endif %}
+{% endblock %}

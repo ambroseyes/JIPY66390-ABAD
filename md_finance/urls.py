@@ -6,6 +6,8 @@ from md_finance import views
 
 urlpatterns = [
     path('', views.index_md_finance, name='index_md_finance'),
+    path('prets/', views.list_prets, name='list_prets'),
+    path('prets/<int:pret_id>/echeances/', views.list_echeances, name='list_echeances'),
 
     #==========================URL PRET IMMO
     path(

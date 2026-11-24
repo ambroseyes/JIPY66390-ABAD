@@ -1,0 +1,21 @@
+{% extends "base_app.html" %}
+{% block titre %}{% if locataire %}Modifier le locataire{% else %}Nouveau locataire{% endif %}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_locataires' %}">Locataires</a></li><li>{% if locataire %}Modifier{% else %}Nouveau{% endif %}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{% if locataire %}Modifier le locataire{% else %}Nouveau locataire{% endif %}</h1>
+{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Coordonnées</legend>
+    {% include "champ_formulaire.html" with field=form.name %}
+    {% include "champ_formulaire.html" with field=form.email %}
+    {% include "champ_formulaire.html" with field=form.telephone %}
+    {% include "champ_formulaire.html" with field=form.adress %}
+  </fieldset>
+  <div class="actions">
+    <button class="bouton" type="submit">Enregistrer le locataire</button>
+    <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}
