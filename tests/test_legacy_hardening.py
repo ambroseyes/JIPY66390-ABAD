@@ -114,6 +114,17 @@ class AdminLoginThrottleTests(Base):
             self.assertEqual(self.attempt("faux-mot-de-passe").status_code, 200)
         self.assertEqual(self.attempt(STRONG).status_code, 302, "le compteur est reparti de zéro après le succès")
 
+    def test_a_cache_failure_suspends_the_limit_instead_of_breaking_the_admin_login(self):
+        """Le compteur vit dans le cache : s'il tombe, la connexion de l'administration continue de répondre (échec ouvert, journalisé)."""
+        panne = OSError("cache-interne.exemple")
+        with mock.patch.object(cache, "get", side_effect=panne), mock.patch.object(cache, "add", side_effect=panne), \
+                mock.patch.object(cache, "delete", side_effect=panne):
+            mauvais = self.attempt("faux-mot-de-passe")
+            bon = self.attempt(STRONG)
+        self.assertEqual(mauvais.status_code, 200, "mauvais mot de passe : le formulaire revient avec son erreur, pas une 500")
+        self.assertEqual(bon.status_code, 302, "bon mot de passe : la connexion aboutit")
+        self.assertNotContains(mauvais, "cache-interne")
+
     def test_the_429_page_reveals_nothing_about_the_account(self):
         for _ in range(login_throttle.MAX_FAILURES):
             self.attempt("faux-mot-de-passe")
