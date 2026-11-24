@@ -2,7 +2,7 @@ import logging
 import smtplib
 
 from django.core.mail import BadHeaderError
-from django.db import IntegrityError, transaction
+from django.db import DataError, IntegrityError, transaction
 from django.views.decorators.http import require_POST
 from django.shortcuts import redirect, render
 from django.contrib.auth import login, logout, authenticate
@@ -106,7 +106,7 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
         if form_user.is_valid() and form.is_valid():
             try:
                 new_user, mail_envoye = _creer_compte(request, form_user, form)
-            except IntegrityError:
+            except (IntegrityError, DataError):
                 logger.exception("inscription refusée par la base")
                 form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
                 self.context['form'] = form
@@ -143,7 +143,7 @@ class AccountsRegisterEntrep(TemplateResponseMixin, View):
         if form_user.is_valid() and form.is_valid():
             try:
                 new_user, mail_envoye = _creer_compte(request, form_user, form)
-            except IntegrityError:
+            except (IntegrityError, DataError):
                 logger.exception("inscription refusée par la base")
                 form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
                 self.context['form'] = form
@@ -180,7 +180,7 @@ class AccountsRegisterPro(TemplateResponseMixin, View):
         if form_user.is_valid() and form.is_valid():
             try:
                 new_user, mail_envoye = _creer_compte(request, form_user, form)
-            except IntegrityError:
+            except (IntegrityError, DataError):
                 logger.exception("inscription refusée par la base")
                 form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
                 self.context['form'] = form

@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import IntegrityError
+from django.db import DataError, IntegrityError
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
@@ -201,11 +201,12 @@ class RegistrationViewTests(TestCase):
         self.assertNotContains(followed, INTERNAL_MAIL_SERVER)
 
     def test_a_profile_failure_leaves_no_orphan_user(self):
-        with mock.patch.object(UserImmoNoPro, "save", side_effect=IntegrityError(DATABASE_CONFLICT)):
-            response = self.post()
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(email="jean@exemple.test").exists(), "la transaction est annulée")
-        self.assertNotContains(response, DATABASE_CONFLICT)
+        for error in (IntegrityError, DataError):  # DataError : valeur trop grande pour sa colonne (PostgreSQL)
+            with self.subTest(error=error.__name__), mock.patch.object(UserImmoNoPro, "save", side_effect=error(DATABASE_CONFLICT)):
+                response = self.post()
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(User.objects.filter(email="jean@exemple.test").exists(), "la transaction est annulée")
+                self.assertNotContains(response, DATABASE_CONFLICT)
 
 
 # --------------------------------------------------------------------------------------------------------------------
