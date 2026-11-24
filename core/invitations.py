@@ -18,11 +18,11 @@ from core.models import INVITABLE_ROLES, VALIDITE_INVITATION, Invitation, Membre
 TAILLE_MAX_JETON = 100
 
 
-class InvitationInvalide(Exception):
+class InvitationInvalideError(Exception):
     """Jeton inconnu, expiré, révoqué ou déjà utilisé : on ne distingue pas ces cas vis-à-vis de l'extérieur."""
 
 
-class AdresseDejaUtilisee(Exception):
+class AdresseDejaUtiliseeError(Exception):
     pass
 
 
@@ -35,8 +35,8 @@ def normaliser(email):
 
 
 def adresse_deja_utilisee(email):
-    User = get_user_model()
-    return User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists()
+    user_model = get_user_model()
+    return user_model.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists()
 
 
 def inviter(*, organisation, email, role, invite_par):
@@ -45,7 +45,7 @@ def inviter(*, organisation, email, role, invite_par):
     if role not in {r.value for r in INVITABLE_ROLES}:
         raise ValueError(f"Rôle non invitable : {role!r}")
     if adresse_deja_utilisee(email):
-        raise AdresseDejaUtilisee(email)
+        raise AdresseDejaUtiliseeError(email)
     jeton = secrets.token_urlsafe(32)
     now = timezone.now()
     with transaction.atomic():
@@ -65,21 +65,21 @@ def trouver_valide(jeton):
 
 def accepter(jeton, *, prenom, mot_de_passe):
     """Crée le compte dans l'agence invitante. ValidationError si le mot de passe est refusé : rien n'est consommé."""
-    User = get_user_model()
+    user_model = get_user_model()
     with transaction.atomic():
         invitation = trouver_valide(jeton)
         if invitation is None:
-            raise InvitationInvalide()
+            raise InvitationInvalideError()
         # Consommation atomique : si deux demandes arrivent ensemble, une seule obtient la ligne.
         consommee = Invitation.objects.filter(pk=invitation.pk, utilisee_le__isnull=True, revoquee_le__isnull=True) \
             .update(utilisee_le=timezone.now())
         if not consommee:
-            raise InvitationInvalide()
+            raise InvitationInvalideError()
         if adresse_deja_utilisee(invitation.email):
-            raise AdresseDejaUtilisee(invitation.email)
-        candidat = User(username=invitation.email, email=invitation.email, first_name=prenom)
+            raise AdresseDejaUtiliseeError(invitation.email)
+        candidat = user_model(username=invitation.email, email=invitation.email, first_name=prenom)
         validate_password(mot_de_passe, user=candidat)  # ValidationError : la transaction est annulée, le lien reste valable
-        user = User.objects.create_user(invitation.email, invitation.email, mot_de_passe, first_name=prenom)
+        user = user_model.objects.create_user(invitation.email, invitation.email, mot_de_passe, first_name=prenom)
         membre = Membre.objects.select_related("organisation").get(user=user)
         agence_vide = membre.organisation  # créée automatiquement avec le compte
         membre.organisation, membre.role = invitation.organisation, invitation.role

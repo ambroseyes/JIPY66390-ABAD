@@ -83,8 +83,8 @@ class TakeOverMigrationTests(TestCase):
         apps = MigrationExecutor(connection).loader.project_state([("core", "0001_initial")]).apps
         HistoricalUser = apps.get_model("auth", "User")
         Historical = apps.get_model("core", "Membre")
-        HistoricalUser.objects.create(username="marie@agence.fr", first_name="Marie", last_name="D", password="!")
-        HistoricalUser.objects.create(username="paul", password="!")
+        HistoricalUser.objects.create(username="marie@agence.fr", first_name="Marie", last_name="D", password="!")  # noqa: S106 - marqueur Django de mot de passe inutilisable, pas un secret
+        HistoricalUser.objects.create(username="paul", password="!")  # noqa: S106 - marqueur Django de mot de passe inutilisable, pas un secret
         migration.reprise(apps, None)
         self.assertEqual(Historical.objects.filter(user__username__in=["marie@agence.fr", "paul"], role="gerant").count(), 2)
         migration.reprise(apps, None)  # rejouable

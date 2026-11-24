@@ -15,10 +15,10 @@ def utilisateurs_du_perimetre(user):
 
     Anonyme : aucun compte. Utilisateur sans organisation : lui seul (jamais plus large que son compte).
     """
-    User = get_user_model()
+    user_model = get_user_model()
     if user is None or not getattr(user, "is_authenticated", False):
-        return User.objects.none()
+        return user_model.objects.none()
     membre = Membre.objects.filter(user=user).only("organisation_id").first()
     if membre is None:
-        return User.objects.filter(pk=user.pk)
-    return User.objects.filter(membre__organisation_id=membre.organisation_id)
+        return user_model.objects.filter(pk=user.pk)
+    return user_model.objects.filter(membre__organisation_id=membre.organisation_id)

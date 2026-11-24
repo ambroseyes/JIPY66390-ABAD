@@ -1,5 +1,4 @@
 """R4.2 : contrôles statiques du conteneur (valables même sans démon Docker)."""
-import re
 import unittest
 from pathlib import Path
 

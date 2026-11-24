@@ -66,7 +66,7 @@ def url_for(url, database):
 def pg(url, *command, check_rc=False):
     """Commande PostgreSQL avec la connexion de `url` dans l'environnement (jamais en argument)."""
     env = {**os.environ, "DRILL_URL": url}
-    done = subprocess.run([PY, str(SCRIPTS / "with_pg_env.py"), "--url-var", "DRILL_URL", "--", *command],
+    done = subprocess.run([PY, str(SCRIPTS / "with_pg_env.py"), "--url-var", "DRILL_URL", "--", *command],  # noqa: S603 - arguments internes, sans shell
                           env=env, capture_output=True, text=True)
     if check_rc and done.returncode != 0:
         raise RuntimeError(f"{command[0]} a échoué : {done.stderr.strip()[-300:]}")
@@ -79,11 +79,11 @@ def query(url, sql):
 
 def manage(url, *args):
     env = {**os.environ, "DJANGO_DATABASE_URL": url, "DJANGO_DEBUG": "true"}
-    return subprocess.run([PY, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True)
+    return subprocess.run([PY, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True)  # noqa: S603 - arguments internes, sans shell
 
 
 def script(name, **env):
-    return subprocess.run(["sh", str(SCRIPTS / name)], cwd=ROOT, capture_output=True, text=True,
+    return subprocess.run(["sh", str(SCRIPTS / name)], cwd=ROOT, capture_output=True, text=True,  # noqa: S603, S607 - sh du système, script du dépôt
                           env={**os.environ, "PYTHON": PY, **env})
 
 
@@ -92,10 +92,15 @@ def major(text):
     return int(found.group(1)) if found else 0
 
 
+def quote_identifier(name):
+    """Identifiant SQL entre guillemets, guillemets internes doublés (jamais de nom interpolé tel quel)."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def row_counts(url):
     tables = query(url, "SELECT table_name FROM information_schema.tables "
                         "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1").splitlines()
-    return {t: int(query(url, f'SELECT count(*) FROM "{t}"')) for t in tables}
+    return {t: int(query(url, f"SELECT count(*) FROM {quote_identifier(t)}")) for t in tables}  # noqa: S608 - identifiant échappé
 
 
 def sha(path):
@@ -114,7 +119,7 @@ def main():
     admin = url_for(base_url, "postgres")
 
     try:
-        tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True).stdout
+        tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True).stdout  # noqa: S603, S607 - outil client cherché dans le PATH, voulu
         server = int(query(admin, "SHOW server_version_num")) // 10000
     except FileNotFoundError:
         print("pg_dump est introuvable : installer les outils clients PostgreSQL.", file=sys.stderr)
@@ -132,7 +137,7 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="abad-drill-"))
     try:
         for name in names.values():
-            pg(admin, "psql", "--no-psqlrc", "-qc", f"CREATE DATABASE {name}", check_rc=True)
+            pg(admin, "psql", "--no-psqlrc", "-qc", f"CREATE DATABASE {quote_identifier(name)}", check_rc=True)
 
         # 1. source : schéma, jeu d'exemple, fichiers
         migrated = manage(urls["src"], "migrate", "--noinput")

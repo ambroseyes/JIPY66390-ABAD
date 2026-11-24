@@ -290,3 +290,14 @@ class FailureAndNavigationTests(Base):
         collab = user_with_role("collab", Role.COLLABORATEUR)
         self.client.force_login(collab)
         self.assertNotContains(self.client.get(reverse("index_annones")), reverse("equipe_membres"))
+
+
+class NamingConventionTests(TestCase):
+    def test_exceptions_of_the_invitation_module_are_named_with_an_error_suffix(self):
+        import inspect
+        from core import invitations
+        names = [n for n, c in inspect.getmembers(invitations, inspect.isclass)
+                 if issubclass(c, Exception) and c.__module__ == invitations.__name__]
+        self.assertTrue(names, "le module doit définir ses exceptions")
+        self.assertEqual([n for n in names if not n.endswith("Error")], [])
+

@@ -15,9 +15,11 @@ def host_header():
 
 def main():
     port = os.environ.get("PORT", "8000")
+    if not (port.isdigit() and 0 < int(port) < 65536):
+        return 1  # PORT construit l'URL : une valeur à suffixe (chemin, requête) enverrait une requête inattendue
     request = urllib.request.Request(f"http://127.0.0.1:{port}/healthz/", headers={"Host": host_header()})
     try:
-        with urllib.request.urlopen(request, timeout=4) as response:
+        with urllib.request.urlopen(request, timeout=4) as response:  # noqa: S310 - schéma « http » écrit en dur, hôte 127.0.0.1
             return 0 if response.status == 200 else 1
     except Exception:  # noqa: BLE001 - toute erreur (réseau, 4xx, 5xx) signifie « malade »
         return 1

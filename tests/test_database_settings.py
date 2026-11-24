@@ -1,6 +1,7 @@
 """R4.3 : la base est choisie par l'environnement (DJANGO_DATABASE_URL), jamais écrite dans le code."""
 import json
 import os
+import secrets
 import subprocess
 import sys
 import unittest
@@ -54,7 +55,7 @@ class DatabaseUrlTests(unittest.TestCase):
                 load({"DJANGO_DATABASE_URL": url})
 
     def test_the_error_message_never_contains_the_password(self):
-        secret = "motdepasse-secret-xyz"
+        secret = "motdepasse-" + secrets.token_hex(6)
         try:
             load({"DJANGO_DATABASE_URL": f"mysql://u:{secret}@h/n"})
         except RuntimeError as exc:

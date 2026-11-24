@@ -1,5 +1,6 @@
 """R4.4 : sauvegarde et restauration TESTÉE (une sauvegarde jamais restaurée n'est pas une sauvegarde)."""
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -128,7 +129,7 @@ class ConnectionLauncherTests(unittest.TestCase):
         self.assertEqual(done.stdout, "cible")
 
     def test_a_non_postgres_or_missing_url_is_refused_without_echoing_the_password(self):
-        secret = "motdepasse-secret-xyz"
+        secret = "motdepasse-" + secrets.token_hex(6)
         for env in ({"DJANGO_DATABASE_URL": f"mysql://u:{secret}@h/n"}, {"DJANGO_DATABASE_URL": f"sqlite:///{secret}.db"}, {}):
             with self.subTest(env=list(env)):
                 done = self.launch("true", env=env)
@@ -207,3 +208,21 @@ class RestoreDrillTests(unittest.TestCase):
                       "RESTAURATION VÉRIFIÉE"):
             self.assertIn(check, output, f"vérification absente : {check}")
         self.assertNotIn("ÉCHEC", output)
+
+
+class DrillHelpersTests(unittest.TestCase):
+    """Fonctions pures de scripts/restore_drill.py (chargé par chemin : `scripts` n'est pas un paquet)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("restore_drill", SCRIPTS / "restore_drill.py")
+        cls.drill = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.drill)
+
+    def test_identifiers_are_quoted_and_embedded_quotes_doubled(self):
+        quote = self.drill.quote_identifier
+        self.assertEqual(quote("auth_user"), '"auth_user"')
+        self.assertEqual(quote('a"b'), '"a""b"')
+        self.assertEqual(quote('x"; SELECT 1; --'), '"x""; SELECT 1; --"')
+

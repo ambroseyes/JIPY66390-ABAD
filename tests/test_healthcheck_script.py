@@ -69,3 +69,22 @@ class HealthcheckScriptTests(unittest.TestCase):
             with self.subTest(allowed=allowed), _Server(200) as server:
                 run_check(server.port, allowed)
                 self.assertEqual(server.seen, [expected])
+
+
+class HealthcheckInputValidationTests(unittest.TestCase):
+    def test_a_malformed_port_never_sends_a_request(self):
+        """PORT sert à construire l'URL : une valeur qui change le chemin ou la requête ne doit rien envoyer du tout."""
+        with _Server(200) as server:
+            for suffix in ("/../x", "?x=1", "#fragment", " 0", "abc"):
+                with self.subTest(port_suffix=suffix):
+                    done = run_check(f"{server.port}{suffix}")
+                    self.assertEqual(done.returncode, 1)
+                    self.assertNotIn("Traceback", done.stderr)
+            self.assertEqual(server.seen, [], "une requête est partie malgré un PORT invalide")
+
+    def test_out_of_range_or_empty_ports_are_refused(self):
+        for port in ("", "0", "-1", "65536", "99999999"):
+            with self.subTest(port=port):
+                done = run_check(port)
+                self.assertEqual(done.returncode, 1)
+                self.assertNotIn("Traceback", done.stderr)

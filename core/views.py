@@ -104,9 +104,9 @@ def equipe_accepter_invitation(request, jeton):
         try:
             user, accepted = invitations.accepter(
                 jeton, prenom=form.cleaned_data["prenom"], mot_de_passe=form.cleaned_data["mot_de_passe"])
-        except invitations.InvitationInvalide:
+        except invitations.InvitationInvalideError:
             return _invitation_invalide(request)
-        except invitations.AdresseDejaUtilisee:
+        except invitations.AdresseDejaUtiliseeError:
             form.add_error(None, "Un compte existe déjà pour cette adresse. Contactez le gérant de l'agence.")
         except ValidationError as erreur:
             form.add_error("mot_de_passe", erreur)

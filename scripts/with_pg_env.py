@@ -49,7 +49,7 @@ def main(argv):
     for key in [k for k, v in env.items() if k.startswith("PG") and v == ""]:
         del env[key]  # une variable PG vide est lue par libpq comme une valeur : mieux vaut l'omettre
     try:
-        os.execvpe(command[0], command, env)
+        os.execvpe(command[0], command, env)  # noqa: S606 - lancer cette commande est l'objet du script, sans shell
     except FileNotFoundError:
         return fail(f"commande introuvable : {command[0]}", 127)
     except OSError as error:  # permission refusée, format d'exécutable invalide...
