@@ -33,9 +33,12 @@ class FICHE_CLASSE_COMPTABLE(models.Model):
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_classe_comptable_designation_unique_par_compte'),
+        ]
 
     def __str__(self):
         return f"{self.designation}"
@@ -48,9 +51,12 @@ class FICHE_TYPE_COMPTABILITE(models.Model):
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_type_comptabilite_designation_unique_par_compte'),
+        ]
 
     def __str__(self):
         return f"Type de comptabilité --- {self.designation}"
@@ -62,17 +68,20 @@ class FICHE_JOURNAL_COMPTABLE(models.Model):
     code = models.PositiveIntegerField(
         "Code",
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Code déjà utilisé'}
     )
     designation = models.CharField(
         "Désignation", 
         max_length=200, 
         db_index=True,
-        unique=True,
-        error_messages= {'unique':'Cette désignation existe déjà'}
     )
     
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'code'], name='fiche_journal_comptable_code_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_journal_comptable_designation_unique_par_compte'),
+        ]
+
     def __str__(self):
         return f"journal : {self.designation}"
 

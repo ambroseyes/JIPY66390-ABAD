@@ -43,12 +43,12 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
 
     def post(self, request, *args, **kwargs):
-        form = self.form(request.POST, request.FILES)
+        form = self.form(request.POST, request.FILES, user=request.user)
 
         if form.is_valid():
             extranet = form.save(commit=False)
@@ -82,17 +82,14 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
 
-        self.context['form'] = self.form(instance=self.extranet)
+        self.context['form'] = self.form(instance=self.extranet, user=request.user)
         self.context['extranet'] = self.extranet
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
-        form = self.form(
-            instance=self.extranet, 
-            data=request.POST
-        )
+        form = self.form(instance=self.extranet, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()

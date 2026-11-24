@@ -1,4 +1,5 @@
 from django import forms
+from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
@@ -13,7 +14,9 @@ class CalculPretForm(forms.Form):
 
 
 
-class PretImmoForm(forms.ModelForm):
+class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('code', 'designation')
+
     date_pret = forms.DateField(label="Date du prêt", 
         widget=forms.TextInput(attrs={'type':'date'}))
 
@@ -27,7 +30,7 @@ class PretImmoForm(forms.ModelForm):
                 ]
 
     def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, user=user, **kwargs)
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
         accounts = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user=user)
         owners = FICHE_PROPRIETAIRE_locat.objects.filter(user=user)

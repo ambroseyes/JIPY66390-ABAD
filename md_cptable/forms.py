@@ -1,11 +1,14 @@
 from django import forms
+from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 
 
 
 
-class ClasseComptableForm(forms.ModelForm):
+class ClasseComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('designation',)
+
 
     class Meta:
         model = FICHE_CLASSE_COMPTABLE
@@ -27,14 +30,18 @@ class CompteComptableForm(forms.ModelForm):
         )
 
 
-class TypeComptableForm(forms.ModelForm):
+class TypeComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('designation',)
+
 
     class Meta:
         model = FICHE_TYPE_COMPTABILITE
         fields = ['designation',]
 
 
-class JournalComptableForm(forms.ModelForm):
+class JournalComptableForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('code', 'designation')
+
 
     class Meta:
         model = FICHE_JOURNAL_COMPTABLE

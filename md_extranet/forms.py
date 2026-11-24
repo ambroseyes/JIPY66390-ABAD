@@ -1,4 +1,5 @@
 from django import forms
+from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
 from md_extranet.models import FICHE_EXTRANET
@@ -6,7 +7,9 @@ from md_extranet.models import FICHE_EXTRANET
 
 
 
-class ExtranetForm(forms.ModelForm):
+class ExtranetForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ('nom_enseigne', 'tel', 'portable', 'email', 'site_web')
+
     class Meta:
         model = FICHE_EXTRANET
         fields = [

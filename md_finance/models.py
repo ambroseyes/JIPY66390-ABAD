@@ -55,16 +55,20 @@ class FICHE_PRET_IMMOBILIER(models.Model):
 
     proprio = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.CASCADE, 
         verbose_name="Propriétaire")
-    code = models.CharField("Code", max_length=200, unique=True,
-        error_messages={'unique':"Ce code existe déjà"})
-    designation = models.CharField("Désignation", max_length=200, unique=True, 
-        error_messages={'unique':"Cette désignation existe déjà"})
+    code = models.CharField("Code", max_length=200)
+    designation = models.CharField("Désignation", max_length=200)
     montant = models.DecimalField("Montant", max_digits=10, decimal_places=2)
     date_pret = models.DateField("Date du pret", auto_now=False, auto_now_add=False)
     taux_interet = models.CharField("Taux d'intéret", max_length=50,
         help_text="exemple: 12%, 1.123%, etc...")
     duree_pret = models.CharField("Durée du pret", max_length=20, 
         help_text="exemple: 12jr, 02mois, 5ans, etc...")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'code'], name='fiche_pret_immobilier_code_unique_par_compte'),
+            models.UniqueConstraint(fields=['user', 'designation'], name='fiche_pret_immobilier_designation_unique_par_compte'),
+        ]
 
     def __str__(self):
         return f"Fiche pret {self.code}--{self.designation}"

@@ -50,12 +50,12 @@ class CreateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
 
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             classe = form.save(commit=False)
@@ -88,17 +88,14 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, classe_id, *args, **kwoargs):
         self.classe = self.get_model(request, classe_id)
 
-        self.context['form'] = self.form(instance=self.classe)
+        self.context['form'] = self.form(instance=self.classe, user=request.user)
         self.context['classe'] = self.classe
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, classe_id, *args, **kwoargs):
         self.classe = self.get_model(request, classe_id)
-        form = self.form(
-            instance=self.classe, 
-            data=request.POST
-        )
+        form = self.form(instance=self.classe, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -263,12 +260,12 @@ class CreateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
 
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             type_cptable = form.save(commit=False)
@@ -302,17 +299,14 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, typCpt_id, *args, **kwoargs):
         self.typCpt = self.get_model(request, typCpt_id)
 
-        self.context['form'] = self.form(instance=self.typCpt)
+        self.context['form'] = self.form(instance=self.typCpt, user=request.user)
         self.context['typCpt'] = self.typCpt
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, typCpt_id, *args, **kwargs):
         self.typCpt = self.get_model(request, typCpt_id)
-        form = self.form(
-            instance=self.typCpt, 
-            data=request.POST
-        )
+        form = self.form(instance=self.typCpt, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
@@ -374,12 +368,12 @@ class CreateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
 
     def get(self, request, *args, **kwargs):
 
-        self.context['form'] = self.form()
+        self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, *args, **kwoargs):
-        form = self.form(request.POST)
+        form = self.form(request.POST, user=request.user)
 
         if form.is_valid():
             journal = form.save(commit=False)
@@ -413,17 +407,14 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
     def get(self, request, journal_id, *args, **kwoargs):
         self.journal = self.get_model(request, journal_id)
 
-        self.context['form'] = self.form(instance=self.journal)
+        self.context['form'] = self.form(instance=self.journal, user=request.user)
         self.context['journal'] = self.journal
         return render(request, self.template_name, self.context)
     
 
     def post(self, request, journal_id, *args, **kwargs):
         self.journal = self.get_model(request, journal_id)
-        form = self.form(
-            instance=self.journal, 
-            data=request.POST
-        )
+        form = self.form(instance=self.journal, data=request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
