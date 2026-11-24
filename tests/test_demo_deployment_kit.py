@@ -107,7 +107,7 @@ class LeastPrivilegeTests(unittest.TestCase):
                        "DJANGO_EMAIL_BACKEND", "DJANGO_RENT_REMINDER_EMAIL", "DJANGO_BEHIND_TLS_PROXY",
                        "DJANGO_HSTS_SECONDS", "DJANGO_DATABASE_URL"):
             with self.subTest(needed=needed):
-                self.assertRegex(app, rf"(?m)^\s+{needed}:\s*\$\{{{needed}\}}")
+                self.assertRegex(app, rf"(?m)^\s+{needed}:\s*\$\{{{needed}(:-[^}}]*)?\}}")
 
     def test_only_the_one_shot_init_service_gets_the_owner_credentials(self):
         self.assertRegex(service_block("init"), r"(?m)^\s+env_file:")

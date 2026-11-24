@@ -16,17 +16,17 @@
         <select name="role" id="role-{{ membre.pk }}">
           {% for valeur, libelle in roles %}<option value="{{ valeur }}"{% if valeur == membre.role %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
         </select>
-        <button type="submit" class="bouton bouton--secondaire">Changer le rôle</button>
+        <button type="submit" class="bouton bouton--secondaire" aria-label="Changer le rôle de {{ membre.user.email }}">Changer le rôle</button>
       </form>
       {% if membre.user.is_active %}
         {% if membre.user_id != request.user.pk %}
           <form method="post" action="{% url 'equipe_desactiver_membre' membre.pk %}">{% csrf_token %}
-            <button type="submit" class="bouton bouton--secondaire">Désactiver l'accès</button>
+            <button type="submit" class="bouton bouton--secondaire" aria-label="Désactiver l'accès de {{ membre.user.email }}">Désactiver l'accès</button>
           </form>
         {% endif %}
       {% else %}
         <form method="post" action="{% url 'equipe_reactiver_membre' membre.pk %}">{% csrf_token %}
-          <button type="submit" class="bouton bouton--secondaire">Réactiver l'accès</button>
+          <button type="submit" class="bouton bouton--secondaire" aria-label="Réactiver l'accès de {{ membre.user.email }}">Réactiver l'accès</button>
         </form>
       {% endif %}
     </div>
@@ -38,7 +38,7 @@
   {% for invitation in invitations %}
     <form method="post" action="{% url 'equipe_revoquer_invitation' invitation.pk %}" class="actions">{% csrf_token %}
       <span>{{ invitation.email }} — {{ invitation.get_role_display }} (jusqu'au {{ invitation.expire_le|date:"d/m/Y" }})</span>
-      <button type="submit" class="bouton bouton--secondaire">Révoquer</button>
+      <button type="submit" class="bouton bouton--secondaire" aria-label="Révoquer l'invitation de {{ invitation.email }}">Révoquer</button>
     </form>
   {% empty %}
     <p>Aucune invitation en attente.</p>

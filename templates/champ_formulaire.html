@@ -1,6 +1,6 @@
 {% load widget_tweaks %}{% with erreur_id="erreur-"|add:field.html_name aide_id="aide-"|add:field.html_name %}
 <div class="champ-groupe">
-  {% if field.field.widget.allow_multiple_selected %}
+  {% if field.field.widget.allow_multiple_selected and field.field.widget.input_type == "checkbox" %}
     <fieldset class="groupe-cases"{% if field.errors and field.help_text %} aria-describedby="{{ aide_id }} {{ erreur_id }}"{% elif field.errors %} aria-describedby="{{ erreur_id }}"{% elif field.help_text %} aria-describedby="{{ aide_id }}"{% endif %}>
       <legend>{{ field.label }}{% if field.field.required %} <span class="requis">(obligatoire)</span>{% endif %}</legend>
       {% if field.help_text %}<p class="aide-champ" id="{{ aide_id }}">{{ field.help_text }}</p>{% endif %}

@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import DataError, IntegrityError, transaction
+from django.db import DatabaseError, DataError, IntegrityError, transaction
 from django.db.models import Count, F, ProtectedError
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -220,6 +220,9 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
             with transaction.atomic():
                 # Les contrôles et la suppression se font sous le même verrou : rien ne peut s'ajouter entre les deux.
                 verrouille = FICHE_CONTRAT_BAIL_locat.objects.select_for_update().get(pk=bail.pk)
+                # Un règlement en cours verrouille son échéance : on prend les mêmes verrous AVANT de compter, sinon un paiement
+                # validé entre le comptage et la suppression serait effacé avec l'échéancier.
+                list(EcheanceLoyer.objects.select_for_update().filter(bail=verrouille).values_list("pk", flat=True))
                 reglements = _reglements_du_bail(verrouille)
                 relances = _relances_du_bail(verrouille)
                 documents = FICHE_DOCUMENT.objects.filter(bail=verrouille).count()
@@ -456,6 +459,7 @@ def envoyer_relance_email(request, pk):
         messages.error(request, "L'envoi par e-mail est désactivé sur cette plateforme : téléchargez le PDF ou marquez la relance comme envoyée.")
         return redirect("liste_relances")
     refus = None
+    parti = False  # le message est-il déjà parti ? (si la base échoue ensuite, il ne faut pas laisser croire qu'il n'a pas été envoyé)
     try:
         with transaction.atomic():
             verrouillee = RelanceLoyer.objects.select_for_update(of=("self",)).get(pk=relance.pk)
@@ -463,9 +467,10 @@ def envoyer_relance_email(request, pk):
             if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
                 refus = "Cette relance est déjà envoyée."
             elif echeance.statut(timezone.localdate()) != EcheanceLoyer.STATUT_EN_RETARD:
-                refus = "Ce loyer n'est plus en retard : la relance n'a plus lieu d'être. Vous pouvez supprimer ce brouillon."
+                refus = "Ce loyer n'est plus en retard : la relance n'a plus lieu d'être. Un gérant peut supprimer ce brouillon."
             else:
                 envoyer_par_email(verrouillee)
+                parti = True
                 verrouillee.statut, verrouillee.mode_envoi = RelanceLoyer.STATUT_ENVOYEE, "email"
                 verrouillee.date_envoi = timezone.localdate()
                 verrouillee.save(update_fields=["statut", "mode_envoi", "date_envoi"])
@@ -473,6 +478,13 @@ def envoyer_relance_email(request, pk):
         record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
                resultat=Resultat.ECHEC, details={"operation": "envoyee", "niveau": relance.niveau, "mode": "email"})
         messages.error(request, str(erreur))
+        return redirect("liste_relances")
+    except DatabaseError:
+        logger.exception("relance %s : écriture impossible après l'envoi (message parti : %s)", relance.pk, parti)
+        record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+               resultat=Resultat.ECHEC, details={"operation": "envoyee", "niveau": relance.niveau, "mode": "email"})
+        messages.error(request, "Le message est parti mais son statut n'a pas pu être enregistré : marquez-la comme envoyée à la main pour ne pas la renvoyer."
+                       if parti else "La relance n'a pas pu être envoyée (erreur d'enregistrement) : réessayez plus tard.")
         return redirect("liste_relances")
     if refus:
         messages.error(request, refus)

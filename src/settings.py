@@ -101,6 +101,7 @@ DEMO_MODE = _env_bool('DJANGO_DEMO_MODE', 'false')
 EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or (
     'django.core.mail.backends.console.EmailBackend' if DEMO_MODE else 'django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_TIMEOUT = 10  # secondes : un serveur de messagerie muet ne doit jamais garder une transaction (et son verrou) ouverte sans limite
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_PORT = 587
