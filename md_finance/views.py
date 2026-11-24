@@ -147,7 +147,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             echeance.pret_immo = self.pret
             echeance.save()
 
-            messages.success(request, f"Echeance ajouter avec success dans <b>{self.pret.designation}</b>")
+            messages.success(request, f"Echeance ajouter avec success dans « {self.pret.designation} »")
             return redirect('ajouter_echeance', self.pret.id)
 
         self.context['form_echeance'] = form_echeance
