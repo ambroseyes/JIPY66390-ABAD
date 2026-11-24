@@ -15,6 +15,9 @@ class Action(models.TextChoices):
     SUPPRESSION = "suppression", "Suppression"
     REFUS_ACCES = "refus_acces", "Accès refusé"
     TELECHARGEMENT_DOCUMENT = "telechargement_document", "Téléchargement de document"
+    INVITATION_ENVOYEE = "invitation_envoyee", "Invitation envoyée"
+    INVITATION_REVOQUEE = "invitation_revoquee", "Invitation révoquée"
+    INVITATION_ACCEPTEE = "invitation_acceptee", "Invitation acceptée"
 
 
 class Resultat(models.TextChoices):

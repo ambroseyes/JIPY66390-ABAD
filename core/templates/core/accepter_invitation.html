@@ -1,0 +1,19 @@
+{% extends 'base_accounts.html' %}
+{% block title %}Rejoindre {{ organisation.nom }}{% endblock %}
+{% block content %}
+<div class="container-center-horizontal">
+  <h1>Rejoindre l'agence {{ organisation.nom }}</h1>
+  <p>Choisissez votre mot de passe. Il ne vous sera jamais envoyé par e-mail.</p>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="erreur">{{ form.non_field_errors|first }}</p>{% endif %}
+    {% for field in form %}
+      <p>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label><br>
+        {{ field }}
+        {% for erreur in field.errors %}<br><span class="erreur">{{ erreur }}</span>{% endfor %}
+      </p>
+    {% endfor %}
+    <button type="submit">Créer mon accès</button>
+  </form>
+</div>
+{% endblock %}

@@ -78,3 +78,10 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | D9 | **Gérant : gestion des membres et suppression** ; collaborateur : création et modification | suppression réservée au gérant (appliquée, `core/middleware.py`) ; gestion des membres à construire |
 | D10 | **Invitation par e-mail avec jeton à usage unique** (jamais de mot de passe par e-mail) | à construire après la piste d'audit, qui doit enregistrer invitations et changements de rôle |
 
+## Décision D4 (2026-11-24)
+
+| # | Réponse | Effet |
+|---|---|---|
+| D4 | **Agnostique, hébergeur choisi plus tard** : livrer l'intégration continue, le conteneur, PostgreSQL configuré par l'environnement et la sauvegarde avec restauration testée, sans choisir d'hébergeur ni ouvrir de compte | Phase 4 lancée ; le chiffrage (plafond de 300 € par mois) se fait ensuite avec ces livrables. Aucun prix n'a été avancé ici : ils ne sont pas connus de façon fiable |
+| D10 | construit (R2.4) | voir `docs/IMPLEMENTATION_STATUS.md` |
+

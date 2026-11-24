@@ -21,7 +21,7 @@ from core.models import Membre, Role
 logger = logging.getLogger("core.roles")
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
-BUSINESS_MODULE_PREFIXES = ("md_", "annonces")
+BUSINESS_MODULE_PREFIXES = ("md_", "annonces", "core.")
 WRITE_ROLES = frozenset({Role.GERANT, Role.COLLABORATEUR})
 
 

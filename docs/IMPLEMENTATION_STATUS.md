@@ -83,3 +83,17 @@ Suppression réservée au gérant, toutes méthodes (page de confirmation compri
 - Aucun écran de consultation pour le gérant ; l'administration Django (lecture seule) n'est pour l'instant utilisable que par un super-utilisateur.
 - La déconnexion reste une requête GET (défaut préexistant : un lien tiers peut déconnecter un utilisateur).
 
+## Phase 2 (suite) — Invitation par e-mail (D10)
+
+| Incrément | Statut | Preuve |
+|---|---|---|
+| R2.4 invitation d'un membre par e-mail avec jeton à usage unique | **TESTED** | `core/invitations.py`, `core/views.py`, `core/forms.py`, `core/permissions.py`, modèle `Invitation`. `tests/test_invitations.py` (28 tests). Le **gérant seul** invite (rôle collaborateur ou lecture seule ; jamais gérant). Jeton aléatoire de 256 bits, **stocké uniquement haché** ; usage unique (consommation atomique) ; valable 7 jours ; la personne choisit son mot de passe (validé par les règles de Django) : **aucun mot de passe par e-mail**. Une adresse qui a déjà un compte est refusée (un compte = une agence). Nouvelle invitation = ancienne invalidée ; révocation par le gérant de l'agence seulement (404 ailleurs). Lien invalide, expiré, révoqué ou utilisé : même réponse 404. L'agence vide créée avec tout compte est supprimée à l'acceptation. Audit : invitation envoyée, révoquée, acceptée (ni adresse ni jeton enregistrés). Un échec d'envoi annule l'invitation. Suite : 218 OK |
+
+**Limites :**
+- **Aucun envoi réel vérifié** : les tests utilisent la boîte aux lettres en mémoire. La configuration SMTP actuelle (Gmail, identifiants par l'environnement) n'a pas été essayée ; la délivrabilité (SPF/DKIM) est à vérifier au déploiement.
+- Le lien utilise le schéma et l'hôte de la requête ; derrière un proxy TLS, déclarer `DJANGO_BEHIND_TLS_PROXY=true` pour obtenir des liens `https`.
+- Pas de limitation du nombre d'invitations par gérant ni des essais de jetons (le jeton de 256 bits rend la devinette sans objet).
+- **Reste de la gestion des membres (D9) non construit** : changer le rôle d'un membre, retirer un membre, promouvoir un gérant, quitter l'agence. Les événements d'audit correspondants (changement de rôle, révocation d'accès) restent donc à écrire avec ces écrans.
+- Le nom d'utilisateur du compte créé est l'adresse e-mail (convention de l'application).
+- `makemigrations --check` signale encore la migration `auth` 0013 « fantôme » (SEC-12), antérieure à ces changements.
+
