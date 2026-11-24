@@ -64,3 +64,10 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | D7 | **Oui** à la rotation des secrets avant tout partage ; **action humaine, non faite** (clé Django et mot de passe d'envoi dans l'historique Git) | ce dépôt reste local ; aucune poussée sans accord explicite |
 | Revue | **Ok** : la branche `security/phase1-isolation` est à relire avant déploiement | aucune poussée |
 
+## Questions ouvertes nées de la Phase 2
+
+| # | Question | Recommandation | Bloque |
+|---|---|---|---|
+| **D9** | Que peut faire le **gérant** que le **collaborateur** ne peut pas ? (gérer les membres et leurs rôles ; supprimer des données ; exporter ; voir la facturation) | gérant seul : gestion des membres et suppression ; collaborateur : création et modification. À valider avant d'écrire l'écran des membres | écran de gestion des membres, R2.3 affinée |
+| **D10** | **Qui rattache un membre à une agence**, et comment (invitation par e-mail avec jeton, ou création par le gérant) | invitation par e-mail avec jeton à usage unique, jamais de mot de passe par e-mail (cohérent avec D5) | écran des membres |
+
