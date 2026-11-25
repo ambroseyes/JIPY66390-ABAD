@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -6,6 +8,12 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_IMMEUBLE_locat, FICHE_PROPRIETAIRE_locat
 from md_syndic.models import FICHE_COPROPRIETE
+
+# Plus grand entier que la base stocke dans une colonne entière (4 octets) : au-delà, PostgreSQL répond par une erreur.
+ENTIER_MAX_EN_BASE = 2**31 - 1
+# Un montant d'échéance n'est jamais négatif ; zéro est permis (dernier capital restant, assurance absente).
+MONTANT_POSITIF_OU_NUL = MinValueValidator(Decimal("0"))
+MONTANT_DU_PRET_MINIMUM = MinValueValidator(Decimal("0.01"))
 
 
 
@@ -56,7 +64,7 @@ class FICHE_PRET_IMMOBILIER(models.Model):  # noqa: N801 - nom historique de mod
         verbose_name="Propriétaire")
     code = models.CharField("Code", max_length=200)
     designation = models.CharField("Désignation", max_length=200)
-    montant = models.DecimalField("Montant", max_digits=10, decimal_places=2)
+    montant = models.DecimalField("Montant", max_digits=10, decimal_places=2, validators=[MONTANT_DU_PRET_MINIMUM])
     date_pret = models.DateField("Date du pret", auto_now=False, auto_now_add=False)
     taux_interet = models.CharField("Taux d'intéret", max_length=50,
         help_text="exemple: 12%, 1.123%, etc...")
@@ -85,25 +93,21 @@ class FICHE_ECHEANCE(models.Model):  # noqa: N801 - nom historique de modèle : 
     numero_echeance = models.IntegerField(
         "Numéro écheance", validators=[
         MinValueValidator(0),
-        MaxValueValidator(99999999999999999999999)
+        MaxValueValidator(ENTIER_MAX_EN_BASE)
     ])
     date_echeance = models.DateField("Date d'écheance", 
                                     auto_now=False, 
                                     auto_now_add=False)
     capital = models.DecimalField("Capital", 
-        max_digits=10, decimal_places=3)
+        max_digits=10, decimal_places=3, validators=[MONTANT_POSITIF_OU_NUL])
     interet = models.DecimalField("Intéret", 
-        max_digits=10, decimal_places=3)
-    assurance = models.IntegerField("Assurance", validators=[
-            MinValueValidator(0),
-            MaxValueValidator(99999999999999999999999)
-        ])
-    echeance = models.IntegerField("Écheance", validators=[
-            MinValueValidator(0),
-            MaxValueValidator(99999999999999999999999)
-        ])
+        max_digits=10, decimal_places=3, validators=[MONTANT_POSITIF_OU_NUL])
+    assurance = models.DecimalField("Assurance", 
+        max_digits=10, decimal_places=3, validators=[MONTANT_POSITIF_OU_NUL])
+    echeance = models.DecimalField("Écheance", 
+        max_digits=10, decimal_places=3, validators=[MONTANT_POSITIF_OU_NUL])
     capital_restant = models.DecimalField("Capital restant", 
-        max_digits=10, decimal_places=3)
+        max_digits=10, decimal_places=3, validators=[MONTANT_POSITIF_OU_NUL])
     is_regle = models.BooleanField("Échéance réglée ?", default=False)
 
     class Meta:

@@ -495,7 +495,7 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 | Point | Constat | Correction minimale | Risque pour des données existantes |
 |---|---|---|---|
 | A (**fait, voir B2-A ci-dessous**) | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
-| B | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
+| B (**fait, voir B2-B**) | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
 | C (**fait, voir B2-C**) | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
 | D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
 | E | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
@@ -533,3 +533,18 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Test corrigé en passant :** le test des références forgées n'envoyait aucun montant ; il serait devenu vert pour une autre raison que la protection. Il envoie maintenant un montant valide et un test témoin vérifie qu'une opération légitime est créée.
 
 **Preuves :** 21 tests (31 échecs avant le code) ; 8 sabotages détectés (zéro accepté, deux montants, aucun montant, virgule non convertie, 3 décimales, 11 chiffres, crédit non normalisé, espace insécable) ; CI.
+
+
+## Incrément B2-B : montants des prêts en décimal, bornés (2026-11-25)
+
+**Changements (migration `md_finance/0005_montants_decimaux_bornes`) :**
+
+- `assurance` et `echeance` d'une échéance passent d'entier à décimal (10 chiffres, 3 décimales), comme capital et intérêts ; les valeurs existantes sont converties sans altération (testé sur des données de l'ancien schéma).
+- Les cinq montants d'une échéance ne peuvent pas être négatifs ; **zéro est permis** (décision n° 5 : capital restant minimum 0). Le montant d'un prêt doit être d'au moins 0,01.
+- Le plafond absurde de 10^23 est supprimé : le numéro d'échéance est limité à 2 147 483 647 (le plus grand entier que la base stocke ; au-delà PostgreSQL répondait par une erreur 500) et les montants à ce que la colonne contient (9 999 999,999).
+
+**Effet sur l'existant :** une échéance déjà enregistrée avec un montant négatif devra être corrigée à sa prochaine modification ; rien n'est réécrit automatiquement.
+
+**Preuves :** 11 tests (9 échecs ou erreurs avant le code) ; 10 sabotages détectés (minimum retiré sur chacun des cinq montants, minimum du prêt, plafond du numéro, assurance sans décimales, migration qui efface l'assurance). **Un de mes sabotages n'avait pas prouvé ce qu'il croyait** : la migration sabotée était détectée par une erreur « non réversible » au nettoyage, pas par la comparaison des valeurs ; rejoué avec une SQL réversible, il est détecté par l'assertion sur les valeurs converties.
+
+**Ce que PostgreSQL a révélé (invisible sur SQLite) :** le test de conversion échouait au nettoyage, car un `TransactionTestCase` vide toutes les tables et PostgreSQL protège le journal d'audit (table en ajout seul). La migration, elle, passait. Le test supprime désormais lui-même ses lignes. Suite complète sur PostgreSQL 16 jetable : 832 tests verts.
