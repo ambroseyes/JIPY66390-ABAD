@@ -100,6 +100,7 @@ class DeleteDossierTravaux(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
     retour = 'liste_dossier_travaux'
     libelle_retour = 'Dossiers de travaux'
     nav_actif = 'travaux'
+    annonce_cascade = True
 
     d_travo = None
 

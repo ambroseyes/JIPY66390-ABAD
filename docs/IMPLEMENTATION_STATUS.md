@@ -678,3 +678,27 @@ Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est mainten
 - **SEC-04 : rotation des secrets** (clé Django, mot de passe de messagerie, base SQLite de l'historique Git), procédure dans `docs/ops/ROTATION_SECRETS.md`. Tant qu'elle n'est pas faite : aucun partage du code ni démonstration à l'extérieur.
 - Clarification des droits sur le code, et choix de l'hébergement (D4), avant tout partage.
 - Entretiens de terrain (REQ-DEC-02 : non levée). Phases 5 (MOD-00) et 7 (automatisation et IA) toujours suspendues.
+
+
+## B4 : les cascades voulues sont annoncées avant la confirmation (2026-11-25)
+
+**Décision du responsable** : toutes les cascades restantes sont voulues (dossier de travaux, prêt, fiche extranet, mandat ou
+projet de mandat) et l'hypothèse « 9 chiffres = numéro français » de la reprise des téléphones est acceptée. Elle remplace les
+points 1 et 3 de la liste « reste à faire » ci-dessus.
+
+**Fait** : la page de confirmation de ces quatre suppressions affiche une ligne « Sera aussi supprimé » qui compte, par type,
+tout ce qui disparaîtra avec l'élément (par exemple « 3 fiche photos, 2 fiche interventions »). Le comptage vient du ramasseur
+de Django, celui de l'administration : il suit les mêmes clés que la suppression réelle, sans liste écrite à la main. Rien ne
+change dans la suppression elle-même ; la ligne n'apparaît pas quand rien d'autre n'est supprimé.
+
+**Mise en œuvre** : `accounts/utility/cascade.py` (`elements_supprimes_avec`, `texte_cascade`), un réglage
+`annonce_cascade` dans `ConfirmDeleteMixin` (activé pour le dossier de travaux, le prêt et la fiche extranet) et la même ligne
+dans la confirmation des mandats et projets. Tests : `tests/test_cascade_listing.py` (11).
+
+**Limites connues** :
+- Les noms de types viennent des noms de modèles (« fiche photos ») : lisibles mais pas élégants ; des noms français dans les
+  modèles les amélioreraient, sans migration de données.
+- La vue `DeleteDemandeDevis` du module travaux n'est reliée à aucune route (la route `supprimer_demande_devis` utilise
+  `DeleteDossierTravaux`) : code mort à supprimer avec le module.
+- D'autres écrans peuvent encore supprimer en cascade sans l'annoncer (propriétaire, bien, immeuble, copropriété emportent leurs
+  prêts) : `annonce_cascade = True` suffit à les couvrir ; à examiner écran par écran.

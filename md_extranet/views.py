@@ -131,6 +131,7 @@ class DeleteExtranet(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
     retour = 'list_extranet'
     libelle_retour = 'Extranets'
     nav_actif = 'proprietaires'
+    annonce_cascade = True
 
     extranet = None
 
