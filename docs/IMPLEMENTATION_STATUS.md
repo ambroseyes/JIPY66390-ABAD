@@ -494,7 +494,7 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 
 | Point | Constat | Correction minimale | Risque pour des données existantes |
 |---|---|---|---|
-| A | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
+| A (**fait, voir B2-A ci-dessous**) | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
 | B | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
 | C | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
 | D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
@@ -504,3 +504,21 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Décision à prendre par le responsable (inchangée) :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service, désormais avec mot de passe validé) ou être fermée (accès sur invitation seulement) ?
 
 **Vérifié avant de conclure :** script CI complet (6 étapes, **792 tests**) ; suite complète sur PostgreSQL 16 jetable (**792**, cluster supprimé ensuite) ; **vingt sabotages de B1** (dont un rejoué après application défaillante) et **onze sabotages de mes anciens tests**, état sain avant et après, caches vidés.
+
+
+## Incrément B2-A : suppressions comptables refusées au lieu d'être propagées (2026-11-25)
+
+**Problème :** supprimer une classe comptable emportait en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances, sans que la confirmation ne le dise.
+
+**Traitement (deux migrations, aucune donnée modifiée) :**
+
+- `on_delete=RESTRICT` sur sept clés : compte → classe ; opération diverse → compte et → journal ; les quatre comptes d'un prêt (capital, intérêts, frais, assurance). Migrations `md_cptable/0007_protection_ecritures` et `md_finance/0004_protection_ecritures`.
+- **RESTRICT et non PROTECT** (écart avec le plan initial) : la suppression d'une agence entière, où tout part ensemble, reste possible (testé) ; PROTECT l'aurait interdite.
+- Les trois vues de suppression (classe, compte, journal) listent à la confirmation ce qui bloque, refusent avec un message qui donne les nombres, et font contrôle et suppression sous le même verrou. Si la base refuse quand même (élément créé entre-temps), le refus est expliqué et journalisé, pas une erreur 500. Le succès s'affiche enfin comme un succès (il l'était comme une erreur).
+- L'échéancier d'un prêt reste supprimé avec son prêt (inchangé).
+
+**Preuves :** 16 tests écrits d'abord (12 échecs et 1 erreur avant le code) ; 8 sabotages détectés (dont 2 survivants au premier tour : un mutant équivalent, car `ProtectedError` et `RestrictedError` héritent d'`IntegrityError`, d'où un code allégé, et un niveau de message non testé, d'où un test ajouté) ; CI (810 tests) ; suite complète sur PostgreSQL 16 jetable (810).
+
+**Non prouvé :** que le verrou `select_for_update` soit réellement pris avant le comptage (pas de test d'ordre comme pour le bail) ; la base seule suffit à empêcher la perte de données, le verrou ne fait qu'éviter un refus tardif.
+
+**Non traité ici (B2) :** autres cascades à examiner (propriétaire, bien, immeuble vers prêts et opérations), points B à F.

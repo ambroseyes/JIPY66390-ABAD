@@ -13,25 +13,25 @@ from md_syndic.models import FICHE_COPROPRIETE
 class FICHE_PRET_IMMOBILIER(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     #============================= COMPTABILITÉ ===========================================================================
     cpt_comptable_capital = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
-        on_delete=models.CASCADE, 
+        on_delete=models.RESTRICT, 
         related_name='fiches_pret_immo_cap', 
         verbose_name="Compte comptable capital",
         null=True, blank=True)
         
     cpt_comptable_interet = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
-        on_delete=models.CASCADE,
+        on_delete=models.RESTRICT,
         related_name='fiches_pret_immo_inter',
         verbose_name="Compte comptable intérêts",
         null=True, blank=True)
 
     cpt_comptable_frais = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
-        on_delete=models.CASCADE,
+        on_delete=models.RESTRICT,
         related_name='fiches_pret_immo_frais', 
         verbose_name="Compte comptable frais",
         null=True, blank=True)
 
     cpt_comptable_assur_empr = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
-        on_delete=models.CASCADE,
+        on_delete=models.RESTRICT,
         related_name='fiches_pret_immo_empr', 
         verbose_name="Compte comptable assurance emprunteur",
         null=True, blank=True)

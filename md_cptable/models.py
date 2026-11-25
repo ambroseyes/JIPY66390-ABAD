@@ -7,7 +7,7 @@ from md_locative.models import FICHE_PROPRIETAIRE_locat
 
 class FICHE_COMPTE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     classe_comptable = models.ForeignKey(
-        'FICHE_CLASSE_COMPTABLE', on_delete=models.CASCADE)
+        'FICHE_CLASSE_COMPTABLE', on_delete=models.RESTRICT)
     # Rattachement direct à l'agence, recopié de la classe (voir save) : permet de contraindre le code et la
     # désignation « par agence » en base, ce qu'une clé étrangère indirecte ne permet pas.
     user = models.ForeignKey(
@@ -116,7 +116,7 @@ class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     compte_cptable = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
-                        on_delete=models.CASCADE, 
+                        on_delete=models.RESTRICT, 
                         verbose_name="Opération diverse", 
                         db_index=True)
     proprio = models.ForeignKey(FICHE_PROPRIETAIRE_locat, 
@@ -130,7 +130,7 @@ class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle
                         db_index=True, null=True, 
                         blank=True)
     journal = models.ForeignKey(FICHE_JOURNAL_COMPTABLE, 
-                        on_delete=models.CASCADE, 
+                        on_delete=models.RESTRICT, 
                         verbose_name="Journal", 
                         db_index=True, null=True, 
                         blank=True)
