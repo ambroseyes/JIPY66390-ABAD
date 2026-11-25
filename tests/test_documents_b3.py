@@ -8,6 +8,8 @@ F3  vingt clés `DO_NOTHING` laissaient la base décider : une suppression laiss
 """
 import datetime
 import logging
+import shutil
+import tempfile
 from unittest import mock
 
 from django.apps import apps as django_apps
@@ -15,7 +17,7 @@ from django.contrib.auth.models import User
 from django.db import IntegrityError, connection, models, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import RestrictedError
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from core.models import Membre, Role
@@ -145,6 +147,14 @@ class DocumentNameTests(GedBase):
         self.assertEqual(FICHE_DOCUMENT.objects.filter(name=NAME).count(), 2)
 
 
+MEDIA_ROOT_OF_TESTS = tempfile.mkdtemp(prefix="abad-test-b3-media-")
+
+
+def tearDownModule():
+    shutil.rmtree(MEDIA_ROOT_OF_TESTS, ignore_errors=True)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_ROOT_OF_TESTS)  # la fabrique crée de vrais fichiers : jamais dans le dossier du dépôt
 class DeletionIsRefusedWhileReferencedTests(TestCase):
     @classmethod
     def setUpTestData(cls):
