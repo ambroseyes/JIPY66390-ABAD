@@ -733,3 +733,7 @@ en base, donc l'agence de ces liens ne peut pas être contrôlée (signalé « n
 
 **Reste, après B5 :** les documents orphelins eux-mêmes, qui ne peuvent être rattachés que par une personne qui connaît les
 agences (aucune donnée réelle ici) ; le reste des actions du responsable (rotation des secrets, droits, hébergement, entretiens).
+
+**Propositions pour les modules sans écran et les phases suspendues** : `docs/PROPOSITIONS_MODULES_ET_PHASES_SUSPENDUES.md`
+(états des lieux, syndic, transaction, Phase 5, Phase 7). Texte de proposition avec des cases `À REMPLIR` ; aucun code, aucune
+décision, aucune règle légale, aucun GO. Les modules restants et les Phases 5 et 7 restent suspendus.
