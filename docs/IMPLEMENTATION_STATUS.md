@@ -669,7 +669,7 @@ Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est mainten
 **Reste à faire, techniquement (non commencé) :**
 
 1. **42 clés `CASCADE` entre objets métier subsistent** (hors comptes et agences). Celles qu'un écran peut déclencher : la suppression d'un **dossier de travaux** emporte ses interventions, ordres de service, photos, propositions et demandes d'avis ; celle d'un **mandat ou projet** emporte ses « autres informations » ; celle d'un **prêt** emporte ses échéances (voulu) ; celle d'une **fiche extranet** emporte ses liens avec propriétaires, locataires et contacts. La question à trancher est de savoir si chacune de ces cascades est voulue ; la confirmation devrait au moins lister ce qui sera supprimé, comme pour le bail.
-2. **Module travaux :** le champ qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) dans trois modèles (photo de sinistre, carnet de bord, type d'incident), et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire : impossible à créer en un seul enregistrement). À traiter avec ce module.
+2. ~~Module travaux : `sinsitre` et dépendance circulaire~~ **corrigé en B5** (voir la section B5 ci-dessous).
 3. **Reprise des téléphones :** l'hypothèse « 9 chiffres = numéro français » convertirait à tort un numéro étranger de 9 chiffres (décision n° 4 du responsable).
 4. **Documents orphelins :** ceux que la migration n'a pas pu rattacher (aucun lien, ou comptes différents) restent invisibles et bloquent la suppression du compte qui possède l'un de leurs objets liés ; ils doivent être rattachés à la main.
 
@@ -709,3 +709,27 @@ dans la confirmation des mandats et projets. Tests : `tests/test_cascade_listing
 `docs/ops/TABLEAU_DROITS_CODE.md` (droits sur le code, STRAT-DEC-07, à remplir par le responsable) et
 `docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.md` (recrutement, fiche de notes, synthèse, hypothèses H15 à H19 en complément de la
 trame). Aucune porte n'est déclarée franchie par ces documents.
+
+
+## B5 : module travaux assaini et documents orphelins rattachables (2026-11-25)
+
+**Module travaux (migration `md_travaux.0005`).**
+- `sinsitre` devient `sinistre` (photo de sinistre, carnet de bord, type d'incident) et `desigantion` devient `designation`
+  (5 modèles : type d'équipement, photo de sinistre, carnet de bord, sinistre, photo). Renommages sans perte de données
+  (test de migration : valeurs et liens conservés).
+- Dépendance circulaire rompue : le **type d'incident** est un référentiel, sa clé vers un sinistre est facultative et vidée si
+  le sinistre disparaît ; un sinistre se crée désormais en un seul enregistrement.
+- Suppressions : un type d'incident **utilisé** par un sinistre ne peut plus être supprimé (`RESTRICT`) ; avant, supprimer un
+  sinistre supprimait son type d'incident, donc **tous les autres sinistres de ce type**. Les photos et carnets d'un sinistre
+  suivent toujours sa suppression.
+- `str()` d'un type d'incident lisait un champ inexistant (`desigantion`) : corrigé par le renommage.
+- Tests : `tests/test_travaux_sinistre.py` (10) ; l'assistant de contournement de `tests/test_documents_b3.py` est supprimé.
+
+**Documents orphelins.** Commande `rattacher_documents` (`--lister`, puis `--document N --utilisateur ADRESSE`), procédure dans
+`docs/ops/DOCUMENTS_ORPHELINS.md`. Elle ne devine jamais : listing par numéros seulement, refus si un lien (classeur, propriétaire,
+bail, copropriété) est d'une autre agence, jamais d'écrasement, trace d'audit `document_rattache` (migration `audit.0009`).
+Tests : `tests/test_rattacher_documents.py` (14). **Limite** : bien, contact, immeuble et autre utilisateur n'ont pas de compte
+en base, donc l'agence de ces liens ne peut pas être contrôlée (signalé « non vérifiable » dans le listing).
+
+**Reste, après B5 :** les documents orphelins eux-mêmes, qui ne peuvent être rattachés que par une personne qui connaît les
+agences (aucune donnée réelle ici) ; le reste des actions du responsable (rotation des secrets, droits, hébergement, entretiens).

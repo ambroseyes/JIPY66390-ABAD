@@ -24,6 +24,7 @@ class Action(models.TextChoices):
     REGLEMENT_LOYER = "reglement_loyer", "Règlement de loyer"
     RELANCE_LOYER = "relance_loyer", "Relance de loyer"
     GERANT_CREE = "gerant_cree", "Premier gérant créé par la commande d'installation"
+    DOCUMENT_RATTACHE = "document_rattache", "Document sans propriétaire rattaché à un compte"
 
 
 class Resultat(models.TextChoices):

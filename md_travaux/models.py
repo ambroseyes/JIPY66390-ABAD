@@ -84,14 +84,14 @@ class FICHE_EQUIPEMENT_COPROPRIETE(FICHE_EQUIPEMENT):  # noqa: N801 - nom histor
 
 class FICHE_TYPE_EQUIPEMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     code = models.CharField("Code", max_length=50)
-    desigantion = models.CharField(
+    designation = models.CharField(
         "Désigantion", 
         max_length=250,
         db_index=True
     )
 
     def __str__(self) -> str:
-        return f"{self.id}-{self.code}-{self.desigantion}"
+        return f"{self.id}-{self.code}-{self.designation}"
 
 
 
@@ -105,7 +105,7 @@ class FICHE_NUMEROTATION_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom histor
 
 
 class FICHE_PHOTO_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
-    desigantion = models.CharField(
+    designation = models.CharField(
         "Désignation", 
         max_length=250,
         db_index=True
@@ -114,14 +114,14 @@ class FICHE_PHOTO_SINISTRE(models.Model):  # noqa: N801 - nom historique de mod�
         "Image", 
         upload_to="sinistre/%d-%M-%Y"
     )
-    sinsitre = models.ForeignKey(
+    sinistre = models.ForeignKey(
         "FICHE_SINISTRE", 
         on_delete=models.CASCADE,
-        related_name='sinsitre_photo_infos',
+        related_name='sinistre_photo_infos',
     )
     
     def __str__(self) -> str:
-        return f"{self.id}-{self.desigantion}"
+        return f"{self.id}-{self.designation}"
 
 
 class FICHE_CARNET_BORD(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
@@ -130,19 +130,19 @@ class FICHE_CARNET_BORD(models.Model):  # noqa: N801 - nom historique de modèle
         auto_now=False, 
         auto_now_add=False
     )
-    desigantion = models.TextField(
+    designation = models.TextField(
         "Entrez votre texte", 
         max_length=250,
         db_index=True
     )
-    sinsitre = models.ForeignKey(
+    sinistre = models.ForeignKey(
         "FICHE_SINISTRE", 
         on_delete=models.CASCADE,
-        related_name='sinsitre_carnet_infos',
+        related_name='sinistre_carnet_infos',
     )
 
     def __str__(self) -> str:
-        return f"{self.id}-{self.desigantion}"
+        return f"{self.id}-{self.designation}"
 
 
 
@@ -156,14 +156,17 @@ class FICHE_TYPE_INCIDENT(models.Model):  # noqa: N801 - nom historique de modè
         "Image", 
         upload_to="type-incident/%d-%M-%Y"
     )
-    sinsitre = models.ForeignKey(
+    # Facultatif et vidé si le sinistre disparaît : un type d'incident est un référentiel, il ne dépend pas d'un sinistre.
+    sinistre = models.ForeignKey(
         "FICHE_SINISTRE", 
-        on_delete=models.CASCADE,
-        related_name='sinsitre_incident_infos',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sinistre_incident_infos',
     )
 
     def __str__(self) -> str:
-        return f"{self.id}-{self.desigantion}"
+        return f"{self.id}-{self.designation}"
 
 
 
@@ -177,7 +180,7 @@ class FICHE_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : 
         ('technique', 'Technique')
     )
 
-    desigantion = models.CharField(
+    designation = models.CharField(
         "Désignation", 
         max_length=250,
         db_index=True
@@ -199,7 +202,7 @@ class FICHE_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : 
     )
     type_incident = models.ForeignKey(
         "FICHE_TYPE_INCIDENT", 
-        on_delete=models.CASCADE
+        on_delete=models.RESTRICT,  # un type d'incident utilisé ne se supprime pas (avant : emportait tous ses sinistres)
     )
     detail = models.TextField(
         "Détail",
@@ -233,7 +236,7 @@ class FICHE_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : 
     )
 
     def __str__(self) -> str:
-        return f"{self.id} sinistre-{self.desigantion}"
+        return f"{self.id} sinistre-{self.designation}"
 
 
 class FICHE_INTERVENTION(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
@@ -486,7 +489,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de mod
 
 
 class FICHE_PHOTO(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
-    desigantion = models.CharField(
+    designation = models.CharField(
         "Désignation", 
         max_length=250,
         unique=True
@@ -503,7 +506,7 @@ class FICHE_PHOTO(models.Model):  # noqa: N801 - nom historique de modèle : tab
     )
 
     def __str__(self) -> str:
-        return f"{self.id}-{self.desigantion}"
+        return f"{self.id}-{self.designation}"
 
 
 
