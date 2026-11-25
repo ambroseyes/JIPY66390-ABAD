@@ -174,8 +174,10 @@ class GenerationRobustnessTests(Base):
         generer_echeances(bail, aujourd_hui=D(2026, 1, 1))
         FICHE_CONTRAT_BAIL_locat.objects.filter(pk=bail.pk).update(date_debut=D(2025, 12, 15), date_fin=D(2027, 3, 31))
         bail.refresh_from_db()
-        generer_echeances(bail, aujourd_hui=D(2026, 1, 1))
+        avant = bail.echeances_loyer.count()
+        created = generer_echeances(bail, aujourd_hui=D(2026, 1, 1))
         dates = list(bail.echeances_loyer.values_list("date_echeance", flat=True))
+        self.assertEqual(created, len(dates) - avant, "le compte renvoyé est celui des lignes réellement ajoutées")
         self.assertEqual(len(dates), len(set(dates)))
         self.assertGreater(len(dates), 12, "les mois qui prolongent l'échéancier ont bien été ajoutés")
 
@@ -405,10 +407,13 @@ class AccessibilityTests(Base):
             numero = forms.IntegerField(label="Numéro", help_text="Chiffres seulement.")
         plain = render_to_string("champ_formulaire.html", {"field": Form()["numero"]})
         self.assertRegex(plain, r'<input[^>]*aria-describedby="aide-numero"')
+        self.assertIn('id="aide-numero"', plain, "la référence ne doit pas être orpheline")
         broken = render_to_string("champ_formulaire.html", {"field": Form({"numero": "abc"})["numero"]})
         match = re.search(r'<input[^>]*aria-describedby="([^"]+)"', broken)
         self.assertIsNotNone(match)
         self.assertEqual(set(match.group(1).split()), {"aide-numero", "erreur-numero"})
+        self.assertIn('id="aide-numero"', broken)
+        self.assertIn('id="erreur-numero"', broken)
 
     def test_the_reminder_page_title_names_the_lease(self):
         reminder = RelanceLoyer.objects.get()

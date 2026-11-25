@@ -1,4 +1,8 @@
+import logging
+
 from django.contrib import messages
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import render
 from django.shortcuts import redirect
 from django.views.generic.base import TemplateResponseMixin, View
@@ -21,6 +25,54 @@ from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
+from md_finance.models import FICHE_PRET_IMMOBILIER
+
+logger = logging.getLogger(__name__)
+
+MENTION_BLOQUANT = "suppression impossible"
+LIBRE = None
+
+
+def dependants_de_la_classe(classe):
+    """Nombre de comptes rattachés à la classe."""
+    return FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable=classe).count()
+
+
+def dependants_du_compte(compte):
+    """(opérations diverses, prêts) qui utilisent ce compte, quel que soit le champ de prêt qui le porte."""
+    prets = FICHE_PRET_IMMOBILIER.objects.filter(
+        Q(cpt_comptable_capital=compte) | Q(cpt_comptable_interet=compte)
+        | Q(cpt_comptable_frais=compte) | Q(cpt_comptable_assur_empr=compte)).count()
+    return OPERATION_DIVERSE.objects.filter(compte_cptable=compte).count(), prets
+
+
+def dependants_du_journal(journal):
+    """Nombre d'opérations diverses classées dans ce journal."""
+    return OPERATION_DIVERSE.objects.filter(journal=journal).count()
+
+
+def _supprimer_si_libre(request, modele, pk, motif_de_refus, succes, route):
+    """Supprime l'objet seulement si rien n'en dépend ; contrôle et suppression sous le même verrou.
+
+    La base refuse aussi (RESTRICT) : un dépendant apparu entre le contrôle et la suppression donne un refus expliqué, pas une 500.
+    """
+    refus = LIBRE
+    try:
+        with transaction.atomic():
+            verrouille = modele.objects.select_for_update().get(pk=pk)
+            refus = motif_de_refus(verrouille)
+            if refus is LIBRE:
+                verrouille.delete()
+    except IntegrityError:  # ProtectedError et RestrictedError en héritent
+        logger.exception("suppression de %s %s refusée par la base", modele.__name__, pk)
+        refus = "Des éléments liés viennent d'être créés : rien n'a été supprimé, rien n'est perdu."
+    except modele.DoesNotExist:
+        raise Http404 from None
+    if refus is LIBRE:
+        messages.success(request, succes)
+    else:
+        messages.error(request, refus)
+    return redirect(route)
 
 
 
@@ -129,11 +181,22 @@ class DeleteClasseComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequ
             raise Http404 from None
 
 
+    def extra_details(self, objet):
+        comptes = dependants_de_la_classe(objet)
+        return [(f"Comptes rattachés ({MENTION_BLOQUANT})", str(comptes))] if comptes else []
+
     def post(self, request, classe_id, *args, **kwoargs):
-        self.classe = self.get_model(request, classe_id)
-        self.classe.delete()
-        messages.error(request, "Classe comptable supprimer avec success")
-        return redirect("list_classe_comptable")
+        classe = self.get_model(request, classe_id)
+
+        def motif(verrouille):
+            comptes = dependants_de_la_classe(verrouille)
+            if comptes:
+                return (f"Cette classe comptable contient {comptes} compte(s) comptable(s) : "
+                        "elle ne peut pas être supprimée.")
+            return LIBRE
+
+        return _supprimer_si_libre(request, FICHE_CLASSE_COMPTABLE, classe.pk, motif,
+                                   "Classe comptable supprimée.", "list_classe_comptable")
 
 
 #==========================================================================================
@@ -233,11 +296,27 @@ class DeleteCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequire
             raise Http404 from None
 
 
+    def extra_details(self, objet):
+        operations, prets = dependants_du_compte(objet)
+        details = []
+        if operations:
+            details.append((f"Opérations diverses ({MENTION_BLOQUANT})", str(operations)))
+        if prets:
+            details.append((f"Prêts ({MENTION_BLOQUANT})", str(prets)))
+        return details
+
     def post(self, request, cpt_id, *args, **kwoargs):
-        self.cpt = self.get_model(request, cpt_id)
-        self.cpt.delete()
-        messages.error(request, "Compte comptable supprimer avec success")
-        return redirect("list_cpt_comptable")
+        compte = self.get_model(request, cpt_id)
+
+        def motif(verrouille):
+            operations, prets = dependants_du_compte(verrouille)
+            if operations or prets:
+                return (f"Ce compte comptable est utilisé par {operations} opération(s) diverse(s) et {prets} prêt(s) : "
+                        "il ne peut pas être supprimé.")
+            return LIBRE
+
+        return _supprimer_si_libre(request, FICHE_COMPTE_COMPTABLE, compte.pk, motif,
+                                   "Compte comptable supprimé.", "list_cpt_comptable")
 
 
 #==========================================================================================
@@ -448,11 +527,22 @@ class DeleteJournalCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, Login
             raise Http404 from None
 
 
+    def extra_details(self, objet):
+        operations = dependants_du_journal(objet)
+        return [(f"Opérations diverses ({MENTION_BLOQUANT})", str(operations))] if operations else []
+
     def post(self, request, journal_id, *args, **kwoargs):
-        self.journal = self.get_model(request, journal_id)
-        self.journal.delete()
-        messages.error(request, "Journal comptable supprimer avec success")
-        return redirect("list_journalCpt_comptable")
+        journal = self.get_model(request, journal_id)
+
+        def motif(verrouille):
+            operations = dependants_du_journal(verrouille)
+            if operations:
+                return (f"Ce journal comptable est utilisé par {operations} opération(s) diverse(s) : "
+                        "il ne peut pas être supprimé.")
+            return LIBRE
+
+        return _supprimer_si_libre(request, FICHE_JOURNAL_COMPTABLE, journal.pk, motif,
+                                   "Journal comptable supprimé.", "list_journalCpt_comptable")
 
 
 

@@ -36,7 +36,7 @@ def _valid_address(raw):
         return None
 
 
-def _address(request):
+def adresse_du_client(request):
     """L'adresse du client. Derrière le proxy de confiance, la connexion vient toujours du proxy : on lit la DERNIÈRE valeur
     de X-Forwarded-For (celle qu'il a ajoutée ; ce que le client a écrit se trouve à sa gauche et reste ignoré)."""
     if request is None:
@@ -66,7 +66,7 @@ def record(action, *, request=None, user=None, objet_type="", objet_id="", resul
             acteur_id=actor.pk if actor is not None else None,
             organisation_id=organisation.pk if organisation is not None else None,
             objet_type=str(objet_type), objet_id=str(objet_id),
-            adresse_ip=_address(request), details=details,
+            adresse_ip=adresse_du_client(request), details=details,
         )
     except Exception:  # noqa: BLE001 - toute panne d'écriture est journalisée, jamais propagée à l'utilisateur
         logger.exception("écriture dans la piste d'audit impossible (action=%s)", action)

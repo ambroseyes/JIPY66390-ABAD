@@ -3,6 +3,10 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from accounts.admin_throttle import proteger_connexion_admin
+
+proteger_connexion_admin(admin.site)  # avant `admin.site.urls` : les routes lisent `site.login` à leur construction
+
 urlpatterns = [
     path('admin/', admin.site.urls),
 

@@ -25,12 +25,25 @@ from audit.models import Action, AuditEvent
 from core.invitations import inviter
 from core.models import Membre, Role
 from md_locative.models import (EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, RelanceLoyer)
+from md_locative import views
 from md_reg.models import FICHE_PROJET_MANDAT
 from tests.factories import make
 
 TODAY = datetime.date.today()
 DAY = datetime.timedelta(days=1)
 SELECT_FOR_UPDATE = QuerySet.select_for_update
+ORIGINAL_FETCH_ALL = QuerySet._fetch_all
+
+
+def watch_locks(events, before=None):
+    """Note chaque requête `select_for_update` au moment où elle est EXÉCUTÉE (appeler `select_for_update()` sans évaluer le résultat ne verrouille rien)."""
+    def spy(queryset):
+        if queryset.query.select_for_update and queryset._result_cache is None:
+            if before:
+                before(queryset.model)
+            events.append(("verrou", queryset.model))
+        return ORIGINAL_FETCH_ALL(queryset)
+    return mock.patch.object(QuerySet, "_fetch_all", autospec=True, side_effect=spy)
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -64,16 +77,19 @@ class LeaseDeletionLocksTheRentsTests(Base):
     def test_the_deletion_locks_the_rents_of_the_lease_not_only_the_lease_row(self):
         """Un règlement enregistré en parallèle verrouille l'échéance : la suppression doit prendre le même verrou avant de compter."""
         echeance = self.late()
-        locked = []
+        events = []
+        real_count = views._reglements_du_bail
 
-        def spy(queryset, *args, **kwargs):
-            locked.append(queryset.model)
-            return SELECT_FOR_UPDATE(queryset, *args, **kwargs)
+        def counting(bail):
+            events.append("comptage des règlements")
+            return real_count(bail)
 
-        with mock.patch.object(QuerySet, "select_for_update", autospec=True, side_effect=spy):
+        with watch_locks(events), mock.patch.object(views, "_reglements_du_bail", side_effect=counting):
             self.as_user(self.alice).post(reverse("supprimer_bail", args=[echeance.bail_id]))
-        self.assertIn(FICHE_CONTRAT_BAIL_locat, locked)
-        self.assertIn(EcheanceLoyer, locked)
+        self.assertIn(("verrou", FICHE_CONTRAT_BAIL_locat), events)
+        self.assertIn(("verrou", EcheanceLoyer), events, "le verrou doit être EXÉCUTÉ, pas seulement demandé")
+        self.assertLess(events.index(("verrou", EcheanceLoyer)), events.index("comptage des règlements"),
+                        "les échéances sont verrouillées AVANT de compter les règlements")
 
 
 @override_settings(RENT_REMINDER_EMAIL_ENABLED=True)
@@ -98,6 +114,28 @@ class SendingTests(Base):
         with mock.patch("md_locative.relances.EmailMessage.send", autospec=True, side_effect=send):
             self.as_user(self.alice).post(self.url)
         self.assertEqual(depth, [baseline + 1], "l'envoi doit se faire DANS la transaction de la vue, qui tient le verrou")
+
+    def test_the_row_lock_is_taken_before_the_mail_goes_out(self):
+        events = []
+
+        def send(message, *args, **kwargs):
+            events.append("envoi")
+            return 1
+
+        with watch_locks(events), mock.patch("md_locative.relances.EmailMessage.send", autospec=True, side_effect=send):
+            self.as_user(self.alice).post(self.url)
+        self.assertIn("envoi", events)
+        self.assertLess(events.index(("verrou", RelanceLoyer)), events.index("envoi"))
+
+    def test_a_reminder_marked_sent_after_the_page_was_read_but_before_the_lock_is_not_sent_again(self):
+        """Lecture périmée : la ligne change ENTRE la première lecture de la vue et le verrou. Seule la relecture sous verrou le voit."""
+        def mark_sent(model):
+            if model is RelanceLoyer:
+                RelanceLoyer.objects.filter(pk=self.reminder.pk).update(statut="envoyee", mode_envoi="manuel", date_envoi=TODAY)
+
+        with watch_locks([], before=mark_sent):
+            self.as_user(self.alice).post(self.url)
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_a_database_failure_after_the_mail_went_out_is_explained_and_audited_not_a_500(self):
         with mock.patch.object(RelanceLoyer, "save", side_effect=OperationalError("base indisponible")):
@@ -143,7 +181,7 @@ class DeploymentVariablesTests(TestCase):
         app = self.app_block()
         for name in ("DJANGO_DEBUG", "DJANGO_DEMO_MODE", "DJANGO_RENT_REMINDER_EMAIL", "DJANGO_BEHIND_TLS_PROXY",
                      "DJANGO_SSL_REDIRECT", "DJANGO_HSTS_INCLUDE_SUBDOMAINS", "DJANGO_HSTS_PRELOAD", "DJANGO_HSTS_SECONDS",
-                     "DJANGO_LOG_LEVEL"):
+                     "DJANGO_LOG_LEVEL", "WEB_CONCURRENCY"):
             with self.subTest(name=name):
                 self.assertRegex(app, rf"(?m)^\s+{name}:\s*\$\{{{name}:-[^}}]+\}}")
 

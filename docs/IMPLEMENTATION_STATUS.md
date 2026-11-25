@@ -451,6 +451,74 @@ Quatre relectures indépendantes en parallèle, **en lecture seule** : sécurit�
 
 **Vérifié avant de conclure :** script CI complet (751 tests) ; suite complète sur PostgreSQL (751) ; démo deux fois ; **dix-huit sabotages**, état sain avant et après. **Ce que les sabotages ont révélé de mes propres tests :** un test d'« envoi dans la transaction » **ne prouvait rien** (le test est lui-même dans une transaction, `in_atomic_block` vaut toujours vrai : remplacé par la profondeur des points de sauvegarde) ; un test de « libellé associé » ne vérifiait que l'attribut `for`, pas le **texte** (un libellé vide passait). Les deux sont renforcés et leurs sabotages rejoués.
 
-### Constats des deux autres relectures (sécurité et intégrité des anciennes applications) : pour le prochain incrément
+### Constats des deux autres relectures (sécurité et intégrité des anciennes applications) : traités en B1 ci-dessous, sauf les changements de schéma (B2)
 
 À traiter après vérification dans le code : conséquences en cascade de la suppression d'une classe, d'un compte ou d'un journal comptable (données financières effacées sans avertissement) ; numéro SIRET stocké dans un entier court (inscription « entreprise » impossible sur PostgreSQL) ; montants de prêt entiers ; identifiants `<str:id>` des travaux (erreur 500 au lieu de 404) ; logo d'extranet ignoré à la modification et désinscription qui échoue pour un propriétaire sans fiche ; téléphones stockés dans un entier ; inscription publique ouverte sans validation du mot de passe et sans transaction ; clé de limitation de connexion fondée sur l'adresse du proxy (un seul client peut verrouiller n'importe quel compte) ; connexion à l'administration non limitée ; déconnexion par GET ; code mort d'envoi de mot de passe par e-mail. **Décision à prendre par le responsable :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service) ou être fermée (accès sur invitation seulement) ?
+
+
+## Incrément B1 : corrections des anciennes applications, sans changement de schéma (2026-11-25)
+
+**Origine :** les constats des deux relectures indépendantes listés ci-dessus. Chacun a été **revérifié dans le code** (deux relecteurs ont confirmé ou infirmé point par point, puis je l'ai relu moi-même). Ce lot ne touche **aucun schéma de base** : les changements qui en demandent sont en B2 (plus bas).
+
+| Constat | Traitement | Preuve |
+|---|---|---|
+| La limitation des essais de connexion se fondait sur l'adresse du **proxy** : un seul client pouvait verrouiller un compte pour tous | clé fondée sur l'adresse du **client** (même règle que l'audit : dernier `X-Forwarded-For` seulement derrière le proxy de confiance, sinon l'en-tête est ignoré) | 3 tests ; sabotage « adresse du proxy » détecté |
+| `/admin/login/` sans aucune limite d'essais | même compteur que la connexion de l'application : 5 échecs, puis 429 (même avec le bon mot de passe), remise à zéro au succès, événement d'audit `CONNEXION_BLOQUEE`, aucun détail sur le compte dans la réponse | 4 tests ; 3 sabotages détectés |
+| Inscription publique : aucun contrôle de robustesse du mot de passe ; adresse sans plafond ; utilisateur créé sans son profil si la seconde écriture échoue ; panne du serveur de messagerie = erreur 500 | `validate_password` dans les trois formulaires ; adresse limitée à 150 caractères (taille du nom d'utilisateur) ; création **dans une transaction** ; panne de messagerie journalisée et expliquée (« compte créé, e-mail non envoyé »), sans détail technique à l'écran | 10 tests ; 5 sabotages détectés |
+| Déconnexion par simple lien (GET) : déclenchable depuis un autre site | POST seulement (405 sinon) ; bouton dans un formulaire | 3 tests ; sabotage détecté |
+| Travaux : identifiants `<str:id>` (erreur 500 au lieu de 404) | `<int:id>` + **test de contrat** : aucune route du projet ne prend un identifiant en texte libre | 2 tests ; sabotage détecté |
+| Extranet : logo ignoré à la modification ; aucune limite de taille ; désinscription en erreur 500 pour un propriétaire jamais inscrit, e-mail envoyé à tort, panne de messagerie non gérée | fichier transmis à la modification ; logo limité à 2 Mo (**bornes exactes testées : 2 Mo accepté, 2 Mo + 1 octet refusé**) ; 404 propre ; e-mail seulement si l'inscription passe de vrai à faux ; panne de messagerie expliquée | 10 tests ; 5 sabotages détectés |
+| Mandats : l'adresse portée par le mandat était réécrite à chaque enregistrement (un déménagement du propriétaire modifiait un mandat déjà signé) | copiée seulement à la création ou quand le propriétaire du mandat change | 2 tests ; sabotage détecté |
+| Code mort envoyant un mot de passe par e-mail (jamais appelé) | supprimé avec son gabarit ; un test garde leur absence | 1 test |
+| **Découvert en route :** les messages de niveau « avertissement » et « information » étaient **perdus en silence** par le gabarit des anciennes pages (il ne connaissait que « erreur » et « succès ») | deux gabarits ajoutés ; test : tous les niveaux s'affichent, échappés | 2 tests ; sabotage détecté |
+
+### Ce que les sabotages ont révélé de mes anciens tests
+
+Une relecture indépendante de **mes propres tests** (qui ne les a pas écrits) a signalé douze faiblesses. **Je les ai rejouées une à une en cassant le code : huit « mutants » survivaient réellement** (les tests restaient verts alors que le défaut était réintroduit). Corrigés, puis les onze sabotages rejoués : **tous détectés**.
+
+- Verrou de suppression d'un bail : le test ne vérifiait que l'**appel** à `select_for_update()`, pas son **exécution** ni son **ordre** avant le comptage des règlements. Il observe maintenant l'exécution réelle de la requête verrouillée et l'ordre.
+- Envoi de relance : même défaut ; de plus, aucun test ne simulait une **lecture périmée** (ligne modifiée entre la lecture initiale et le verrou). Ajouté.
+- Échéancier : le compte renvoyé n'était pas comparé au compte réel.
+- Aide de formulaire : le test vérifiait la référence `aria-describedby`, pas l'existence de l'élément référencé (référence orpheline possible).
+- Kit de déploiement : le test « seul `init` reçoit les identifiants propriétaire » ne regardait que deux services et que le mot `OWNER` ; il refuse maintenant `env_file`, le montage de `.env` et les ancres YAML dans **tous** les services sauf `init` ; la migration doit s'exécuter **avec** l'adresse du rôle propriétaire (sur la même ligne) ; aucun mot de passe en clair dans une adresse de base ; `.env` doit être ignoré par **Git** (et non seulement par Docker) ; `WEB_CONCURRENCY` reçoit une valeur par défaut comme les autres options.
+- Un de mes propres sabotages ne s'était pas appliqué (la chaîne existait deux fois) : le « survit » affiché ne prouvait rien. Je l'ai repéré, **rejoué correctement**, détecté. Leçon : toujours exiger qu'une mutation s'applique exactement une fois.
+
+### Incident d'environnement et dette découverte
+
+- Une exécution de la suite a échoué avec « No space left on device » (disque presque plein). **Cause d'environnement**, pas de code ; relancée avec succès après nettoyage.
+- Mes tests de logo écrivaient dans le **vrai** dossier `media/` du dépôt : corrigé (dossier temporaire par test, supprimé à la fin). **Dette existante, non traitée ici :** la fabrique de données de test (`tests/factories.py`) crée un fichier `media/dossier-travaux/x.txt` dans le dépôt pour tout test qui n'isole pas `MEDIA_ROOT`. Le fichier n'est pas suivi par Git mais réapparaît à chaque exécution.
+
+### Reste à faire : B2 (changements de schéma, **décisions du responsable attendues**)
+
+Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dans leurs rapports) :
+
+| Point | Constat | Correction minimale | Risque pour des données existantes |
+|---|---|---|---|
+| A (**fait, voir B2-A ci-dessous**) | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
+| B | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
+| C | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
+| D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
+| E | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
+| F | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
+
+**Décision à prendre par le responsable (inchangée) :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service, désormais avec mot de passe validé) ou être fermée (accès sur invitation seulement) ?
+
+**Vérifié avant de conclure :** script CI complet (6 étapes, **792 tests**) ; suite complète sur PostgreSQL 16 jetable (**792**, cluster supprimé ensuite) ; **vingt sabotages de B1** (dont un rejoué après application défaillante) et **onze sabotages de mes anciens tests**, état sain avant et après, caches vidés.
+
+
+## Incrément B2-A : suppressions comptables refusées au lieu d'être propagées (2026-11-25)
+
+**Problème :** supprimer une classe comptable emportait en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances, sans que la confirmation ne le dise.
+
+**Traitement (deux migrations, aucune donnée modifiée) :**
+
+- `on_delete=RESTRICT` sur sept clés : compte → classe ; opération diverse → compte et → journal ; les quatre comptes d'un prêt (capital, intérêts, frais, assurance). Migrations `md_cptable/0007_protection_ecritures` et `md_finance/0004_protection_ecritures`.
+- **RESTRICT et non PROTECT** (écart avec le plan initial) : la suppression d'une agence entière, où tout part ensemble, reste possible (testé) ; PROTECT l'aurait interdite.
+- Les trois vues de suppression (classe, compte, journal) listent à la confirmation ce qui bloque, refusent avec un message qui donne les nombres, et font contrôle et suppression sous le même verrou. Si la base refuse quand même (élément créé entre-temps), le refus est expliqué et journalisé, pas une erreur 500. Le succès s'affiche enfin comme un succès (il l'était comme une erreur).
+- L'échéancier d'un prêt reste supprimé avec son prêt (inchangé).
+
+**Preuves :** 16 tests écrits d'abord (12 échecs et 1 erreur avant le code) ; 8 sabotages détectés (dont 2 survivants au premier tour : un mutant équivalent, car `ProtectedError` et `RestrictedError` héritent d'`IntegrityError`, d'où un code allégé, et un niveau de message non testé, d'où un test ajouté) ; CI (810 tests) ; suite complète sur PostgreSQL 16 jetable (810).
+
+**Non prouvé :** que le verrou `select_for_update` soit réellement pris avant le comptage (pas de test d'ordre comme pour le bail) ; la base seule suffit à empêcher la perte de données, le verrou ne fait qu'éviter un refus tardif.
+
+**Non traité ici (B2) :** autres cascades à examiner (propriétaire, bien, immeuble vers prêts et opérations), points B à F.
