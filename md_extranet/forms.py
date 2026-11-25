@@ -4,6 +4,7 @@ from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
 from md_extranet.models import FICHE_EXTRANET
+from md_extranet.telephone import MESSAGE, normaliser_telephone
 
 
 
@@ -13,6 +14,17 @@ LOGO_LIMITE_OCTETS = 2 * 1024 * 1024  # 2 Mo
 
 class ExtranetForm(PerAccountUniqueMixin, forms.ModelForm):
     per_account_unique = ('nom_enseigne', 'tel', 'portable', 'email', 'site_web')
+
+    # Saisie plus large que les 16 caractères stockés : « +33 6 12 34 56 78 » est normalisé avant le contrôle du modèle.
+    tel = forms.CharField(label="Téléphone", max_length=40, help_text=MESSAGE)
+    portable = forms.CharField(label="Portable", max_length=40, required=False, help_text=MESSAGE)
+
+    def clean_tel(self):
+        return normaliser_telephone(self.cleaned_data["tel"])
+
+    def clean_portable(self):
+        saisi = self.cleaned_data.get("portable")
+        return normaliser_telephone(saisi) if saisi else None  # facultatif : NULL, jamais un texte vide (contrainte d'unicité)
 
     class Meta:
         model = FICHE_EXTRANET

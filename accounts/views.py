@@ -20,6 +20,7 @@ from accounts.forms import (
     UserForm
 )
 from accounts.utility.request_context import request_context
+from accounts.utility.public_signup import InscriptionPubliqueRequise, inscription_publique_requise
 from accounts.utility import login_throttle
 from audit.models import Action, Resultat
 from audit.services import record
@@ -27,6 +28,7 @@ from audit.services import record
 
 
 
+@inscription_publique_requise
 def accounts_register_index(request):
     return render(request, "accounts/index_creation_compt.html")
 
@@ -88,7 +90,7 @@ def accounts_login(request):
     return render(request, 'accounts/login.html', {'form': form})
 
 
-class AccountsRegisterParticulier(TemplateResponseMixin, View):
+class AccountsRegisterParticulier(InscriptionPubliqueRequise, TemplateResponseMixin, View):
     form = UserParticularForm
     form_user = UserForm
     context = request_context
@@ -124,7 +126,7 @@ class AccountsRegisterParticulier(TemplateResponseMixin, View):
 
 
 
-class AccountsRegisterEntrep(TemplateResponseMixin, View):
+class AccountsRegisterEntrep(InscriptionPubliqueRequise, TemplateResponseMixin, View):
     form = UserEntrepriseForm
     form_user = UserForm
     context = request_context
@@ -161,7 +163,7 @@ class AccountsRegisterEntrep(TemplateResponseMixin, View):
         return render(request, self.template_name, self.context)
 
 
-class AccountsRegisterPro(TemplateResponseMixin, View):
+class AccountsRegisterPro(InscriptionPubliqueRequise, TemplateResponseMixin, View):
     form = UserEtablissementForm
     form_user = UserForm
     context = request_context

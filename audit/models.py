@@ -23,6 +23,7 @@ class Action(models.TextChoices):
     MEMBRE_REACTIVE = "membre_reactive", "Accès d'un membre réactivé"
     REGLEMENT_LOYER = "reglement_loyer", "Règlement de loyer"
     RELANCE_LOYER = "relance_loyer", "Relance de loyer"
+    GERANT_CREE = "gerant_cree", "Premier gérant créé par la commande d'installation"
 
 
 class Resultat(models.TextChoices):

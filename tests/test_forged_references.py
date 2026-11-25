@@ -54,7 +54,7 @@ class ForgedReferenceCptableTests(TestCase):
         compte_alice = make(FICHE_COMPTE_COMPTABLE, self.alice)
         journal_alice = make(FICHE_JOURNAL_COMPTABLE, self.alice)
         proprio_alice = make(FICHE_PROPRIETAIRE_locat, self.alice)
-        base = {"libelle": "OD forgée", "date_op": datetime.date.today().isoformat()}
+        base = {"libelle": "OD forgée", "date_op": datetime.date.today().isoformat(), "debit": "10"}
         mine = {
             "compte_cptable": make(FICHE_COMPTE_COMPTABLE, self.bob).pk,
             "proprio": make(FICHE_PROPRIETAIRE_locat, self.bob).pk,
@@ -67,6 +67,15 @@ class ForgedReferenceCptableTests(TestCase):
                 response = self.client.post(reverse("add_ODCpt_comptable"), data)
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(OPERATION_DIVERSE.objects.filter(libelle="OD forgée").exists())
+
+    def test_an_entry_with_its_own_references_and_a_valid_amount_is_created(self):
+        """Témoin du test précédent : sans lui, un refus pour un autre motif (montant) passerait pour une protection."""
+        data = {"libelle": "OD légitime", "date_op": datetime.date.today().isoformat(), "debit": "10",
+                "compte_cptable": make(FICHE_COMPTE_COMPTABLE, self.bob).pk,
+                "proprio": make(FICHE_PROPRIETAIRE_locat, self.bob).pk,
+                "journal": make(FICHE_JOURNAL_COMPTABLE, self.bob).pk}
+        self.assertEqual(self.client.post(reverse("add_ODCpt_comptable"), data).status_code, 302)
+        self.assertTrue(OPERATION_DIVERSE.objects.filter(libelle="OD légitime").exists())
 
     def test_the_account_can_still_use_its_own_objects(self):
         """Témoin : la restriction ne doit pas bloquer l'usage légitime."""

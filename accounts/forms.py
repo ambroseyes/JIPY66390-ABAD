@@ -1,3 +1,5 @@
+import re
+
 
 from django import forms
 from django.contrib.auth.password_validation import password_validators_help_text_html, validate_password
@@ -63,6 +65,13 @@ class UserPasswordConfirmForm(SetPasswordForm):
 
 
 class UserEntrepriseForm(forms.ModelForm):
+    # Saisie plus large que 14 caractères : le SIRET se note souvent « 123 456 789 00012 » ; les espaces sont retirés
+    # avant que le modèle ne contrôle les 14 chiffres et l'unicité.
+    numero_siret = forms.CharField(label="Numéro de siret", max_length=30, help_text="14 chiffres")
+
+    def clean_numero_siret(self):
+        return re.sub(r"[ \u00a0\u202f]", "", self.cleaned_data["numero_siret"])
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['cplt_adresse'].widget.attrs.update({

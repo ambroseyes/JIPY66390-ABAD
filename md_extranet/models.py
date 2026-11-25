@@ -1,6 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import User
 
+from md_extranet.telephone import TELEPHONE_INTERNATIONAL
+
 
 
 class FICHE_EXTRANET(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
@@ -17,11 +19,12 @@ class FICHE_EXTRANET(models.Model):  # noqa: N801 - nom historique de modèle : 
     code_postal = models.CharField("Code postal", max_length=200)
     ville = models.CharField("Ville", max_length=200)
     pays = models.CharField("Pays", max_length=200)
-    tel = models.PositiveIntegerField(
-        "Téléphone"
+    tel = models.CharField(
+        "Téléphone", max_length=16, validators=[TELEPHONE_INTERNATIONAL],
+        help_text="Format international, par exemple +33612345678"
     )
-    portable = models.PositiveIntegerField(
-        "Portable",
+    portable = models.CharField(
+        "Portable", max_length=16, validators=[TELEPHONE_INTERNATIONAL],
         null=True, 
         blank=True
     )
