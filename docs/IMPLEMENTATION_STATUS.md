@@ -598,3 +598,16 @@ Le réglage explicite l'emporte toujours sur ce défaut.
 **Preuves :** 12 tests (fermée : 4 pages en 404, envoi sans effet, lien absent, connexion intacte ; ouverte : pages, inscription, lien ; défauts vérifiés dans un interpréteur séparé pour production, démonstration, développement, surcharge et valeur invalide) ; 8 sabotages (garde des vues en classe, garde de la page d'accueil, défaut toujours ouvert, défaut sans DEBUG, défaut sans démonstration, lien toujours affiché, contexte constant, garde limitée à la lecture, variable ignorée). Les tests d'inscription existants déclarent désormais explicitement `PUBLIC_SIGNUP=True` au lieu de dépendre du défaut de l'environnement.
 
 **Conséquence à connaître avant la mise en service réelle :** avec l'inscription fermée, le premier gérant d'une installation doit être créé autrement (décision n° 2, incrément suivant).
+
+
+## Incrément : commande de création du premier gérant (2026-11-25)
+
+**Décision n° 2 appliquée.** L'inscription publique étant fermée par défaut en production, la première agence se crée par `python manage.py creer_gerant` (procédure : `docs/ops/PREMIER_GERANT.md`). La commande crée le compte avec un mot de passe inutilisable et son agence, et affiche **un lien d'activation à usage unique** (valable 3 jours, jeton Django de réinitialisation) : la personne choisit elle-même son mot de passe. **Aucune option ne permet d'en fournir un.**
+
+**Écart avec ma proposition initiale :** je proposais « un mot de passe saisi ou un lien d'invitation » ; seul le lien est retenu, parce qu'un mot de passe saisi passerait par la ligne de commande ou l'historique du terminal.
+
+**Audit :** nouvelle action `gerant_cree` (migration `audit/0008_gerant_cree`, simple changement de choix) ; l'événement ne contient ni l'adresse ni le lien.
+
+**Preuves :** 14 tests (création, agence et nom, mot de passe inutilisable, aucune option de mot de passe, parcours complet lien → choix du mot de passe → connexion, lien à usage unique, mot de passe faible refusé, https obligatoire, adresse en doublon sans tenir compte de la casse, adresse invalide ou trop longue, événement sans adresse ni lien, consignes affichées) ; 13 sabotages détectés. **Un sabotage n'avait pas prouvé ce qu'il croyait** (la fuite du lien dans l'audit était « détectée » par un plantage de ma propre mutation, qui utilisait une variable avant sa définition) ; rejoué avec une vraie fuite, il est détecté par l'assertion. CI (876 tests) ; suite complète sur PostgreSQL 16 jetable.
+
+**Non couvert :** l'envoi du lien par e-mail (volontairement : le lien est transmis par l'opérateur) ; la création d'un second gérant (par invitation).
