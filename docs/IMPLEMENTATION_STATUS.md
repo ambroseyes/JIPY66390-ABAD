@@ -499,7 +499,7 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 | C (**fait, voir B2-C**) | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
 | D (**fait, voir B2-D**) | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
 | E (**fait, voir B2-E**) | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
-| F | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
+| F (**examiné, voir ci-dessous ; décisions attendues**) | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
 
 **Décision à prendre par le responsable (inchangée) :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service, désormais avec mot de passe validé) ou être fermée (accès sur invitation seulement) ?
 
@@ -611,3 +611,22 @@ Le réglage explicite l'emporte toujours sur ce défaut.
 **Preuves :** 14 tests (création, agence et nom, mot de passe inutilisable, aucune option de mot de passe, parcours complet lien → choix du mot de passe → connexion, lien à usage unique, mot de passe faible refusé, https obligatoire, adresse en doublon sans tenir compte de la casse, adresse invalide ou trop longue, événement sans adresse ni lien, consignes affichées) ; 13 sabotages détectés. **Un sabotage n'avait pas prouvé ce qu'il croyait** (la fuite du lien dans l'audit était « détectée » par un plantage de ma propre mutation, qui utilisait une variable avant sa définition) ; rejoué avec une vraie fuite, il est détecté par l'assertion. CI (876 tests) ; suite complète sur PostgreSQL 16 jetable.
 
 **Non couvert :** l'envoi du lien par e-mail (volontairement : le lien est transmis par l'opérateur) ; la création d'un second gérant (par invitation).
+
+
+## Point F examiné : documents (GED), constats et décisions à prendre (2026-11-25)
+
+**Examen en lecture seule, aucun changement de code.** Ce que le code montre :
+
+| # | Constat | Gravité | Vérifié |
+|---|---|---|---|
+| F1 | La reprise de la migration `md_GED/0002` ne donne un propriétaire qu'aux documents **ayant un classeur**. Un document sans classeur au moment de la migration garde `user = NULL`. Or toutes les listes filtrent sur `user__in=<agence>` : ce document n'est plus visible ni accessible par personne (pas de fuite, mais une perte d'accès). Les documents créés depuis par l'application reçoivent bien leur propriétaire. | Données existantes seulement ; aucune base réelle mesurée (la base du dépôt est vide) | Lu dans le code (migration et vues) ; non reproduit sur des données |
+| F2 | Le **nom d'un document est unique pour toute la plateforme** (`name unique=True`), alors que le reste du projet a été rendu unique par agence. Conséquences : deux agences ne peuvent pas avoir chacune « Contrat.pdf », et le message « Un document avec ce nom existe déjà » **révèle l'existence d'un document d'une autre agence** (divulgation d'information entre agences). | Moyenne (isolation) | Lu dans `md_GED/models.py` ; non reproduit par un test |
+| F3 | Vingt clés étrangères utilisent `on_delete=DO_NOTHING` dans les modèles (dont celles des documents vers bien, copropriété, propriétaire, contact, bail). Django ne fait alors rien : la base décide, et sur PostgreSQL la suppression d'un objet encore référencé serait refusée par une erreur de base, donc probablement une erreur 500. | À confirmer | **Non vérifié** : je n'ai pas reproduit la suppression ; à tester avant toute conclusion |
+
+**Pourquoi je ne corrige pas F1 maintenant :** la reprise raisonnable (déduire le propriétaire d'un bien, d'un propriétaire, d'un bail… liés au document) est une inférence métier : un document lié à deux objets d'agences différentes serait ambigu. Elle demande ta décision. **Proposition :** migration qui déduit le propriétaire seulement si tous les objets liés concordent, laisse les autres inchangés et les signale par identifiant (comme la reprise des téléphones).
+
+**Proposition pour F2 :** unicité du nom par agence (migration : contrainte `(user, name)` à la place de l'unicité globale, plus contrôle dans le formulaire), sans divulguer l'existence d'un document d'une autre agence.
+
+**Proposition pour F3 :** commencer par un test qui supprime un parent référencé, pour savoir s'il y a réellement une erreur 500, puis choisir `PROTECT`/`RESTRICT` comme pour la comptabilité.
+
+Ces trois points forment un incrément B3 qui n'a pas été commencé.
