@@ -486,7 +486,7 @@ Une relecture indépendante de **mes propres tests** (qui ne les a pas écrits) 
 ### Incident d'environnement et dette découverte
 
 - Une exécution de la suite a échoué avec « No space left on device » (disque presque plein). **Cause d'environnement**, pas de code ; relancée avec succès après nettoyage.
-- Mes tests de logo écrivaient dans le **vrai** dossier `media/` du dépôt : corrigé (dossier temporaire par test, supprimé à la fin). **Dette existante, non traitée ici :** la fabrique de données de test (`tests/factories.py`) crée un fichier `media/dossier-travaux/x.txt` dans le dépôt pour tout test qui n'isole pas `MEDIA_ROOT`. Le fichier n'est pas suivi par Git mais réapparaît à chaque exécution.
+- Mes tests de logo écrivaient dans le **vrai** dossier `media/` du dépôt : corrigé (dossier temporaire par test, supprimé à la fin). **Dette (traitée ensuite : lanceur `src/test_runner.py`, les fichiers de test vont dans un dossier temporaire) :** la fabrique de données de test (`tests/factories.py`) crée un fichier `media/dossier-travaux/x.txt` dans le dépôt pour tout test qui n'isole pas `MEDIA_ROOT`. Le fichier n'est pas suivi par Git mais réapparaît à chaque exécution.
 
 ### Reste à faire : B2 (changements de schéma, **décisions du responsable attendues**)
 
