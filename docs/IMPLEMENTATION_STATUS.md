@@ -577,3 +577,24 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Preuves :** 11 tests (dont la conversion de lignes de l'ancien schéma, avec des valeurs qui tiennent dans l'ancienne colonne entière) ; 12 sabotages détectés (plafond de 15 chiffres, national à 9 ou 10 chiffres, conversion +33, séparateurs insécables, portable vide enregistré en texte, préfixe 00, conversion de migration, numéros dans le journal, absence de signalement, longueur de colonne, saisie non normalisée, numéros douteux non comptés). Deux sabotages rejoués : le premier tour ne s'était pas appliqué. CI (850 tests) et suite complète sur PostgreSQL 16 jetable (850) verts. Sur PostgreSQL, mon premier jeu de données de test dépassait la limite de l'ancienne colonne entière : c'est exactement l'ancien défaut, corrigé dans le test.
 
 **Corrigé en passant :** l'outil que j'utilise avait écrit de vrais caractères insécables dans le code et les tests des incréments B2-C et B2-E (invisibles à la relecture) ; remplacés par des échappements ` ` et ` ` lisibles.
+
+
+## Incrément : l'inscription publique devient un réglage, fermée par défaut en production (2026-11-25)
+
+**Décision n° 1 appliquée.** Une inscription ouverte crée, pour n'importe qui, une agence vide avec son gérant : acceptable sur une plateforme de démonstration à données fictives, pas sur une installation réelle.
+
+**Réglage :** `DJANGO_PUBLIC_SIGNUP` (`true` ou `false`, toute autre valeur arrête le démarrage).
+
+| Environnement | Valeur par défaut |
+|---|---|
+| Production (ni démonstration ni développement local) | **fermée** |
+| Mode démonstration (`DJANGO_DEMO_MODE=true`) | ouverte |
+| Développement local (`DJANGO_DEBUG=true`) | ouverte |
+
+Le réglage explicite l'emporte toujours sur ce défaut.
+
+**Fermée :** les quatre pages d'inscription (accueil, particulier, professionnel, entreprise) répondent 404, en lecture comme en envoi ; le lien « Pas encore de compte ? » disparaît de la page de connexion ; la connexion des comptes existants est inchangée.
+
+**Preuves :** 12 tests (fermée : 4 pages en 404, envoi sans effet, lien absent, connexion intacte ; ouverte : pages, inscription, lien ; défauts vérifiés dans un interpréteur séparé pour production, démonstration, développement, surcharge et valeur invalide) ; 8 sabotages (garde des vues en classe, garde de la page d'accueil, défaut toujours ouvert, défaut sans DEBUG, défaut sans démonstration, lien toujours affiché, contexte constant, garde limitée à la lecture, variable ignorée). Les tests d'inscription existants déclarent désormais explicitement `PUBLIC_SIGNUP=True` au lieu de dépendre du défaut de l'environnement.
+
+**Conséquence à connaître avant la mise en service réelle :** avec l'inscription fermée, le premier gérant d'une installation doit être créé autrement (décision n° 2, incrément suivant).

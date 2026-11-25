@@ -175,6 +175,7 @@ REGISTRATION_DATA = {"nom": "Dupont", "prenom": "Jean", "email": "jean@exemple.t
     "numero_tel2": "+33698765432", "actived": "on"}
 
 
+@override_settings(PUBLIC_SIGNUP=True)
 class RegistrationViewTests(TestCase):
     def setUp(self):
         self.client.raise_request_exception = False

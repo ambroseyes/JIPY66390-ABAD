@@ -52,9 +52,11 @@ Connectez vous
                     </div>
 
                     <div class="frame-7455 poppins-medium-12">
+                        {% if public_signup %}
                         <a href="{% url 'accounts_register_index' %}" class="btn-compt">
                             <p class="x-de valign-text-middle">Pas encore de compte ?</p>
                         </a>
+                        {% endif %}
                         <a href="{% url 'password_reset' %}" class="btn-reset-password">
                             <p class="x-de valign-text-middle">Mot de passe oublié ?</p>
                         </a>

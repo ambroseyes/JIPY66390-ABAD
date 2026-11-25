@@ -5,7 +5,7 @@ Avant : entier de 16 bits (PostgreSQL : jusqu'à 32 767), message de validation 
 from django.contrib.auth.models import User
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import EntrepriseUserImmo
@@ -26,6 +26,7 @@ def entreprise(**changes):
     return {**values, **changes}
 
 
+@override_settings(PUBLIC_SIGNUP=True)
 class SiretRegistrationTests(TestCase):
     def setUp(self):
         self.client.raise_request_exception = False

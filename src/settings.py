@@ -96,6 +96,11 @@ AUTHENTICATION_BACKENDS = [
 
 # Mode démonstration : plateforme d'essai sur données FICTIVES (voir docs/DEMO.md). Jamais en production réelle.
 DEMO_MODE = _env_bool('DJANGO_DEMO_MODE', 'false')
+
+# Inscription publique (création libre d'une agence depuis la page de connexion). FERMÉE par défaut en production : elle crée
+# pour n'importe qui une agence vide, acceptable seulement sur une plateforme de démonstration ou en développement local.
+# Les comptes se créent alors par invitation. Le réglage explicite l'emporte toujours sur ce défaut.
+PUBLIC_SIGNUP = _env_bool('DJANGO_PUBLIC_SIGNUP', 'true' if (DEMO_MODE or DEBUG) else 'false')
 # Le moteur d'e-mail se choisit par l'environnement ; en démo, par défaut, les e-mails (liens d'invitation) s'affichent
 # dans la console du serveur plutôt que de partir vers de vraies boîtes.
 EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or (
@@ -146,6 +151,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.demo',
+                'core.context_processors.public_signup',
             ],
         },
     },
