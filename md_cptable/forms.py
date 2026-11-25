@@ -1,3 +1,6 @@
+import re
+from decimal import Decimal
+
 from django import forms
 from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
@@ -75,6 +78,27 @@ class PaiementBancaireAPIForm(forms.ModelForm):
         return valeur
 
 
+MONTANT_OD = re.compile(r"\A\d{1,10}(?:[.,]\d{1,2})?\Z")
+ESPACES_DE_MILLIERS = dict.fromkeys(map(ord, " \u00a0\u202f"))
+MESSAGE_MONTANT = "Saisissez un montant positif avec au plus deux décimales, par exemple 1250,50."
+
+
+def normaliser_montant(saisie):
+    """Montant saisi (virgule ou point, espaces de milliers) -> texte canonique « 1250.50 » ; None si vide.
+
+    Lève ValidationError pour tout ce qui n'est pas un montant strictement positif de 10 chiffres et 2 décimales au plus.
+    """
+    texte = (saisie or "").translate(ESPACES_DE_MILLIERS)
+    if not texte:
+        return None
+    if not MONTANT_OD.match(texte):
+        raise forms.ValidationError(MESSAGE_MONTANT)
+    montant = Decimal(texte.replace(",", "."))
+    if montant <= 0:
+        raise forms.ValidationError(MESSAGE_MONTANT)
+    return format(montant, "f")
+
+
 class OperationDiverseForm(forms.ModelForm):
 
     class Meta:
@@ -84,6 +108,22 @@ class OperationDiverseForm(forms.ModelForm):
                     'journal', 'ref_piece', 'libelle', 'debit',
                     'credit', 'date_op',
                 ]
+
+    def clean_debit(self):
+        return normaliser_montant(self.cleaned_data.get("debit"))
+
+    def clean_credit(self):
+        return normaliser_montant(self.cleaned_data.get("credit"))
+
+    def clean(self):
+        cleaned = super().clean()
+        # Une erreur de format est déjà signalée sur le champ : n'ajouter que le défaut propre à la paire.
+        if "debit" in cleaned and "credit" in cleaned:
+            if cleaned["debit"] and cleaned["credit"]:
+                self.add_error("credit", "Une opération porte un montant au débit ou au crédit, pas les deux.")
+            elif not cleaned["debit"] and not cleaned["credit"]:
+                self.add_error("debit", "Saisissez un montant au débit ou au crédit.")
+        return cleaned
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

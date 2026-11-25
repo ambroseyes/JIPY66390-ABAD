@@ -496,7 +496,7 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 |---|---|---|---|
 | A (**fait, voir B2-A ci-dessous**) | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
 | B | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
-| C | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
+| C (**fait, voir B2-C**) | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
 | D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
 | E | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
 | F | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
@@ -522,3 +522,14 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Non prouvé :** que le verrou `select_for_update` soit réellement pris avant le comptage (pas de test d'ordre comme pour le bail) ; la base seule suffit à empêcher la perte de données, le verrou ne fait qu'éviter un refus tardif.
 
 **Non traité ici (B2) :** autres cascades à examiner (propriétaire, bien, immeuble vers prêts et opérations), points B à F.
+
+
+## Incrément B2-C : validation des montants d'une opération diverse (2026-11-25)
+
+**Règle :** une opération porte un montant au débit **ou** au crédit (jamais les deux, jamais aucun), strictement positif, 10 chiffres au plus avant la virgule et 2 décimales au plus. La saisie accepte la virgule ou le point et les espaces de milliers (y compris insécables) ; elle est stockée normalisée (`1250.50`). Aucune migration : la colonne reste du texte.
+
+**Effet sur l'existant :** une opération déjà enregistrée avec deux montants, aucun ou un texte libre devra être corrigée à sa prochaine modification ; rien n'est réécrit automatiquement.
+
+**Test corrigé en passant :** le test des références forgées n'envoyait aucun montant ; il serait devenu vert pour une autre raison que la protection. Il envoie maintenant un montant valide et un test témoin vérifie qu'une opération légitime est créée.
+
+**Preuves :** 21 tests (31 échecs avant le code) ; 8 sabotages détectés (zéro accepté, deux montants, aucun montant, virgule non convertie, 3 décimales, 11 chiffres, crédit non normalisé, espace insécable) ; CI.
