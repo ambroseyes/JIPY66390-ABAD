@@ -647,3 +647,34 @@ Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est mainten
 **Hypothèses de F1 :** un propriétaire ou un bail donné désigne le compte du document ; deux comptes différents de la **même** agence sont traités comme un conflit (prudence), le document reste à rattacher. Aucune base réelle n'a été mesurée.
 
 **Défaut de modèle remarqué, non corrigé :** le champ du modèle `FICHE_TYPE_INCIDENT` qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire). Le module travaux est hors périmètre de ce lot ; à traiter avec lui.
+
+
+## Bilan de la série B1 à B3 et reste à faire (2026-11-25)
+
+**Fait et vérifié** (chaque ligne : tests écrits d'abord, sabotages, CI ; PostgreSQL 16 jetable pour tout ce qui touche la base) :
+
+| Lot | Contenu |
+|---|---|
+| B1 | Sécurité et robustesse des anciennes applications sans changement de schéma (limitation des essais, déconnexion en POST, inscription robuste, logo, désinscription, mandats, messages). Correctifs ultérieurs : inscription face à une valeur trop longue, écriture du logo impossible, panne du cache. |
+| B2-A | Suppression comptable refusée si quelque chose en dépend (`RESTRICT`). |
+| B2-C | Montant d'une opération diverse : débit ou crédit, positif, 2 décimales. |
+| B2-B | Montants des prêts décimaux et bornés. |
+| B2-E | SIRET en texte de 14 chiffres. |
+| B2-D | Téléphones de l'extranet en texte international. |
+| Inscription | Réglage `DJANGO_PUBLIC_SIGNUP`, fermée par défaut en production. |
+| Premier gérant | Commande `creer_gerant` (procédure : `docs/ops/PREMIER_GERANT.md`). |
+| B3 | Documents : nom unique par agence, propriétaire repris, 21 clés en `RESTRICT`. |
+| Outillage | Les fichiers créés par les tests vont dans un dossier temporaire. |
+
+**Reste à faire, techniquement (non commencé) :**
+
+1. **42 clés `CASCADE` entre objets métier subsistent** (hors comptes et agences). Celles qu'un écran peut déclencher : la suppression d'un **dossier de travaux** emporte ses interventions, ordres de service, photos, propositions et demandes d'avis ; celle d'un **mandat ou projet** emporte ses « autres informations » ; celle d'un **prêt** emporte ses échéances (voulu) ; celle d'une **fiche extranet** emporte ses liens avec propriétaires, locataires et contacts. La question à trancher est de savoir si chacune de ces cascades est voulue ; la confirmation devrait au moins lister ce qui sera supprimé, comme pour le bail.
+2. **Module travaux :** le champ qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) dans trois modèles (photo de sinistre, carnet de bord, type d'incident), et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire : impossible à créer en un seul enregistrement). À traiter avec ce module.
+3. **Reprise des téléphones :** l'hypothèse « 9 chiffres = numéro français » convertirait à tort un numéro étranger de 9 chiffres (décision n° 4 du responsable).
+4. **Documents orphelins :** ceux que la migration n'a pas pu rattacher (aucun lien, ou comptes différents) restent invisibles et bloquent la suppression du compte qui possède l'un de leurs objets liés ; ils doivent être rattachés à la main.
+
+**Reste à faire, par le responsable (rien de tout cela ne se fait par le code) :**
+
+- **SEC-04 : rotation des secrets** (clé Django, mot de passe de messagerie, base SQLite de l'historique Git), procédure dans `docs/ops/ROTATION_SECRETS.md`. Tant qu'elle n'est pas faite : aucun partage du code ni démonstration à l'extérieur.
+- Clarification des droits sur le code, et choix de l'hébergement (D4), avant tout partage.
+- Entretiens de terrain (REQ-DEC-02 : non levée). Phases 5 (MOD-00) et 7 (automatisation et IA) toujours suspendues.
