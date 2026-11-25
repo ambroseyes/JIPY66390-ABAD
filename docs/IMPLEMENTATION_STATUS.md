@@ -700,5 +700,12 @@ dans la confirmation des mandats et projets. Tests : `tests/test_cascade_listing
   modèles les amélioreraient, sans migration de données.
 - La vue `DeleteDemandeDevis` du module travaux n'est reliée à aucune route (la route `supprimer_demande_devis` utilise
   `DeleteDossierTravaux`) : code mort à supprimer avec le module.
-- D'autres écrans peuvent encore supprimer en cascade sans l'annoncer (propriétaire, bien, immeuble, copropriété emportent leurs
-  prêts) : `annonce_cascade = True` suffit à les couvrir ; à examiner écran par écran.
+- **Propriétaire, bien, immeuble, copropriété** : aucun écran de l'application ne les supprime (vérifié : tous les appels à
+  `.delete()` des vues). Propriétaire et bien ne se suppriment que par l'administration Django, dont la confirmation liste déjà
+  les cascades avec le même ramasseur ; immeuble et copropriété ne sont pas dans l'administration. Rien à annoncer ailleurs
+  aujourd'hui ; si un écran de suppression est créé pour l'un d'eux, il suffira d'y mettre `annonce_cascade = True`.
+
+**Documents de pilotage ajoutés** (pour les actions du responsable, aucune n'est faite par le code) :
+`docs/ops/TABLEAU_DROITS_CODE.md` (droits sur le code, STRAT-DEC-07, à remplir par le responsable) et
+`docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.md` (recrutement, fiche de notes, synthèse, hypothèses H15 à H19 en complément de la
+trame). Aucune porte n'est déclarée franchie par ces documents.
