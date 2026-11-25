@@ -20,9 +20,10 @@ phone_regex = RegexValidator(
     message="Le numéro de téléphone doit être saisi au format : '+237699806665'. Jusqu'à 15 chiffres autorisés."
 )
 
+# [0-9] et non \d : \d accepterait aussi les chiffres d'autres écritures ; \A et \Z : pas de fin de ligne tolérée.
 numero_siret_regex = RegexValidator(
-    regex=r'^\+?1?\d{14,14}$', 
-    message="Le numéro de siret doit avoir 15 chiffres autorisés."
+    regex=r'\A[0-9]{14}\Z',
+    message="Le numéro de SIRET doit avoir exactement 14 chiffres."
 )
 
 numero_siren_regex = RegexValidator(
@@ -36,8 +37,9 @@ class EntrepriseUserImmo(models.Model):
         on_delete=models.CASCADE, 
         related_name="entrep"
     )
-    numero_siret = models.PositiveSmallIntegerField(
-        verbose_name="Numéro de siret", unique=True, db_index=True,  
+    numero_siret = models.CharField(
+        max_length=14,
+        verbose_name="Numéro de siret", unique=True,
         error_messages={'unique':"Ce numéro est déjà prise en compte"},
         help_text="Numéro de siret",
         validators=[numero_siret_regex]

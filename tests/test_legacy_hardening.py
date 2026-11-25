@@ -175,6 +175,7 @@ REGISTRATION_DATA = {"nom": "Dupont", "prenom": "Jean", "email": "jean@exemple.t
     "numero_tel2": "+33698765432", "actived": "on"}
 
 
+@override_settings(PUBLIC_SIGNUP=True)
 class RegistrationViewTests(TestCase):
     def setUp(self):
         self.client.raise_request_exception = False
@@ -298,7 +299,7 @@ class ExtranetTests(Base):
             tel=123456789, email="cabinet@exemple.test")
         self.url = reverse("update_extranet", args=[self.extranet.pk])
         self.base = {"nom_enseigne": "Cabinet A", "adresse": "1 rue X", "code_postal": "75000", "ville": "Paris",
-                     "pays": "France", "tel": "123456789", "email": "cabinet@exemple.test"}
+                     "pays": "France", "tel": "+33123456789", "email": "cabinet@exemple.test"}
 
     def test_a_new_logo_sent_with_the_modification_is_stored(self):
         response = self.as_alice().post(self.url, {**self.base, "image_logo": SimpleUploadedFile("logo.png", png(), "image/png")})
@@ -323,7 +324,7 @@ class ExtranetTests(Base):
         page = self.as_alice().post(self.url, {**self.base, "image_logo": big})
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "2 Mo")
-        creation = self.client.post(reverse("add_extranet"), {**self.base, "nom_enseigne": "Autre", "tel": "987654321",
+        creation = self.client.post(reverse("add_extranet"), {**self.base, "nom_enseigne": "Autre", "tel": "+33987654321",
                                     "email": "autre@exemple.test", "image_logo": SimpleUploadedFile("gros.png", png(LOGO_LIMIT_BYTES + 1), "image/png")})
         self.assertEqual(creation.status_code, 200)
         self.assertFalse(FICHE_EXTRANET.objects.filter(nom_enseigne="Autre").exists())
@@ -342,7 +343,7 @@ class ExtranetTests(Base):
         with mock.patch("django.core.files.storage.FileSystemStorage._save", side_effect=OSError(chemin_interne)):
             modification = self.as_alice().post(self.url, {**self.base, "nom_enseigne": RENAMED_SHOP,
                                                            "image_logo": SimpleUploadedFile("logo.png", png(), "image/png")})
-            creation = self.client.post(reverse("add_extranet"), {**self.base, "nom_enseigne": "Autre", "tel": "987654321",
+            creation = self.client.post(reverse("add_extranet"), {**self.base, "nom_enseigne": "Autre", "tel": "+33987654321",
                                         "email": "autre@exemple.test", "image_logo": SimpleUploadedFile("logo.png", png(), "image/png")})
         for response in (modification, creation):
             self.assertEqual(response.status_code, 200)

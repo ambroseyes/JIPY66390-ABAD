@@ -495,11 +495,11 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 | Point | Constat | Correction minimale | Risque pour des données existantes |
 |---|---|---|---|
 | A (**fait, voir B2-A ci-dessous**) | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
-| B | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
-| C | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
-| D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
-| E | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
-| F | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
+| B (**fait, voir B2-B**) | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
+| C (**fait, voir B2-C**) | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
+| D (**fait, voir B2-D**) | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
+| E (**fait, voir B2-E**) | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
+| F (**examiné, voir ci-dessous ; décisions attendues**) | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
 
 **Décision à prendre par le responsable (inchangée) :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service, désormais avec mot de passe validé) ou être fermée (accès sur invitation seulement) ?
 
@@ -522,3 +522,111 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Non prouvé :** que le verrou `select_for_update` soit réellement pris avant le comptage (pas de test d'ordre comme pour le bail) ; la base seule suffit à empêcher la perte de données, le verrou ne fait qu'éviter un refus tardif.
 
 **Non traité ici (B2) :** autres cascades à examiner (propriétaire, bien, immeuble vers prêts et opérations), points B à F.
+
+
+## Incrément B2-C : validation des montants d'une opération diverse (2026-11-25)
+
+**Règle :** une opération porte un montant au débit **ou** au crédit (jamais les deux, jamais aucun), strictement positif, 10 chiffres au plus avant la virgule et 2 décimales au plus. La saisie accepte la virgule ou le point et les espaces de milliers (y compris insécables) ; elle est stockée normalisée (`1250.50`). Aucune migration : la colonne reste du texte.
+
+**Effet sur l'existant :** une opération déjà enregistrée avec deux montants, aucun ou un texte libre devra être corrigée à sa prochaine modification ; rien n'est réécrit automatiquement.
+
+**Test corrigé en passant :** le test des références forgées n'envoyait aucun montant ; il serait devenu vert pour une autre raison que la protection. Il envoie maintenant un montant valide et un test témoin vérifie qu'une opération légitime est créée.
+
+**Preuves :** 21 tests (31 échecs avant le code) ; 8 sabotages détectés (zéro accepté, deux montants, aucun montant, virgule non convertie, 3 décimales, 11 chiffres, crédit non normalisé, espace insécable) ; CI.
+
+
+## Incrément B2-B : montants des prêts en décimal, bornés (2026-11-25)
+
+**Changements (migration `md_finance/0005_montants_decimaux_bornes`) :**
+
+- `assurance` et `echeance` d'une échéance passent d'entier à décimal (10 chiffres, 3 décimales), comme capital et intérêts ; les valeurs existantes sont converties sans altération (testé sur des données de l'ancien schéma).
+- Les cinq montants d'une échéance ne peuvent pas être négatifs ; **zéro est permis** (décision n° 5 : capital restant minimum 0). Le montant d'un prêt doit être d'au moins 0,01.
+- Le plafond absurde de 10^23 est supprimé : le numéro d'échéance est limité à 2 147 483 647 (le plus grand entier que la base stocke ; au-delà PostgreSQL répondait par une erreur 500) et les montants à ce que la colonne contient (9 999 999,999).
+
+**Effet sur l'existant :** une échéance déjà enregistrée avec un montant négatif devra être corrigée à sa prochaine modification ; rien n'est réécrit automatiquement.
+
+**Preuves :** 11 tests (9 échecs ou erreurs avant le code) ; 10 sabotages détectés (minimum retiré sur chacun des cinq montants, minimum du prêt, plafond du numéro, assurance sans décimales, migration qui efface l'assurance). **Un de mes sabotages n'avait pas prouvé ce qu'il croyait** : la migration sabotée était détectée par une erreur « non réversible » au nettoyage, pas par la comparaison des valeurs ; rejoué avec une SQL réversible, il est détecté par l'assertion sur les valeurs converties.
+
+**Ce que PostgreSQL a révélé (invisible sur SQLite) :** le test de conversion échouait au nettoyage, car un `TransactionTestCase` vide toutes les tables et PostgreSQL protège le journal d'audit (table en ajout seul). La migration, elle, passait. Le test supprime désormais lui-même ses lignes. Suite complète sur PostgreSQL 16 jetable : 832 tests verts.
+
+
+## Incrément B2-E : SIRET en texte de 14 chiffres (2026-11-25)
+
+**Problème :** le SIRET était un entier de 16 bits. Sur PostgreSQL, aucun SIRET valide (14 chiffres) ne pouvait être enregistré ; les zéros initiaux se perdaient ; le message annonçait 15 chiffres ; un SIRET de 15 chiffres était accepté par le formulaire.
+
+**Traitement (migration `accounts/0007_siret_texte`, décision n° 6) :** colonne texte de 14 caractères, unique ; validation `[0-9]{14}` exacte (pas les chiffres d'autres écritures) ; la saisie « 123 456 789 00012 » (espaces, insécables) est acceptée et normalisée. La migration rétablit les zéros initiaux des valeurs numériques plus courtes (un SIRET fait toujours 14 chiffres).
+
+**Retour arrière :** possible en théorie, mais échouerait dès qu'un SIRET de 14 chiffres existe : à considérer comme irréversible. Aucune donnée réelle n'a été mesurée (la base du dépôt est vide).
+
+**Preuves :** 7 tests dont la conversion de lignes de l'ancien schéma ; sabotages détectés : chiffres non ASCII, unicité retirée, espaces et insécables non retirés, message à 15 chiffres, reprise des zéros retirée ou neutralisée, plage 14-15. Un mutant (plage 14-15 seule) survit **par équivalence** : `max_length=14` refuse déjà 15 caractères ; la version renforcée (plage et longueur) est détectée. Une première série de mes sabotages ne s'appliquait pas (l'outil convertissait un échappement dans ma commande) : repérée par le compte d'occurrences, rejouée.
+
+**Ce que PostgreSQL a révélé :** la première exécution échouait, non à cause de la migration mais de ma fabrique de test (valeur de remplissage plus longue qu'une colonne de 14 caractères, ignorée par SQLite). Corrigé (valeurs tronquées à la taille du champ) ; la conversion smallint → texte fonctionne sur PostgreSQL 16, suite complète verte (839 tests).
+
+
+## Incrément B2-D : téléphones de l'extranet en texte international (2026-11-25)
+
+**Problème :** `tel` et `portable` étaient des entiers : le zéro initial se perdait (0612345678 devenait 612345678) et un numéro de plus de 10 chiffres débordait sur PostgreSQL (erreur 500).
+
+**Traitement (migration `md_extranet/0003_telephones_texte`, décisions n° 3 et 4) :**
+
+- Colonnes texte (16 caractères), numéro au schéma international `+33612345678` (8 à 15 chiffres, norme E.164). La saisie accepte `+33 6 12 34 56 78`, `0033…`, et le national français `06 12 34 56 78` / `06.12.34.56.78`, converti en `+33` ; séparateurs permis : espace (y compris insécable), point, tiret. Tout le reste est refusé avec un exemple du schéma attendu (dont `+33 (0)6…`, un numéro sans zéro ni « + », les chiffres d'autres écritures).
+- Le portable, facultatif, est enregistré `NULL` (jamais un texte vide : la contrainte d'unicité par compte ferait collisionner deux fiches sans portable). Un même numéro saisi sous une autre forme est détecté comme doublon.
+- **Valeurs existantes :** un entier de 9 chiffres (zéro initial perdu d'un numéro français) devient `+33…`. Tout autre numéro est **laissé tel quel et signalé** par un avertissement de migration qui ne cite que des identifiants de fiche, jamais un numéro. Ces fiches devront être ressaisies. L'hypothèse « 9 chiffres = numéro français » est celle de la décision n° 4 : un numéro étranger de 9 chiffres serait converti à tort.
+- Retour arrière : à considérer comme impossible dès qu'un numéro en `+33…` existe.
+
+**Preuves :** 11 tests (dont la conversion de lignes de l'ancien schéma, avec des valeurs qui tiennent dans l'ancienne colonne entière) ; 12 sabotages détectés (plafond de 15 chiffres, national à 9 ou 10 chiffres, conversion +33, séparateurs insécables, portable vide enregistré en texte, préfixe 00, conversion de migration, numéros dans le journal, absence de signalement, longueur de colonne, saisie non normalisée, numéros douteux non comptés). Deux sabotages rejoués : le premier tour ne s'était pas appliqué. CI (850 tests) et suite complète sur PostgreSQL 16 jetable (850) verts. Sur PostgreSQL, mon premier jeu de données de test dépassait la limite de l'ancienne colonne entière : c'est exactement l'ancien défaut, corrigé dans le test.
+
+**Corrigé en passant :** l'outil que j'utilise avait écrit de vrais caractères insécables dans le code et les tests des incréments B2-C et B2-E (invisibles à la relecture) ; remplacés par des échappements ` ` et ` ` lisibles.
+
+
+## Incrément : l'inscription publique devient un réglage, fermée par défaut en production (2026-11-25)
+
+**Décision n° 1 appliquée.** Une inscription ouverte crée, pour n'importe qui, une agence vide avec son gérant : acceptable sur une plateforme de démonstration à données fictives, pas sur une installation réelle.
+
+**Réglage :** `DJANGO_PUBLIC_SIGNUP` (`true` ou `false`, toute autre valeur arrête le démarrage).
+
+| Environnement | Valeur par défaut |
+|---|---|
+| Production (ni démonstration ni développement local) | **fermée** |
+| Mode démonstration (`DJANGO_DEMO_MODE=true`) | ouverte |
+| Développement local (`DJANGO_DEBUG=true`) | ouverte |
+
+Le réglage explicite l'emporte toujours sur ce défaut.
+
+**Fermée :** les quatre pages d'inscription (accueil, particulier, professionnel, entreprise) répondent 404, en lecture comme en envoi ; le lien « Pas encore de compte ? » disparaît de la page de connexion ; la connexion des comptes existants est inchangée.
+
+**Preuves :** 12 tests (fermée : 4 pages en 404, envoi sans effet, lien absent, connexion intacte ; ouverte : pages, inscription, lien ; défauts vérifiés dans un interpréteur séparé pour production, démonstration, développement, surcharge et valeur invalide) ; 8 sabotages (garde des vues en classe, garde de la page d'accueil, défaut toujours ouvert, défaut sans DEBUG, défaut sans démonstration, lien toujours affiché, contexte constant, garde limitée à la lecture, variable ignorée). Les tests d'inscription existants déclarent désormais explicitement `PUBLIC_SIGNUP=True` au lieu de dépendre du défaut de l'environnement.
+
+**Conséquence à connaître avant la mise en service réelle :** avec l'inscription fermée, le premier gérant d'une installation doit être créé autrement (décision n° 2, incrément suivant).
+
+
+## Incrément : commande de création du premier gérant (2026-11-25)
+
+**Décision n° 2 appliquée.** L'inscription publique étant fermée par défaut en production, la première agence se crée par `python manage.py creer_gerant` (procédure : `docs/ops/PREMIER_GERANT.md`). La commande crée le compte avec un mot de passe inutilisable et son agence, et affiche **un lien d'activation à usage unique** (valable 3 jours, jeton Django de réinitialisation) : la personne choisit elle-même son mot de passe. **Aucune option ne permet d'en fournir un.**
+
+**Écart avec ma proposition initiale :** je proposais « un mot de passe saisi ou un lien d'invitation » ; seul le lien est retenu, parce qu'un mot de passe saisi passerait par la ligne de commande ou l'historique du terminal.
+
+**Audit :** nouvelle action `gerant_cree` (migration `audit/0008_gerant_cree`, simple changement de choix) ; l'événement ne contient ni l'adresse ni le lien.
+
+**Preuves :** 14 tests (création, agence et nom, mot de passe inutilisable, aucune option de mot de passe, parcours complet lien → choix du mot de passe → connexion, lien à usage unique, mot de passe faible refusé, https obligatoire, adresse en doublon sans tenir compte de la casse, adresse invalide ou trop longue, événement sans adresse ni lien, consignes affichées) ; 13 sabotages détectés. **Un sabotage n'avait pas prouvé ce qu'il croyait** (la fuite du lien dans l'audit était « détectée » par un plantage de ma propre mutation, qui utilisait une variable avant sa définition) ; rejoué avec une vraie fuite, il est détecté par l'assertion. CI (876 tests) ; suite complète sur PostgreSQL 16 jetable.
+
+**Non couvert :** l'envoi du lien par e-mail (volontairement : le lien est transmis par l'opérateur) ; la création d'un second gérant (par invitation).
+
+
+## Point F examiné : documents (GED), constats et décisions à prendre (2026-11-25)
+
+**Examen en lecture seule, aucun changement de code.** Ce que le code montre :
+
+| # | Constat | Gravité | Vérifié |
+|---|---|---|---|
+| F1 | La reprise de la migration `md_GED/0002` ne donne un propriétaire qu'aux documents **ayant un classeur**. Un document sans classeur au moment de la migration garde `user = NULL`. Or toutes les listes filtrent sur `user__in=<agence>` : ce document n'est plus visible ni accessible par personne (pas de fuite, mais une perte d'accès). Les documents créés depuis par l'application reçoivent bien leur propriétaire. | Données existantes seulement ; aucune base réelle mesurée (la base du dépôt est vide) | Lu dans le code (migration et vues) ; non reproduit sur des données |
+| F2 | Le **nom d'un document est unique pour toute la plateforme** (`name unique=True`), alors que le reste du projet a été rendu unique par agence. Conséquences : deux agences ne peuvent pas avoir chacune « Contrat.pdf », et le message « Un document avec ce nom existe déjà » **révèle l'existence d'un document d'une autre agence** (divulgation d'information entre agences). | Moyenne (isolation) | Lu dans `md_GED/models.py` ; non reproduit par un test |
+| F3 | Vingt clés étrangères utilisent `on_delete=DO_NOTHING` dans les modèles (dont celles des documents vers bien, copropriété, propriétaire, contact, bail). Django ne fait alors rien : la base décide, et sur PostgreSQL la suppression d'un objet encore référencé serait refusée par une erreur de base, donc probablement une erreur 500. | À confirmer | **Non vérifié** : je n'ai pas reproduit la suppression ; à tester avant toute conclusion |
+
+**Pourquoi je ne corrige pas F1 maintenant :** la reprise raisonnable (déduire le propriétaire d'un bien, d'un propriétaire, d'un bail… liés au document) est une inférence métier : un document lié à deux objets d'agences différentes serait ambigu. Elle demande ta décision. **Proposition :** migration qui déduit le propriétaire seulement si tous les objets liés concordent, laisse les autres inchangés et les signale par identifiant (comme la reprise des téléphones).
+
+**Proposition pour F2 :** unicité du nom par agence (migration : contrainte `(user, name)` à la place de l'unicité globale, plus contrôle dans le formulaire), sans divulguer l'existence d'un document d'une autre agence.
+
+**Proposition pour F3 :** commencer par un test qui supprime un parent référencé, pour savoir s'il y a réellement une erreur 500, puis choisir `PROTECT`/`RESTRICT` comme pour la comptabilité.
+
+Ces trois points forment un incrément B3 qui n'a pas été commencé.
