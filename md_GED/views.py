@@ -4,6 +4,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from core.scope import utilisateurs_du_perimetre
@@ -96,8 +97,14 @@ def supprimer_classeur(request, ged_id):
         if refus:
             messages.error(request, refus)
         else:
-            classeur.delete()
-            messages.success(request, "Classeur supprimé.")
+            try:
+                with transaction.atomic():
+                    classeur.delete()
+            except IntegrityError:  # un document apparu depuis le comptage : la base refuse (RESTRICT), rien n'est perdu
+                logger.exception("suppression du classeur %s refusée par la base", classeur.pk)
+                messages.error(request, "Un document vient d'être ajouté à ce classeur : il n'a pas été supprimé.")
+            else:
+                messages.success(request, "Classeur supprimé.")
         return redirect("list_classGD")
     return render(request, "md_GD/confirmer.html", {
         "nav_actif": "documents", "titre": f"Supprimer le classeur {classeur.name}",

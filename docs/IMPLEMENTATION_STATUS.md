@@ -630,3 +630,20 @@ Le réglage explicite l'emporte toujours sur ce défaut.
 **Proposition pour F3 :** commencer par un test qui supprime un parent référencé, pour savoir s'il y a réellement une erreur 500, puis choisir `PROTECT`/`RESTRICT` comme pour la comptabilité.
 
 Ces trois points forment un incrément B3 qui n'a pas été commencé.
+
+
+## Incrément B3 : documents (GED) et suppressions refusées au lieu de laisser des références orphelines (2026-11-25)
+
+Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est maintenant vérifié** : avant correction, supprimer l'objet référencé par une clé `DO_NOTHING` réussissait sans erreur, laissait une référence orpheline, et la base le refusait seulement à la validation de la transaction (« The row … has an invalid foreign key »), donc par une erreur 500.
+
+| # | Traitement | Migration |
+|---|---|---|
+| F1 | Un document sans propriétaire reçoit celui de son classeur, de son propriétaire lié ou de son bail lié, **si tous concordent**. Sinon (aucun lien, ou comptes différents), il est laissé tel quel et signalé par identifiant dans l'avertissement de migration (jamais un nom de document). | `md_GED/0004_documents_sans_proprietaire` (données seulement) |
+| F2 | Nom de document unique **par compte** en base (contrainte `user, name`) et **par agence** dans le formulaire ; le nom d'une autre agence ne gêne plus et n'est plus révélé. Message : « Un document de ce nom existe déjà dans votre agence. » | `md_GED/0005_restriction_et_nom_par_compte` |
+| F3 | Les 20 clés `DO_NOTHING` (7 des documents, 13 de `md_travaux`) et la clé « immeuble » des documents (qui valait `CASCADE` : supprimer un immeuble supprimait ses documents en silence) passent en `RESTRICT`. La suppression d'un objet encore référencé est refusée immédiatement. La page de suppression d'un classeur gère le cas d'un document apparu depuis son contrôle (refus expliqué, journalisé). Le site d'administration refuse proprement au lieu de planter. | `md_GED/0005…` et `md_travaux/0004_restriction_des_suppressions` |
+
+**Conséquence à connaître :** `RESTRICT` laisse supprimer un compte entier (tout part dans la même cascade), sauf si un document **sans propriétaire** référence l'un de ses propriétaires ou baux : ce document n'est pas emporté par la cascade et la suppression est refusée, avec la liste des documents en cause. C'est voulu (le document signalé par la migration doit être rattaché ou supprimé), mais c'est un refus de plus pour l'administrateur.
+
+**Hypothèses de F1 :** un propriétaire ou un bail donné désigne le compte du document ; deux comptes différents de la **même** agence sont traités comme un conflit (prudence), le document reste à rattacher. Aucune base réelle n'a été mesurée.
+
+**Défaut de modèle remarqué, non corrigé :** le champ du modèle `FICHE_TYPE_INCIDENT` qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire). Le module travaux est hors périmètre de ce lot ; à traiter avec lui.

@@ -11,11 +11,19 @@ from django.db.models.query import QuerySet
 _unique = itertools.count(1)
 
 
-def make(model, owner, _depth=0):
-    """Crée une instance minimale valide ; les parents obligatoires appartiennent aussi à `owner`."""
+def make(model, owner, _depth=0, **overrides):
+    """Crée une instance minimale valide ; les parents obligatoires appartiennent aussi à `owner`.
+
+    `overrides` impose la valeur d'un champ (par son nom, ou par son `attname` pour une clé brute : `type_incident_id=0`),
+    ce qui permet de casser une dépendance circulaire entre modèles.
+    """
     values = {}
     for field in model._meta.concrete_fields:
         if field.primary_key:
+            continue
+        if field.name in overrides or field.attname in overrides:
+            key = field.name if field.name in overrides else field.attname
+            values[key] = overrides[key]
             continue
         if field.is_relation and field.related_model is User:
             values[field.name] = owner
@@ -66,7 +74,7 @@ def objects_in(context):
     return found
 
 
-def make_old(apps, model, user, _depth=0, **overrides):
+def make_old(apps, model, owner, _depth=0, **overrides):
     """Instance minimale d'un modèle *historique* (mêmes règles que tests.factories.make, sans méthodes du code courant)."""
     values = {}
     for field in model._meta.concrete_fields:
@@ -74,7 +82,7 @@ def make_old(apps, model, user, _depth=0, **overrides):
             continue
         if field.is_relation:
             related = field.related_model
-            values[field.name] = user if related._meta.label == "auth.User" else make_old(apps, related, user, _depth + 1)
+            values[field.name] = owner if related._meta.label == "auth.User" else make_old(apps, related, owner, _depth + 1)
         elif field.get_internal_type() == "DecimalField":
             values[field.name] = decimal.Decimal("1")
         elif field.get_internal_type() in ("IntegerField", "PositiveIntegerField", "BigIntegerField"):
