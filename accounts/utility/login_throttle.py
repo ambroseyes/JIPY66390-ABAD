@@ -16,6 +16,8 @@ import logging
 
 from django.core.cache import cache
 
+from audit.services import adresse_du_client
+
 logger = logging.getLogger("accounts.login_throttle")
 
 MAX_FAILURES = 5
@@ -23,7 +25,7 @@ LOCK_SECONDS = 15 * 60
 
 
 def _key(request, identifier):
-    raw = f"{request.META.get('REMOTE_ADDR', '')}|{(identifier or '').strip().lower()}"
+    raw = f"{adresse_du_client(request) or ''}|{(identifier or '').strip().lower()}"
     return "login-failures:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 

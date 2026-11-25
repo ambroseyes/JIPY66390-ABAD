@@ -1,6 +1,6 @@
 
 from django import forms
-from django.contrib.auth.password_validation import password_validators_help_text_html
+from django.contrib.auth.password_validation import password_validators_help_text_html, validate_password
 from django.utils.functional import lazy
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
@@ -71,6 +71,7 @@ class UserEntrepriseForm(forms.ModelForm):
         })
 
     email = forms.CharField(
+        max_length=150,  # l'adresse sert de nom d'utilisateur (150 caractères au plus)
         label="E-mail", 
         widget=forms.EmailInput(
             attrs={
@@ -113,6 +114,7 @@ class UserEntrepriseForm(forms.ModelForm):
         cd = self.cleaned_data
         if cd['password'] != cd['password2']:
             raise forms.ValidationError('Les deux mots de passe ne correspondent pas')
+        validate_password(cd['password2'])
         return cd['password2']
 
 
@@ -126,6 +128,7 @@ class UserParticularForm(forms.ModelForm):
         })
 
     email = forms.CharField(
+        max_length=150,  # l'adresse sert de nom d'utilisateur (150 caractères au plus)
         label="E-mail", 
         widget=forms.EmailInput(
             attrs={
@@ -177,6 +180,7 @@ class UserParticularForm(forms.ModelForm):
             raise forms.ValidationError(
                 'Les deux mots de passe ne correspondent pas'
             )
+        validate_password(cd['password2'])
         return cd['password2']
 
 
@@ -190,6 +194,7 @@ class UserEtablissementForm(forms.ModelForm):
         })
 
     email = forms.CharField(
+        max_length=150,  # l'adresse sert de nom d'utilisateur (150 caractères au plus)
         label="E-mail", 
         widget=forms.EmailInput(
             attrs={
@@ -230,5 +235,6 @@ class UserEtablissementForm(forms.ModelForm):
         cd = self.cleaned_data
         if cd['password'] != cd['password2']:
             raise forms.ValidationError('Mot de passe non correspondant')
+        validate_password(cd['password2'])
         return cd['password2']
 

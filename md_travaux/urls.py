@@ -25,12 +25,12 @@ urlpatterns = [
         name="add_dossier_travaux"
     ),
     path(
-        "dossiers-travaux/<str:id>/modifier", 
+        "dossiers-travaux/<int:id>/modifier", 
         views.UpdateDossierTravaux.as_view(), 
         name="update_dossier_travaux"
     ),
     path(
-        "dossiers-travaux/<str:id>/supprimer", 
+        "dossiers-travaux/<int:id>/supprimer", 
         views.DeleteDossierTravaux.as_view(), 
         name="supprimer_dossier_travaux"
     ),
@@ -49,12 +49,12 @@ urlpatterns = [
         name="add_demande_devis"
     ),
     path(
-        "demandes-devis/<str:id>/modifier", 
+        "demandes-devis/<int:id>/modifier", 
         views.UpdateDossierTravaux.as_view(), 
         name="update_demande_devis"
     ),
     path(
-        "demandes-devis/<str:id>/supprimer", 
+        "demandes-devis/<int:id>/supprimer", 
         views.DeleteDossierTravaux.as_view(), 
         name="supprimer_demande_devis"
     ),

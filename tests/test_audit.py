@@ -107,7 +107,7 @@ class RecordedEventsTests(TestCase):
         user = User.objects.create_user("marie@agence.fr", "marie@agence.fr", password)
         self.client.post(reverse("accounts_login"), {"email": "marie@agence.fr", "password": "faux-" + secrets.token_hex(4)})
         self.client.post(reverse("accounts_login"), {"email": "marie@agence.fr", "password": password})
-        self.client.get(reverse("accounts_logout"))
+        self.client.post(reverse("accounts_logout"))
         self.assertEqual(self.actions(), [(Action.CONNEXION, Resultat.ECHEC), (Action.CONNEXION, Resultat.SUCCES),
                                           (Action.DECONNEXION, Resultat.SUCCES)])
         failed, ok, _ = AuditEvent.objects.order_by("id")
