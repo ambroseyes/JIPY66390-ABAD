@@ -53,7 +53,7 @@ class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : 
     )
     classeur = models.ForeignKey(
         FICHE_CLASSEUR, 
-        on_delete=models.DO_NOTHING, 
+        on_delete=models.RESTRICT, 
         related_name="documents", 
         verbose_name="Classeur lié", 
         blank=True, 
@@ -62,8 +62,6 @@ class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : 
     name = models.CharField(
         "Nom du document", 
         max_length=200,
-        unique=True,
-        error_messages={"unique":"Un document avec ce nom existe déjà"}
     )
     fichier = models.FileField(
         "Fichier à envoyer", upload_to=chemin_document, storage=stockage_prive, validators=[valider_fichier])
@@ -71,17 +69,17 @@ class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : 
 
     #==================================================================================================================================
     #================== OBJET_DE_LIAISON ==============================================================================================
-    bien = models.ForeignKey(FICHE_BIEN_LOCATIVE_locat, on_delete=models.DO_NOTHING,
+    bien = models.ForeignKey(FICHE_BIEN_LOCATIVE_locat, on_delete=models.RESTRICT,
         related_name='documents_bien', verbose_name="Bien lié", blank=True, null=True)
-    copropriete = models.ForeignKey(FICHE_COPROPRIETE, on_delete=models.DO_NOTHING,
+    copropriete = models.ForeignKey(FICHE_COPROPRIETE, on_delete=models.RESTRICT,
         related_name='documents_copro', verbose_name="Copropriété lié", blank=True, null=True)
-    proprietaire = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.DO_NOTHING,
+    proprietaire = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.RESTRICT,
         related_name='documents_proprio', verbose_name="Propriétaire lié", blank=True, null=True)
-    contact = models.ForeignKey(FICHE_CONTACT_locat, on_delete=models.DO_NOTHING,
+    contact = models.ForeignKey(FICHE_CONTACT_locat, on_delete=models.RESTRICT,
         related_name='documents_contact', verbose_name="Contact lié", blank=True, null=True)
-    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.DO_NOTHING,
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.RESTRICT,
         related_name='documents_bail', verbose_name="Contrat de bail lié", blank=True, null=True)
-    immeuble = models.ForeignKey(FICHE_IMMEUBLE_locat, on_delete=models.CASCADE,
+    immeuble = models.ForeignKey(FICHE_IMMEUBLE_locat, on_delete=models.RESTRICT,
         related_name='documents_immeub', verbose_name="Immeuble lié", blank=True, null=True)
     
 
@@ -90,9 +88,16 @@ class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : 
         related_name='documents_autre',
         blank=True, 
         null=True, 
-        on_delete=models.DO_NOTHING
+        on_delete=models.RESTRICT
     )
     
+
+    class Meta:
+        constraints = [
+            # Unique par compte (le formulaire l'étend à l'agence) et non pour toute la plateforme : un nom d'une autre
+            # agence ne doit ni gêner ni être révélé.
+            models.UniqueConstraint(fields=["user", "name"], name="document_nom_unique_par_compte"),
+        ]
 
     def __str__(self):
         return f"document -- {self.name}"

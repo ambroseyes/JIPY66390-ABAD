@@ -486,7 +486,7 @@ Une relecture indépendante de **mes propres tests** (qui ne les a pas écrits) 
 ### Incident d'environnement et dette découverte
 
 - Une exécution de la suite a échoué avec « No space left on device » (disque presque plein). **Cause d'environnement**, pas de code ; relancée avec succès après nettoyage.
-- Mes tests de logo écrivaient dans le **vrai** dossier `media/` du dépôt : corrigé (dossier temporaire par test, supprimé à la fin). **Dette existante, non traitée ici :** la fabrique de données de test (`tests/factories.py`) crée un fichier `media/dossier-travaux/x.txt` dans le dépôt pour tout test qui n'isole pas `MEDIA_ROOT`. Le fichier n'est pas suivi par Git mais réapparaît à chaque exécution.
+- Mes tests de logo écrivaient dans le **vrai** dossier `media/` du dépôt : corrigé (dossier temporaire par test, supprimé à la fin). **Dette (traitée ensuite : lanceur `src/test_runner.py`, les fichiers de test vont dans un dossier temporaire) :** la fabrique de données de test (`tests/factories.py`) crée un fichier `media/dossier-travaux/x.txt` dans le dépôt pour tout test qui n'isole pas `MEDIA_ROOT`. Le fichier n'est pas suivi par Git mais réapparaît à chaque exécution.
 
 ### Reste à faire : B2 (changements de schéma, **décisions du responsable attendues**)
 
@@ -630,3 +630,51 @@ Le réglage explicite l'emporte toujours sur ce défaut.
 **Proposition pour F3 :** commencer par un test qui supprime un parent référencé, pour savoir s'il y a réellement une erreur 500, puis choisir `PROTECT`/`RESTRICT` comme pour la comptabilité.
 
 Ces trois points forment un incrément B3 qui n'a pas été commencé.
+
+
+## Incrément B3 : documents (GED) et suppressions refusées au lieu de laisser des références orphelines (2026-11-25)
+
+Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est maintenant vérifié** : avant correction, supprimer l'objet référencé par une clé `DO_NOTHING` réussissait sans erreur, laissait une référence orpheline, et la base le refusait seulement à la validation de la transaction (« The row … has an invalid foreign key »), donc par une erreur 500.
+
+| # | Traitement | Migration |
+|---|---|---|
+| F1 | Un document sans propriétaire reçoit celui de son classeur, de son propriétaire lié ou de son bail lié, **si tous concordent**. Sinon (aucun lien, ou comptes différents), il est laissé tel quel et signalé par identifiant dans l'avertissement de migration (jamais un nom de document). | `md_GED/0004_documents_sans_proprietaire` (données seulement) |
+| F2 | Nom de document unique **par compte** en base (contrainte `user, name`) et **par agence** dans le formulaire ; le nom d'une autre agence ne gêne plus et n'est plus révélé. Message : « Un document de ce nom existe déjà dans votre agence. » | `md_GED/0005_restriction_et_nom_par_compte` |
+| F3 | Les 20 clés `DO_NOTHING` (7 des documents, 13 de `md_travaux`) et la clé « immeuble » des documents (qui valait `CASCADE` : supprimer un immeuble supprimait ses documents en silence) passent en `RESTRICT`. La suppression d'un objet encore référencé est refusée immédiatement. La page de suppression d'un classeur gère le cas d'un document apparu depuis son contrôle (refus expliqué, journalisé). Le site d'administration refuse proprement au lieu de planter. | `md_GED/0005…` et `md_travaux/0004_restriction_des_suppressions` |
+
+**Conséquence à connaître :** `RESTRICT` laisse supprimer un compte entier (tout part dans la même cascade), sauf si un document **sans propriétaire** référence l'un de ses propriétaires ou baux : ce document n'est pas emporté par la cascade et la suppression est refusée, avec la liste des documents en cause. C'est voulu (le document signalé par la migration doit être rattaché ou supprimé), mais c'est un refus de plus pour l'administrateur.
+
+**Hypothèses de F1 :** un propriétaire ou un bail donné désigne le compte du document ; deux comptes différents de la **même** agence sont traités comme un conflit (prudence), le document reste à rattacher. Aucune base réelle n'a été mesurée.
+
+**Défaut de modèle remarqué, non corrigé :** le champ du modèle `FICHE_TYPE_INCIDENT` qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire). Le module travaux est hors périmètre de ce lot ; à traiter avec lui.
+
+
+## Bilan de la série B1 à B3 et reste à faire (2026-11-25)
+
+**Fait et vérifié** (chaque ligne : tests écrits d'abord, sabotages, CI ; PostgreSQL 16 jetable pour tout ce qui touche la base) :
+
+| Lot | Contenu |
+|---|---|
+| B1 | Sécurité et robustesse des anciennes applications sans changement de schéma (limitation des essais, déconnexion en POST, inscription robuste, logo, désinscription, mandats, messages). Correctifs ultérieurs : inscription face à une valeur trop longue, écriture du logo impossible, panne du cache. |
+| B2-A | Suppression comptable refusée si quelque chose en dépend (`RESTRICT`). |
+| B2-C | Montant d'une opération diverse : débit ou crédit, positif, 2 décimales. |
+| B2-B | Montants des prêts décimaux et bornés. |
+| B2-E | SIRET en texte de 14 chiffres. |
+| B2-D | Téléphones de l'extranet en texte international. |
+| Inscription | Réglage `DJANGO_PUBLIC_SIGNUP`, fermée par défaut en production. |
+| Premier gérant | Commande `creer_gerant` (procédure : `docs/ops/PREMIER_GERANT.md`). |
+| B3 | Documents : nom unique par agence, propriétaire repris, 21 clés en `RESTRICT`. |
+| Outillage | Les fichiers créés par les tests vont dans un dossier temporaire. |
+
+**Reste à faire, techniquement (non commencé) :**
+
+1. **42 clés `CASCADE` entre objets métier subsistent** (hors comptes et agences). Celles qu'un écran peut déclencher : la suppression d'un **dossier de travaux** emporte ses interventions, ordres de service, photos, propositions et demandes d'avis ; celle d'un **mandat ou projet** emporte ses « autres informations » ; celle d'un **prêt** emporte ses échéances (voulu) ; celle d'une **fiche extranet** emporte ses liens avec propriétaires, locataires et contacts. La question à trancher est de savoir si chacune de ces cascades est voulue ; la confirmation devrait au moins lister ce qui sera supprimé, comme pour le bail.
+2. **Module travaux :** le champ qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) dans trois modèles (photo de sinistre, carnet de bord, type d'incident), et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire : impossible à créer en un seul enregistrement). À traiter avec ce module.
+3. **Reprise des téléphones :** l'hypothèse « 9 chiffres = numéro français » convertirait à tort un numéro étranger de 9 chiffres (décision n° 4 du responsable).
+4. **Documents orphelins :** ceux que la migration n'a pas pu rattacher (aucun lien, ou comptes différents) restent invisibles et bloquent la suppression du compte qui possède l'un de leurs objets liés ; ils doivent être rattachés à la main.
+
+**Reste à faire, par le responsable (rien de tout cela ne se fait par le code) :**
+
+- **SEC-04 : rotation des secrets** (clé Django, mot de passe de messagerie, base SQLite de l'historique Git), procédure dans `docs/ops/ROTATION_SECRETS.md`. Tant qu'elle n'est pas faite : aucun partage du code ni démonstration à l'extérieur.
+- Clarification des droits sur le code, et choix de l'hébergement (D4), avant tout partage.
+- Entretiens de terrain (REQ-DEC-02 : non levée). Phases 5 (MOD-00) et 7 (automatisation et IA) toujours suspendues.

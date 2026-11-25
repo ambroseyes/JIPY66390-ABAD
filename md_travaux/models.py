@@ -218,17 +218,17 @@ class FICHE_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : 
     )
     proprietaire = models.ForeignKey(
         FICHE_PROPRIETAIRE_locat, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='proprio_sinistre_infos',
     )
     location = models.ForeignKey(
         FICHE_LOCATION_locat, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='location_sinistre_infos',
     )
     bien = models.ForeignKey(
         FICHE_BIEN_LOCATIVE_locat, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='bien_sinistre_infos',
     )
 
@@ -428,7 +428,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de mod
     )
     type_travaux = models.ForeignKey(
         "FICHE_TYPE_TRAVAUX", 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         verbose_name="Type de travaux",
         related_name='type_travo_dossier_travaux_infos',
     )
@@ -439,7 +439,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de mod
     )
     proprietaire = models.ForeignKey(
         FICHE_PROPRIETAIRE_locat, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         verbose_name="Propriétaire",
         null=True,
         blank=True,
@@ -447,7 +447,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de mod
     )
     location = models.ForeignKey(
         FICHE_LOCATION_locat, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         verbose_name="Location",
         null=True,
         blank=True,
@@ -455,7 +455,7 @@ class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de mod
     )
     bien = models.ForeignKey(
         FICHE_BIEN_LOCATIVE_locat, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         verbose_name="Bien",
         null=True,
         blank=True,
@@ -521,11 +521,11 @@ class FICHE_TYPE_TRAVAUX(models.Model):  # noqa: N801 - nom historique de modèl
 class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     artisan = models.ForeignKey(
         FICHE_FOURNISSEUR, 
-        on_delete=models.DO_NOTHING
+        on_delete=models.RESTRICT
     )
     sinistre = models.ForeignKey(
         FICHE_SINISTRE, 
-        on_delete=models.DO_NOTHING
+        on_delete=models.RESTRICT
     )
     montant_ht = models.DecimalField(
         "Montant HT",
@@ -641,7 +641,7 @@ class FICHE_PROPOSITION_TRAVAUX(COMMONFIELD_PROPOSITION):  # noqa: N801 - nom hi
     )
     fournisseur = models.ForeignKey(
         FICHE_FOURNISSEUR, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='fournisseur_proposition_travo',
     )
 
@@ -657,7 +657,7 @@ class FICHE_PROPOSITION_SINISTRE(COMMONFIELD_PROPOSITION):  # noqa: N801 - nom h
     )
     fournisseur = models.ForeignKey(
         FICHE_FOURNISSEUR, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='fournisseur_propositions_sinistre',
     )
 
@@ -697,7 +697,7 @@ class FICHE_DEMANDE_AVIS_SINISTRE(COMMONFIELD_DEMANDE_DEVIS):  # noqa: N801 - no
     )
     fournisseur = models.ForeignKey(
         FICHE_FOURNISSEUR, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='fournisseur_demandes_avis_sinistre',
     )
 
@@ -718,7 +718,7 @@ class FICHE_DEMANDE_AVIS_TRAVAUX(COMMONFIELD_DEMANDE_DEVIS):  # noqa: N801 - nom
     )
     fournisseur = models.ForeignKey(
         FICHE_FOURNISSEUR, 
-        on_delete=models.DO_NOTHING,
+        on_delete=models.RESTRICT,
         related_name='fournisseur_demandes_avis_travo',
     )
 

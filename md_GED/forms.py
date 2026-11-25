@@ -1,5 +1,6 @@
 """Formulaires de la GED : classeurs et documents du compte connecté."""
 from django import forms
+from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from core.scope import utilisateurs_du_perimetre
 
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
@@ -26,7 +27,10 @@ class ClasseGDForm(forms.ModelForm):
         return nom
 
 
-class DocumentGDForm(forms.ModelForm):
+class DocumentGDForm(PerAccountUniqueMixin, forms.ModelForm):
+    per_account_unique = ("name",)
+    duplicate_message = "Un document de ce nom existe déjà dans votre agence."
+
     """Les liens vers les biens, copropriétés, contacts, baux et immeubles ne sont pas proposés :
     aucun écran ne permet encore de les créer, et leurs listes ne sont pas limitées à un compte."""
 
@@ -38,7 +42,7 @@ class DocumentGDForm(forms.ModelForm):
         widgets = {"fichier": forms.FileInput()}
 
     def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, user=user, **kwargs)
         mes_classeurs = FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
             else FICHE_CLASSEUR.objects.none()
         mes_proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
