@@ -79,7 +79,7 @@ class EntryAmountTests(TestCase):
                     self.assertIsNone(self._saved())
 
     def test_the_amount_is_normalised_before_storage(self):
-        for saisi, attendu in (("1 234,50", "1234.50"), ("1 234,5", "1234.5"), (" 12,3 ", "12.3"),
+        for saisi, attendu in (("1 234,50", "1234.50"), ("1\u202f234,5", "1234.5"), (" 12,3 ", "12.3"),
                                ("0,01", "0.01"), ("007", "7")):
             with self.subTest(saisi=saisi):
                 OPERATION_DIVERSE.objects.all().delete()

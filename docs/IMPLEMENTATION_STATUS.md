@@ -497,7 +497,7 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 | A (**fait, voir B2-A ci-dessous**) | Supprimer une classe comptable supprime en cascade ses comptes, leurs opérations diverses, leurs prêts et leurs échéances ; la confirmation ne liste rien | `PROTECT` sur les clés concernées + refus avec la liste des éléments dépendants | aucun (pas de donnée touchée) |
 | B (**fait, voir B2-B**) | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
 | C (**fait, voir B2-C**) | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
-| D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
+| D (**fait, voir B2-D**) | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
 | E (**fait, voir B2-E**) | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
 | F | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
 
@@ -561,3 +561,19 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Preuves :** 7 tests dont la conversion de lignes de l'ancien schéma ; sabotages détectés : chiffres non ASCII, unicité retirée, espaces et insécables non retirés, message à 15 chiffres, reprise des zéros retirée ou neutralisée, plage 14-15. Un mutant (plage 14-15 seule) survit **par équivalence** : `max_length=14` refuse déjà 15 caractères ; la version renforcée (plage et longueur) est détectée. Une première série de mes sabotages ne s'appliquait pas (l'outil convertissait un échappement dans ma commande) : repérée par le compte d'occurrences, rejouée.
 
 **Ce que PostgreSQL a révélé :** la première exécution échouait, non à cause de la migration mais de ma fabrique de test (valeur de remplissage plus longue qu'une colonne de 14 caractères, ignorée par SQLite). Corrigé (valeurs tronquées à la taille du champ) ; la conversion smallint → texte fonctionne sur PostgreSQL 16, suite complète verte (839 tests).
+
+
+## Incrément B2-D : téléphones de l'extranet en texte international (2026-11-25)
+
+**Problème :** `tel` et `portable` étaient des entiers : le zéro initial se perdait (0612345678 devenait 612345678) et un numéro de plus de 10 chiffres débordait sur PostgreSQL (erreur 500).
+
+**Traitement (migration `md_extranet/0003_telephones_texte`, décisions n° 3 et 4) :**
+
+- Colonnes texte (16 caractères), numéro au schéma international `+33612345678` (8 à 15 chiffres, norme E.164). La saisie accepte `+33 6 12 34 56 78`, `0033…`, et le national français `06 12 34 56 78` / `06.12.34.56.78`, converti en `+33` ; séparateurs permis : espace (y compris insécable), point, tiret. Tout le reste est refusé avec un exemple du schéma attendu (dont `+33 (0)6…`, un numéro sans zéro ni « + », les chiffres d'autres écritures).
+- Le portable, facultatif, est enregistré `NULL` (jamais un texte vide : la contrainte d'unicité par compte ferait collisionner deux fiches sans portable). Un même numéro saisi sous une autre forme est détecté comme doublon.
+- **Valeurs existantes :** un entier de 9 chiffres (zéro initial perdu d'un numéro français) devient `+33…`. Tout autre numéro est **laissé tel quel et signalé** par un avertissement de migration qui ne cite que des identifiants de fiche, jamais un numéro. Ces fiches devront être ressaisies. L'hypothèse « 9 chiffres = numéro français » est celle de la décision n° 4 : un numéro étranger de 9 chiffres serait converti à tort.
+- Retour arrière : à considérer comme impossible dès qu'un numéro en `+33…` existe.
+
+**Preuves :** 11 tests (dont la conversion de lignes de l'ancien schéma, avec des valeurs qui tiennent dans l'ancienne colonne entière) ; 12 sabotages détectés (plafond de 15 chiffres, national à 9 ou 10 chiffres, conversion +33, séparateurs insécables, portable vide enregistré en texte, préfixe 00, conversion de migration, numéros dans le journal, absence de signalement, longueur de colonne, saisie non normalisée, numéros douteux non comptés). Deux sabotages rejoués : le premier tour ne s'était pas appliqué. CI (850 tests) et suite complète sur PostgreSQL 16 jetable (850) verts. Sur PostgreSQL, mon premier jeu de données de test dépassait la limite de l'ancienne colonne entière : c'est exactement l'ancien défaut, corrigé dans le test.
+
+**Corrigé en passant :** l'outil que j'utilise avait écrit de vrais caractères insécables dans le code et les tests des incréments B2-C et B2-E (invisibles à la relecture) ; remplacés par des échappements ` ` et ` ` lisibles.

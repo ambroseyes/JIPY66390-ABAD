@@ -46,7 +46,7 @@ class SiretRegistrationTests(TestCase):
         self.assertEqual(self._stored(), [LEADING_ZERO])
 
     def test_spaces_in_the_usual_grouping_are_accepted_and_removed(self):
-        for saisi in ("123 456 789 00012", "123 456 789 00012", " 12345678900012 "):
+        for saisi in ("123 456 789 00012", "123\u00a0456\u00a0789\u00a000012", " 12345678900012 "):
             with self.subTest(saisi=saisi):
                 EntrepriseUserImmo.objects.all().delete()
                 User.objects.all().delete()
