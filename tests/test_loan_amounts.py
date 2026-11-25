@@ -13,7 +13,7 @@ from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
-from tests.factories import make
+from tests.factories import make, make_old
 
 D = decimal.Decimal
 AMOUNT_FIELDS = ("capital", "interet", "assurance", "echeance", "capital_restant")
@@ -167,25 +167,3 @@ class ConversionKeepsExistingValuesTests(TransactionTestCase):
         converted = new.get_model("md_finance", "FICHE_ECHEANCE").objects.get()
         self.assertEqual((converted.assurance, converted.echeance), (D("25"), D("1040")))
         self.assertIsInstance(converted.assurance, decimal.Decimal)
-
-
-def make_old(apps, model, user, _depth=0):
-    """Instance minimale d'un modèle *historique* (mêmes règles que tests.factories.make, sans méthodes du code courant)."""
-    values = {}
-    for field in model._meta.concrete_fields:
-        if field.primary_key or field.null or field.has_default() or field.blank:
-            continue
-        if field.is_relation:
-            related = field.related_model
-            values[field.name] = user if related._meta.label == "auth.User" else make_old(apps, related, user, _depth + 1)
-        elif field.get_internal_type() == "DecimalField":
-            values[field.name] = D("1")
-        elif field.get_internal_type() in ("IntegerField", "PositiveIntegerField", "BigIntegerField"):
-            values[field.name] = _depth + 1
-        elif field.get_internal_type() == "DateField":
-            values[field.name] = datetime.date(2026, 1, 1)
-        elif field.get_internal_type() == "BooleanField":
-            values[field.name] = False
-        else:
-            values[field.name] = f"v{_depth}-{field.name}"
-    return model.objects.create(**values)

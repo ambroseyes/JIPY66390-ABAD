@@ -64,3 +64,26 @@ def objects_in(context):
         for value in scope.flatten().values() if hasattr(scope, "flatten") else []:
             walk(value)
     return found
+
+
+def make_old(apps, model, user, _depth=0, **overrides):
+    """Instance minimale d'un modèle *historique* (mêmes règles que tests.factories.make, sans méthodes du code courant)."""
+    values = {}
+    for field in model._meta.concrete_fields:
+        if field.primary_key or field.null or field.has_default() or field.blank:
+            continue
+        if field.is_relation:
+            related = field.related_model
+            values[field.name] = user if related._meta.label == "auth.User" else make_old(apps, related, user, _depth + 1)
+        elif field.get_internal_type() == "DecimalField":
+            values[field.name] = decimal.Decimal("1")
+        elif field.get_internal_type() in ("IntegerField", "PositiveIntegerField", "BigIntegerField"):
+            values[field.name] = _depth + 1
+        elif field.get_internal_type() == "DateField":
+            values[field.name] = datetime.date(2026, 1, 1)
+        elif field.get_internal_type() == "BooleanField":
+            values[field.name] = False
+        else:
+            # Tronqué à la taille de la colonne : SQLite l'ignore, PostgreSQL refuse une valeur trop longue.
+            values[field.name] = f"v{_depth}-{field.name}"[:field.max_length]
+    return model.objects.create(**{**values, **overrides})

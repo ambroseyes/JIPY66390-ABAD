@@ -498,7 +498,7 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 | B (**fait, voir B2-B**) | Prêts : `echeance` et `assurance` entiers alors que capital et intérêt sont décimaux ; plafonds absurdes (jusqu'à 10^23) ; aucun minimum sur capital, intérêts, capital restant, montant | décimaux + validateurs de minimum et de maximum | conversion entier → décimal sans perte |
 | C (**fait, voir B2-C**) | Opérations diverses : débit et crédit en texte libre, sans contrôle « un seul des deux, montant positif » | validation du formulaire (sans migration) | aucun |
 | D | Téléphones de l'extranet en entier : le zéro initial est perdu ; un numéro de plus de 10 chiffres déborde sur PostgreSQL (erreur 500) | texte + validateur | **les zéros déjà perdus ne reviennent pas** |
-| E | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
+| E (**fait, voir B2-E**) | SIRET en entier court : **aucun SIRET valide (14 chiffres) ne peut être enregistré sur PostgreSQL** ; le message de validation dit 15 chiffres | texte de 14 chiffres | aucune valeur valide n'a pu être stockée |
 | F | Reprise des documents sans classeur : leur propriétaire reste vide | à examiner avant conclusion | à établir |
 
 **Décision à prendre par le responsable (inchangée) :** l'inscription publique doit-elle rester ouverte (démonstration en libre-service, désormais avec mot de passe validé) ou être fermée (accès sur invitation seulement) ?
@@ -548,3 +548,16 @@ Les relecteurs ont **confirmé** dans le code (preuves avec fichier et ligne dan
 **Preuves :** 11 tests (9 échecs ou erreurs avant le code) ; 10 sabotages détectés (minimum retiré sur chacun des cinq montants, minimum du prêt, plafond du numéro, assurance sans décimales, migration qui efface l'assurance). **Un de mes sabotages n'avait pas prouvé ce qu'il croyait** : la migration sabotée était détectée par une erreur « non réversible » au nettoyage, pas par la comparaison des valeurs ; rejoué avec une SQL réversible, il est détecté par l'assertion sur les valeurs converties.
 
 **Ce que PostgreSQL a révélé (invisible sur SQLite) :** le test de conversion échouait au nettoyage, car un `TransactionTestCase` vide toutes les tables et PostgreSQL protège le journal d'audit (table en ajout seul). La migration, elle, passait. Le test supprime désormais lui-même ses lignes. Suite complète sur PostgreSQL 16 jetable : 832 tests verts.
+
+
+## Incrément B2-E : SIRET en texte de 14 chiffres (2026-11-25)
+
+**Problème :** le SIRET était un entier de 16 bits. Sur PostgreSQL, aucun SIRET valide (14 chiffres) ne pouvait être enregistré ; les zéros initiaux se perdaient ; le message annonçait 15 chiffres ; un SIRET de 15 chiffres était accepté par le formulaire.
+
+**Traitement (migration `accounts/0007_siret_texte`, décision n° 6) :** colonne texte de 14 caractères, unique ; validation `[0-9]{14}` exacte (pas les chiffres d'autres écritures) ; la saisie « 123 456 789 00012 » (espaces, insécables) est acceptée et normalisée. La migration rétablit les zéros initiaux des valeurs numériques plus courtes (un SIRET fait toujours 14 chiffres).
+
+**Retour arrière :** possible en théorie, mais échouerait dès qu'un SIRET de 14 chiffres existe : à considérer comme irréversible. Aucune donnée réelle n'a été mesurée (la base du dépôt est vide).
+
+**Preuves :** 7 tests dont la conversion de lignes de l'ancien schéma ; sabotages détectés : chiffres non ASCII, unicité retirée, espaces et insécables non retirés, message à 15 chiffres, reprise des zéros retirée ou neutralisée, plage 14-15. Un mutant (plage 14-15 seule) survit **par équivalence** : `max_length=14` refuse déjà 15 caractères ; la version renforcée (plage et longueur) est détectée. Une première série de mes sabotages ne s'appliquait pas (l'outil convertissait un échappement dans ma commande) : repérée par le compte d'occurrences, rejouée.
+
+**Ce que PostgreSQL a révélé :** la première exécution échouait, non à cause de la migration mais de ma fabrique de test (valeur de remplissage plus longue qu'une colonne de 14 caractères, ignorée par SQLite). Corrigé (valeurs tronquées à la taille du champ) ; la conversion smallint → texte fonctionne sur PostgreSQL 16, suite complète verte (839 tests).
