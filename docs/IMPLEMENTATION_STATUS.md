@@ -918,3 +918,32 @@ la série B1 évitait l'erreur 500 mais son message global n'était jamais affic
 Tests : `tests/test_error_handlers.py` (13 gestionnaires de l'application), tests des scripts et des réglages dans `tests/test_backup_restore.py`,
 `tests/test_production_settings.py`, `tests/test_synthese_entretiens.py`. **Limite** : la mesure prouve qu'un bloc est parcouru, pas que son contenu est juste ;
 les tests vérifient l'effet de chaque panne et les sabotages montrent qu'ils peuvent échouer.
+
+
+## Phase 5, incrément P5.5 : dossier de preuve PDF d'une échéance (2026-11-26, demande du responsable)
+
+**Fait** (aucune migration ; `md_conformite/dossier_preuve.py`, `views_preuve.py`, `tests/test_dossier_preuve.py` ; produit par un agent en copie de travail isolée,
+puis **relu, fusionné et revérifié** par moi). Page de détail de l'échéance : lien « Dossier de preuve (PDF) », route GET `dossier_preuve_echeance`, ouverte à tout membre
+de l'agence (lecture seule comprise : c'est une lecture) ; autre agence : 404. Le PDF **rassemble** : en-tête (agence, date d'édition), échéance (intitulé, date, statut, date de
+réalisation, notes bornées), règle de la matrice appliquée (code, version, profil, périodicité, source intégrale, dates de consultation et de validation, référence de validation,
+point de départ, alerte si retirée ou hors vigueur ; sinon « Aucune règle de la matrice appliquée : échéance saisie à la main »), pièces (nom, type de fichier, taille et empreinte
+SHA-256 calculées à l'édition depuis le stockage privé, lues par blocs ; un fichier introuvable ou illisible est dit sans chemin serveur et le dossier est quand même produit),
+historique d'audit de l'échéance (date, opération, numéro de compte, jamais l'e-mail ni le texte de source). Il **ne certifie jamais** que l'obligation est remplie : mention en tête,
+en pied et au bas de chaque page. Réponse `application/pdf` en pièce jointe, en-têtes anti-cache, événement d'audit `telechargement_document` écrit seulement APRÈS production du PDF ;
+un échec du rendu est journalisé et donne la page 500 sans détail, sans événement d'audit. Bornes : source 200 000 caractères, notes 1 500, 200 pièces, 200 événements, 6 000 lignes,
+64 Mio par fichier haché. Le texte est dessiné ligne à ligne (comme les quittances) : aucune balise n'est interprétée.
+
+**Vérifié par moi après fusion** : CI 1230 tests ; suite complète PostgreSQL 16 : 1230 tests ; mesure des blocs `except` à travers tous les processus : 109/111 (les 5 gestionnaires du
+code P5.5 sont parcourus, les 2 restants sont les classes `*DemandeDevis` inatteignables, dont les gestionnaires ont été exécutés directement) ; ruff aux règles exactes de la CI : propre ; scan de
+secrets sur les 961 lignes ajoutées : rien (une chaîne longue est le vecteur de test public SHA-256 de « abc »). **PDF regardé** : un dossier généré avec des données fictives, converti en image, est
+lisible et bien structuré (accents, apostrophes, balise `<b>` affichée telle quelle, empreintes, pagination « Page i / n »). L'agent rapporte 55 tests, 21 sabotages détectés (que je n'ai pas rejoués)
+et un défaut trouvé par PostgreSQL (le caractère NUL est refusé dans un champ texte ; le test a été corrigé).
+
+**Limites connues** : le « nom de fichier d'origine » n'est pas disponible (la GED ne conserve que le nom aléatoire et le nom saisi) ; tout caractère que l'encodage cp1252 ne représente pas devient « ? »,
+donc les alphabets non latins sont perdus sans que le dossier le signale ; les espaces multiples de la source sont réduits (les sauts de ligne sont conservés) ; la génération est synchrone, avec hachage de
+jusqu'à 200 pièces, et le temps de requête n'a pas été mesuré ; les bornes sont des valeurs choisies, pas validées par le métier ; `views_preuve.py` importe deux fonctions privées de `views.py`
+(`_echeances_de_l_agence`, `_regle_perimee`). **Défauts de présentation vus sur le PDF réel** : les blocs de pièces sont serrés (le titre d'une pièce colle à l'empreinte de la précédente) et les lignes
+d'audit sont verbeuses (« operation=creee », libellé d'action complet) avec un saut de page possible au milieu d'un événement.
+
+**Phase 5 : état.** P5.1, P5.2, P5.3, P5.5, la structure de la matrice, le lien échéance ↔ règle et l'échéance suivante sont faits. **La Phase 5 n'est pas terminée** : le contenu de la matrice reste à
+fournir par un juriste (REQ-DEC-05 et 20) et aucun entretien ni pilote n'existe ; aucune règle réelle n'a jamais traversé ce code. Aucune porte n'est déclarée franchie.

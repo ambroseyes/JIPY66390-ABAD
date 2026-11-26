@@ -46,7 +46,7 @@ démarre sans ton GO écrit pour la phase concernée.
 | P5.2 | Pièces jointes aux échéances via la GED privée existante | 6 à 8 | **FAIT** (2026-11-26) |
 | P5.3 | Alertes d'accueil : en retard, à venir | 4 à 6 | **FAIT** (2026-11-26) |
 | P5.4 | Matrice **versionnée en données** et moteur **fail-closed** (règle inconnue ou sans source : rien n'est affirmé) | 14 à 20 | **structure FAITE** (2026-11-26, matrice vide) ; le contenu et le branchement attendent la **matrice validée par un juriste** |
-| P5.5 | Dossier de preuve en PDF (échéance, pièces, source de la règle, date) | 8 à 12 | P5.4 | **(EN COURS le 2026-11-26 : agent en copie isolée)**
+| P5.5 | Dossier de preuve en PDF (échéance, pièces, source de la règle, date) | 8 à 12 | P5.4 | **FAIT (2026-11-26)**
 
 À capacité de 6 h par semaine : environ 7 à 10 semaines. P5.1 à P5.3 ne dépendent pas de la matrice : elles peuvent commencer
 dès le GO, pendant que le juriste travaille.
