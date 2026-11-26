@@ -126,11 +126,11 @@ class RegleConformite(models.Model):
         ce contrôle et l'écriture qui suit.
         """
         if self.pk is None:
-            return
+            return None
         lignes = type(self).objects.select_for_update() if verrouiller else type(self).objects
         ancien = lignes.filter(pk=self.pk).first()
         if ancien is None or ancien.statut == self.BROUILLON:
-            return
+            return ancien
         modifies = [f.name for f in self._meta.concrete_fields
                     if f.name not in self.CHAMPS_LIBRES and getattr(ancien, f.name) != getattr(self, f.name)]
         transition_permise = (ancien.statut, self.statut) in {(self.VALIDEE, self.VALIDEE), (self.VALIDEE, self.RETIREE),
@@ -138,6 +138,30 @@ class RegleConformite(models.Model):
         if modifies or not transition_permise:
             raise ValidationError(
                 "Une règle validée ne se modifie pas et une règle retirée est définitive : créez une nouvelle version.")
+        return ancien
+
+    def _operation_a_journaliser(self, ancien):
+        """Ce qu'il faut inscrire dans la piste d'audit après cette écriture, ou None si rien n'a changé."""
+        if ancien is None:
+            return "creee"
+        if ancien.statut != self.statut:
+            return "validee" if self.statut == self.VALIDEE else "retiree"
+        changes = any(getattr(ancien, f.name) != getattr(self, f.name)
+                      for f in self._meta.concrete_fields if f.name not in self.CHAMPS_LIBRES)
+        return "modifiee" if changes else None
+
+    def _journaliser(self, operation):
+        """Piste d'audit : qui a fait quoi sur quelle règle. Jamais la source ni la référence de validation.
+
+        Appelé APRÈS la transaction d'écriture : une panne de la piste est journalisée par le service d'audit et ne bloque jamais
+        le changement (et ne peut pas abîmer la transaction en cours).
+        """
+        from audit import context  # import tardif : l'audit dépend de l'organisation, pas du modèle de la matrice
+        from audit.models import Action
+        from audit.services import record
+        record(Action.REGLE_CONFORMITE, request=context.current_request(), objet_type=self._meta.label_lower,
+               objet_id=self.pk, details={"operation": operation, "code": self.code, "version": self.version,
+                                          "statut": self.statut})
 
     def clean(self):
         super().clean()
@@ -147,8 +171,11 @@ class RegleConformite(models.Model):
 
     def save(self, *args, **kwargs):
         with transaction.atomic():  # contrôle et écriture ensemble, sous verrou : une validation concurrente ne peut pas être écrasée
-            self._verifier_immuabilite(verrouiller=True)
+            ancien = self._verifier_immuabilite(verrouiller=True)
+            operation = self._operation_a_journaliser(ancien)
             super().save(*args, **kwargs)
+        if operation:
+            self._journaliser(operation)
 
     def delete(self, *args, **kwargs):
         with transaction.atomic():

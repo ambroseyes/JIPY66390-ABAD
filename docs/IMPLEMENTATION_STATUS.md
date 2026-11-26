@@ -843,7 +843,7 @@ terminé : le contenu attend un juriste (REQ-DEC-05 et 20). Détail : `docs/MATR
 
 **Non fait** : relier une échéance à une règle, afficher le résultat du moteur dans l'application, dossier de preuve en PDF (P5.5), toute
 règle réelle. **Limites connues** : une écriture directe en base contourne le formulaire pour les champs non contraints ; les modifications de
-la matrice par l'administration ne sont pas encore dans la piste d'audit du projet.
+la matrice sont maintenant dans la piste d'audit (voir plus bas).
 
 **Preuves** : `tests/test_matrice_conformite.py` (47 tests, écrits d'abord) ; 25 sabotages détectés (base, modèle, moteur, administration,
 réglage). Trois découvertes utiles : une contrainte `CHECK` laissait passer une périodicité vide (`NULL >= 1` vaut « inconnu » en SQL) ;
@@ -855,3 +855,11 @@ premier jeu de sabotages était faussé par un test déjà en échec à l'état 
 ou un brouillon tout juste validé supprimé, ce qui contredisait « une règle validée ne se modifie pas ». Contrôle et écriture se font maintenant
 dans une transaction sous `SELECT ... FOR UPDATE`. Prouvé sur PostgreSQL 16 : le test qui vérifie que le verrou part (ignoré sur SQLite) passe,
 et il échoue quand on retire le verrou de `save()` ou de `delete()`. Secrets et nommage relus : rien à signaler.
+
+**P5.4, piste d'audit de la matrice (2026-11-26, demande du responsable)** : chaque création, modification d'un brouillon, validation et retrait
+d'une règle est inscrit dans la piste (`audit.0011`, action `regle_conformite` : code, version, statut, opération, auteur de la requête), depuis le
+modèle donc par tous les chemins (administration comme code) ; sans changement, rien n'est inscrit ; un changement refusé ne laisse aucune trace ;
+la piste ne contient jamais la source ni la référence de validation ; l'écriture se fait après la transaction, donc une panne de la piste ne
+bloque pas le changement. Une suppression de brouillon est déjà journalisée par le journal des suppressions. `tests/test_matrice_audit.py`
+(11 tests, 9 rouges avant), 11 sabotages détectés, dérive de migration vue par le contrôle des migrations de la CI. **Limite levée** : « les
+modifications de la matrice par l'administration ne sont pas dans la piste d'audit » ; il reste qu'une écriture directe en base la contourne.

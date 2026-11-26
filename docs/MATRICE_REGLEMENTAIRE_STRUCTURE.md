@@ -33,9 +33,12 @@ Si la matrice du juriste en demande, ce sera un incrément à part, avec ses tes
    la trace de ce qui a été appliqué).
 3. **Retirée** : définitive (ne revient jamais à validée), non supprimable. Le moteur ne l'utilise plus.
 
-Deux limites à connaître : une écriture directe en base par un administrateur de la base contourne le formulaire (la contrainte de
-base refuse malgré tout de vider une règle validée, mais pas de modifier un champ non contraint) ; et l'administration de Django
-n'enregistre pas encore les modifications de la matrice dans la piste d'audit du projet.
+**Piste d'audit** : chaque création, modification d'un brouillon, validation et retrait d'une règle est inscrit dans la piste d'audit (qui,
+quand, quelle règle : code, version, statut, opération) ; une suppression de brouillon l'est aussi (journal des suppressions). La piste ne
+contient **jamais** le texte de la source ni la référence de validation. Un enregistrement sans changement n'inscrit rien.
+
+Une limite à connaître : une écriture directe en base par un administrateur de la base contourne le formulaire et la piste (la contrainte de
+base refuse malgré tout de vider une règle validée, mais pas de modifier un champ non contraint).
 
 ## 3. Ce que le moteur répond, et jamais plus
 

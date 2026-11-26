@@ -26,6 +26,7 @@ class Action(models.TextChoices):
     GERANT_CREE = "gerant_cree", "Premier gérant créé par la commande d'installation"
     DOCUMENT_RATTACHE = "document_rattache", "Document sans propriétaire rattaché à un compte"
     ECHEANCE_CONFORMITE = "echeance_conformite", "Échéance de conformité (création, modification, faite, rouverte)"
+    REGLE_CONFORMITE = "regle_conformite", "Règle de la matrice réglementaire (création, modification, validation, retrait)"
 
 
 class Resultat(models.TextChoices):
