@@ -22,7 +22,7 @@ from django.utils.text import slugify
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-from audit.models import AuditEvent
+from audit.models import Action, AuditEvent
 from core.services import organisation_de
 from md_conformite.views import OBJET_TYPE, _regle_perimee
 from md_locative.quittances import decouper, nettoyer
@@ -42,6 +42,11 @@ MAX_PIECES = 200
 MAX_EVENEMENTS = 200
 MAX_LIGNES = 6_000                          # borne contre un contenu pathologique
 LONGUEUR_DETAIL = 80
+# Opérations de l'échéance, dites en mots dans l'historique (une opération inconnue est montrée telle quelle, jamais perdue).
+LIBELLES_OPERATION = {
+    "creee": "créée", "modifiee": "modifiée", "faite": "faite", "rouverte": "rouverte", "regle_liee": "règle liée",
+    "regle_detachee": "règle détachée", "piece_ajoutee": "pièce ajoutée", "suivante_creee": "échéance suivante créée",
+}
 
 LARGEUR_PAGE, HAUTEUR_PAGE = A4
 MARGE = 56
@@ -191,6 +196,8 @@ def _blocs_pieces(echeance):
     for numero, piece in enumerate(pieces[:MAX_PIECES], start=1):
         extension = Path(piece.fichier.name or "").suffix.lower() or "(sans extension)"
         lecture = lire_piece(piece.fichier)
+        if numero > 1:
+            blocs.append(("espace", ""))
         blocs += [("gras", f"{numero}. {piece.name}"), ("normal", f"Type de fichier : {extension}")]
         if lecture.motif:
             blocs.append(("normal", lecture.motif))
@@ -229,10 +236,17 @@ def _blocs_historique(echeance):
     for evenement in reversed(affiches):
         quand = timezone.localtime(evenement.horodatage).strftime("%d/%m/%Y %H:%M")
         acteur = f"compte n° {evenement.acteur_id}" if evenement.acteur_id is not None else "compte inconnu"
-        ligne = f"{quand} | {evenement.get_action_display()} | {acteur}"
+        details = evenement.details if isinstance(evenement.details, dict) else {}
+        operation = details.get("operation") if evenement.action == Action.ECHEANCE_CONFORMITE else None
+        if operation:
+            libelle = LIBELLES_OPERATION.get(str(operation), str(operation))
+            details = {cle: valeur for cle, valeur in details.items() if cle != "operation"}
+        else:
+            libelle = evenement.get_action_display()
+        ligne = f"{quand} | {libelle} | {acteur}"
         if evenement.resultat != "succes":
             ligne += f" | résultat : {evenement.resultat}"
-        detail = _details_lisibles(evenement.details)
+        detail = _details_lisibles(details)
         blocs.append(("normal", ligne + (f" | {detail}" if detail else "")))
     return blocs
 

@@ -350,8 +350,8 @@ class HistoriqueTests(Base):
         self.evenement(details={"operation": "faite"})
         self.evenement(details={"operation": "rouverte"})
         t = texte(self.contenu())
-        self.assertLess(t.index("operation=creee"), t.index("operation=faite"))
-        self.assertLess(t.index("operation=faite"), t.index("operation=rouverte"))
+        self.assertLess(t.index("| créée |"), t.index("| faite |"))
+        self.assertLess(t.index("| faite |"), t.index("| rouverte |"))
 
     def test_an_event_without_actor_does_not_break_the_dossier(self):
         AuditEvent.objects.create(action=Action.ECHEANCE_CONFORMITE, objet_type=OBJET, objet_id=str(self.echeance.pk),
@@ -379,6 +379,50 @@ class HistoriqueTests(Base):
 
 
 @ACCEPTER_FICTIVES
+class PresentationTests(Base):
+    """Lisibilité du PDF réel (défauts vus à l'image) : historique court, blocs de pièces aérés."""
+
+    def evenement(self, details=None, action=Action.ECHEANCE_CONFORMITE):
+        return AuditEvent.objects.create(action=action, acteur_id=self.bob.pk, objet_type=OBJET, objet_id=str(self.echeance.pk),
+                                         details=details or {"operation": "creee"})
+
+    def test_an_audit_line_reads_like_a_sentence_not_like_a_record(self):
+        self.evenement(details={"operation": "regle_liee", "regle": "regle-fictive-lien", "version": 2})
+        self.evenement(details={"operation": "piece_ajoutee"})
+        t = texte(self.contenu())
+        self.assertNotIn("operation=", t)
+        self.assertNotIn("(création, modification", t)                  # le long libellé du type d'action
+        self.assertIn("| règle liée |", t)
+        self.assertIn("| pièce ajoutée |", t)
+        self.assertIn("regle=regle-fictive-lien", t)                    # les autres détails restent lisibles
+        self.assertIn("version=2", t)
+
+    def test_an_unknown_operation_is_shown_as_it_is_and_other_actions_keep_their_label(self):
+        self.evenement(details={"operation": "inconnue-future"})
+        self.evenement(action=Action.TELECHARGEMENT_DOCUMENT, details={"type": "dossier_preuve"})
+        t = texte(self.contenu())
+        self.assertIn("| inconnue-future |", t)
+        self.assertIn(Action.TELECHARGEMENT_DOCUMENT.label, t)
+        self.assertIn("type=dossier_preuve", t)
+
+    def test_an_audit_line_is_short_enough_to_stay_on_one_line_in_the_usual_case(self):
+        self.evenement(details={"operation": "creee"})
+        lignes = [ligne for ligne in self.contenu().lignes if "| créée |" in ligne]
+        self.assertEqual(len(lignes), 1)
+        self.assertLess(len(lignes[0]), 70)
+
+    def test_each_piece_block_is_separated_from_the_previous_one_by_a_blank_line(self):
+        self.piece(nom="Première pièce")
+        self.piece(nom="Deuxième pièce")
+        self.piece(nom="Troisième pièce")
+        blocs = list(self.contenu().blocs)
+        for titre in ("2. Deuxième pièce", "3. Troisième pièce"):
+            i = next(n for n, (_, texte_bloc) in enumerate(blocs) if texte_bloc == titre)
+            self.assertEqual(blocs[i - 1], ("espace", ""), titre)
+        i = next(n for n, (_, texte_bloc) in enumerate(blocs) if texte_bloc == "1. Première pièce")
+        self.assertNotEqual(blocs[i - 1], ("espace", ""))              # pas de vide en trop juste après le titre de section
+
+
 class JamaisConformeTests(Base):
     def test_the_word_is_never_an_affirmation_in_any_scenario(self):
         self.piece()
