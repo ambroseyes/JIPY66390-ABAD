@@ -770,3 +770,29 @@ statut binaire. À valider avec H21 (`docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.m
 **Preuves** : `tests/test_conformite.py` (29 tests, écrits d'abord), 15 sabotages détectés (dont deux rejoués : un défaut qui
 plantait au lieu de mal fonctionner, et une contrainte dont je ne connaissais pas la forme dans la migration), CI et PostgreSQL 16.
 **Non testé par les tests** : le verrou `select_for_update` (SQLite l'ignore ; couvert seulement par la lecture du code).
+
+
+## Phase 5, incrément P5.2 : pièces jointes aux échéances, par la GED privée (2026-11-26, GO du responsable)
+
+**Fait** (migration `md_GED.0006`, aucune nouvelle application) :
+- une pièce est un **document de la GED existante** rattaché à une échéance par une clé facultative `FICHE_DOCUMENT.echeance_conformite`
+  : même stockage privé hors du site, mêmes types et taille de fichier, même téléchargement tracé, même nom unique par agence ;
+- une page de détail de l'échéance (clic sur l'intitulé) liste ses pièces, permet d'en déposer, de les télécharger et de les
+  supprimer (par les écrans de la GED : suppression réservée au gérant) ; la liste des échéances affiche le nombre de pièces ;
+- la clé est en **`RESTRICT`** : une échéance qui a des pièces ne se supprime pas (la confirmation l'annonce, le refus est expliqué,
+  une pièce ajoutée en même temps est refusée proprement) ; supprimer tout un compte reste possible ;
+- le dépôt est audité (`piece_ajoutee`, sans le nom de la pièce) ; une panne d'écriture du fichier est expliquée **sans révéler le
+  chemin du serveur** ; une autre agence reçoit 404 pour lire, déposer ou télécharger ; l'échéance et le propriétaire postés sont
+  ignorés ;
+- la page dit que l'outil **ne tire aucune conclusion de conformité** de la présence ou de l'absence d'une pièce.
+
+**Hypothèses déclarées** (aucun entretien) : une pièce par dépôt, sans type de pièce ni date de validité ; pas de pièce partagée entre
+deux échéances (à déposer deux fois) ; mêmes types de fichier que la GED. À valider avec H21.
+
+**Preuves** : `tests/test_conformite_pieces.py` (21 tests, écrits d'abord) ; 15 sabotages détectés dont trois rejoués : un défaut
+masqué par le garde-fou de la base (le test vérifie maintenant le message), un défaut qui plantait (rejoué avec un vrai défaut :
+échéance lue dans la requête), et une dérive de migration que seul le contrôle des migrations de la CI voit (`on_delete` n'agit pas dans
+la base). CI et PostgreSQL 16.
+
+**Constat d'hygiène, non traité** : plusieurs modules de test créent un dossier temporaire à l'import sans jamais le supprimer
+(506 dossiers, 72 Mo laissés dans `/tmp` par mes exécutions) ; à corriger dans un petit incrément d'outillage.

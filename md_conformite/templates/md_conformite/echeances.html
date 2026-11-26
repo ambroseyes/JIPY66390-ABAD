@@ -9,13 +9,14 @@
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des échéances de conformité">
   <table class="tableau">
     <caption class="visuellement-cache">Échéances de conformité de l'agence</caption>
-    <thead><tr><th scope="col">Intitulé</th><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col">Faite le</th><th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr><th scope="col">Intitulé</th><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col">Faite le</th><th scope="col">Pièces</th><th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
     <tbody>{% for e, statut in lignes %}
       <tr>
-        <th scope="row">{{ e.intitule }}</th>
+        <th scope="row"><a class="lien-seul" href="{% url 'detail_echeance_conformite' e.pk %}">{{ e.intitule }}</a></th>
         <td>{{ e.date_echeance|date:"d/m/Y" }}</td>
         <td>{% if statut == EN_RETARD %}<strong>{{ statut }}</strong>{% else %}{{ statut }}{% endif %}</td>
         <td>{{ e.date_realisation|date:"d/m/Y"|default:"—" }}</td>
+        <td>{% if e.nb_pieces %}{{ e.nb_pieces }} pièce{{ e.nb_pieces|pluralize }}{% else %}—{% endif %}</td>
         <td>{{ e.notes|truncatechars:80|default:"—" }}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'modifier_echeance_conformite' e.pk %}" aria-label="Modifier l'échéance {{ e.intitule }}">Modifier</a>

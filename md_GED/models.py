@@ -83,6 +83,10 @@ class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : 
         related_name='documents_immeub', verbose_name="Immeuble lié", blank=True, null=True)
     
 
+    # P5.2 : pièce jointe d'une échéance de conformité. RESTRICT : une échéance qui a des pièces ne se supprime pas.
+    echeance_conformite = models.ForeignKey(
+        "md_conformite.EcheanceConformite", on_delete=models.RESTRICT, related_name="pieces",
+        verbose_name="Échéance de conformité liée", null=True, blank=True, editable=False)
     autre_user = models.ForeignKey(
         FICHE_AUTRE_USER, 
         related_name='documents_autre',

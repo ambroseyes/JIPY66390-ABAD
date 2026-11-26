@@ -4,7 +4,9 @@ import datetime
 from django import forms
 from django.utils import timezone
 
+from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_conformite.models import EcheanceConformite
+from md_GED.models import FICHE_DOCUMENT
 from md_reg.forms import appliquer_les_styles
 
 INTITULE_MAX = 200
@@ -49,3 +51,20 @@ class RealisationForm(forms.Form):
     def clean_date_realisation(self):
         date = self.cleaned_data["date_realisation"] or timezone.localdate()
         return _date_plausible(date, au_plus_tard=timezone.localdate())
+
+
+class PieceEcheanceForm(PerAccountUniqueMixin, forms.ModelForm):
+    """Une pièce jointe : un nom et un fichier (mêmes types et taille que la GED). L'échéance et le compte viennent de la vue."""
+    per_account_unique = ("name",)
+    duplicate_message = "Un document de ce nom existe déjà dans votre agence."
+
+    class Meta:
+        model = FICHE_DOCUMENT
+        fields = ["name", "fichier"]
+        labels = {"name": "Nom de la pièce", "fichier": "Fichier"}
+        widgets = {"fichier": forms.FileInput()}
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        self.fields["fichier"].help_text = "Types acceptés : pdf, images, Word, Excel, texte."
+        appliquer_les_styles(self)

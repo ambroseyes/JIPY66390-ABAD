@@ -3,10 +3,13 @@
 Aucune règle légale ici (voir md_conformite.models). Les actions qui changent le statut sont réservées au POST et relisent
 l'échéance sous verrou : deux personnes qui cliquent en même temps ne laissent pas un état incohérent.
 """
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -17,9 +20,10 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from audit.models import Action
 from audit.services import record
 from core.scope import utilisateurs_du_perimetre
-from md_conformite.forms import EcheanceConformiteForm, RealisationForm
+from md_conformite.forms import EcheanceConformiteForm, PieceEcheanceForm, RealisationForm
 from md_conformite.models import EcheanceConformite
 
+logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
 NAV = "conformite"
 ROUTE_LISTE = "liste_echeances_conformite"
@@ -50,13 +54,44 @@ def _journaliser(request, echeance, operation):
 @login_required(login_url=LOGIN)
 def liste_echeances_conformite(request):
     aujourd_hui = timezone.localdate()
-    toutes = list(_echeances_de_l_agence(request))
+    toutes = list(_echeances_de_l_agence(request).annotate(nb_pieces=Count("pieces")))
     ouvertes = sorted((e for e in toutes if e.statut == EcheanceConformite.A_FAIRE), key=lambda e: (e.date_echeance, e.pk))
     faites = sorted((e for e in toutes if e.statut == EcheanceConformite.FAIT), key=lambda e: (e.date_realisation, e.pk),
                     reverse=True)
     lignes = [(e, e.statut_affiche(aujourd_hui)) for e in (*ouvertes, *faites)]
     return render(request, "md_conformite/echeances.html", {
         "nav_actif": NAV, "lignes": lignes, "EN_RETARD": EcheanceConformite.EN_RETARD, "aujourd_hui": aujourd_hui})
+
+
+def _libelle_pieces(nombre):
+    return f"{nombre} pièce{'s' if nombre > 1 else ''}"
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["GET", "POST"])
+def detail_echeance_conformite(request, pk):
+    """Une échéance, ses pièces (documents de la GED privée) et le dépôt d'une nouvelle pièce."""
+    echeance = get_object_or_404(_echeances_de_l_agence(request), pk=pk)
+    form = PieceEcheanceForm(request.POST or None, request.FILES if request.method == "POST" else None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        piece = form.save(commit=False)
+        piece.user, piece.echeance_conformite = request.user, echeance
+        try:
+            with transaction.atomic():
+                piece.save()
+        except IntegrityError:
+            logger.exception("dépôt d'une pièce refusé par la base (échéance %s)", echeance.pk)
+            form.add_error("name", "Un document de ce nom existe déjà dans votre agence.")
+        except OSError:
+            logger.exception("fichier d'une pièce non enregistré (échéance %s)", echeance.pk)
+            form.add_error(None, "Le fichier n'a pas pu être enregistré. Réessayez ; si cela continue, prévenez l'administrateur.")
+        else:
+            _journaliser(request, echeance, "piece_ajoutee")
+            messages.success(request, "Pièce ajoutée.")
+            return redirect("detail_echeance_conformite", pk=echeance.pk)
+    return render(request, "md_conformite/echeance_detail.html", {
+        "nav_actif": NAV, "echeance": echeance, "form": form, "pieces": echeance.pieces.order_by("-id"),
+        "statut": echeance.statut_affiche(timezone.localdate())})
 
 
 def _formulaire(request, echeance):
@@ -132,7 +167,22 @@ class SupprimerEcheanceConformite(ConfirmDeleteMixin, LoginRequiredMixin, View):
         except EcheanceConformite.DoesNotExist:
             raise Http404 from None
 
+    def extra_details(self, objet):
+        nombre = objet.pieces.count()
+        return [("Pièces jointes (suppression impossible)", _libelle_pieces(nombre))] if nombre else []
+
     def post(self, request, pk, *args, **kwargs):
-        self.get_model(request, pk).delete()
+        echeance = self.get_model(request, pk)
+        nombre = echeance.pieces.count()
+        if nombre:
+            messages.error(request, f"Cette échéance a {_libelle_pieces(nombre)} jointe(s) : supprimez-les d'abord dans Documents.")
+            return redirect("detail_echeance_conformite", pk=echeance.pk)
+        try:
+            with transaction.atomic():
+                echeance.delete()
+        except IntegrityError:  # une pièce apparue depuis le comptage : la base refuse (RESTRICT), rien n'est perdu
+            logger.exception("suppression de l'échéance %s refusée par la base", echeance.pk)
+            messages.error(request, "Une pièce vient d'être ajoutée à cette échéance : elle n'a pas été supprimée.")
+            return redirect("detail_echeance_conformite", pk=echeance.pk)
         messages.success(request, "Échéance supprimée.")
         return redirect(ROUTE_LISTE)
