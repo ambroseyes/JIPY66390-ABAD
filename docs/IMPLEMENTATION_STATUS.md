@@ -1006,5 +1006,14 @@ GO de la Phase 7 donné par le responsable (voir `DECISION_LOG.md`). Périmètre
 - **Aucun planificateur** : personne ne lance la commande ; il faudra un cron, une fois le pilote et le cadre d'usage décidés.
 - **Aucun pilote en production** : le plan de clôture le demande pour la Phase 7 ; la Phase 5 n'y est pas non plus.
 - Le second rappel n'est proposé qu'**après** qu'une personne a envoyé le premier et que 7 jours ont passé : le système ne peut donc jamais enchaîner deux relances sans geste humain.
-- Les textes restent des brouillons **non validés juridiquement** ; une validation « humaine » est un clic de relecture, **pas** une garantie juridique ; tout rôle d'écriture peut valider (pas de double validation) ; un seul interrupteur global (pas de choix par agence) ; l'alerte d'accueil ne compte pas encore les propositions à valider ; pas de notification ; l'envoi par e-mail reste désactivé par défaut (SEC-04).
+- Les textes restent des brouillons **non validés juridiquement** ; une validation « humaine » est un clic de relecture, **pas** une garantie juridique ; tout rôle d'écriture peut valider (pas de double validation) ; un seul interrupteur global (pas de choix par agence) ; pas de notification (l'alerte d'accueil des propositions à valider est faite : voir P7.2 ci-dessous) ; l'envoi par e-mail reste désactivé par défaut (SEC-04).
 - Les conditions du `DECISION_LOG` restent **non levées** : matrice validée par un juriste, entretiens, rotation des secrets, hébergement.
+
+
+### Phase 7, incrément P7.2 : l'accueil signale les propositions à valider (2026-11-26)
+
+L'accueil affiche, dans « à préparer » (ce n'est pas une urgence), une ligne **« N relance(s) proposée(s) automatiquement à valider »** avec la phrase « Rien n'est envoyé tant qu'une personne ne l'a pas relue et validée » et le bouton « Relire et valider » vers la page des relances. Sont comptées : les propositions en brouillon, non validées, dont le loyer est **encore en retard** (échu strictement avant aujourd'hui et non soldé) ; un brouillon manuel, une proposition validée ou un loyer soldé entre-temps n'y sont pas. Cloisonnement par agence ; une seule requête de comptage (le nombre de requêtes ne grandit pas avec le nombre de propositions).
+
+**Preuves.** 22 tests (`tests/test_home_relances_proposees.py`), les 143 tests existants de l'accueil, des loyers et des relances passent toujours ; 12 sabotages détectés (validées ou manuelles comptées, loyer non échu ou soldé compté, agence non cloisonnée, ligne devenue « urgente », pluriel ou lien ou libellé faux, phrase rassurante perdue, une requête par proposition, limite « aujourd'hui »). Un sabotage d'abord non détecté (loyer dont la date a été repoussée) a conduit à trois tests de limites.
+
+**Limites.** Pas de notification par e-mail ni de rappel ; la ligne reste tant qu'une personne n'a pas validé ou supprimé le brouillon ; aucun planificateur ne crée les propositions ; aucune IA.
