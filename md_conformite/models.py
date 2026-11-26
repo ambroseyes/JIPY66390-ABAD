@@ -28,6 +28,10 @@ class EcheanceConformite(models.Model):
     regle = models.ForeignKey("RegleConformite", on_delete=models.RESTRICT, related_name="echeances", null=True, blank=True,
                               editable=False, verbose_name="Règle appliquée")
     point_de_depart = models.DateField("Point de départ du calcul", null=True, blank=True, editable=False)
+    # Suite automatique : l'échéance dont celle-ci est la suivante. SET_NULL : supprimer l'ancienne ne supprime pas la suivante.
+    # La contrainte ci-dessous garantit AU PLUS UNE suivante par échéance : rouvrir puis refaire ne crée jamais de doublon.
+    precedente = models.ForeignKey("self", on_delete=models.SET_NULL, related_name="suivantes", null=True, blank=True,
+                                   editable=False, verbose_name="Échéance précédente")
     cree_le = models.DateTimeField(auto_now_add=True)
     modifie_le = models.DateTimeField(auto_now=True)
 
@@ -35,6 +39,8 @@ class EcheanceConformite(models.Model):
         ordering = ["date_echeance", "pk"]
         indexes = [models.Index(fields=["user", "date_echeance"], name="echeance_conformite_user_date")]
         constraints = [
+            models.UniqueConstraint(fields=["precedente"], condition=Q(precedente__isnull=False),
+                                    name="echeance_conformite_une_seule_suivante"),
             models.CheckConstraint(
                 condition=(Q(regle__isnull=True, point_de_depart__isnull=True)
                            | Q(regle__isnull=False, point_de_depart__isnull=False)),

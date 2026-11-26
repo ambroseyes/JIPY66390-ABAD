@@ -43,6 +43,7 @@
                 {% if form.errors %}
                     <div class="alert alert-danger" role="alert">
                         <ul>
+                            {% for erreur in form.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
                             {% for field in form %}
                             
                                 {% if field.errors %}

@@ -23,6 +23,7 @@ from core.scope import utilisateurs_du_perimetre
 from md_conformite.forms import EcheanceConformiteForm, LienRegleForm, PieceEcheanceForm, RealisationForm
 from md_conformite.models import EcheanceConformite
 from md_conformite.moteur import Etat, evaluer, regles_proposables
+from md_conformite.suite import annoncer_suite, creer_suivante
 
 logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
@@ -191,8 +192,10 @@ def marquer_echeance_faite(request, pk):
             return redirect(ROUTE_LISTE)
         echeance.statut, echeance.date_realisation = EcheanceConformite.FAIT, form.cleaned_data["date_realisation"]
         echeance.save(update_fields=["statut", "date_realisation", "modifie_le"])
+        suite = creer_suivante(request.user, echeance, timezone.localdate())  # même transaction, même verrou
     _journaliser(request, echeance, "faite")
     messages.success(request, "Échéance marquée comme faite.")
+    annoncer_suite(request, suite)
     return redirect(ROUTE_LISTE)
 
 

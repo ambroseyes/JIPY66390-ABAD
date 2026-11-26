@@ -5,6 +5,7 @@ fichier, même téléchargement tracé) rattaché à UNE échéance ; une éché
 pièces existent (RESTRICT, comme le reste de B3) ; l'outil conserve des pièces, il n'en tire aucune conclusion de conformité.
 """
 import datetime
+import errno
 from pathlib import Path
 from unittest import mock
 
@@ -188,6 +189,59 @@ class UploadTests(Base):
         self.assertEqual(b"".join(reponse.streaming_content), CONTENU)
         self.client.force_login(self.carol)
         self.assertEqual(self.client.get(lien).status_code, 404)
+
+
+class FileIOFailureTests(Base):
+    """Échecs d'entrée-sortie FICHIER, au niveau du vrai stockage privé (pas seulement la base) : dépôt, téléchargement, suppression."""
+    CHEMIN_DU_SERVEUR = "/var/interne/secret-disque"
+
+    def fichiers_du_stockage(self):
+        racine = Path(settings.PRIVATE_MEDIA_ROOT)
+        return sorted(str(f) for f in racine.rglob("*") if f.is_file()) if racine.exists() else []
+
+    def test_a_write_failure_of_the_real_storage_is_explained_and_leaves_no_trace(self):
+        self.client.force_login(self.alice)
+        avant = self.fichiers_du_stockage()
+        for erreur in (OSError(self.CHEMIN_DU_SERVEUR), OSError(errno.ENOSPC, "No space left on device", self.CHEMIN_DU_SERVEUR),
+                       PermissionError(errno.EACCES, "Permission denied", self.CHEMIN_DU_SERVEUR)):
+            with self.subTest(erreur=type(erreur).__name__, errno=erreur.errno), \
+                    mock.patch("md_GED.storage.StockagePrive._save", side_effect=erreur), \
+                    self.assertLogs("md_conformite.views", level="ERROR"):
+                reponse = self.deposer(nom=f"Pièce {erreur.errno}")
+            self.assertEqual(reponse.status_code, 200)
+            page = reponse.content.decode()
+            self.assertIn("n&#x27;a pas pu être enregistré", page)
+            self.assertNotIn("secret-disque", page)
+            self.assertNotIn("Permission denied", page)
+            self.assertNotIn("No space left", page)
+        self.assertEqual(FICHE_DOCUMENT.objects.count(), 0)
+        self.assertEqual(self.fichiers_du_stockage(), avant)
+        self.assertFalse(AuditEvent.objects.filter(details__operation="piece_ajoutee").exists())
+
+    def test_a_missing_file_gives_a_404_and_other_read_errors_a_clean_500(self):
+        self.client.force_login(self.alice)
+        document = self.piece()
+        lien = reverse("telecharger_docGD", args=[document.pk])
+        Path(document.fichier.path).unlink()                              # fichier disparu du disque
+        self.assertEqual(self.client.get(lien).status_code, 404)
+        for erreur in (PermissionError(errno.EACCES, "Permission denied", self.CHEMIN_DU_SERVEUR),
+                       OSError(errno.EIO, "Input/output error", self.CHEMIN_DU_SERVEUR)):
+            with self.subTest(erreur=type(erreur).__name__), mock.patch("django.db.models.fields.files.FieldFile.open", side_effect=erreur):
+                reponse = self.client.get(lien)
+            self.assertEqual(reponse.status_code, 500)
+            page = reponse.content.decode()
+            for fuite in ("secret-disque", "Permission denied", "Input/output error", "Traceback"):
+                self.assertNotIn(fuite, page)
+
+    def test_a_failure_to_remove_the_file_still_removes_the_row_and_is_logged_without_reaching_the_user(self):
+        self.client.force_login(self.alice)
+        document = self.piece()
+        with mock.patch("md_GED.storage.StockagePrive.delete", side_effect=PermissionError(errno.EACCES, "Permission denied", self.CHEMIN_DU_SERVEUR)), \
+                self.assertLogs("md_GED.views", level="ERROR"):
+            reponse = self.client.post(reverse("supprimer_docGD", args=[document.pk]), follow=True)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertFalse(FICHE_DOCUMENT.objects.filter(pk=document.pk).exists())
+        self.assertNotIn("secret-disque", reponse.content.decode())
 
 
 class DeletionTests(Base):
