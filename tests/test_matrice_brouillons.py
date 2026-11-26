@@ -6,6 +6,7 @@ le moteur ne produit aucune date à partir d'un brouillon, les règles que la V2
 import io
 import json
 import tempfile
+import unittest.mock as mock
 from copy import deepcopy
 from datetime import date
 from pathlib import Path
@@ -13,6 +14,7 @@ from pathlib import Path
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import IntegrityError, OperationalError
 from django.test import TestCase
 
 from audit.models import Action, AuditEvent
@@ -191,8 +193,9 @@ class DonneesInvalidesTests(TestCase):
 
 class LectureTests(TestCase):
     def ecrire(self, contenu):
-        dossier = tempfile.mkdtemp()
-        chemin = Path(dossier) / "matrice.json"
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        chemin = Path(dossier.name) / "matrice.json"
         chemin.write_text(contenu if isinstance(contenu, str) else json.dumps(contenu), encoding="utf-8")
         return chemin
 
@@ -245,9 +248,75 @@ class CommandeTests(TestCase):
 
     def test_an_invalid_file_is_a_command_error_and_writes_nothing(self):
         contenu = deepcopy(enveloppe(une_regle(periodicite_mois=0)))
-        dossier = tempfile.mkdtemp()
-        chemin = Path(dossier) / "matrice.json"
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        chemin = Path(dossier.name) / "matrice.json"
         chemin.write_text(json.dumps(contenu), encoding="utf-8")
         with self.assertRaises(CommandError):
             self.lancer("--fichier", str(chemin))
         self.assertEqual(RegleConformite.objects.count(), 0)
+
+
+PANNE = "disque plein /var/interne/secret-disque"
+
+
+class PannesDEcritureTests(TestCase):
+    """Une panne de la base en cours d'import n'écrit rien à moitié, n'expose aucun détail interne et se dit clairement."""
+
+    def lancer(self, *args):
+        sortie = io.StringIO()
+        call_command("charger_matrice_brouillons", *args, stdout=sortie)
+        return sortie.getvalue()
+
+    def panne_a_la_quatrieme_ecriture(self, erreur):
+        reelle = RegleConformite.save
+        appels = []
+
+        def save(regle, *args, **kwargs):
+            appels.append(regle.code)
+            if len(appels) == 4:
+                raise erreur
+            return reelle(regle, *args, **kwargs)
+
+        return mock.patch.object(RegleConformite, "save", save)
+
+    def test_a_database_failure_midway_writes_nothing_at_all(self):
+        with self.panne_a_la_quatrieme_ecriture(OperationalError(PANNE)), self.assertRaises(CommandError):
+            self.lancer()
+        self.assertEqual(RegleConformite.objects.count(), 0)
+
+    def test_a_violated_constraint_midway_writes_nothing_at_all(self):
+        with self.panne_a_la_quatrieme_ecriture(IntegrityError(PANNE)), self.assertRaises(CommandError):
+            self.lancer()
+        self.assertEqual(RegleConformite.objects.count(), 0)
+
+    def test_the_message_is_clear_and_never_repeats_the_internal_detail(self):
+        with self.panne_a_la_quatrieme_ecriture(OperationalError(PANNE)), self.assertRaises(CommandError) as erreur:
+            self.lancer()
+        message = str(erreur.exception)
+        self.assertIn("rien n'a été écrit", message)
+        self.assertNotIn("secret-disque", message)
+        self.assertNotIn("Traceback", message)
+
+    def test_the_failure_is_logged_for_the_administrator_with_its_detail(self):
+        with self.panne_a_la_quatrieme_ecriture(OperationalError(PANNE)), self.assertLogs("md_conformite", level="ERROR") as journal, \
+                self.assertRaises(CommandError):
+            self.lancer()
+        self.assertIn("secret-disque", "\n".join(journal.output))
+
+    def test_the_import_can_be_run_again_after_a_failure_and_then_succeeds(self):
+        with self.panne_a_la_quatrieme_ecriture(OperationalError(PANNE)), self.assertRaises(CommandError):
+            self.lancer()
+        self.assertIn("17 brouillon(s) créé(s)", self.lancer())
+
+    def test_a_failure_during_a_dry_run_is_impossible_because_nothing_is_written(self):
+        with self.panne_a_la_quatrieme_ecriture(OperationalError(PANNE)):
+            self.assertIn("17 brouillon(s) seraient créé(s)", self.lancer("--a-blanc"))
+        self.assertEqual(RegleConformite.objects.count(), 0)
+
+    def test_a_failure_while_looking_up_existing_rules_is_also_a_clear_error(self):
+        with mock.patch("md_conformite.matrice_brouillons.RegleConformite.objects") as gestionnaire:
+            gestionnaire.filter.side_effect = OperationalError(PANNE)
+            with self.assertRaises(CommandError) as erreur:
+                self.lancer()
+        self.assertNotIn("secret-disque", str(erreur.exception))

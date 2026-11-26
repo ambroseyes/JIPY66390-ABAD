@@ -37,7 +37,7 @@
                     <td>{{ classe.designation }}</td>
                     <td>
                         <a href="{% url 'update_classe_comptable' classe.id %}">Détail</a>
-                        <a href="{% url 'supprimer_classe_comptable' classe.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_classe_comptable' classe.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}

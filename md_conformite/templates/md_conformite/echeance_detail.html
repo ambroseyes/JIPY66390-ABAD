@@ -8,6 +8,13 @@
   <dt>Statut</dt><dd>{{ statut }}{% if echeance.date_realisation %} le {{ echeance.date_realisation|date:"d/m/Y" }}{% endif %}</dd>
   {% if echeance.notes %}<dt>Notes</dt><dd>{{ echeance.notes|linebreaksbr }}</dd>{% endif %}
 </dl>
+{% if precedente or suivante %}
+<p class="serie" aria-label="Série d'échéances">
+  {% if precedente %}<a class="lien-seul" href="{% url 'detail_echeance_conformite' precedente.pk %}">Échéance précédente ({{ precedente.date_echeance|date:"d/m/Y" }})</a>{% endif %}
+  {% if precedente and suivante %} · {% endif %}
+  {% if suivante %}<a class="lien-seul" href="{% url 'detail_echeance_conformite' suivante.pk %}">Échéance suivante ({{ suivante.date_echeance|date:"d/m/Y" }})</a>{% endif %}
+</p>
+{% endif %}
 <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'modifier_echeance_conformite' echeance.pk %}">Modifier l'échéance</a> <a class="bouton bouton--secondaire" href="{% url 'dossier_preuve_echeance' echeance.pk %}">Dossier de preuve (PDF)</a></div>
 
 <h2>Règle de la matrice</h2>
@@ -53,7 +60,7 @@
         <th scope="row">{{ piece.name }}</th>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'telecharger_docGD' piece.pk %}" aria-label="Télécharger la pièce {{ piece.name }}">Télécharger</a>
-          <a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>

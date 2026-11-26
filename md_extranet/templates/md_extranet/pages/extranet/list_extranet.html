@@ -54,7 +54,7 @@
                     <td>{{ extra.tel }}</td>
                     <td>
                         <a href="{% url 'update_extranet' extra.id %}">Détail</a>
-                        <a href="{% url 'supprimer_extranet' extra.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_extranet' extra.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}

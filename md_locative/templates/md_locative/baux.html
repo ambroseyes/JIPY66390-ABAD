@@ -20,7 +20,7 @@
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'liste_loyers' b.pk %}" aria-label="Voir les loyers du bail {{ b.designation }}">Loyers</a>
           <a class="lien-seul" href="{% url 'modifier_bail' b.pk %}" aria-label="Modifier le bail {{ b.designation }}">Modifier</a>
-          <a class="lien-seul" href="{% url 'supprimer_bail' b.pk %}" aria-label="Supprimer le bail {{ b.designation }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_bail' b.pk %}" aria-label="Supprimer le bail {{ b.designation }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endwith %}{% endfor %}
     </tbody>

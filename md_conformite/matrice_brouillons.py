@@ -51,8 +51,8 @@ def lire_donnees(chemin=DONNEES):
     return contenu
 
 
-def _verifier_regle(regle, vus):
-    """Lève ValueError si la ligne n'est pas importable ; ne regarde rien d'autre que la ligne."""
+def _verifier_regle(regle):
+    """Lève ValueError si la ligne n'est pas importable ; renvoie sa clé (code, profil). Ne regarde rien d'autre que la ligne."""
     if not isinstance(regle, dict):
         raise ValueError("Une règle doit être un objet.")
     if "statut" in regle:
@@ -76,13 +76,10 @@ def _verifier_regle(regle, vus):
     for champ, maximum in LIMITES.items():
         if not regle[champ].strip() or len(regle[champ]) > maximum:
             raise ValueError(f"{code} : {champ} vide ou de plus de {maximum} caractères.")
-    cle = (code, regle["profil"])
-    if cle in vus:
-        raise ValueError(f"{code} : doublon pour ce profil.")
-    vus.add(cle)
+    return code, regle["profil"]
 
 
-def verifier(contenu):
+def verifier_contenu(contenu):
     """Valide tout le contenu avant la moindre écriture ; renvoie la liste des règles."""
     if not isinstance(contenu, dict):
         raise ValueError("Fichier de données : un objet est attendu.")
@@ -91,13 +88,15 @@ def verifier(contenu):
     regles = contenu.get("regles")
     if not isinstance(regles, list) or not regles:
         raise ValueError("Fichier de données sans liste de règles.")
-    vus = set()
-    for regle in regles:
-        _verifier_regle(regle, vus)
+    cles = [_verifier_regle(regle) for regle in regles]
+    for cle in cles:
+        if cles.count(cle) > 1:
+            raise ValueError(f"{cle[0]} : doublon pour ce profil.")
     return regles
 
 
-def texte_source(regle):
+def composer_source(regle):
+    """Texte du champ « source » d'un brouillon : en-tête de non-validation, citation, niveau de vérification, décision et réserves V2."""
     return "\n".join((
         ENTETE_SOURCE,
         f"Source citée (V1) : {regle['source_citee_v1']}",
@@ -112,7 +111,7 @@ def texte_source(regle):
 
 def importer(contenu, *, a_blanc=False):
     """Crée en brouillon les règles absentes. Renvoie ce qui a été (ou serait) créé et ce qui existait déjà."""
-    regles = verifier(contenu)
+    regles = verifier_contenu(contenu)
     creees, presentes = [], []
     with transaction.atomic():
         for regle in regles:
@@ -124,6 +123,6 @@ def importer(contenu, *, a_blanc=False):
             if a_blanc:
                 continue
             RegleConformite(code=regle["code"], profil=regle["profil"], version=VERSION_INITIALE, intitule=regle["intitule"],
-                            periodicite_mois=regle["periodicite_mois"], source=texte_source(regle),
+                            periodicite_mois=regle["periodicite_mois"], source=composer_source(regle),
                             statut=RegleConformite.BROUILLON, fictive=False).save()
     return ResultatImport(creees=tuple(creees), deja_presentes=tuple(presentes))
