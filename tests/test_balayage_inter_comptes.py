@@ -76,7 +76,7 @@ def modeles_de_l_application():
             if m._meta.app_label not in APPLICATIONS_EXCLUES and str(Path(apps.get_app_config(m._meta.app_label).path)).startswith(racine)]
 
 
-def instantane(modeles):
+def contenu_des_tables(modeles):
     """Contenu complet de toutes les tables métier : toute modification, même d'un seul champ, le change."""
     return {m._meta.label: list(m.objects.order_by("pk").values_list()) for m in modeles}
 
@@ -99,7 +99,7 @@ def remettre_les_compteurs_a_un(modeles):
             curseur.execute(requete)
 
 
-def adresses(modele_d_adresse, parametres, identifiants):
+def adresses_a_essayer(modele_d_adresse, parametres, identifiants):
     """Toutes les adresses possibles : chaque paramètre entier prend un des identifiants d'Alice ; un autre type prend un texte neutre."""
     choix = [identifiants if convertisseur in CONVERTISSEURS_ENTIERS else ["x"] for convertisseur, _ in parametres]
     for combinaison in itertools.product(*choix):
@@ -137,7 +137,7 @@ class BalayageInterComptesTests(TestCase):
         cls.marqueurs = marqueurs_de(cls.modeles)
         cls.routes, cls.routes_ignorees = routes_a_parametres()
         cls.identifiants = [1, 2]
-        cls.avant = instantane(cls.modeles)
+        cls.avant = contenu_des_tables(cls.modeles)
 
     def balayer(self, client, methode, identifiants=None):
         """Joue chaque route avec les identifiants d'Alice (ou ceux donnés). Renvoie les violations (texte lisible), vide si tout va bien."""
@@ -145,7 +145,7 @@ class BalayageInterComptesTests(TestCase):
         identifiants = self.identifiants if identifiants is None else identifiants
         for modele_d_adresse, parametres in self.routes:
             with transaction.atomic():
-                for adresse in adresses(modele_d_adresse, parametres, identifiants):
+                for adresse in adresses_a_essayer(modele_d_adresse, parametres, identifiants):
                     reponse = getattr(client, methode)(adresse, {} if methode == "post" else None, follow=False) \
                         if methode == "post" else client.get(adresse, follow=False)
                     if reponse.status_code == 200 and getattr(reponse, "streaming", False):
@@ -155,8 +155,8 @@ class BalayageInterComptesTests(TestCase):
                         fuite = sorted(set(MARQUEUR.findall(corps)) & self.marqueurs)
                         if fuite:
                             violations.append(f"{methode.upper()} {adresse} ({reponse.status_code}) : données d'Alice visibles {fuite[:2]}")
-                if instantane(self.modeles) != self.avant:
-                    changees = [lib for lib, lignes in instantane(self.modeles).items() if lignes != self.avant[lib]]
+                if contenu_des_tables(self.modeles) != self.avant:
+                    changees = [lib for lib, lignes in contenu_des_tables(self.modeles).items() if lignes != self.avant[lib]]
                     violations.append(f"{methode.upper()} {modele_d_adresse} : modification de {changees}")
                 transaction.set_rollback(True)
         return violations
@@ -172,7 +172,7 @@ class BalayageInterComptesTests(TestCase):
         self.client.force_login(self.alice)
         vues = 0
         for modele_d_adresse, parametres in self.routes:
-            for adresse in adresses(modele_d_adresse, parametres, self.identifiants):
+            for adresse in adresses_a_essayer(modele_d_adresse, parametres, self.identifiants):
                 reponse = self.client.get(adresse)
                 if not getattr(reponse, "streaming", False) and set(MARQUEUR.findall(reponse.content.decode("utf-8", "replace"))) & self.marqueurs:
                     vues += 1

@@ -35,7 +35,7 @@ class Analyse:
     anomalies: list = field(default_factory=list)
 
 
-def lire_montant(valeur):
+def lire_montant_strictement_positif(valeur):
     """Montant lu (texte, entier ou décimal) -> `Decimal` à deux décimales, ou None si la valeur est vide.
 
     Lève `ValueError(MOTIF_ILLISIBLE)` pour tout ce qui n'est pas un nombre positif de 10 chiffres et 2 décimales au plus,
@@ -52,10 +52,10 @@ def lire_montant(valeur):
     return montant
 
 
-def _anomalie(identifiant, debit, credit):
+def _evaluer_la_ligne(identifiant, debit, credit):
     """Le motif d'anomalie d'une ligne, ou None ; renvoie aussi les montants lus."""
     try:
-        lu_debit, lu_credit = lire_montant(debit), lire_montant(credit)
+        lu_debit, lu_credit = lire_montant_strictement_positif(debit), lire_montant_strictement_positif(credit)
     except ValueError as erreur:
         return Anomalie(identifiant, str(erreur)), None
     if lu_debit is not None and lu_credit is not None:
@@ -70,7 +70,7 @@ def analyser(lignes):
     convertis, anomalies, total = {}, [], 0
     for identifiant, debit, credit in lignes:
         total += 1
-        anomalie, montants = _anomalie(identifiant, debit, credit)
+        anomalie, montants = _evaluer_la_ligne(identifiant, debit, credit)
         if anomalie is not None:
             anomalies.append(anomalie)
         else:

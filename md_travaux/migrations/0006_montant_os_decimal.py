@@ -9,13 +9,13 @@ from decimal import Decimal
 import django.core.validators
 from django.db import migrations, models
 
-from core.lecture_valeurs import Colonne, convertir_colonnes, lire_honoraire
+from core.lecture_valeurs import Colonne, controler_et_normaliser_colonnes, lire_montant_positif_ou_nul
 
-COLONNES = (Colonne("montant_os", lire_honoraire, obligatoire=True),)
+COLONNES = (Colonne("montant_os", lire_montant_positif_ou_nul, obligatoire=True),)
 
 
 def verifier(apps, schema_editor):
-    convertir_colonnes(apps, schema_editor, "md_travaux", "FICHE_ORDRE_SERVICE", COLONNES, "md_travaux.0006", reecrire=False)
+    controler_et_normaliser_colonnes(apps, schema_editor, "md_travaux", "FICHE_ORDRE_SERVICE", COLONNES, "md_travaux.0006", reecrire=False)
 
 
 def ne_rien_faire(apps, schema_editor):

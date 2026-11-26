@@ -22,7 +22,7 @@ from django.db.models import ProtectedError, RestrictedError
 from django.db.utils import IntegrityError
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
-from core.lecture_valeurs import (MOTIF_ABSENTE, MOTIF_HORS_BORNES, MOTIF_ILLISIBLE, MOTIF_NEGATIF, Colonne, analyser, lire_honoraire,
+from core.lecture_valeurs import (MOTIF_ABSENTE, MOTIF_HORS_BORNES, MOTIF_ILLISIBLE, MOTIF_NEGATIF, Colonne, analyser, lire_montant_positif_ou_nul,
                                   lire_taux, resume_des_anomalies)
 from md_finance.forms import PretImmoForm
 from md_finance.models import FICHE_PRET_IMMOBILIER
@@ -49,7 +49,7 @@ class NettoyageDesDonneesAnciennes:
         return [m for m in anciennes_apps.get_models()
                 if m._meta.app_label in APPLICATIONS_SEMEES and not any(f.name == "user" for f in m._meta.concrete_fields)]
 
-    def nettoyer(self, anciennes_apps):
+    def supprimer_ce_que_le_test_a_cree(self, anciennes_apps):
         anciennes_apps.get_model("auth", "User").objects.filter(username__startswith=PREFIXE_ANCIEN).delete()
         if getattr(self, "_existant", None) is None:
             return
@@ -97,38 +97,38 @@ class LireTauxTests(SimpleTestCase):
                 self.assertEqual(str(contexte.exception), MOTIF_HORS_BORNES)
 
 
-class LireHonoraireTests(SimpleTestCase):
+class LireMontantPositifOuNulTests(SimpleTestCase):
     def test_accepted_spellings_give_the_same_decimal(self):
         for saisie, attendu in {"150": D("150.00"), "150,5": D("150.50"), "150.50 €": D("150.50"), "1 250 €": D("1250.00"),
                                 "1 250,5 EUR": D("1250.50"), "0": D("0.00"), "12 euros": D("12.00"), "9999999999.99": D("9999999999.99")}.items():
             with self.subTest(saisie=saisie):
-                self.assertEqual(lire_honoraire(saisie), attendu)
+                self.assertEqual(lire_montant_positif_ou_nul(saisie), attendu)
 
     def test_zero_is_a_valid_fee(self):
-        self.assertEqual(lire_honoraire("0 €"), D("0.00"))
+        self.assertEqual(lire_montant_positif_ou_nul("0 €"), D("0.00"))
 
     def test_empty_values_mean_no_fee(self):
         for vide in (None, "", "  ", " "):
             with self.subTest(vide=vide):
-                self.assertIsNone(lire_honoraire(vide))
+                self.assertIsNone(lire_montant_positif_ou_nul(vide))
 
     def test_a_negative_amount_has_its_own_reason(self):
         for negatif in ("-5", "- 5 €", D("-1"), -3):
             with self.subTest(valeur=negatif):
                 with self.assertRaises(ValueError) as contexte:
-                    lire_honoraire(negatif)
+                    lire_montant_positif_ou_nul(negatif)
                 self.assertEqual(str(contexte.exception), MOTIF_NEGATIF)
 
     def test_unreadable_values_are_refused_without_the_value(self):
         for illisible in ("abc", "1.234", "1" + "0" * 12, "10 %", "NaN", "1e3", "5 dollars"):
             with self.subTest(valeur=illisible):
                 with self.assertRaises(ValueError) as contexte:
-                    lire_honoraire(illisible)
+                    lire_montant_positif_ou_nul(illisible)
                 self.assertEqual(str(contexte.exception), MOTIF_ILLISIBLE)
 
 
 class AnalyserTests(SimpleTestCase):
-    COLONNES = (Colonne("taux", lire_taux, obligatoire=True), Colonne("honoraire", lire_honoraire))
+    COLONNES = (Colonne("taux", lire_taux, obligatoire=True), Colonne("honoraire", lire_montant_positif_ou_nul))
 
     def test_a_clean_table_returns_the_converted_values(self):
         resultat = analyser([(1, "12%", "150 €"), (2, "0", None), (3, "2,5", "")], self.COLONNES)
@@ -175,7 +175,7 @@ class ContraintesDeLaBaseTests(TestCase):
     def setUpTestData(cls):
         cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
 
-    def refuse(self, modele, **valeurs):
+    def assert_refuse_par_la_base(self, modele, **valeurs):
         with self.assertRaises(IntegrityError), transaction.atomic():
             make(modele, self.alice, **valeurs)
 
@@ -187,15 +187,15 @@ class ContraintesDeLaBaseTests(TestCase):
     def test_a_loan_rate_outside_the_bounds_is_refused_by_the_database(self):
         for taux in (D("-0.001"), D("100.001"), D("500")):
             with self.subTest(taux=taux):
-                self.refuse(FICHE_PRET_IMMOBILIER, taux_interet=taux)
+                self.assert_refuse_par_la_base(FICHE_PRET_IMMOBILIER, taux_interet=taux)
 
     def test_a_mandate_rate_or_fee_may_be_absent_but_not_out_of_bounds(self):
         info = make(FICHE_AUTRE_INFOS, self.alice, taux_ht=None, taux_tva=None, honoraire_ht_rech_locat=None, honoraire_ht_etat_lieu=None)
         self.assertIsNone(info.taux_ht)
-        self.refuse(FICHE_AUTRE_INFOS, taux_ht=D("101"))
-        self.refuse(FICHE_AUTRE_INFOS, taux_tva=D("-1"))
-        self.refuse(FICHE_AUTRE_INFOS, honoraire_ht_rech_locat=D("-0.01"))
-        self.refuse(FICHE_AUTRE_INFOS, honoraire_ht_etat_lieu=D("-5"))
+        self.assert_refuse_par_la_base(FICHE_AUTRE_INFOS, taux_ht=D("101"))
+        self.assert_refuse_par_la_base(FICHE_AUTRE_INFOS, taux_tva=D("-1"))
+        self.assert_refuse_par_la_base(FICHE_AUTRE_INFOS, honoraire_ht_rech_locat=D("-0.01"))
+        self.assert_refuse_par_la_base(FICHE_AUTRE_INFOS, honoraire_ht_etat_lieu=D("-5"))
 
     def test_a_zero_fee_is_accepted(self):
         info = make(FICHE_AUTRE_INFOS, self.alice, honoraire_ht_etat_lieu=D("0"), honoraire_ht_rech_locat=D("0"))
@@ -204,7 +204,7 @@ class ContraintesDeLaBaseTests(TestCase):
     def test_an_order_amount_keeps_its_cents_and_refuses_a_negative_value(self):
         self.assertEqual(make(FICHE_ORDRE_SERVICE, self.alice, montant_os=D("1500.55")).montant_os, D("1500.55"))
         self.assertEqual(make(FICHE_ORDRE_SERVICE, self.alice, montant_os=D("0")).montant_os, D("0.00"))
-        self.refuse(FICHE_ORDRE_SERVICE, montant_os=D("-1"))
+        self.assert_refuse_par_la_base(FICHE_ORDRE_SERVICE, montant_os=D("-1"))
 
     def test_the_stored_values_are_decimals_with_the_declared_scale(self):
         pret = FICHE_PRET_IMMOBILIER.objects.get(pk=make(FICHE_PRET_IMMOBILIER, self.alice, taux_interet=D("2.5")).pk)
@@ -275,7 +275,7 @@ class BaseDeMigration(NettoyageDesDonneesAnciennes, TransactionTestCase):
     def tearDown(self):
         executor = MigrationExecutor(connection)
         migre = self.apres in executor.loader.applied_migrations
-        self.nettoyer(executor.loader.project_state(executor.loader.graph.leaf_nodes() if migre else [self.avant]).apps)
+        self.supprimer_ce_que_le_test_a_cree(executor.loader.project_state(executor.loader.graph.leaf_nodes() if migre else [self.avant]).apps)
         executor.migrate(executor.loader.graph.leaf_nodes())
 
     def ancien_schema(self):
@@ -310,13 +310,13 @@ class BaseDeMigration(NettoyageDesDonneesAnciennes, TransactionTestCase):
     def modele_courant(self, apps_):
         return apps_.get_model(self.app, self.modele)
 
-    def brut(self):
+    def lire_les_colonnes_brutes(self):
         table = connection.ops.quote_name(self.modele_courant(MigrationExecutor(connection).loader.project_state([self.avant]).apps)._meta.db_table)
         with connection.cursor() as curseur:
             curseur.execute(f"SELECT id, {', '.join(self.colonnes)} FROM {table} ORDER BY id")   # noqa: S608 - noms issus du modèle
             return curseur.fetchall()
 
-    def refus(self, lignes):
+    def migrer_et_attendre_le_refus(self, lignes):
         identifiants = self.semer(self.ancien_schema(), lignes)
         with self.assertRaises(RuntimeError) as contexte:
             self.migrer()
@@ -324,16 +324,16 @@ class BaseDeMigration(NettoyageDesDonneesAnciennes, TransactionTestCase):
         self.assertNotIn(self.apres, executor.loader.applied_migrations)
         return identifiants, str(contexte.exception)
 
-    def convertis(self, lignes):
+    def valeurs_apres_migration(self, lignes):
         identifiants = self.semer(self.ancien_schema(), lignes)
         nouveaux = self.modele_courant(self.migrer()).objects.in_bulk(identifiants)
         return [tuple(getattr(nouveaux[i], c) for c in self.colonnes) for i in identifiants]
 
-    def retour_arriere(self, lignes):
+    def valeurs_apres_retour_arriere(self, lignes):
         self.semer(self.ancien_schema(), lignes)
         self.migrer()
         MigrationExecutor(connection).migrate([self.avant])
-        return [tuple(None if v is None else D(str(v)) for v in ligne[1:]) for ligne in self.brut()]
+        return [tuple(None if v is None else D(str(v)) for v in ligne[1:]) for ligne in self.lire_les_colonnes_brutes()]
 
 
 class PretMigrationTests(BaseDeMigration):
@@ -342,14 +342,14 @@ class PretMigrationTests(BaseDeMigration):
     apres = ("md_finance", "0006_taux_decimal")
 
     def test_existing_rates_become_the_same_decimals(self):
-        lues = self.convertis([{"taux_interet": t} for t in ("12%", "1,123", "2.5 %", "0", "100", " 3 ", "1.123%")])
+        lues = self.valeurs_apres_migration([{"taux_interet": t} for t in ("12%", "1,123", "2.5 %", "0", "100", " 3 ", "1.123%")])
         self.assertEqual(lues, [(D(v),) for v in ("12", "1.123", "2.5", "0", "100", "3", "1.123")])
 
     def test_the_migration_refuses_unreadable_out_of_bounds_negative_and_empty_rates(self):
-        identifiants, message = self.refus([{"taux_interet": "2%"}, {"taux_interet": VALEUR_A_NE_JAMAIS_AFFICHER},
+        identifiants, message = self.migrer_et_attendre_le_refus([{"taux_interet": "2%"}, {"taux_interet": VALEUR_A_NE_JAMAIS_AFFICHER},
                                             {"taux_interet": "101"}, {"taux_interet": "-1"}, {"taux_interet": ""}])
-        for refuse in identifiants[1:]:
-            self.assertIn(str(refuse), message)
+        for identifiant_refuse in identifiants[1:]:
+            self.assertIn(str(identifiant_refuse), message)
         self.assertIn("5 ligne(s) examinée(s), 4 en anomalie", message)
         self.assertIn(MOTIF_ILLISIBLE, message)
         self.assertIn(MOTIF_HORS_BORNES, message)
@@ -357,11 +357,11 @@ class PretMigrationTests(BaseDeMigration):
         self.assertNotIn(VALEUR_A_NE_JAMAIS_AFFICHER, message)
 
     def test_a_refused_migration_changes_nothing(self):
-        self.refus([{"taux_interet": "2%"}, {"taux_interet": "abc"}])
-        self.assertEqual([ligne[1] for ligne in self.brut()], ["2%", "abc"])
+        self.migrer_et_attendre_le_refus([{"taux_interet": "2%"}, {"taux_interet": "abc"}])
+        self.assertEqual([ligne[1] for ligne in self.lire_les_colonnes_brutes()], ["2%", "abc"])
 
     def test_rolling_back_gives_the_same_values_as_text(self):
-        self.assertEqual(self.retour_arriere([{"taux_interet": "12%"}, {"taux_interet": "2,5"}]), [(D("12"),), (D("2.5"),)])
+        self.assertEqual(self.valeurs_apres_retour_arriere([{"taux_interet": "12%"}, {"taux_interet": "2,5"}]), [(D("12"),), (D("2.5"),)])
 
 
 class MandatMigrationTests(BaseDeMigration):
@@ -371,7 +371,7 @@ class MandatMigrationTests(BaseDeMigration):
     apres = ("md_reg", "0005_taux_honoraires_decimaux")
 
     def test_existing_rates_and_fees_become_decimals_and_blanks_become_null(self):
-        lues = self.convertis([
+        lues = self.valeurs_apres_migration([
             {"taux_ht": "8", "taux_tva": "20 %", "honoraire_ht_rech_locat": "150 €", "honoraire_ht_etat_lieu": "0"},
             {"taux_ht": None, "taux_tva": "", "honoraire_ht_rech_locat": "", "honoraire_ht_etat_lieu": None},
             {"taux_ht": "7,5", "taux_tva": "5.5%", "honoraire_ht_rech_locat": "1 250,5", "honoraire_ht_etat_lieu": "75.00 EUR"}])
@@ -381,14 +381,14 @@ class MandatMigrationTests(BaseDeMigration):
         for colonne, mauvaise in (("taux_ht", "120"), ("taux_tva", "abc"), ("honoraire_ht_rech_locat", "-5"),
                                   ("honoraire_ht_etat_lieu", VALEUR_A_NE_JAMAIS_AFFICHER)):
             with self.subTest(colonne=colonne):
-                identifiants, message = self.refus([{colonne: mauvaise}])
+                identifiants, message = self.migrer_et_attendre_le_refus([{colonne: mauvaise}])
                 self.assertIn(str(identifiants[0]), message)
                 self.assertIn(colonne, message)
                 self.assertNotIn(VALEUR_A_NE_JAMAIS_AFFICHER, message)
                 self.tearDown()
 
     def test_rolling_back_gives_the_same_values_as_text(self):
-        retour = self.retour_arriere([{"taux_ht": "8", "taux_tva": "20", "honoraire_ht_rech_locat": "150", "honoraire_ht_etat_lieu": None}])
+        retour = self.valeurs_apres_retour_arriere([{"taux_ht": "8", "taux_tva": "20", "honoraire_ht_rech_locat": "150", "honoraire_ht_etat_lieu": None}])
         self.assertEqual(retour, [(D("8"), D("20"), D("150"), None)])
 
 
@@ -399,18 +399,18 @@ class OrdreServiceMigrationTests(BaseDeMigration):
     reutiliser_les_parents = True
 
     def test_existing_integer_amounts_become_the_same_decimals(self):
-        self.assertEqual(self.convertis([{"montant_os": 1500}, {"montant_os": 0, "email_destinataire": "os2@x.fr"},
+        self.assertEqual(self.valeurs_apres_migration([{"montant_os": 1500}, {"montant_os": 0, "email_destinataire": "os2@x.fr"},
                                          {"montant_os": 2147483647, "email_destinataire": "os3@x.fr"}]),
                          [(D("1500.00"),), (D("0.00"),), (D("2147483647.00"),)])
 
     def test_the_migration_refuses_a_negative_amount_and_changes_nothing(self):
-        identifiants, message = self.refus([{"montant_os": 100}, {"montant_os": -5, "email_destinataire": "os2@x.fr"}])
+        identifiants, message = self.migrer_et_attendre_le_refus([{"montant_os": 100}, {"montant_os": -5, "email_destinataire": "os2@x.fr"}])
         self.assertIn(str(identifiants[1]), message)
         self.assertIn(MOTIF_NEGATIF, message)
-        self.assertEqual([ligne[1] for ligne in self.brut()], [100, -5])
+        self.assertEqual([ligne[1] for ligne in self.lire_les_colonnes_brutes()], [100, -5])
 
     def test_rolling_back_gives_the_same_values(self):
-        self.assertEqual(self.retour_arriere([{"montant_os": 1500}]), [(D("1500"),)])
+        self.assertEqual(self.valeurs_apres_retour_arriere([{"montant_os": 1500}]), [(D("1500"),)])
 
 
 class CommandeDeControleTests(NettoyageDesDonneesAnciennes, TransactionTestCase):
@@ -426,7 +426,7 @@ class CommandeDeControleTests(NettoyageDesDonneesAnciennes, TransactionTestCase)
     def tearDown(self):
         executor = MigrationExecutor(connection)
         migre = all(n in executor.loader.applied_migrations for n in self.apres)
-        self.nettoyer(executor.loader.project_state(executor.loader.graph.leaf_nodes() if migre else self.anciens).apps)
+        self.supprimer_ce_que_le_test_a_cree(executor.loader.project_state(executor.loader.graph.leaf_nodes() if migre else self.anciens).apps)
         executor.migrate(executor.loader.graph.leaf_nodes())
 
     def ancien_schema(self):

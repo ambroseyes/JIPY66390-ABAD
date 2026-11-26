@@ -2,7 +2,7 @@ from django import forms
 from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_locative.models import FICHE_PROPRIETAIRE_locat
-from md_cptable.controle_montants import lire_montant
+from md_cptable.controle_montants import lire_montant_strictement_positif
 from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 
 
@@ -86,7 +86,7 @@ def normaliser_montant(saisie):
     Lève ValidationError pour tout ce qui n'est pas un montant strictement positif de 10 chiffres et 2 décimales au plus.
     """
     try:
-        return lire_montant(saisie)
+        return lire_montant_strictement_positif(saisie)
     except ValueError:
         raise forms.ValidationError(MESSAGE_MONTANT) from None
 

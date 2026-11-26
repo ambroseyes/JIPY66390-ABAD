@@ -1,6 +1,6 @@
 """Formulaires du registre des mandats et des propriétaires."""
 from django import forms
-from core.lecture_valeurs import lire_honoraire, lire_taux
+from core.lecture_valeurs import lire_montant_positif_ou_nul, lire_taux
 from core.scope import utilisateurs_du_perimetre
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
@@ -82,14 +82,12 @@ MESSAGE_TAUX = "Saisissez un taux en pourcentage, de 0 à 100, avec au plus troi
 MESSAGE_HONORAIRE = "Saisissez un montant en euros, positif ou nul, avec au plus deux décimales, par exemple 150,50."
 
 
-def _lecteur(lire, message):
-    """Méthode `clean_<champ>` : lit la saisie avec la règle partagée, sans jamais répéter la valeur dans l'erreur."""
-    def nettoyer(self, champ):
-        try:
-            return lire(self.cleaned_data.get(champ))
-        except ValueError:
-            raise forms.ValidationError(message) from None
-    return nettoyer
+def _lire_la_saisie(formulaire, champ, lire, message):
+    """Lit la saisie d'un champ avec la règle partagée ; l'erreur ne répète jamais la valeur saisie."""
+    try:
+        return lire(formulaire.cleaned_data.get(champ))
+    except ValueError:
+        raise forms.ValidationError(message) from None
 
 
 class AutreInfosForm(forms.ModelForm):
@@ -100,16 +98,16 @@ class AutreInfosForm(forms.ModelForm):
     honoraire_ht_etat_lieu = forms.CharField(label="Honoraire HT état des lieux (en €)", required=False)
 
     def clean_taux_ht(self):
-        return _lecteur(lire_taux, MESSAGE_TAUX)(self, "taux_ht")
+        return _lire_la_saisie(self, "taux_ht", lire_taux, MESSAGE_TAUX)
 
     def clean_taux_tva(self):
-        return _lecteur(lire_taux, MESSAGE_TAUX)(self, "taux_tva")
+        return _lire_la_saisie(self, "taux_tva", lire_taux, MESSAGE_TAUX)
 
     def clean_honoraire_ht_rech_locat(self):
-        return _lecteur(lire_honoraire, MESSAGE_HONORAIRE)(self, "honoraire_ht_rech_locat")
+        return _lire_la_saisie(self, "honoraire_ht_rech_locat", lire_montant_positif_ou_nul, MESSAGE_HONORAIRE)
 
     def clean_honoraire_ht_etat_lieu(self):
-        return _lecteur(lire_honoraire, MESSAGE_HONORAIRE)(self, "honoraire_ht_etat_lieu")
+        return _lire_la_saisie(self, "honoraire_ht_etat_lieu", lire_montant_positif_ou_nul, MESSAGE_HONORAIRE)
 
     class Meta:
         model = FICHE_AUTRE_INFOS

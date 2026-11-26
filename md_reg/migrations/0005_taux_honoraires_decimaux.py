@@ -9,10 +9,10 @@ from decimal import Decimal
 import django.core.validators
 from django.db import migrations, models
 
-from core.lecture_valeurs import Colonne, convertir_colonnes, lire_honoraire, lire_taux
+from core.lecture_valeurs import Colonne, controler_et_normaliser_colonnes, lire_montant_positif_ou_nul, lire_taux
 
 COLONNES = (Colonne("taux_ht", lire_taux), Colonne("taux_tva", lire_taux),
-            Colonne("honoraire_ht_rech_locat", lire_honoraire), Colonne("honoraire_ht_etat_lieu", lire_honoraire))
+            Colonne("honoraire_ht_rech_locat", lire_montant_positif_ou_nul), Colonne("honoraire_ht_etat_lieu", lire_montant_positif_ou_nul))
 TAUX = dict(max_digits=6, decimal_places=3, null=True, blank=True, db_index=True,
             validators=[django.core.validators.MinValueValidator(Decimal('0')), django.core.validators.MaxValueValidator(Decimal('100'))])
 HONORAIRE = dict(max_digits=12, decimal_places=2, null=True, blank=True, db_index=True,
@@ -20,7 +20,7 @@ HONORAIRE = dict(max_digits=12, decimal_places=2, null=True, blank=True, db_inde
 
 
 def verifier_et_normaliser(apps, schema_editor):
-    convertir_colonnes(apps, schema_editor, "md_reg", "FICHE_AUTRE_INFOS", COLONNES, "md_reg.0005")
+    controler_et_normaliser_colonnes(apps, schema_editor, "md_reg", "FICHE_AUTRE_INFOS", COLONNES, "md_reg.0005")
 
 
 def ne_rien_faire(apps, schema_editor):

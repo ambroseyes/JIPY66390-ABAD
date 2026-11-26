@@ -9,13 +9,13 @@ from decimal import Decimal
 import django.core.validators
 from django.db import migrations, models
 
-from core.lecture_valeurs import Colonne, convertir_colonnes, lire_taux
+from core.lecture_valeurs import Colonne, controler_et_normaliser_colonnes, lire_taux
 
 COLONNES = (Colonne("taux_interet", lire_taux, obligatoire=True),)
 
 
 def verifier_et_normaliser(apps, schema_editor):
-    convertir_colonnes(apps, schema_editor, "md_finance", "FICHE_PRET_IMMOBILIER", COLONNES, "md_finance.0006")
+    controler_et_normaliser_colonnes(apps, schema_editor, "md_finance", "FICHE_PRET_IMMOBILIER", COLONNES, "md_finance.0006")
 
 
 def ne_rien_faire(apps, schema_editor):

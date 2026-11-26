@@ -12,7 +12,7 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, connection
 
-from core.lecture_valeurs import Colonne, analyser, lire_honoraire, lire_taux, resume_des_anomalies
+from core.lecture_valeurs import Colonne, analyser, lire_montant_positif_ou_nul, lire_taux, resume_des_anomalies
 
 logger = logging.getLogger(__name__)
 
@@ -20,8 +20,8 @@ CONTROLES = (
     ("Prêts immobiliers", "md_finance", "FICHE_PRET_IMMOBILIER", (Colonne("taux_interet", lire_taux, obligatoire=True),)),
     ("Informations complémentaires des mandats", "md_reg", "FICHE_AUTRE_INFOS",
      (Colonne("taux_ht", lire_taux), Colonne("taux_tva", lire_taux),
-      Colonne("honoraire_ht_rech_locat", lire_honoraire), Colonne("honoraire_ht_etat_lieu", lire_honoraire))),
-    ("Ordres de service", "md_travaux", "FICHE_ORDRE_SERVICE", (Colonne("montant_os", lire_honoraire, obligatoire=True),)),
+      Colonne("honoraire_ht_rech_locat", lire_montant_positif_ou_nul), Colonne("honoraire_ht_etat_lieu", lire_montant_positif_ou_nul))),
+    ("Ordres de service", "md_travaux", "FICHE_ORDRE_SERVICE", (Colonne("montant_os", lire_montant_positif_ou_nul, obligatoire=True),)),
 )
 
 

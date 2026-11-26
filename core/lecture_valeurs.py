@@ -32,7 +32,7 @@ _SUFFIXES_DU_TAUX = ("%",)
 _SUFFIXES_DU_MONTANT = ("euros", "euro", "eur", "€")
 
 
-def _nettoyer(valeur, suffixes):
+def _epurer_la_saisie(valeur, suffixes):
     """Texte sans espaces, en minuscules, sans unité finale ; chaîne vide si la valeur est vide. Lève ILLISIBLE si l'unité est seule."""
     texte = ("" if valeur is None else str(valeur)).translate(_ESPACES).lower()
     for suffixe in suffixes:
@@ -46,7 +46,7 @@ def _nettoyer(valeur, suffixes):
 
 def lire_taux(valeur):
     """Taux lu (texte, entier ou décimal) -> `Decimal` à trois décimales entre 0 et 100, ou None si la valeur est vide."""
-    texte = _nettoyer(valeur, _SUFFIXES_DU_TAUX)
+    texte = _epurer_la_saisie(valeur, _SUFFIXES_DU_TAUX)
     if not texte:
         return None
     if not _TAUX.match(texte):
@@ -57,9 +57,9 @@ def lire_taux(valeur):
     return taux
 
 
-def lire_honoraire(valeur):
+def lire_montant_positif_ou_nul(valeur):
     """Montant en euros lu (texte, entier ou décimal) -> `Decimal` à deux décimales, positif ou nul ; None si la valeur est vide."""
-    texte = _nettoyer(valeur, _SUFFIXES_DU_MONTANT)
+    texte = _epurer_la_saisie(valeur, _SUFFIXES_DU_MONTANT)
     if not texte:
         return None
     if _NEGATIF.match(texte):
@@ -132,7 +132,7 @@ def resume_des_anomalies(analyse):
     return "\n".join(lignes)
 
 
-def convertir_colonnes(apps, schema_editor, app_label, nom_du_modele, colonnes, migration, reecrire=True):
+def controler_et_normaliser_colonnes(apps, schema_editor, app_label, nom_du_modele, colonnes, migration, reecrire=True):
     """Pour une migration : contrôle les valeurs existantes et REFUSE de continuer s'il en reste une qui n'est pas convertible.
 
     Rien n'est effacé ni deviné ; le message donne colonnes, motifs et identifiants, jamais les valeurs. Si tout est lisible et `reecrire`,

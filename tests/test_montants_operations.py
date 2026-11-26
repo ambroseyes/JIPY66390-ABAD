@@ -17,7 +17,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
-from md_cptable.controle_montants import MOTIF_AUCUN, MOTIF_DEUX, MOTIF_ILLISIBLE, MOTIF_NUL, analyser, lire_montant
+from md_cptable.controle_montants import MOTIF_AUCUN, MOTIF_DEUX, MOTIF_ILLISIBLE, MOTIF_NUL, analyser, lire_montant_strictement_positif
 from md_cptable.models import OPERATION_DIVERSE
 from tests.factories import make, make_old
 
@@ -33,33 +33,33 @@ class LireMontantTests(SimpleTestCase):
                                 "1 250.50": D("1250.50"), "1 250": D("1250.00"), "150": D("150.00"),
                                 "0.01": D("0.01"), "9999999999.99": D("9999999999.99")}.items():
             with self.subTest(saisie=saisie):
-                self.assertEqual(lire_montant(saisie), attendu)
+                self.assertEqual(lire_montant_strictement_positif(saisie), attendu)
 
     def test_the_result_always_has_two_decimals(self):
-        self.assertEqual(str(lire_montant("150")), "150.00")
-        self.assertEqual(str(lire_montant("7,5")), "7.50")
+        self.assertEqual(str(lire_montant_strictement_positif("150")), "150.00")
+        self.assertEqual(str(lire_montant_strictement_positif("7,5")), "7.50")
 
     def test_empty_values_mean_no_amount(self):
         for vide in (None, "", "   ", " "):
             with self.subTest(vide=vide):
-                self.assertIsNone(lire_montant(vide))
+                self.assertIsNone(lire_montant_strictement_positif(vide))
 
     def test_numbers_already_decimal_are_accepted(self):
-        self.assertEqual(lire_montant(D("12.5")), D("12.50"))
-        self.assertEqual(lire_montant(12), D("12.00"))
+        self.assertEqual(lire_montant_strictement_positif(D("12.5")), D("12.50"))
+        self.assertEqual(lire_montant_strictement_positif(12), D("12.00"))
 
     def test_unreadable_values_are_refused_with_the_reason_and_never_the_value(self):
         for illisible in ("abc", "-5", "1.234", "Infinity", "NaN", "1e3", "1" + "0" * 12, "1,234.50", "12 €", "--1"):
             with self.subTest(valeur=illisible):
                 with self.assertRaises(ValueError) as contexte:
-                    lire_montant(illisible)
+                    lire_montant_strictement_positif(illisible)
                 self.assertEqual(str(contexte.exception), MOTIF_ILLISIBLE)
 
     def test_zero_is_refused_as_null_not_as_unreadable(self):
         for zero in ("0", "0,00", "0.0"):
             with self.subTest(zero=zero):
                 with self.assertRaises(ValueError) as contexte:
-                    lire_montant(zero)
+                    lire_montant_strictement_positif(zero)
                 self.assertEqual(str(contexte.exception), MOTIF_NUL)
 
 
@@ -99,39 +99,39 @@ class ContrainteDeLaBaseTests(TestCase):
         cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
         cls.modele = make(OPERATION_DIVERSE, cls.alice)
 
-    def creer(self, debit=None, credit=None):
+    def creer_une_operation(self, debit=None, credit=None):
         return make(OPERATION_DIVERSE, self.alice, debit=debit, credit=credit)
 
-    def refuse(self, debit, credit):
+    def assert_refuse_par_la_base(self, debit, credit):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            self.creer(debit, credit)
+            self.creer_une_operation(debit, credit)
 
     def test_a_debit_alone_or_a_credit_alone_is_accepted(self):
-        self.assertEqual(self.creer(D("150.00")).debit, D("150.00"))
-        self.assertEqual(self.creer(None, D("75.50")).credit, D("75.50"))
+        self.assertEqual(self.creer_une_operation(D("150.00")).debit, D("150.00"))
+        self.assertEqual(self.creer_une_operation(None, D("75.50")).credit, D("75.50"))
 
     def test_both_amounts_are_refused_by_the_database(self):
-        self.refuse(D("10"), D("10"))
+        self.assert_refuse_par_la_base(D("10"), D("10"))
 
     def test_no_amount_is_refused_by_the_database(self):
-        self.refuse(None, None)
+        self.assert_refuse_par_la_base(None, None)
 
     def test_a_zero_or_negative_amount_is_refused_by_the_database(self):
         for valeur in (D("0"), D("-5")):
             with self.subTest(valeur=valeur):
-                self.refuse(valeur, None)
-                self.refuse(None, valeur)
+                self.assert_refuse_par_la_base(valeur, None)
+                self.assert_refuse_par_la_base(None, valeur)
 
     def test_the_smallest_and_largest_amounts_are_accepted(self):
-        self.assertEqual(self.creer(D("0.01")).debit, D("0.01"))
-        self.assertEqual(self.creer(D("9999999999.99")).debit, D("9999999999.99"))
+        self.assertEqual(self.creer_une_operation(D("0.01")).debit, D("0.01"))
+        self.assertEqual(self.creer_une_operation(D("9999999999.99")).debit, D("9999999999.99"))
 
     def test_an_update_to_an_inconsistent_state_is_refused_too(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             OPERATION_DIVERSE.objects.filter(pk=self.modele.pk).update(credit=D("5"))
 
     def test_the_stored_value_is_a_decimal_with_two_decimals(self):
-        enregistre = OPERATION_DIVERSE.objects.get(pk=self.creer(D("1250.5")).pk)
+        enregistre = OPERATION_DIVERSE.objects.get(pk=self.creer_une_operation(D("1250.5")).pk)
         self.assertIsInstance(enregistre.debit, decimal.Decimal)
         self.assertEqual(str(enregistre.debit), "1250.50")
 
