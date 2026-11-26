@@ -126,6 +126,32 @@ class WarningsTests(unittest.TestCase):
         self.assertEqual(rapport["entretiens"], 5)
 
 
+class UnreadableFileTests(unittest.TestCase):
+    def test_a_folder_instead_of_a_file_is_an_unreadable_file_not_a_crash(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            with self.assertRaises(synthese.SyntheseError) as ctx:
+                synthese.synthetiser(Path(dossier))
+            self.assertIn("Lecture impossible", str(ctx.exception))
+            sortie, erreur = io.StringIO(), io.StringIO()
+            with redirect_stdout(sortie), redirect_stderr(erreur):
+                code = synthese.main([dossier])
+        self.assertEqual(code, 2)
+        self.assertIn("Lecture impossible", erreur.getvalue())
+
+    def test_a_cell_larger_than_the_csv_limit_is_an_unreadable_file_not_a_crash(self):
+        fichier = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8", newline="")
+        writer = csv.writer(fichier)
+        writer.writerow(synthese.COLONNES)
+        writer.writerow(["x" * (csv.field_size_limit() + 10)] + [""] * (len(synthese.COLONNES) - 1))
+        fichier.close()
+        try:
+            with self.assertRaises(synthese.SyntheseError) as ctx:
+                synthese.synthetiser(Path(fichier.name))
+            self.assertIn("Lecture impossible", str(ctx.exception))
+        finally:
+            Path(fichier.name).unlink()
+
+
 class InvalidInputTests(unittest.TestCase):
     def test_an_unknown_answer_code_is_refused_with_its_row_and_column(self):
         with self.assertRaises(synthese.SyntheseError) as ctx:

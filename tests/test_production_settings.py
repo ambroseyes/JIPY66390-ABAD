@@ -68,6 +68,13 @@ class ProductionSettingsTests(unittest.TestCase):
                                           cwd=ROOT, capture_output=True, text=True).stdout)
         self.assertEqual(moved, "/srv/ailleurs.sqlite3")
 
+    def test_a_hsts_duration_that_is_not_an_integer_stops_the_start_with_a_clear_message(self):
+        env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), **PROD, "DJANGO_HSTS_SECONDS": "une-semaine"}
+        done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("DJANGO_HSTS_SECONDS doit être un entier", done.stderr)
+        self.assertNotIn(PROD["DJANGO_SECRET_KEY"], done.stderr + done.stdout)
+
 
 class CsrfTrustedOriginsTests(unittest.TestCase):
     """Derrière un proxy, un formulaire envoyé depuis https://demo.exemple.com doit être accepté, rien de plus."""

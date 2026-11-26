@@ -252,6 +252,46 @@ class DrillHelpersTests(unittest.TestCase):
         cls.drill = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.drill)
 
+    # -- main() : les deux gestionnaires d'erreur de l'exercice, sans PostgreSQL (tout est simulé) -----------------------------
+    URL = "postgresql://utilisateur:mdp-fictif@127.0.0.1:1/postgres"
+
+    def lancer(self, **patches):
+        import contextlib
+        import io
+        import unittest.mock as mock
+        from types import SimpleNamespace
+        self.drill.failures.clear()
+        self.addCleanup(self.drill.failures.clear)
+        sortie, erreur = io.StringIO(), io.StringIO()
+        outil = SimpleNamespace(stdout="pg_dump (PostgreSQL) 16.4")
+        with mock.patch.dict(os.environ, {"DJANGO_DATABASE_URL": self.URL}), \
+                mock.patch.object(self.drill.subprocess, "run", return_value=outil), \
+                mock.patch.object(self.drill, "query", **patches.get("query", {"return_value": "160000"})), \
+                mock.patch.object(self.drill, "pg", **patches.get("pg", {"return_value": SimpleNamespace(returncode=0, stdout="", stderr="")})), \
+                contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(erreur):
+            code = self.drill.main()
+        return code, sortie.getvalue(), erreur.getvalue()
+
+    def test_an_unreachable_server_is_explained_without_the_password_and_exits_with_2(self):
+        for nom, patch in (("la requête échoue", {"side_effect": RuntimeError("psql a échoué : connexion refusée")}),
+                           ("la réponse n'est pas un nombre", {"return_value": "pas-un-nombre"})):
+            with self.subTest(cas=nom):
+                code, sortie, erreur = self.lancer(query=patch)
+                self.assertEqual(code, 2)
+                self.assertIn("Impossible d'interroger le serveur PostgreSQL", erreur)
+                self.assertNotIn("mdp-fictif", sortie + erreur)
+
+    def test_a_step_that_fails_midway_is_reported_cleans_up_and_exits_with_1(self):
+        for nom, erreur_simulee in (("RuntimeError", RuntimeError("psql a échoué : disque plein")), ("OSError", OSError("disque plein"))):
+            with self.subTest(erreur=nom):
+                code, sortie, erreur = self.lancer(pg={"side_effect": erreur_simulee})
+                self.assertEqual(code, 1)
+                self.assertIn("ÉCHEC", sortie)
+                self.assertIn("disque plein", sortie)
+                self.assertEqual(len(self.drill.failures), 1)
+                self.assertNotIn("mdp-fictif", sortie + erreur)
+                self.assertFalse([d for d in Path(tempfile.gettempdir()).glob("abad-drill-*")], "le dossier de travail doit être supprimé")
+
     def test_the_hash_of_a_missing_file_is_none_not_an_exception(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertIsNone(self.drill.sha(Path(folder) / "absent.bin"))
