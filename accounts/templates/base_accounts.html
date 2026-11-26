@@ -48,6 +48,7 @@
 
 
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/xxl-ancien.css' %}" />
     <title>
         XXL-IMMO | {% block title %} {% endblock %}
     </title>
@@ -55,6 +56,16 @@
 
 <body>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+    <header class="xi-barre">
+        <a class="xi-marque" href="{% url 'accounts_login' %}" aria-label="XXL-IMMO, accueil">
+            <img src="{% static 'images/logo-6@2x.svg' %}" alt="" width="32" height="26" /> XXL-IMMO
+        </a>
+        <nav class="xi-liens" aria-label="Accès au compte">
+            <a href="{% url 'accounts_login' %}">Connexion</a>
+            {% if public_signup %}<a href="{% url 'accounts_register_index' %}">Enregistrement</a>{% endif %}
+        </nav>
+    </header>
 
     <script>
         window.theme = {
@@ -101,19 +112,15 @@
         {% block content %} {% endblock %}
     </main>
 
-    <div class="footer">
-        <div class="wrapper-footer-account">
-            <div class="conditions-dutilisa roboto-medium-mountain-mist-18px">
-                Conditions d’utilisation&nbsp;&nbsp;|&nbsp;&nbsp;FAQs&nbsp;&nbsp;|&nbsp;&nbsp;Contact-nous
-            </div>
-            <div class="icons social-media-icons">
-                <a class="link-icon" href="http://www.facebook.com" aria-label="Facebook" rel="noopener noreferrer"><i class="fa fa-facebook" aria-hidden="true"></i></a>
-                <a class="link-icon" href="http://www.twitter.com" aria-label="Twitter" rel="noopener noreferrer"><i class="fa fa-twitter" aria-hidden="true"></i></a>
-                <a class="link-icon" href="http://www.instagram.com" aria-label="Instagram" rel="noopener noreferrer"><i class="fa fa-instagram" aria-hidden="true"></i></a>
-                <a class="link-icon" href="http://www.linkedin.com" aria-label="LinkedIn" rel="noopener noreferrer"><i class="fa fa-linkedin" aria-hidden="true"></i></a>
-            </div>
+    <footer class="xi-pied">
+        <strong>Copyright | <span class="xi-droits">XXL WEB TECHNOLOGY</span></strong>
+        <div class="xi-reseaux">
+            <a class="link-icon" href="http://www.facebook.com" aria-label="Facebook" rel="noopener noreferrer"><i class="fa fa-facebook" aria-hidden="true"></i></a>
+            <a class="link-icon" href="http://www.twitter.com" aria-label="Twitter" rel="noopener noreferrer"><i class="fa fa-twitter" aria-hidden="true"></i></a>
+            <a class="link-icon" href="http://www.linkedin.com" aria-label="LinkedIn" rel="noopener noreferrer"><i class="fa fa-linkedin" aria-hidden="true"></i></a>
+            <a class="link-icon" href="http://www.instagram.com" aria-label="Instagram" rel="noopener noreferrer"><i class="fa fa-instagram" aria-hidden="true"></i></a>
         </div>
-    </div>
+    </footer>
 
 
     <!-- Modal -->

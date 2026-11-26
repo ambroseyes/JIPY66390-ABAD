@@ -292,6 +292,52 @@ class DrillHelpersTests(unittest.TestCase):
                 self.assertNotIn("mdp-fictif", sortie + erreur)
                 self.assertFalse([d for d in Path(tempfile.gettempdir()).glob("abad-drill-*")], "le dossier de travail doit être supprimé")
 
+    # -- chaque sous-processus de main() échoue avec une erreur d'entrée-sortie : jamais une trace, jamais le mot de passe ----------
+    POSITIONS = {1: "pg_dump --version", 2: "interrogation du serveur", 3: "CREATE DATABASE", 6: "migration (manage)",
+                 7: "jeu d'exemple (manage)", 8: "sauvegarde (script)"}
+
+    def echouer_au_sous_processus(self, position, erreur):
+        import contextlib
+        import io
+        import unittest.mock as mock
+        from types import SimpleNamespace
+        appels = []
+
+        def faux(commande, *args, **kwargs):
+            appels.append(commande)
+            if len(appels) == position:
+                raise erreur
+            return SimpleNamespace(returncode=0, stdout="pg_dump (PostgreSQL) 16.4" if len(appels) == 1 else "160000", stderr="")
+
+        self.drill.failures.clear()
+        self.addCleanup(self.drill.failures.clear)
+        sortie, flux_erreur = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {"DJANGO_DATABASE_URL": self.URL}), mock.patch.object(self.drill.subprocess, "run", side_effect=faux), \
+                contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(flux_erreur):
+            code = self.drill.main()
+        return code, sortie.getvalue(), flux_erreur.getvalue(), len(appels)
+
+    def test_every_subprocess_failing_with_an_io_error_ends_cleanly_without_a_traceback_or_the_password(self):
+        erreurs = (FileNotFoundError(2, "No such file or directory", "/var/interne/outil"),
+                   PermissionError(13, "Permission denied", "/var/interne/outil"))
+        for position, nom in self.POSITIONS.items():
+            for erreur in erreurs:
+                with self.subTest(sous_processus=nom, erreur=type(erreur).__name__):
+                    code, sortie, flux_erreur, appels = self.echouer_au_sous_processus(position, erreur)   # une exception ici = test en échec
+                    self.assertEqual(appels, position, "le sous-processus visé n'a pas été atteint")
+                    self.assertEqual(code, 2 if position <= 2 else 1)
+                    self.assertTrue((sortie + flux_erreur).strip(), "le script doit expliquer ce qui s'est passé")
+                    self.assertNotIn("mdp-fictif", sortie + flux_erreur)
+                    self.assertNotIn("Traceback", sortie + flux_erreur)
+
+    def test_a_missing_client_tool_and_an_unreachable_server_are_not_confused(self):
+        absent = FileNotFoundError(2, "No such file or directory", "pg_dump")
+        _, _, erreur_outil, _ = self.echouer_au_sous_processus(1, absent)
+        self.assertIn("pg_dump est introuvable", erreur_outil)
+        _, _, erreur_serveur, _ = self.echouer_au_sous_processus(2, absent)
+        self.assertIn("Impossible d'interroger le serveur PostgreSQL", erreur_serveur)
+        self.assertNotIn("pg_dump est introuvable", erreur_serveur)
+
     def test_the_hash_of_a_missing_file_is_none_not_an_exception(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertIsNone(self.drill.sha(Path(folder) / "absent.bin"))

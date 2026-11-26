@@ -1,0 +1,27 @@
+{% load widget_tweaks %}{% if avec_nom %}
+<div class="xi-champ {% if form.prenom.errors %}has-error{% endif %}">
+    <label for="{{ form.prenom.id_for_label }}">{{ form.prenom.label }}<span class="xi-requis" aria-hidden="true">*</span></label>
+    {% render_field form.prenom class="form-control field" placeholder="Votre prénom" %}
+    <div class="invalid-feedback">{{ form.prenom.errors|first }}</div>
+</div>
+<div class="xi-champ {% if form.nom.errors %}has-error{% endif %}">
+    <label for="{{ form.nom.id_for_label }}">{{ form.nom.label }}<span class="xi-requis" aria-hidden="true">*</span></label>
+    {% render_field form.nom class="form-control field" placeholder="Votre nom" %}
+    <div class="invalid-feedback">{{ form.nom.errors|first }}</div>
+</div>
+{% endif %}
+<div class="xi-champ {% if form.email.errors %}has-error{% endif %}">
+    <label for="{{ form.email.id_for_label }}">{{ form.email.label }}<span class="xi-requis" aria-hidden="true">*</span></label>
+    {% render_field form.email class="form-control field" placeholder="Votre adresse email" %}
+    <div class="invalid-feedback">{{ form.email.errors|first }}</div>
+</div>
+<div class="xi-champ {% if form.password.errors %}has-error{% endif %}">
+    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}<span class="xi-requis" aria-hidden="true">*</span></label>
+    {% render_field form.password class="form-control field" placeholder="Définir un mot de passe" %}
+    <div class="invalid-feedback">{{ form.password.errors|first }}</div>
+</div>
+<div class="xi-champ {% if form.password2.errors %}has-error{% endif %}">
+    <label for="{{ form.password2.id_for_label }}">{{ form.password2.label }}<span class="xi-requis" aria-hidden="true">*</span></label>
+    {% render_field form.password2 class="form-control field" placeholder="Confirmez votre mot de passe" %}
+    <div class="invalid-feedback">{{ form.password2.errors|first }}</div>
+</div>

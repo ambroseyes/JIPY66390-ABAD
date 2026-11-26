@@ -1,35 +1,22 @@
-{% extends 'base_accounts.html' %} {% load static %} {% load widget_tweaks %} {% block title %} Créer un compte pour particulier {% endblock %} {% block content %}
-<div class="creation-de-compte-nom-professionnel screen">
+{% extends 'base_accounts.html' %}
 
-    <div class="frame-7653">
-        <div class="frame-7652">
-            <div class="logotext-group">
-                <div class="logologo">
-                    <img class="logo" src="{% static 'images/logo-7@2x.svg' %}" alt="logo" />
-                    <p class="text-1 valign-text-middle poppins-medium-deep-sea-10px">
-                        Le logiciel de gestion immobilière par exellence. Gérer des biens n’a jamais été aussi facile.
-                        <br/>Découvrer XXL-immo
-                    </p>
-                </div>
-            </div>
+{% load static %}
+{% load widget_tweaks %}
 
-            <div class="frame-2373">
-                <p class="cration-de-compte-tape-02 poppins-semi-bold-deep-sea-24px">Création de compte : étape 02</p>
-                <p class="frame-2373-item poppins-semi-bold-mine-shaft-14px">
-                    Et profitez d&#39;un essai gratuit pendant 7 jours sans engagement. 🎁
-                </p>
-                <p class="frame-2373-item poppins-semi-bold-mine-shaft-14px">
-                    Veuiller remplir correctement les champs suvant
-                </p>
-            </div>
+{% block title %} Créer un compte pour particulier {% endblock %}
 
-            
+{% block content %}
+<div class="xi-carte xi-carte--formulaire">
+    {% include 'accounts/_logo_xi.html' %}
+    <h1 class="xi-titre">Création de compte : étape 02</h1>
+    <p class="xi-intro">Veuillez remplir correctement les champs suivants</p>
+    <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
 
-            {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required' %}
-            <form class="form-register" action="{% url 'accounts_register_particulier' %}" method="POST">
-                {% csrf_token %}
-                
-                {% include 'messages.html' %}
+    {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required' %}
+    <form class="form-register" action="{% url 'accounts_register_particulier' %}" method="POST">
+        {% csrf_token %}
+        <div class="xi-alerte">
+            {% include 'messages.html' %}
             
                 {% if form.errors %}
                     <div class="alert alert-danger" role="alert" style="margin-top: 25px;line-height: 25px;">
@@ -48,23 +35,20 @@
                         </ul>
                     </div>
                 {% endif %}
-                
-                <div class="row">
-                    <div class="poppins-semi-bold-mine-shaft-22px">
-                        Informations de personnels
-                    </div>
-                    <div class="wrapper-field-inline">
-                        <div class="form-group mrigth field-50 {% if form.nom.errors %}has-error{% endif %}">
-                            <label for="{{ form.nom.id_for_label }}">{{form.nom.label}}</label> {% render_field form.nom class="form-control field" placeholder=form.nom.help_text %}
-                            <div class="invalid-feedback">{{ form.nom.errors|first }}</div>
-                        </div>
-                        <div class="form-group mleft field-50 {% if form.prenom.errors %}has-error{% endif %}">
-                            <label for="{{ form.prenom.id_for_label }}">{{form.prenom.label}}</label> {% render_field form.prenom class="form-control field" placeholder=form.prenom.help_text %}
-                            <div class="invalid-feedback">{{ form.prenom.errors|first }}</div>
-                        </div>
-                    </div>
+        </div>
 
-                    <div class="wrapper-field-group">
+                <details class="xi-section" open>
+                    <summary>Identifiants de connexion</summary>
+                    <div class="xi-section-corps">
+                        {% include 'accounts/_identifiants_xi.html' with avec_nom=True %}
+                    </div>
+                </details>
+
+                <details class="xi-section" {% if form.errors %}open{% endif %}>
+                    <summary>Informations supplémentaires</summary>
+                    <div class="xi-section-corps">
+                        <div class="xi-bloc">
+<div class="wrapper-field-group">
                         
                         <div class="form-group {% if form.numero_tel1.errors %}has-error{% endif %}">
                             <label for="{{ form.numero_tel1.id_for_label }}">{{form.numero_tel1.label}}</label> 
@@ -81,14 +65,9 @@
                             <div class="invalid-feedback">{{ form.numero_tel2.errors|first }}</div>
                         </div>
                     </div>
-                    
-                </div>
-
-                <div class="row">
-                    <div class="poppins-semi-bold-mine-shaft-22px">
-                        Informations de localisation
-                    </div>
-                    <div class="wrapper-field-inline">
+                        </div>
+                        <div class="xi-bloc">
+<div class="wrapper-field-inline">
                         <div class="form-group mrigth {% if form.code_postal.errors %}has-error{% endif %}">
                             <label for="{{ form.code_postal.id_for_label }}">{{form.code_postal.label}}</label> 
                             {% render_field form.code_postal class="form-control field" placeholder=form.code_postal.help_text %}
@@ -107,37 +86,9 @@
                             <div class="invalid-feedback">{{ form.cplt_adresse.errors|first }}</div>
                         </div>
                     </div>
-                </div>
-
-                <div class="row">
-                    <div class="poppins-semi-bold-mine-shaft-22px">
-                        Informations de connexion
-                    </div>
-                    <div class="wrapper-field-group">
-                        <div class="form-group {% if form_user.email.errors %}has-error{% endif %}">
-                            <label for="{{ form.email.id_for_label }}">{{form.email.label}}</label> 
-                            {% render_field form.email class="form-control field" %}
-                            <div class="invalid-feedback">{{ form_user.email.errors|first }}</div>
                         </div>
-                        <div class="form-group {% if form.password.errors %}has-error{% endif %}">
-                            <label for="{{ form.password.id_for_label }}">{{form.password.label}}</label> 
-                            {% render_field form.password class="form-control field" %}
-                            <div class="invalid-feedback">{{ form.password.errors|first }}</div>
-                        </div>
-                        <div class="form-group {% if form.password2.errors %}has-error{% endif %}">
-                            <label for="{{ form.password2.id_for_label }}">{{form.password2.label}}</label> 
-                            {% render_field form.password2 class="form-control field" %}
-                            <div class="invalid-feedback">{{ form.password2.errors|first }}</div>
-                        </div>
-                        
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="poppins-semi-bold-mine-shaft-22px">
-                        Conditions d'utilisation
-                    </div>
-                    <div class="wrapper-field-line">
+                        <div class="xi-bloc">
+<div class="wrapper-field-line">
                         <div class="form-group {% if form.actived.errors %}has-error{% endif %}">
                             <div class="cu">
                                 {% render_field form.actived class="form-control field" %}
@@ -146,16 +97,12 @@
                             <div class="invalid-feedback">{{ form.actived.errors|first }}</div>
                         </div>
                     </div>
-                </div>
+                        </div>
+                    </div>
+                </details>
 
-                <div class="frame-btn">
-                    <button type="submit" class="frame-7665 terminer poppins-semi-bold-white-16px">Terminer</button>
-                </div>
-
-            </form>
-            {% endwith %}
-
-            </div>
-        </div>
-    </div>
-    {% endblock %}
+        <button type="submit" class="xi-bouton-suite">Terminer</button>
+    </form>
+    {% endwith %}
+</div>
+{% endblock %}

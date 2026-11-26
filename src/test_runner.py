@@ -21,7 +21,11 @@ class IsolatedFilesRunner(DiscoverRunner):
         super().setup_test_environment(**kwargs)
         self._dossier_temporaire = Path(tempfile.mkdtemp(prefix="abad-tests-"))
         self._ancien_tempdir = tempfile.tempdir
-        (self._dossier_temporaire / "tmp").mkdir()
+        try:
+            (self._dossier_temporaire / "tmp").mkdir()
+        except OSError:
+            shutil.rmtree(self._dossier_temporaire, ignore_errors=True)    # ne laisser aucun dossier derrière un démarrage raté
+            raise
         tempfile.tempdir = str(self._dossier_temporaire / "tmp")
         self._reglages = override_settings(MEDIA_ROOT=self._dossier_temporaire / "media",
                                            PRIVATE_MEDIA_ROOT=self._dossier_temporaire / "private_media")

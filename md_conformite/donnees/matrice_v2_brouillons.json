@@ -1,0 +1,280 @@
+{
+ "avertissement": "Proposition non validée juridiquement. Copie fidèle du document REGULATORY_MATRIX_PROPOSITION_V2_ANNOTATED.md.",
+ "regles": [
+  {
+   "code": "hoguet-carte-renouvellement",
+   "profil": "cabinet-carte-hoguet",
+   "intitule": "Renouveler la carte professionnelle",
+   "periodicite_mois": 36,
+   "depart_v1": "délivrance de la carte",
+   "source_citee_v1": "Décret 72-678, art. 80 (rédaction décret 2015-702)",
+   "verification_v1": "P",
+   "reserve_v1": "La demande se présente « deux mois avant » l'expiration : les CCI divergent (« à partir de » ou « au moins »). L'échéance utile est donc l'expiration moins 2 mois (forme B).",
+   "decision_v2": "À RETENIR APRÈS VALIDATION",
+   "correction_v2": "Ne pas créer une simple répétition tous les 36 mois. Calculer l'expiration réelle de la carte, puis le délai de dépôt de demande.",
+   "controles_v2": "Date d'émission, durée réelle portée sur la carte, date d'expiration, délai de dépôt confirmé, alertes avant dépôt et expiration."
+  },
+  {
+   "code": "hoguet-formation-continue",
+   "profil": "cabinet-carte-hoguet",
+   "intitule": "Justifier de 42 h de formation continue sur 3 ans (ou 14 h par an), dont 2 h de non-discrimination et 2 h de déontologie",
+   "periodicite_mois": 36,
+   "depart_v1": "délivrance de la carte",
+   "source_citee_v1": "Loi 70-9, art. 3-1 ; décret 2016-173, art. 1 à 3 et 6 ; décret 2020-1259",
+   "verification_v1": "P (durées) / O (non-discrimination)",
+   "reserve_v1": "Concerne aussi directeurs d'établissement et collaborateurs habilités. Formation à suivre pendant la validité de la carte à renouveler.",
+   "decision_v2": "À RETENIR APRÈS VALIDATION",
+   "correction_v2": "Le compteur de formation doit suivre la fenêtre et les exigences exactes, pas seulement 42 h à l'échéance. Distinguer total, minimum annuel éventuel, thèmes obligatoires et personnes concernées.",
+   "controles_v2": "Personne, fonction/habilitation, périodes de formation, justificatifs, catégories de formation, période de carte, règles de cumul et de proratisation à valider."
+  },
+  {
+   "code": "hoguet-rcp-attestation",
+   "profil": "cabinet-carte-hoguet",
+   "intitule": "Disposer d'une attestation d'assurance de responsabilité civile professionnelle pour l'année en cours",
+   "periodicite_mois": 12,
+   "depart_v1": "date de l'attestation",
+   "source_citee_v1": "Décret 72-678, art. 49 (décret 2015-764)",
+   "verification_v1": "P",
+   "reserve_v1": "L'article impose de justifier « à tout moment » ; le rythme annuel vient du contrat, pas du texte. Même question Q4.",
+   "decision_v2": "À RETENIR — CORRIGER LA QUALIFICATION",
+   "correction_v2": "Remplacer l'échéance légale annuelle par un suivi de couverture continue et de la date contractuelle de l'assurance. L'obligation « à tout moment » doit être distincte du cycle annuel de police.",
+   "controles_v2": "Police, date d'effet/expiration, renouvellement, couverture, preuve de continuité, alertes de rupture."
+  },
+  {
+   "code": "copro-ag-annuelle",
+   "profil": "copropriete",
+   "intitule": "Tenir l'assemblée générale ordinaire",
+   "periodicite_mois": 12,
+   "depart_v1": "dernière AG ordinaire",
+   "source_citee_v1": "Décret 67-223, art. 7 ; loi 65-557, art. 14-1",
+   "verification_v1": "O",
+   "reserve_v1": "L'AG doit aussi se tenir dans les 6 mois suivant la clôture de l'exercice (forme B) : la règle « 12 mois » seule peut donner une date trop tardive.",
+   "decision_v2": "À RETENIR — DOUBLE CONTRAINTE",
+   "correction_v2": "Conserver le délai de 12 mois comme repère seulement s'il est confirmé, mais calculer également la limite de 6 mois après clôture. Retenir la date la plus contraignante après validation.",
+   "controles_v2": "Date dernière AG, clôture exercice, délai légal, statut AG ordinaire, date cible et limite."
+  },
+  {
+   "code": "copro-fonds-travaux-cotisation",
+   "profil": "copropriete-habitation-plus-10-ans",
+   "intitule": "Appeler la cotisation annuelle au fonds de travaux",
+   "periodicite_mois": 12,
+   "depart_v1": "dernier appel",
+   "source_citee_v1": "Loi 65-557, art. 14-2-1",
+   "verification_v1": "O",
+   "reserve_v1": "Planchers (5 % du budget ; 2,5 % des travaux si un plan est adopté) et cas de suspension : hors moteur (B.3).",
+   "decision_v2": "À RETENIR — CALCUL DE SEUIL À REFAIRE",
+   "correction_v2": "Ne pas représenter la contribution par un appel « annuel » uniforme. Calculer les seuils, cumul, plan adopté, exemptions et suspension éventuelle.",
+   "controles_v2": "Budget, montant travaux, plan adopté, âge de l'immeuble, décisions AG, historique du fonds, règles de suspension et exceptions."
+  },
+  {
+   "code": "copro-ascenseur-controle",
+   "profil": "copropriete-ascenseur",
+   "intitule": "Faire réaliser le contrôle technique de l'ascenseur",
+   "periodicite_mois": 60,
+   "depart_v1": "dernier contrôle",
+   "source_citee_v1": "CCH L134-1 à L134-5, R134-6 à R134-13 ; arrêté du 07/08/2012",
+   "verification_v1": "O",
+   "reserve_v1": "L'entretien courant (visite toutes les 6 semaines, câbles tous les 6 mois, parachutes chaque année) relève du contrat d'entretien : à suivre ou non ? (Q5)",
+   "decision_v2": "À RETENIR — SÉPARER CONTRÔLE ET MAINTENANCE",
+   "correction_v2": "La règle quinquennale de contrôle ne doit pas absorber les visites contractuelles. Créer une relation équipement–contrat–maintenance–contrôle–anomalies.",
+   "controles_v2": "Ascenseur identifié, date contrôle, contrôleur qualifié, rapport, anomalies, contrat d'entretien, visites et preuves."
+  },
+  {
+   "code": "copro-amiante-liste-a",
+   "profil": "copropriete-amiante-liste-a-n1",
+   "intitule": "Faire évaluer l'état de conservation des matériaux amiantés de la liste A",
+   "periodicite_mois": 36,
+   "depart_v1": "dernière évaluation",
+   "source_citee_v1": "CSP R1334-14 à R1334-29",
+   "verification_v1": "O",
+   "reserve_v1": "Vaut seulement pour un résultat N=1, permis délivré avant le 01/07/1997. Point de départ exact du délai non lu.",
+   "decision_v2": "À RETENIR SOUS CONDITIONS — ANCRE À VÉRIFIER",
+   "correction_v2": "Garder seulement pour les conditions confirmées (liste A, N=1, date du permis). Confirmer précisément l'ancre du délai et le contenu de l'action.",
+   "controles_v2": "Permis, date diagnostic, résultat N, matériaux, mesures, travaux, rapports et preuve de clôture."
+  },
+  {
+   "code": "copro-chauffage-inspection",
+   "profil": "copropriete-chauffage-clim-plus-70kw",
+   "intitule": "Faire inspecter le système de chauffage ou de climatisation de plus de 70 kW",
+   "periodicite_mois": 60,
+   "depart_v1": "dernière inspection",
+   "source_citee_v1": "C. env. R224-45 à R224-45-9",
+   "verification_v1": "O (page de 2022)",
+   "reserve_v1": "« Au moins une fois tous les 5 ans ».",
+   "decision_v2": "À RETENIR APRÈS VALIDATION",
+   "correction_v2": "Vérifier la portée du seuil >70 kW, le type de système, le responsable et les éventuelles exemptions.",
+   "controles_v2": "Puissance, chauffage/climatisation, date mise en service, inspection précédente, rapports."
+  },
+  {
+   "code": "copro-ramonage",
+   "profil": "copropriete-conduit-fumee",
+   "intitule": "Faire ramoner les conduits de fumée",
+   "periodicite_mois": 12,
+   "depart_v1": "dernier ramonage",
+   "source_citee_v1": "CSP R1331-19 ; décret 2023-641 ; CGCT L2213-26",
+   "verification_v1": "O",
+   "reserve_v1": "Minimum national d'une fois par an ; de nombreux départements en exigent deux. Règle locale.",
+   "decision_v2": "À RETENIR AVEC LOCALISATION",
+   "correction_v2": "Le minimum national rapporté doit être vérifié et complété par les règles locales (département/commune). Ne pas fixer automatiquement une fréquence unique partout.",
+   "controles_v2": "Commune, département, type conduit/combustible, usage, règlement local, dernière intervention, preuve."
+  },
+  {
+   "code": "bail-revision-irl",
+   "profil": "bail-habitation-clause-revision",
+   "intitule": "Réviser le loyer selon l'indice de référence des loyers",
+   "periodicite_mois": 12,
+   "depart_v1": "dernière date de révision prévue au bail",
+   "source_citee_v1": "Loi 89-462, art. 17-1 (vide), 25-9 (meublé)",
+   "verification_v1": "O",
+   "reserve_v1": "C'est une faculté, pas une obligation : perdue un an après la date de révision, sans rétroactivité. **Interdite pour un logement classé F ou G** (B.4).",
+   "decision_v2": "À RETENIR — FACULTÉ CONTRACTUELLE ET CONDITIONNELLE",
+   "correction_v2": "Ne pas le présenter comme une obligation. Vérifier clause, date, indice, calcul, délai d'exercice et exclusion liée à la classe énergétique.",
+   "controles_v2": "Bail, clause, indice de référence, date, calcul, classe énergétique, règle applicable, action du bailleur."
+  },
+  {
+   "code": "bail-regularisation-charges",
+   "profil": "bail-habitation-provisions-charges",
+   "intitule": "Régulariser les charges locatives",
+   "periodicite_mois": 12,
+   "depart_v1": "dernière régularisation",
+   "source_citee_v1": "Loi 89-462, art. 23 ; décret 87-713",
+   "verification_v1": "O",
+   "reserve_v1": "Décompte à envoyer un mois avant ; pièces à disposition 6 mois ; prescription 3 ans.",
+   "decision_v2": "À RETENIR — ÉVÉNEMENT ET DÉLAIS MULTIPLES",
+   "correction_v2": "Ne pas réduire à « tous les 12 mois ». Suivre régularisation, décompte, communication, disponibilité des justificatifs, délai de prescription et exceptions.",
+   "controles_v2": "Période charges, justificatifs, décompte, date d'envoi, date de disponibilité, historique et contestations."
+  },
+  {
+   "code": "logement-chaudiere-entretien",
+   "profil": "logement-loue-chaudiere-individuelle",
+   "intitule": "Obtenir l'attestation d'entretien annuel de la chaudière",
+   "periodicite_mois": 12,
+   "depart_v1": "dernier entretien",
+   "source_citee_v1": "C. env. R224-41-4 à R224-41-9",
+   "verification_v1": "O",
+   "reserve_v1": "Entretien à la charge du locataire sauf clause du bail ; « chaque année civile » (Q3).",
+   "decision_v2": "À RETENIR — ANNÉE CIVILE ET RESPONSABILITÉ",
+   "correction_v2": "Vérifier l'exigence annuelle et l'allocation de responsabilité locataire/bailleur. Ne pas calculer systématiquement 12 mois glissants.",
+   "controles_v2": "Type/puissance, année civile, bail, responsabilité, entretien, preuve, exception."
+  },
+  {
+   "code": "logement-ramonage",
+   "profil": "logement-loue-conduit-fumee",
+   "intitule": "Obtenir l'attestation de ramonage",
+   "periodicite_mois": 12,
+   "depart_v1": "dernier ramonage",
+   "source_citee_v1": "CSP R1331-19 ; décret 2023-641",
+   "verification_v1": "O",
+   "reserve_v1": "Règle locale possible (deux par an).",
+   "decision_v2": "À RETENIR AVEC RÈGLE LOCALE",
+   "correction_v2": "Paramétrer selon commune/département et type de conduit; ne pas imposer une fois par an partout sans vérification.",
+   "controles_v2": "Localisation, conduit, combustible, règle locale, dernière date, attestation."
+  },
+  {
+   "code": "logement-dpe",
+   "profil": "logement-loue",
+   "intitule": "Disposer d'un DPE en cours de validité",
+   "periodicite_mois": 120,
+   "depart_v1": "date du DPE",
+   "source_citee_v1": "CCH L126-23 et s., R126-15 à R126-20 (D126-19 non lu)",
+   "verification_v1": "O",
+   "reserve_v1": "Exigé à la signature **et** au renouvellement du bail : la règle « 120 mois » donne la fin de validité, pas une obligation de refaire en cours de bail. (Q2)",
+   "decision_v2": "À RETENIR — DOCUMENT + ÉVÉNEMENT LOCATIF + DÉCENCE",
+   "correction_v2": "Trois états distincts : validité, obligation de fournir au bail/renouvellement, décence énergétique. La validité de 10 ans n'entraîne pas seule un renouvellement immédiat en cours de bail.",
+   "controles_v2": "DPE, date, classe, date bail, événement, calendrier légal, exception/transitoire, version."
+  },
+  {
+   "code": "logement-electricite",
+   "profil": "logement-loue-installation-elec-plus-15-ans",
+   "intitule": "Disposer d'un état de l'installation électrique de moins de 6 ans",
+   "periodicite_mois": 72,
+   "depart_v1": "date du diagnostic",
+   "source_citee_v1": "Loi 89-462, art. 3-3 ; décret 2016-1105",
+   "verification_v1": "O",
+   "reserve_v1": "Même réserve Q2.",
+   "decision_v2": "À RETENIR — DOCUMENT À L'ÉVÉNEMENT",
+   "correction_v2": "Validité 6 ans à confirmer sur texte; afficher l'exigence de document à la signature/renouvellement, sans créer un renouvellement automatique en cours de bail.",
+   "controles_v2": "Installation >15 ans selon conditions à confirmer, date diagnostic, bail, événement, document."
+  },
+  {
+   "code": "logement-gaz",
+   "profil": "logement-loue-installation-gaz-plus-15-ans",
+   "intitule": "Disposer d'un état de l'installation de gaz de moins de 6 ans",
+   "periodicite_mois": 72,
+   "depart_v1": "date du diagnostic",
+   "source_citee_v1": "Loi 89-462, art. 3-3 ; décret 2016-1104",
+   "verification_v1": "O",
+   "reserve_v1": "Même réserve Q2.",
+   "decision_v2": "À RETENIR — DOCUMENT À L'ÉVÉNEMENT",
+   "correction_v2": "Même approche que l'électricité : validité, exigence à l'événement, état de l'installation et action à distinguer.",
+   "controles_v2": "Installation, âge, date diagnostic, bail, événement, document, exceptions."
+  },
+  {
+   "code": "logement-plomb",
+   "profil": "logement-loue-avant-1949-plomb-positif",
+   "intitule": "Disposer d'un constat de risque d'exposition au plomb de moins de 6 ans",
+   "periodicite_mois": 72,
+   "depart_v1": "date du constat",
+   "source_citee_v1": "CSP L1334-9, R1334-10 à R1334-12",
+   "verification_v1": "O",
+   "reserve_v1": "Validité illimitée si absence de plomb ou sous le seuil. « Construit » ou « permis délivré » avant 1949 : les sources divergent. Même réserve Q2.",
+   "decision_v2": "À RETENIR — VALIDITÉ CONDITIONNELLE",
+   "correction_v2": "Ne pas imposer 6 ans dans tous les cas. Distinguer résultat positif, absence ou seuil, validité, âge du bâtiment et événement de bail. Vérifier la date de référence (construction/permis).",
+   "controles_v2": "Date permis/construction, résultat CREP, concentration, date document, événement locatif, validité applicable."
+  }
+ ],
+ "ecartees": [
+  {
+   "code": "hoguet-garant-comptes-annuels",
+   "decision_v2": "À CORRIGER — ANCRE INCORRECTE"
+  },
+  {
+   "code": "hoguet-garantie-attestation",
+   "decision_v2": "À CLASSER USAGE/CONTRACTUEL OU À CONFIRMER"
+  },
+  {
+   "code": "gerance-reddition-comptes",
+   "decision_v2": "À CONFIRMER ET CONTRACTUALISER"
+  },
+  {
+   "code": "copro-registre-maj-annuelle",
+   "decision_v2": "À CORRIGER — ÉVÉNEMENT"
+  },
+  {
+   "code": "copro-fiche-synthetique",
+   "decision_v2": "À CORRIGER — ÉVÉNEMENT ET VERSION DU TEXTE"
+  },
+  {
+   "code": "copro-pppt-actualisation",
+   "decision_v2": "À CORRIGER — ÉCHÉANCE INITIALE ET EXCEPTIONS"
+  },
+  {
+   "code": "copro-dpe-collectif",
+   "decision_v2": "À CORRIGER — DATE INITIALE ET EXEMPTION"
+  },
+  {
+   "code": "copro-chaudiere-entretien",
+   "decision_v2": "À CORRIGER — ANNÉE CIVILE"
+  },
+  {
+   "code": "copro-chaudiere-controle-400kw",
+   "decision_v2": "À CORRIGER — SEUILS ET PÉRIODICITÉ"
+  },
+  {
+   "code": "copro-pac-entretien",
+   "decision_v2": "À CORRIGER — ANNÉE CIVILE"
+  },
+  {
+   "code": "copro-porte-garage-entretien",
+   "decision_v2": "À SUSPENDRE — SOURCE À REVALIDER"
+  },
+  {
+   "code": "copro-incendie-verification",
+   "decision_v2": "À SUSPENDRE EN TANT QUE RÈGLE GÉNÉRALE"
+  },
+  {
+   "code": "bail-attestation-assurance",
+   "decision_v2": "À CORRIGER — DEMANDE/ÉVÉNEMENT"
+  }
+ ]
+}

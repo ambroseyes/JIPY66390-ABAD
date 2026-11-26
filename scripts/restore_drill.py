@@ -120,11 +120,15 @@ def main():
 
     try:
         tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True).stdout  # noqa: S603, S607 - outil client cherché dans le PATH, voulu
-        server = int(query(admin, "SHOW server_version_num")) // 10000
     except FileNotFoundError:
         print("pg_dump est introuvable : installer les outils clients PostgreSQL.", file=sys.stderr)
         return 2
-    except (RuntimeError, ValueError) as error:
+    except OSError as error:
+        print(f"pg_dump n'a pas pu être lancé : {error.strerror}", file=sys.stderr)
+        return 2
+    try:
+        server = int(query(admin, "SHOW server_version_num")) // 10000
+    except (RuntimeError, ValueError, OSError) as error:
         print(f"Impossible d'interroger le serveur PostgreSQL : {error}", file=sys.stderr)
         return 2
     if major(tool) < server:

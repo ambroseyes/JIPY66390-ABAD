@@ -65,3 +65,38 @@ class TemporaryFoldersAreCleanedTests(SimpleTestCase):
         nouveau = Path(tempfile.mkdtemp(prefix="abad-preuve-"))
         self.addCleanup(nouveau.rmdir)
         self.assertEqual(nouveau.resolve().parent, courant)
+
+
+class RunnerFolderFailuresTests(SimpleTestCase):
+    """Les deux entrées-sorties fichier du lanceur : création du sous-dossier temporaire et suppression finale."""
+
+    def test_a_failure_to_create_the_temporary_subfolder_leaves_nothing_behind_and_keeps_the_redirection(self):
+        import unittest.mock as mock
+        from django.test.runner import DiscoverRunner
+        from src.test_runner import IsolatedFilesRunner
+        avant = sorted(os.listdir(tempfile.gettempdir()))
+        redirection = tempfile.tempdir
+        with mock.patch.object(DiscoverRunner, "setup_test_environment"), \
+                mock.patch.object(Path, "mkdir", side_effect=PermissionError(13, "Permission denied")), self.assertRaises(PermissionError):
+            IsolatedFilesRunner().setup_test_environment()
+        self.assertEqual(sorted(os.listdir(tempfile.gettempdir())), avant, "un dossier temporaire a été laissé")
+        self.assertEqual(tempfile.tempdir, redirection)
+
+    def test_a_folder_that_cannot_be_removed_never_fails_a_green_run(self):
+        import unittest.mock as mock
+        from django.test.runner import DiscoverRunner
+        from src.test_runner import IsolatedFilesRunner
+        with tempfile.TemporaryDirectory() as base:
+            racine = Path(base) / "abad-tests-recalcitrant"
+            (racine / "interdit").mkdir(parents=True)
+            (racine / "interdit" / "fichier").write_text("x", encoding="utf-8")
+            os.chmod(racine / "interdit", 0o000)
+            lanceur = IsolatedFilesRunner()
+            lanceur._dossier_temporaire = racine
+            lanceur._ancien_tempdir = tempfile.tempdir
+            lanceur._reglages = mock.Mock()
+            try:
+                with mock.patch.object(DiscoverRunner, "teardown_test_environment"):
+                    lanceur.teardown_test_environment()      # ne doit lever aucune exception
+            finally:
+                os.chmod(racine / "interdit", 0o700)
