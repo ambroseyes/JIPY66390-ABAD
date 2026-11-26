@@ -4,6 +4,7 @@ On sème les données de démonstration (fictives), puis, pour chaque rôle, on 
 qui répond 403 est un défaut de présentation : une action qu'on ne peut pas faire ne doit pas être proposée.
 """
 import re
+import secrets
 from collections import deque
 from datetime import date
 
@@ -20,7 +21,7 @@ from md_GED.models import FICHE_DOCUMENT
 LIMITE_PAGES = 400
 IGNORES = ("/logout", "/deconnexion", "/static/", "/media/", "/admin/")
 LIEN = re.compile(r'href="(/[^"#]*)"')
-MOT_DE_PASSE_DE_TEST = "Essai-Parcours-9482-xQ"   # noqa: S105 - compte fictif d'une base de test jetable
+MOT_DE_PASSE_DE_TEST = f"Essai-{secrets.token_hex(8)}-Xq9"   # tiré à chaque exécution : aucune valeur de mot de passe dans le dépôt
 
 
 def parcourir(utilisateur):
