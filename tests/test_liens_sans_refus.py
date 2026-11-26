@@ -90,10 +90,10 @@ class IndicateurPeutSupprimerTests(TestCase):
         from django.contrib.auth.models import AnonymousUser
         from django.test import RequestFactory
 
-        from core.context_processors import droits
+        from core.context_processors import droit_de_suppression
         requete = RequestFactory().get("/")
         requete.user = utilisateur if utilisateur is not None else AnonymousUser()
-        return droits(requete)["peut_supprimer"]
+        return droit_de_suppression(requete)["peut_supprimer"]
 
     def test_only_the_manager_may_delete(self):
         utilisateurs = get_user_model().objects
