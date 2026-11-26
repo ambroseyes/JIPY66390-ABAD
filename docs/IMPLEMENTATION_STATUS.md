@@ -884,3 +884,37 @@ vigueur » (dernier jour de validité inclus) et propose de détacher puis recal
 0003 défaite puis refaite sur **PostgreSQL 16** avec une ligne existante (1 ligne, 2 colonnes, 1 contrainte avant ; 1, 0, 0 en arrière ; 1, 2, 1 après) ;
 clés d'audit du lien vérifiées contre le contrôle des fragments interdits (test) ; variable de gabarit `a_faire` renommée `est_a_faire`.
 `tests/test_conformite_regle.py` : 30 tests, 8 sabotages supplémentaires détectés.
+
+
+## P5.4 (suite) : l'échéance suivante est créée automatiquement après « faite » (2026-11-26, demande du responsable)
+
+**Fait** (migration `md_conformite.0004`, code dans `md_conformite/suite.py`, produit par un agent en copie de travail isolée puis **relu et revérifié**
+par moi après fusion). Quand une échéance reliée à une règle de la matrice est marquée « faite », le moteur fail-closed calcule la prochaine date à
+partir de la date de réalisation. S'il répond, une nouvelle échéance est créée (compte de la personne qui agit, même intitulé, notes vides, à faire,
+règle en vigueur avec sa version exacte, point de départ = date de réalisation) et journalisée (`suivante_creee` : code et version de la règle, jamais
+le texte de la source). S'il ne peut pas répondre (règle hors vigueur, ambiguë, fictive hors tests…), rien n'est créé et les motifs sont affichés. Sans
+règle, rien n'est créé : aucune récurrence n'est connue. **Idempotence** : clé `precedente` et contrainte d'unicité (au plus une suivante par échéance) ;
+rouvrir puis refaire ne crée pas de doublon, une suivante supprimée peut être recréée. Création sous verrou, dans la même transaction que le passage à
+« fait » ; l'audit et les messages sont écrits **après** la transaction, donc une panne de la piste ne défait jamais un « fait » ; un conflit d'unicité
+donne un message, jamais une erreur 500. La matrice livrée reste vide ; aucun texte ne dit « conforme ».
+
+**Vérifié après fusion** : CI 1175 tests, suite complète PostgreSQL 16 1175 tests (l'agent annonçait 1157 sur sa base, avant mes ajouts). L'agent
+rapporte 26 tests, 13 sabotages détectés et la migration défaite puis refaite sur PostgreSQL avec une ligne existante.
+**Limites connues** : la vraie concurrence de deux clics simultanés n'est pas exercée (le verrou n'est prouvé que sur PostgreSQL, la contrainte d'unicité est
+le filet) ; tout `IntegrityError` à cet endroit donne le même message (course ou autre contrainte), avec `logger.exception` pour le diagnostic ; la page de détail
+n'affiche pas de lien vers l'échéance précédente ou suivante ; supprimer l'échéance faite détache silencieusement la suivante (`precedente` passe à NULL), donc
+rouvrir puis refaire une échéance dont la suivante a été détachée peut en créer une autre ; une réalisation très ancienne peut créer une suivante déjà en retard
+(voulu : l'écart apparaît à l'accueil) ; le libellé des messages n'a pas été relu par une personne.
+
+## Mesure des gestionnaires d'erreur (`except`) par exécution (2026-11-26)
+
+Un traceur de lignes lancé pendant la suite complète, comparé aux blocs `except` trouvés par analyse syntaxique, a remplacé un inventaire par `grep`.
+Première mesure (processus des tests seul) : **78 blocs sur 106** parcourus. Pour les scripts lancés en sous-processus (sauvegarde, restauration, santé…), le
+traceur est installé dans une **copie jetable** de l'environnement Python, qui écrit un relevé à la fin de chaque processus (jamais dans le dépôt).
+Après ajout de tests avec pannes injectées : **104 blocs sur 106** parcourus, tous processus confondus (100 processus ont écrit un relevé). Les deux restants
+sont dans les classes `UpdateDemandeDevis` et `DeleteDemandeDevis` de `md_travaux`, que **aucune des 139 routes** ne résout (vérifié par exécution) : code mort.
+**Défaut réel trouvé par cette mesure** : les trois pages d'inscription n'affichaient que les erreurs par champ ; quand la base refusait un compte, le correctif de
+la série B1 évitait l'erreur 500 mais son message global n'était jamais affiché (encadré rouge vide). Corrigé dans les trois gabarits.
+Tests : `tests/test_error_handlers.py` (13 gestionnaires de l'application), tests des scripts et des réglages dans `tests/test_backup_restore.py`,
+`tests/test_production_settings.py`, `tests/test_synthese_entretiens.py`. **Limite** : la mesure prouve qu'un bloc est parcouru, pas que son contenu est juste ;
+les tests vérifient l'effet de chaque panne et les sabotages montrent qu'ils peuvent échouer.
