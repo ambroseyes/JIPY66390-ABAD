@@ -30,6 +30,18 @@ def _echeances_de_l_agence(request):
     return EcheanceConformite.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
 
 
+def _echeance_verrouillee(request, pk):
+    """L'échéance de l'agence, relue sous verrou, en UNE requête : introuvable ou supprimée entre-temps, c'est un 404.
+
+    Appeler dans une transaction. Contrôle d'agence et verrou ensemble : pas de fenêtre où une suppression concurrente
+    transformerait la requête en erreur 500.
+    """
+    echeance = _echeances_de_l_agence(request).select_for_update().filter(pk=pk).first()
+    if echeance is None:
+        raise Http404
+    return echeance
+
+
 def _journaliser(request, echeance, operation):
     record(Action.ECHEANCE_CONFORMITE, request=request, objet_type=OBJET_TYPE, objet_id=echeance.pk,
            details={"operation": operation})
@@ -75,13 +87,13 @@ def modifier_echeance_conformite(request, pk):
 @login_required(login_url=LOGIN)
 @require_http_methods(["POST"])
 def marquer_echeance_faite(request, pk):
-    get_object_or_404(_echeances_de_l_agence(request), pk=pk)
     form = RealisationForm(request.POST)
     if not form.is_valid():
+        get_object_or_404(_echeances_de_l_agence(request), pk=pk)  # même réponse qu'une échéance d'une autre agence : 404
         messages.error(request, " ".join(form.errors["date_realisation"]))
         return redirect(ROUTE_LISTE)
     with transaction.atomic():
-        echeance = EcheanceConformite.objects.select_for_update().get(pk=pk)
+        echeance = _echeance_verrouillee(request, pk)
         if echeance.statut == EcheanceConformite.FAIT:
             messages.info(request, "Cette échéance est déjà marquée comme faite.")
             return redirect(ROUTE_LISTE)
@@ -95,9 +107,8 @@ def marquer_echeance_faite(request, pk):
 @login_required(login_url=LOGIN)
 @require_http_methods(["POST"])
 def rouvrir_echeance_conformite(request, pk):
-    get_object_or_404(_echeances_de_l_agence(request), pk=pk)
     with transaction.atomic():
-        echeance = EcheanceConformite.objects.select_for_update().get(pk=pk)
+        echeance = _echeance_verrouillee(request, pk)
         if echeance.statut == EcheanceConformite.A_FAIRE:
             messages.info(request, "Cette échéance est déjà à faire.")
             return redirect(ROUTE_LISTE)

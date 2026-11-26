@@ -7,8 +7,9 @@ il n'affirme jamais qu'une obligation est remplie, seulement qu'une échéance s
 import datetime
 
 from django.contrib.auth.models import User
-from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.db import IntegrityError, connection, transaction
+from django.test import TestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from audit.models import Action, AuditEvent
@@ -225,6 +226,32 @@ class DoneAndReopenTests(Base):
                 self.assertEqual(self.client.get(reverse(route, args=[echeance.pk])).status_code, 405)
         echeance.refresh_from_db()
         self.assertEqual(echeance.statut, "a_faire")
+
+
+class MissingAndConcurrentTests(Base):
+    def test_an_unknown_deadline_is_a_404_not_a_500_for_every_action(self):
+        self.client.force_login(self.alice)
+        for route in ("modifier_echeance_conformite", "marquer_echeance_faite", "rouvrir_echeance_conformite",
+                      "supprimer_echeance_conformite"):
+            with self.subTest(route=route):
+                self.assertEqual(self.client.post(reverse(route, args=[987654]), valid()).status_code, 404)
+
+    def test_an_invalid_completion_date_on_an_unknown_deadline_is_also_a_404(self):
+        self.client.force_login(self.alice)
+        response = self.client.post(reverse("marquer_echeance_faite", args=[987654]), {"date_realisation": "pas une date"})
+        self.assertEqual(response.status_code, 404)
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_status_changes_lock_the_row_they_change(self):
+        # SQLite ignore le verrou : ce test ne s'exécute que sur PostgreSQL, où il prouve que « FOR UPDATE » part vraiment.
+        echeance = self.make()
+        self.client.force_login(self.alice)
+        with CaptureQueriesContext(connection) as requetes:
+            self.client.post(reverse("marquer_echeance_faite", args=[echeance.pk]))
+        self.assertTrue(any("FOR UPDATE" in q["sql"] for q in requetes.captured_queries))
+        with CaptureQueriesContext(connection) as requetes:
+            self.client.post(reverse("rouvrir_echeance_conformite", args=[echeance.pk]))
+        self.assertTrue(any("FOR UPDATE" in q["sql"] for q in requetes.captured_queries))
 
 
 class RolesTests(Base):
