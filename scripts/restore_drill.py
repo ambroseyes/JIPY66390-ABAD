@@ -63,11 +63,15 @@ def url_for(url, database):
     return urlunsplit(parts._replace(path="/" + database))
 
 
+DELAI_OUTIL = 60          # secondes : version de pg_dump, simple interrogation
+DELAI_MAXIMAL = 900       # secondes : migration, sauvegarde, restauration d'un jeu d'exemple
+
+
 def pg(url, *command, check_rc=False):
     """Commande PostgreSQL avec la connexion de `url` dans l'environnement (jamais en argument)."""
     env = {**os.environ, "DRILL_URL": url}
     done = subprocess.run([PY, str(SCRIPTS / "with_pg_env.py"), "--url-var", "DRILL_URL", "--", *command],  # noqa: S603 - arguments internes, sans shell
-                          env=env, capture_output=True, text=True)
+                          env=env, capture_output=True, text=True, timeout=DELAI_MAXIMAL)
     if check_rc and done.returncode != 0:
         raise RuntimeError(f"{command[0]} a échoué : {done.stderr.strip()[-300:]}")
     return done
@@ -79,11 +83,11 @@ def query(url, sql):
 
 def manage(url, *args):
     env = {**os.environ, "DJANGO_DATABASE_URL": url, "DJANGO_DEBUG": "true"}
-    return subprocess.run([PY, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True)  # noqa: S603 - arguments internes, sans shell
+    return subprocess.run([PY, "manage.py", *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=DELAI_MAXIMAL)  # noqa: S603 - arguments internes, sans shell
 
 
 def script(name, **env):
-    return subprocess.run(["sh", str(SCRIPTS / name)], cwd=ROOT, capture_output=True, text=True,  # noqa: S603, S607 - sh du système, script du dépôt
+    return subprocess.run(["sh", str(SCRIPTS / name)], cwd=ROOT, capture_output=True, text=True, timeout=DELAI_MAXIMAL,  # noqa: S603, S607 - sh du système, script du dépôt
                           env={**os.environ, "PYTHON": PY, **env})
 
 
@@ -119,15 +123,21 @@ def main():
     admin = url_for(base_url, "postgres")
 
     try:
-        tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True).stdout  # noqa: S603, S607 - outil client cherché dans le PATH, voulu
+        tool = subprocess.run(["pg_dump", "--version"], capture_output=True, text=True, timeout=DELAI_OUTIL).stdout  # noqa: S603, S607 - outil client cherché dans le PATH, voulu
     except FileNotFoundError:
         print("pg_dump est introuvable : installer les outils clients PostgreSQL.", file=sys.stderr)
         return 2
     except OSError as error:
         print(f"pg_dump n'a pas pu être lancé : {error.strerror}", file=sys.stderr)
         return 2
+    except subprocess.TimeoutExpired:  # jamais le texte de l'erreur : il reprend la commande
+        print(f"pg_dump n'a pas répondu dans le délai de {DELAI_OUTIL} s : exercice impossible.", file=sys.stderr)
+        return 2
     try:
         server = int(query(admin, "SHOW server_version_num")) // 10000
+    except subprocess.TimeoutExpired:
+        print("Impossible d'interroger le serveur PostgreSQL : délai dépassé.", file=sys.stderr)
+        return 2
     except (RuntimeError, ValueError, OSError) as error:
         print(f"Impossible d'interroger le serveur PostgreSQL : {error}", file=sys.stderr)
         return 2
@@ -138,7 +148,11 @@ def main():
     stamp = f"{int(time.time())}_{secrets.token_hex(2)}"
     names = {k: f"abad_drill_{k}_{stamp}" for k in ("src", "dst", "dst2")}
     urls = {k: url_for(base_url, n) for k, n in names.items()}
-    work = Path(tempfile.mkdtemp(prefix="abad-drill-"))
+    try:
+        work = Path(tempfile.mkdtemp(prefix="abad-drill-"))
+    except OSError as error:
+        print(f"Impossible de créer le dossier temporaire de l'exercice : {error.strerror}", file=sys.stderr)
+        return 1
     try:
         for name in names.values():
             pg(admin, "psql", "--no-psqlrc", "-qc", f"CREATE DATABASE {quote_identifier(name)}", check_rc=True)
@@ -160,7 +174,11 @@ def main():
         check("sauvegarde réussie", saved.returncode == 0, saved.stderr[-300:])
         if saved.returncode != 0:
             return finish(names)
-        backup = Path(saved.stdout.strip().splitlines()[-1])
+        lignes = saved.stdout.strip().splitlines()
+        if not lignes:
+            check("sauvegarde : chemin de la sauvegarde indiqué", False, "aucun chemin affiché par backup.sh")
+            return finish(names)
+        backup = Path(lignes[-1])
         check("sauvegarde en droits privés (dossier et fichiers)",
               (backup.stat().st_mode & 0o077) == 0 and all((f.stat().st_mode & 0o077) == 0 for f in backup.iterdir()))
 
@@ -200,6 +218,9 @@ def main():
               f"rc={refused.returncode}")
         not_empty = script("restore.sh", BACKUP=str(backup), RESTORE_DATABASE_URL=urls["dst"])
         check("base non vide refusée", not_empty.returncode == 3, f"rc={not_empty.returncode}")
+    except subprocess.TimeoutExpired:
+        failures.append("délai dépassé")
+        print(f"ÉCHEC un sous-processus a dépassé le délai maximal ({DELAI_MAXIMAL} s) : exercice interrompu")
     except (RuntimeError, OSError) as error:
         failures.append(str(error))
         print(f"ÉCHEC {error}")

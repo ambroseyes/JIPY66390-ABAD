@@ -27,7 +27,7 @@ def texte(contenu):
     return "\n".join(ligne for _, ligne in contenu.blocs)
 
 
-def phrase(nombre):
+def phrase_d_avertissement(nombre):
     return f"{nombre} {MOT_CLE}"
 
 
@@ -50,36 +50,40 @@ class ComptageTests(Base):
         self.assertNotIn(MOT_CLE, texte(self.dossier(notes="")))
 
     def test_the_boundary_of_one_unsupported_character_is_announced(self):
-        self.assertIn(phrase(1), texte(self.dossier(intitule=f"Contrôle {EMOJI}")))
+        self.assertIn(phrase_d_avertissement(1), texte(self.dossier(intitule=f"Contrôle {EMOJI}")))
 
     def test_the_boundary_of_zero_unsupported_characters_is_not_announced(self):
         self.assertNotIn(MOT_CLE, texte(self.dossier(intitule="Contrôle ordinaire")))
 
     def test_each_script_is_counted_by_its_own_length(self):
-        self.assertIn(phrase(len(JAPONAIS)), texte(self.dossier(intitule=JAPONAIS)))
-        self.assertIn(phrase(len(CYRILLIQUE)), texte(self.dossier(intitule=CYRILLIQUE)))
+        self.assertIn(phrase_d_avertissement(len(JAPONAIS)), texte(self.dossier(intitule=JAPONAIS)))
+        self.assertIn(phrase_d_avertissement(len(CYRILLIQUE)), texte(self.dossier(intitule=CYRILLIQUE)))
 
     def test_the_count_adds_up_over_every_field(self):
         attendu = len(JAPONAIS) + len(CYRILLIQUE) + len(EMOJI)
         self.assertEqual(attendu, 11)
         contenu = self.dossier(intitule=JAPONAIS, notes=f"{CYRILLIQUE} {EMOJI}")
-        self.assertIn(phrase(attendu), texte(contenu))
+        self.assertIn(phrase_d_avertissement(attendu), texte(contenu))
 
     def test_the_count_includes_the_name_of_an_attached_piece(self):
         echeance = self.echeance()
         FICHE_DOCUMENT.objects.create(user=self.alice, name=f"Attestation {JAPONAIS}", echeance_conformite=echeance,
                                       fichier=SimpleUploadedFile("a.pdf", b"%PDF-1.4 essai", content_type="application/pdf"))
-        self.assertIn(phrase(len(JAPONAIS)), texte(construire_contenu(echeance, AUJOURD_HUI)))
+        self.assertIn(phrase_d_avertissement(len(JAPONAIS)), texte(construire_contenu(echeance, AUJOURD_HUI)))
 
     def test_a_literal_question_mark_is_not_counted_as_a_replacement(self):
         self.assertNotIn(MOT_CLE, texte(self.dossier(intitule="Vérifié ? Oui ?")))
 
     def test_control_characters_are_cleaned_without_being_counted_as_unsupported(self):
-        self.assertNotIn(MOT_CLE, texte(self.dossier(intitule="Contrôle\tavec\x07tabulation")))
+        contenu = texte(self.dossier(intitule="Contrôle\tavec\x07tabulation"))
+        self.assertNotIn(MOT_CLE, contenu)
+        self.assertNotIn("\x07", contenu)
+        self.assertNotIn("\t", contenu)
+        self.assertIn("Contrôle avec tabulation", contenu)
 
     def test_a_very_long_unsupported_text_is_counted_exactly_and_stays_bounded(self):
         contenu = self.dossier(intitule="Contrôle", notes=JAPONAIS * 400)      # 800 caractères, sous la borne de 1 500 des notes
-        self.assertIn(phrase(800), texte(contenu))
+        self.assertIn(phrase_d_avertissement(800), texte(contenu))
         self.assertLess(len(contenu.blocs), 400)
 
 

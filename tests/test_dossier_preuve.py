@@ -378,7 +378,6 @@ class HistoriqueTests(Base):
         self.assertIn("3 événements plus anciens non listés", t)
 
 
-@ACCEPTER_FICTIVES
 class PresentationTests(Base):
     """Lisibilité du PDF réel (défauts vus à l'image) : historique court, blocs de pièces aérés."""
 
@@ -423,6 +422,7 @@ class PresentationTests(Base):
         self.assertNotEqual(blocs[i - 1], ("espace", ""))              # pas de vide en trop juste après le titre de section
 
 
+@ACCEPTER_FICTIVES
 class JamaisConformeTests(Base):
     def test_the_word_is_never_an_affirmation_in_any_scenario(self):
         self.piece()

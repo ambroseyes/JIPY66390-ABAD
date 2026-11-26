@@ -1,14 +1,18 @@
 /* Habillage des pages d'accès (inscription, connexion) repris de l'ancienne version : bandeau vert, fond menthe,
    carte blanche, sections repliables, pied de page arrondi. Préfixe xi- : aucune règle de l'ancien CSS n'est réutilisée. */
 :root {
-    --xi-vert-barre: #2eb36f;
-    --xi-vert-profond: #00876a;
+    /* Palette de l'ancien site, assombrie là où elle ne tenait pas le contraste AA (4,5:1) : voir tests/test_contraste_pages_acces.py */
+    --xi-vert-barre: #1b7f4d;
+    --xi-vert-profond: #00704f;
+    --xi-vert-droits: #146c43;
+    --xi-fond-logo: #f1faf6;
+    --xi-erreur: #b3261e;
     --xi-vert-titre: #00835f;
     --xi-menthe: #eef5f3;
     --xi-menthe-pied: #c9e8da;
-    --xi-rouge: #ee3b4b;
+    --xi-rouge: #d62839;
     --xi-texte: #2b2b2b;
-    --xi-gris: #8a8a8a;
+    --xi-gris: #6b6b6b;
     --xi-bordure: #bdbdbd;
 }
 
@@ -32,7 +36,7 @@ main.wrapper { display: block; min-height: 0; padding: 48px 16px 64px; backgroun
 .xi-carte--large { max-width: 896px; }
 .xi-carte--formulaire { max-width: 1280px; border-radius: 16px; }
 .xi-logo { display: flex; justify-content: center; margin-bottom: 14px; }
-.xi-logo-fond { display: flex; align-items: center; gap: 12px; background: #f1faf6; border-radius: 12px; padding: 12px 24px;
+.xi-logo-fond { display: flex; align-items: center; gap: 12px; background: var(--xi-fond-logo); border-radius: 12px; padding: 12px 24px;
     max-width: 346px; }
 .xi-logo-fond img { height: 48px; width: auto; }
 .xi-logo-fond span { color: var(--xi-vert-profond); font-size: .62rem; font-weight: 600; line-height: 1.25; }
@@ -61,7 +65,7 @@ main.wrapper { display: block; min-height: 0; padding: 48px 16px 64px; backgroun
 .xi-champ .form-control, .xi-champ input[type=text], .xi-champ input[type=email], .xi-champ input[type=password],
 .xi-champ input[type=tel], .xi-champ textarea, .xi-champ select { width: 100%; border: 1px solid var(--xi-bordure);
     border-radius: 8px; padding: 12px 10px; font-size: .85rem; background: #fff; }
-.xi-champ .invalid-feedback { color: #b3261e; font-size: .8rem; margin-top: 4px; }
+.xi-champ .invalid-feedback { color: var(--xi-erreur); font-size: .8rem; margin-top: 4px; }
 .xi-aide { color: var(--xi-vert-titre); font-size: .8rem; font-weight: 600; margin-top: 6px; }
 .xi-oubli { display: inline-block; color: var(--xi-gris); font-size: .8rem; font-weight: 600; text-decoration: underline; margin: 4px 0 28px; }
 .xi-bouton-plein { display: block; width: 100%; background: var(--xi-vert-profond); color: #fff; border: 0; border-radius: 6px;
@@ -87,7 +91,7 @@ main.wrapper { display: block; min-height: 0; padding: 48px 16px 64px; backgroun
 .xi-pied { background: var(--xi-menthe-pied); border-radius: 24px; margin: 0 40px 40px; padding: 18px 20px;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .xi-pied strong { font-size: .8rem; }
-.xi-pied .xi-droits { color: var(--xi-vert-barre); }
+.xi-pied .xi-droits { color: var(--xi-vert-droits); }
 .xi-reseaux { display: flex; gap: 14px; }
 .xi-reseaux a { color: #000; font-size: 1.1rem; }
 

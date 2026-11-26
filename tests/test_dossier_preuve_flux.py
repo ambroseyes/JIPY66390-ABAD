@@ -44,8 +44,9 @@ class FichierEspion:
 
 
 class FermetureDuFluxTests(SimpleTestCase):
-    def lire(self, flux, **plafond):
-        with mock.patch.object(dossier_preuve, "MAX_OCTETS_PAR_PIECE", plafond.get("plafond", dossier_preuve.MAX_OCTETS_PAR_PIECE)):
+    def lire(self, flux, plafond=None):
+        plafond = dossier_preuve.MAX_OCTETS_PAR_PIECE if plafond is None else plafond
+        with mock.patch.object(dossier_preuve, "MAX_OCTETS_PAR_PIECE", plafond):
             return lire_piece(FichierEspion(flux))
 
     def test_the_stream_is_closed_after_a_successful_read(self):

@@ -51,7 +51,7 @@ def lire_donnees(chemin=DONNEES):
     return contenu
 
 
-def _verifier_regle(regle):
+def _valider_regle(regle):
     """Lève ValueError si la ligne n'est pas importable ; renvoie sa clé (code, profil). Ne regarde rien d'autre que la ligne."""
     if not isinstance(regle, dict):
         raise ValueError("Une règle doit être un objet.")
@@ -79,7 +79,7 @@ def _verifier_regle(regle):
     return code, regle["profil"]
 
 
-def verifier_contenu(contenu):
+def valider_contenu(contenu):
     """Valide tout le contenu avant la moindre écriture ; renvoie la liste des règles."""
     if not isinstance(contenu, dict):
         raise ValueError("Fichier de données : un objet est attendu.")
@@ -88,7 +88,7 @@ def verifier_contenu(contenu):
     regles = contenu.get("regles")
     if not isinstance(regles, list) or not regles:
         raise ValueError("Fichier de données sans liste de règles.")
-    cles = [_verifier_regle(regle) for regle in regles]
+    cles = [_valider_regle(regle) for regle in regles]
     for cle in cles:
         if cles.count(cle) > 1:
             raise ValueError(f"{cle[0]} : doublon pour ce profil.")
@@ -109,9 +109,9 @@ def composer_source(regle):
     ))
 
 
-def importer(contenu, *, a_blanc=False):
+def importer_brouillons(contenu, *, a_blanc=False):
     """Crée en brouillon les règles absentes. Renvoie ce qui a été (ou serait) créé et ce qui existait déjà."""
-    regles = verifier_contenu(contenu)
+    regles = valider_contenu(contenu)
     creees, presentes = [], []
     with transaction.atomic():
         for regle in regles:

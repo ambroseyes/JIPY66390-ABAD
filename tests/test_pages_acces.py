@@ -2,6 +2,8 @@
 
 Ces tests protègent la structure (bandeau, sections, champs, liens), pas les couleurs : celles-ci se jugent à l'image.
 """
+import re
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -11,7 +13,7 @@ CHAMPS_COMMUNS = ('name="email"', 'name="password"', 'name="password2"')
 
 @override_settings(PUBLIC_SIGNUP=True)
 class PagesAccesOuvertesTests(TestCase):
-    def test_every_access_page_has_the_green_bar_and_the_rounded_footer(self):
+    def test_every_access_page_has_the_bar_the_footer_and_the_company_name(self):
         for nom in ("accounts_login", "accounts_register_index", *TYPES):
             with self.subTest(page=nom):
                 page = self.client.get(reverse(nom))
@@ -21,6 +23,7 @@ class PagesAccesOuvertesTests(TestCase):
 
     def test_the_bar_links_to_login_and_to_registration_when_signup_is_open(self):
         page = self.client.get(reverse("accounts_login"))
+        self.assertContains(page, f'<a href="{reverse("accounts_login")}">Connexion</a>')
         self.assertContains(page, f'href="{reverse("accounts_register_index")}">Enregistrement</a>')
 
     def test_the_type_choice_lists_the_three_account_types_with_a_link_each(self):
@@ -31,6 +34,20 @@ class PagesAccesOuvertesTests(TestCase):
                 self.assertContains(page, f'href="{reverse(nom)}"')
         self.assertContains(page, "étape 01")
 
+    def test_each_detail_button_names_the_dialog_it_opens_and_its_own_account_type(self):
+        page = self.client.get(reverse("accounts_register_index"))
+        for libelle in ("particulier", "professionnel", "entreprise"):
+            self.assertContains(page, f'aria-label="Détails du compte {libelle}"')
+        self.assertContains(page, 'aria-haspopup="dialog" aria-controls="modal-footer"', count=3)
+
+    def test_the_social_links_of_the_footer_use_https_and_have_a_name(self):
+        page = self.client.get(reverse("accounts_login")).content.decode()
+        liens = re.findall(r'<a class="link-icon" href="([^"]+)" aria-label="([^"]+)"', page)
+        self.assertEqual(len(liens), 4)
+        for url, nom in liens:
+            self.assertTrue(url.startswith("https://"), url)
+            self.assertTrue(nom.strip())
+
     def test_the_detail_buttons_keep_the_ids_used_by_the_modal_script(self):
         page = self.client.get(reverse("accounts_register_index"))
         for identifiant in ("modal-particulier", "modal-pro", "modal-entrep"):
@@ -39,6 +56,8 @@ class PagesAccesOuvertesTests(TestCase):
     def test_the_login_form_keeps_its_fields_action_and_links(self):
         page = self.client.get(reverse("accounts_login"))
         self.assertContains(page, f'action="{reverse("accounts_login")}"')
+        self.assertContains(page, 'name="email"')
+        self.assertContains(page, 'name="password"')
         self.assertContains(page, "Se connecter")
         self.assertContains(page, reverse("password_reset"))
         self.assertContains(page, "Pas encore de compte ?")
@@ -57,12 +76,16 @@ class PagesAccesOuvertesTests(TestCase):
                     self.assertContains(page, champ)
                 self.assertContains(page, 'name="actived"')
 
-    def test_only_the_individual_form_asks_for_first_and_last_name_because_the_other_forms_have_no_such_fields(self):
-        self.assertContains(self.client.get(reverse("accounts_register_particulier")), 'name="prenom"')
+    def test_only_the_individual_form_has_first_and_last_name_fields(self):
+        particulier = self.client.get(reverse("accounts_register_particulier"))
+        self.assertContains(particulier, 'name="prenom"')
+        self.assertContains(particulier, 'name="nom"')
         for nom in ("accounts_register_pro", "accounts_register_entrep"):
-            self.assertNotContains(self.client.get(reverse(nom)), 'name="prenom"')
+            page = self.client.get(reverse(nom))
+            self.assertNotContains(page, 'name="prenom"')
+            self.assertNotContains(page, 'name="nom"')
 
-    def test_every_label_points_to_its_own_field(self):
+    def test_the_labels_of_the_common_fields_point_to_their_inputs(self):
         for nom in TYPES:
             for champ in ("email", "password", "password2"):
                 with self.subTest(formulaire=nom, champ=champ):
@@ -93,6 +116,7 @@ class PagesAccesOuvertesTests(TestCase):
             with self.subTest(formulaire=nom):
                 page = self.client.get(reverse(nom))
                 self.assertContains(page, f'action="{reverse(nom)}"')
+                self.assertRegex(page.content.decode(), r'(?i)<form[^>]*method="post"')
                 self.assertContains(page, "csrfmiddlewaretoken")
 
 
