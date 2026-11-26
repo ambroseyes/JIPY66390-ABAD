@@ -30,6 +30,8 @@ from md_locative.quittances import decouper, nettoyer
 logger = logging.getLogger(__name__)
 
 MENTION = "Ce document ne certifie pas que l'obligation est remplie."
+AVERTISSEMENT_CARACTERES = ("Attention : {nombre} caractère(s) que la police du PDF ne sait pas dessiner ont été remplacés par « ? » "
+                            "dans ce document ; le texte d'origine reste dans l'application.")
 PRECISION = ("Il rassemble seulement ce que l'outil connaît à la date d'édition : l'échéance saisie, la règle appliquée, "
              "les pièces jointes et l'historique.")
 AUCUNE_REGLE = "Aucune règle de la matrice appliquée : échéance saisie à la main."
@@ -251,6 +253,21 @@ def _blocs_historique(echeance):
     return blocs
 
 
+def _caracteres_non_dessinables(texte):
+    """Nombre de caractères que `nettoyer` remplacera par « ? » (hors « ? » écrit tel quel et hors caractères de contrôle)."""
+    return sum(1 for c in str(texte) if c != "?" and c.encode("cp1252", errors="replace") == b"?")
+
+
+def _avec_avertissement(blocs):
+    """Ajoute, en tête et en pied, l'avertissement qui dit combien de caractères le PDF n'a pas pu reproduire (rien s'il n'y en a pas)."""
+    nombre = sum(_caracteres_non_dessinables(texte) for _, texte in blocs)
+    if not nombre:
+        return blocs
+    avertissement = ("gras", AVERTISSEMENT_CARACTERES.format(nombre=nombre))
+    tete = next(i for i, (_, texte) in enumerate(blocs) if texte == PRECISION) + 1
+    return [*blocs[:tete], avertissement, *blocs[tete:], avertissement]
+
+
 def construire_contenu(echeance, aujourd_hui):
     """Le contenu du dossier d'une échéance (les lectures en base et dans le stockage privé se font ici)."""
     organisation = organisation_de(echeance.user)
@@ -270,7 +287,7 @@ def construire_contenu(echeance, aujourd_hui):
         ("gras", MENTION),
         ("petit", PRECISION),
     ]
-    blocs = tuple((style, nettoyer(texte)) for style, texte in blocs)
+    blocs = tuple((style, nettoyer(texte)) for style, texte in _avec_avertissement(blocs))
     nom = f"dossier-preuve-{slugify(echeance.intitule)[:60].strip('-') or 'echeance'}-{echeance.date_echeance:%Y-%m-%d}.pdf"
     return ContenuDossier(blocs=blocs, nom_fichier=nom, titre_document=nettoyer(f"Dossier de preuve : {echeance.intitule}"))
 

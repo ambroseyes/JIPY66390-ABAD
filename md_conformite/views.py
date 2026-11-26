@@ -102,6 +102,8 @@ def detail_echeance_conformite(request, pk):
         "nav_actif": NAV, "echeance": echeance, "form": form, "pieces": echeance.pieces.order_by("-id"),
         "statut": echeance.statut_affiche(timezone.localdate()), "regle": echeance.regle,
         "regle_perimee": _regle_perimee(echeance.regle, timezone.localdate()),
+        "precedente": _echeances_de_l_agence(request).filter(pk=echeance.precedente_id).first() if echeance.precedente_id else None,
+        "suivante": _echeances_de_l_agence(request).filter(precedente=echeance).first(),
         "lien_form": LienRegleForm(regles=regles_proposables()), "est_a_faire": echeance.statut == EcheanceConformite.A_FAIRE})
 
 
@@ -237,12 +239,18 @@ class SupprimerEcheanceConformite(ConfirmDeleteMixin, LoginRequiredMixin, View):
         if nombre:
             messages.error(request, f"Cette échéance a {_libelle_pieces(nombre)} jointe(s) : supprimez-les d'abord dans Documents.")
             return redirect("detail_echeance_conformite", pk=echeance.pk)
+        pk, precedente = echeance.pk, echeance.precedente_id
         try:
             with transaction.atomic():
+                suivante = EcheanceConformite.objects.select_for_update().filter(precedente=echeance).values_list("pk", flat=True).first()
                 echeance.delete()
         except IntegrityError:  # une pièce apparue depuis le comptage : la base refuse (RESTRICT), rien n'est perdu
-            logger.exception("suppression de l'échéance %s refusée par la base", echeance.pk)
+            logger.exception("suppression de l'échéance %s refusée par la base", pk)
             messages.error(request, "Une pièce vient d'être ajoutée à cette échéance : elle n'a pas été supprimée.")
-            return redirect("detail_echeance_conformite", pk=echeance.pk)
+            return redirect("detail_echeance_conformite", pk=pk)
+        record(Action.ECHEANCE_CONFORMITE, request=request, objet_type=OBJET_TYPE, objet_id=pk,
+               details={"operation": "supprimee", "precedente": precedente, "suivante_detachee": suivante})
         messages.success(request, "Échéance supprimée.")
+        if suivante is not None:
+            messages.info(request, "L'échéance suivante est conservée mais n'est plus reliée à celle-ci.")
         return redirect(ROUTE_LISTE)
