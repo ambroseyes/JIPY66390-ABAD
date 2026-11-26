@@ -53,7 +53,7 @@
         <th scope="row">{{ piece.name }}</th>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'telecharger_docGD' piece.pk %}" aria-label="Télécharger la pièce {{ piece.name }}">Télécharger</a>
-          <a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>

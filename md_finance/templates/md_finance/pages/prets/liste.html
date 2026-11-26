@@ -23,7 +23,7 @@
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'list_echeances' p.pk %}" aria-label="Voir les échéances du prêt {{ p.code }}">Échéances</a>
           <a class="lien-seul" href="{% url 'update_pret_immo' p.pk %}" aria-label="Modifier le prêt {{ p.code }}">Modifier</a>
-          <a class="lien-seul" href="{% url 'supprimer_pret_immo' p.pk %}" aria-label="Supprimer le prêt {{ p.code }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_pret_immo' p.pk %}" aria-label="Supprimer le prêt {{ p.code }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>

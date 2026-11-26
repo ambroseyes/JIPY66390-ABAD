@@ -18,7 +18,7 @@
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'telecharger_docGD' d.pk %}" aria-label="Télécharger le document {{ d.name }}">Télécharger</a>
           <a class="lien-seul" href="{% url 'update_docGD' d.pk %}" aria-label="Modifier le document {{ d.name }}">Modifier</a>
-          <a class="lien-seul" href="{% url 'supprimer_docGD' d.pk %}" aria-label="Supprimer le document {{ d.name }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_docGD' d.pk %}" aria-label="Supprimer le document {{ d.name }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>

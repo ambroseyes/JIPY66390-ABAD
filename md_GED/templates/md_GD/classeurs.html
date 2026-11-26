@@ -13,7 +13,7 @@
       <tr><th scope="row">{{ c.name }}</th><td>{{ nb }}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'update_classGD' c.pk %}" aria-label="Modifier le classeur {{ c.name }}">Modifier</a>
-          <a class="lien-seul" href="{% url 'supprimer_classGD' c.pk %}" aria-label="Supprimer le classeur {{ c.name }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_classGD' c.pk %}" aria-label="Supprimer le classeur {{ c.name }}">Supprimer</a>{% endif %}
         </div></td></tr>{% endfor %}
     </tbody>
   </table>

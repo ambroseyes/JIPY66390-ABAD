@@ -38,7 +38,7 @@
                     <td>{{ journal.code }} - {{ journal.designation }}</td>
                     <td>
                         <a href="{% url 'update_journalCpt_comptable' journal.id %}">Détail</a>
-                        <a href="{% url 'supprimer_journalCpt_comptable' journal.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_journalCpt_comptable' journal.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}

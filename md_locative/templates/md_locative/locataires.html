@@ -18,7 +18,7 @@
         <td>{% if l.nb_baux %}{{ l.nb_baux }} {{ l.nb_baux|pluralize:"bail,baux" }}{% else %}—{% endif %}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'modifier_locataire' l.pk %}" aria-label="Modifier le locataire {{ l.name }}">Modifier</a>
-          <a class="lien-seul" href="{% url 'supprimer_locataire' l.pk %}" aria-label="Supprimer le locataire {{ l.name }}">Supprimer</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_locataire' l.pk %}" aria-label="Supprimer le locataire {{ l.name }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
