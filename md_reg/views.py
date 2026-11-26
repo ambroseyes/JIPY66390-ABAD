@@ -7,6 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from accounts.utility.cascade import LIBELLE_CASCADE, texte_cascade
 from core.scope import utilisateurs_du_perimetre
 from django.views.decorators.http import require_http_methods
 
@@ -149,11 +150,12 @@ def modifier_proj_mandat_reg(request, pk):
 
 
 # -- suppression et transformation : confirmation, puis action en POST -------
-def _confirmer(request, dossier, est_mandat, *, titre, question, bouton, danger):
+def _confirmer(request, dossier, est_mandat, *, titre, question, bouton, danger, cascade=False):
     type_ = TYPES[est_mandat]
     return render(request, "md_registre/confirmer.html", {
         "nav_actif": "mandats", "type": type_, "dossier": dossier, "titre": titre, "question": question,
         "bouton": bouton, "danger": danger, "annuler": type_["liste"],
+        "cascade": texte_cascade(dossier) if cascade else "", "libelle_cascade": LIBELLE_CASCADE,
     })
 
 
@@ -167,7 +169,7 @@ def _supprimer(request, pk, est_mandat):
     return _confirmer(
         request, dossier, est_mandat, titre=f"Supprimer le {type_['nom']} N° {dossier.numero_projet_mandat}",
         question="Voulez-vous vraiment le supprimer ? Cette action est définitive.", bouton="Supprimer définitivement",
-        danger=True)
+        danger=True, cascade=True)
 
 
 @login_required(login_url=LOGIN)

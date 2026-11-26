@@ -130,6 +130,7 @@ class DeletePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
     retour = 'list_prets'
     libelle_retour = 'Prêts'
     nav_actif = 'prets'
+    annonce_cascade = True
 
     pret = None
 

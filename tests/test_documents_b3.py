@@ -23,7 +23,7 @@ from django.urls import reverse
 from core.models import Membre, Role
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from md_locative.models import FICHE_PROPRIETAIRE_locat
-from md_travaux.models import FICHE_SINISTRE, FICHE_TYPE_INCIDENT
+from md_travaux.models import FICHE_SINISTRE
 from tests.factories import make, make_old
 from tests.test_ged import GedBase
 
@@ -55,16 +55,11 @@ FORMER_DO_NOTHING = [
     ("md_travaux.FICHE_DEMANDE_AVIS_TRAVAUX", "fournisseur"),
 ]
 PROJECT_APPS = ("accounts", "core", "audit")
-PLACEHOLDER_KEY = 0  # clé provisoire : la contrainte de clé étrangère n'est vérifiée qu'à la fin de la transaction
 
 
 def make_sinistre(owner):
-    """Un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire du modèle) : on la casse en deux temps."""
-    sinistre = make(FICHE_SINISTRE, owner, type_incident_id=PLACEHOLDER_KEY)
-    incident = make(FICHE_TYPE_INCIDENT, owner, sinsitre=sinistre)  # sic : le champ s'écrit ainsi dans le modèle
-    FICHE_SINISTRE.objects.filter(pk=sinistre.pk).update(type_incident=incident)
-    sinistre.refresh_from_db()
-    return sinistre
+    """Un sinistre (son type d'incident est fabriqué avec : la dépendance circulaire a disparu, voir test_travaux_sinistre)."""
+    return make(FICHE_SINISTRE, owner)
 
 
 def make_with_sinistre_cycle_broken(model, owner):

@@ -669,7 +669,7 @@ Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est mainten
 **Reste à faire, techniquement (non commencé) :**
 
 1. **42 clés `CASCADE` entre objets métier subsistent** (hors comptes et agences). Celles qu'un écran peut déclencher : la suppression d'un **dossier de travaux** emporte ses interventions, ordres de service, photos, propositions et demandes d'avis ; celle d'un **mandat ou projet** emporte ses « autres informations » ; celle d'un **prêt** emporte ses échéances (voulu) ; celle d'une **fiche extranet** emporte ses liens avec propriétaires, locataires et contacts. La question à trancher est de savoir si chacune de ces cascades est voulue ; la confirmation devrait au moins lister ce qui sera supprimé, comme pour le bail.
-2. **Module travaux :** le champ qui désigne le sinistre s'écrit `sinsitre` (faute de frappe) dans trois modèles (photo de sinistre, carnet de bord, type d'incident), et un sinistre exige un type d'incident qui exige un sinistre (dépendance circulaire : impossible à créer en un seul enregistrement). À traiter avec ce module.
+2. ~~Module travaux : `sinsitre` et dépendance circulaire~~ **corrigé en B5** (voir la section B5 ci-dessous).
 3. **Reprise des téléphones :** l'hypothèse « 9 chiffres = numéro français » convertirait à tort un numéro étranger de 9 chiffres (décision n° 4 du responsable).
 4. **Documents orphelins :** ceux que la migration n'a pas pu rattacher (aucun lien, ou comptes différents) restent invisibles et bloquent la suppression du compte qui possède l'un de leurs objets liés ; ils doivent être rattachés à la main.
 
@@ -678,3 +678,66 @@ Les trois constats F1, F2 et F3 (voir plus haut) sont traités. **F3 est mainten
 - **SEC-04 : rotation des secrets** (clé Django, mot de passe de messagerie, base SQLite de l'historique Git), procédure dans `docs/ops/ROTATION_SECRETS.md`. Tant qu'elle n'est pas faite : aucun partage du code ni démonstration à l'extérieur.
 - Clarification des droits sur le code, et choix de l'hébergement (D4), avant tout partage.
 - Entretiens de terrain (REQ-DEC-02 : non levée). Phases 5 (MOD-00) et 7 (automatisation et IA) toujours suspendues.
+
+
+## B4 : les cascades voulues sont annoncées avant la confirmation (2026-11-25)
+
+**Décision du responsable** : toutes les cascades restantes sont voulues (dossier de travaux, prêt, fiche extranet, mandat ou
+projet de mandat) et l'hypothèse « 9 chiffres = numéro français » de la reprise des téléphones est acceptée. Elle remplace les
+points 1 et 3 de la liste « reste à faire » ci-dessus.
+
+**Fait** : la page de confirmation de ces quatre suppressions affiche une ligne « Sera aussi supprimé » qui compte, par type,
+tout ce qui disparaîtra avec l'élément (par exemple « 3 fiche photos, 2 fiche interventions »). Le comptage vient du ramasseur
+de Django, celui de l'administration : il suit les mêmes clés que la suppression réelle, sans liste écrite à la main. Rien ne
+change dans la suppression elle-même ; la ligne n'apparaît pas quand rien d'autre n'est supprimé.
+
+**Mise en œuvre** : `accounts/utility/cascade.py` (`elements_supprimes_avec`, `texte_cascade`), un réglage
+`annonce_cascade` dans `ConfirmDeleteMixin` (activé pour le dossier de travaux, le prêt et la fiche extranet) et la même ligne
+dans la confirmation des mandats et projets. Tests : `tests/test_cascade_listing.py` (11).
+
+**Limites connues** :
+- Les noms de types viennent des noms de modèles (« fiche photos ») : lisibles mais pas élégants ; des noms français dans les
+  modèles les amélioreraient, sans migration de données.
+- La vue `DeleteDemandeDevis` du module travaux n'est reliée à aucune route (la route `supprimer_demande_devis` utilise
+  `DeleteDossierTravaux`) : code mort à supprimer avec le module.
+- **Propriétaire, bien, immeuble, copropriété** : aucun écran de l'application ne les supprime (vérifié : tous les appels à
+  `.delete()` des vues). Propriétaire et bien ne se suppriment que par l'administration Django, dont la confirmation liste déjà
+  les cascades avec le même ramasseur ; immeuble et copropriété ne sont pas dans l'administration. Rien à annoncer ailleurs
+  aujourd'hui ; si un écran de suppression est créé pour l'un d'eux, il suffira d'y mettre `annonce_cascade = True`.
+
+**Documents de pilotage ajoutés** (pour les actions du responsable, aucune n'est faite par le code) :
+`docs/ops/TABLEAU_DROITS_CODE.md` (droits sur le code, STRAT-DEC-07, à remplir par le responsable) et
+`docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.md` (recrutement, fiche de notes, synthèse, hypothèses H15 à H19 en complément de la
+trame). Aucune porte n'est déclarée franchie par ces documents.
+
+
+## B5 : module travaux assaini et documents orphelins rattachables (2026-11-25)
+
+**Module travaux (migration `md_travaux.0005`).**
+- `sinsitre` devient `sinistre` (photo de sinistre, carnet de bord, type d'incident) et `desigantion` devient `designation`
+  (5 modèles : type d'équipement, photo de sinistre, carnet de bord, sinistre, photo). Renommages sans perte de données
+  (test de migration : valeurs et liens conservés).
+- Dépendance circulaire rompue : le **type d'incident** est un référentiel, sa clé vers un sinistre est facultative et vidée si
+  le sinistre disparaît ; un sinistre se crée désormais en un seul enregistrement.
+- Suppressions : un type d'incident **utilisé** par un sinistre ne peut plus être supprimé (`RESTRICT`) ; avant, supprimer un
+  sinistre supprimait son type d'incident, donc **tous les autres sinistres de ce type**. Les photos et carnets d'un sinistre
+  suivent toujours sa suppression.
+- `str()` d'un type d'incident lisait un champ inexistant (`desigantion`) : corrigé par le renommage.
+- Tests : `tests/test_travaux_sinistre.py` (10) ; l'assistant de contournement de `tests/test_documents_b3.py` est supprimé.
+
+**Documents orphelins.** Commande `rattacher_documents` (`--lister`, puis `--document N --utilisateur ADRESSE`), procédure dans
+`docs/ops/DOCUMENTS_ORPHELINS.md`. Elle ne devine jamais : listing par numéros seulement, refus si un lien (classeur, propriétaire,
+bail, copropriété) est d'une autre agence, jamais d'écrasement, trace d'audit `document_rattache` (migration `audit.0009`).
+Tests : `tests/test_rattacher_documents.py` (14). **Limite** : bien, contact, immeuble et autre utilisateur n'ont pas de compte
+en base, donc l'agence de ces liens ne peut pas être contrôlée (signalé « non vérifiable » dans le listing).
+
+**Reste, après B5 :** les documents orphelins eux-mêmes, qui ne peuvent être rattachés que par une personne qui connaît les
+agences (aucune donnée réelle ici) ; le reste des actions du responsable (rotation des secrets, droits, hébergement, entretiens).
+
+**Propositions pour les modules sans écran et les phases suspendues** : `docs/PROPOSITIONS_MODULES_ET_PHASES_SUSPENDUES.md`
+(états des lieux, syndic, transaction, Phase 5, Phase 7). Texte de proposition avec des cases `À REMPLIR` ; aucun code, aucune
+décision, aucune règle légale, aucun GO. Les modules restants et les Phases 5 et 7 restent suspendus.
+
+**Plan de clôture** : `docs/PLAN_DE_CLOTURE.md` (chaîne critique en 8 étapes, découpage proposé de la Phase 5 en P5.1 à P5.5,
+critères de sortie, tâches de la semaine). Préparation uniquement : aucun GO, aucune porte franchie, Phases 5 et 7 toujours
+suspendues.
