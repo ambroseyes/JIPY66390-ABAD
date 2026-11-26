@@ -9,9 +9,10 @@ import datetime
 import re
 
 from django.contrib.auth.models import User
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import RestrictedError
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -239,6 +240,13 @@ class StaleRuleTests(Base):
     def test_the_last_day_of_validity_is_still_in_force(self):
         RegleConformite.objects.filter(pk=self.r.pk).update(valide_au=self.today)
         self.assertEqual(self.avertissements(), 0)
+
+    def test_the_detail_page_reads_the_rules_table_exactly_twice(self):
+        # la règle de l'échéance (clé étrangère, réutilisée par le contrôle de péremption) + les règles proposables : pas une de plus
+        with CaptureQueriesContext(connection) as requetes:
+            self.assertEqual(self.client.get(self.url("detail_echeance_conformite")).status_code, 200)
+        sur_les_regles = [q for q in requetes.captured_queries if "md_conformite_regleconformite" in q["sql"]]
+        self.assertEqual(len(sur_les_regles), 2)
 
     def test_the_warning_still_never_says_compliant(self):
         RegleConformite.objects.filter(pk=self.r.pk).update(statut=RegleConformite.RETIREE)
