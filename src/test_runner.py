@@ -3,6 +3,10 @@
 La fabrique de données crée de vrais fichiers (pièces jointes, photos). Sans ce lanceur ils atterrissent dans `media/` du
 dépôt et chaque exécution les y laisse. `MEDIA_ROOT` et `PRIVATE_MEDIA_ROOT` sont placés dans un dossier temporaire, supprimé
 à la fin ; les tests qui ont besoin d'un autre dossier le règlent eux-mêmes (`override_settings`).
+
+Le module `tempfile` est aussi redirigé vers un sous-dossier de ce dossier, car plusieurs modules de test appellent
+`tempfile.mkdtemp` à l'import (leur dossier de médias) sans jamais le supprimer : le lanceur prépare l'environnement AVANT de
+charger les tests, donc ces dossiers naissent dans le dossier du lanceur et disparaissent avec lui.
 """
 import shutil
 import tempfile
@@ -16,12 +20,16 @@ class IsolatedFilesRunner(DiscoverRunner):
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         self._dossier_temporaire = Path(tempfile.mkdtemp(prefix="abad-tests-"))
+        self._ancien_tempdir = tempfile.tempdir
+        (self._dossier_temporaire / "tmp").mkdir()
+        tempfile.tempdir = str(self._dossier_temporaire / "tmp")
         self._reglages = override_settings(MEDIA_ROOT=self._dossier_temporaire / "media",
                                            PRIVATE_MEDIA_ROOT=self._dossier_temporaire / "private_media")
         self._reglages.enable()
 
     def teardown_test_environment(self, **kwargs):
         self._reglages.disable()
+        tempfile.tempdir = self._ancien_tempdir
         # Nettoyage seulement : un dossier temporaire qui résiste ne doit pas faire échouer une exécution réussie.
         shutil.rmtree(self._dossier_temporaire, ignore_errors=True)
         super().teardown_test_environment(**kwargs)

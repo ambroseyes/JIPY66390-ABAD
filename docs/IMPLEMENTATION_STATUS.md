@@ -796,3 +796,28 @@ la base). CI et PostgreSQL 16.
 
 **Constat d'hygiène, non traité** : plusieurs modules de test créent un dossier temporaire à l'import sans jamais le supprimer
 (506 dossiers, 72 Mo laissés dans `/tmp` par mes exécutions) ; à corriger dans un petit incrément d'outillage.
+
+
+## Phase 5, incrément P5.3 : alertes d'accueil des échéances de conformité (2026-11-26, GO du responsable)
+
+**Fait** (`annonces/home.py`, aucune migration) : l'accueil signale, parmi les échéances de conformité **saisies et encore à faire** de
+l'agence, celles **en retard** (alerte urgente, avec l'âge de la plus ancienne) et celles **à faire d'ici 30 jours** (à préparer, avec
+la date de la prochaine), avec un lien vers la liste. Mêmes règles que les loyers et les prêts : une échéance due aujourd'hui n'est pas
+en retard, l'horizon est inclus, les échéances **faites** ne déclenchent rien, une agence ne voit que les siennes, les échéances ouvertes
+comptent dans les éléments suivis (état « rien à signaler ») et une agence qui n'a que des échéances faites n'est plus « vide ».
+
+**Fail-closed** : aucun texte de l'accueil ne dit « conforme » (test sur le texte et sur la page) ; l'état calme dit seulement
+« Rien à signaler aujourd'hui », jamais qu'une obligation est remplie.
+
+**Hypothèses déclarées** (aucun entretien) : seules les échéances « à faire » comptent ; « proche » = 30 jours comme les loyers ;
+pas de niveaux d'alerte. À valider avec H21.
+
+**Preuves** : `tests/test_home_conformite.py` (15 tests, écrits d'abord, 12 rouges avant), 10 sabotages détectés dont un rejoué (motif
+ambigu, appliqué deux fois). Les tests existants de l'accueil (`tests/test_home.py`) passent inchangés.
+
+**Phase 5 : état.** P5.1, P5.2 et P5.3 faits. **P5.4 (matrice réglementaire versionnée et moteur fail-closed) et P5.5 (dossier de preuve)
+restent bloqués** : il n'existe aucune matrice validée par un juriste (REQ-DEC-05 et 20) et je n'écris aucune règle légale de mémoire. La
+Phase 5 n'est donc **pas terminée** ; aucune porte n'est déclarée franchie.
+
+**Hygiène traitée dans la foulée** : les dossiers temporaires créés à l'import par onze modules de test ne s'accumulent plus
+(lanceur : `src/test_runner.py`, `tests/test_media_isolation.py`) ; une exécution complète n'en laisse aucun.

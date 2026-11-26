@@ -4,6 +4,10 @@ Dette notée en B1 : la fabrique de données (`tests/factories.py`) crée de vra
 `MEDIA_ROOT`, donc `media/` du dépôt, et chaque exécution les y laissait. Le lanceur de tests (`src/test_runner.py`) place
 `MEDIA_ROOT` et `PRIVATE_MEDIA_ROOT` dans un dossier temporaire, supprimé à la fin de l'exécution.
 """
+import os
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 from django.conf import settings
@@ -34,3 +38,30 @@ class FactoryFilesTests(TestCase):
         self.assertTrue(photo.upload, "témoin : la fabrique a bien créé un fichier")
         self.assertTrue(Path(photo.upload.path).is_file())
         self.assertFalse(Path(photo.upload.path).resolve().is_relative_to(REPOSITORY), photo.upload.path)
+
+
+class TemporaryFoldersAreCleanedTests(SimpleTestCase):
+    """Les dossiers temporaires que les modules de test créent À L'IMPORT disparaissent aussi à la fin de l'exécution.
+
+    Onze modules appellent `tempfile.mkdtemp` au chargement (dossier de médias de leurs tests) et ne le supprimaient jamais :
+    506 dossiers, 72 Mo laissés dans /tmp. Le lanceur redirige `tempfile` vers son propre dossier, supprimé à la fin.
+    """
+    # Quelques modules qui créent un dossier temporaire à l'import : l'exécution doit n'en laisser aucun.
+    LABELS = ["tests.test_scope_organisation", "tests.test_leases", "tests.test_home"]
+
+    def test_a_run_leaves_nothing_behind_in_the_temporary_folder(self):
+        with tempfile.TemporaryDirectory() as surveille, tempfile.TemporaryDirectory() as base:
+            env = {**os.environ, "TMPDIR": surveille, "DJANGO_DEBUG": "true", "DJANGO_SQLITE_PATH": str(Path(base) / "t.sqlite3")}
+            env.pop("DJANGO_DATABASE_URL", None)  # la base de l'exécution imbriquée est SQLite : jamais celle de l'exécution en cours
+            resultat = subprocess.run([sys.executable, "manage.py", "test", *self.LABELS], cwd=REPOSITORY, env=env,  # noqa: S603 - arguments internes fixes, sans shell
+                                      capture_output=True, text=True, timeout=300, check=False)
+            self.assertEqual(resultat.returncode, 0, resultat.stderr[-800:])
+            self.assertEqual(sorted(os.listdir(surveille)), [], "l'exécution a laissé des dossiers temporaires")
+
+    def test_the_temporary_folder_of_the_current_run_is_the_runners_own(self):
+        courant = Path(tempfile.gettempdir()).resolve()
+        self.assertEqual(courant.name, "tmp")
+        self.assertTrue(courant.parent.name.startswith("abad-tests-"), courant)
+        nouveau = Path(tempfile.mkdtemp(prefix="abad-preuve-"))
+        self.addCleanup(nouveau.rmdir)
+        self.assertEqual(nouveau.resolve().parent, courant)
