@@ -386,6 +386,15 @@ class AdminTests(TestCase):
         self.client.post(url, {"post": "yes"})
         self.assertTrue(RegleConformite.objects.filter(pk=r.pk).exists())
 
+    def test_a_validated_rule_cannot_be_deleted_by_the_bulk_action_of_the_admin_list(self):
+        validee, retiree, ebauche = regle(), regle(version=2, statut=RegleConformite.RETIREE), brouillon(version=3)
+        self.client.post(reverse("admin:md_conformite_regleconformite_changelist"), {
+            "action": "delete_selected", "_selected_action": [validee.pk, retiree.pk], "post": "yes"})
+        self.assertEqual(RegleConformite.objects.filter(pk__in=[validee.pk, retiree.pk]).count(), 2)
+        self.client.post(reverse("admin:md_conformite_regleconformite_changelist"), {
+            "action": "delete_selected", "_selected_action": [ebauche.pk], "post": "yes"})
+        self.assertFalse(RegleConformite.objects.filter(pk=ebauche.pk).exists())
+
     def test_a_draft_can_be_deleted_from_the_admin(self):
         r = brouillon()
         url = reverse("admin:md_conformite_regleconformite_delete", args=[r.pk])
