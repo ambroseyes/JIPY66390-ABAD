@@ -4,7 +4,10 @@ import uuid
 from pathlib import Path
 
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
+from django.core.files.storage import FileSystemStorage, storages
+from storages.backends.s3 import S3Storage
+
+AUCUN_LIEN = "Document privé : aucun lien public n'existe, il ne sort que par la vue de téléchargement contrôlée."
 
 
 class StockagePrive(FileSystemStorage):
@@ -23,7 +26,17 @@ class StockagePrive(FileSystemStorage):
         return None
 
 
+class StockagePriveS3(S3Storage):
+    """Documents sous le préfixe privé d'un compartiment privé ; `.url` lève ValueError, comme sur le disque."""
+
+    def url(self, name, parameters=None, expire=None, http_method=None):
+        raise ValueError(AUCUN_LIEN)
+
+
 def stockage_prive():
+    """Stockage des documents GED : celui de STORAGES['prive'] en mode S3, sinon le dossier privé local."""
+    if getattr(settings, "FICHIERS_STOCKAGE", "filesystem") == "s3":
+        return storages["prive"]
     return StockagePrive()
 
 

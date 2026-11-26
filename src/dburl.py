@@ -52,8 +52,10 @@ def database_from_url(url, debug, base_dir):
     if sslmode is not None and sslmode not in _SSL_MODES:
         raise RuntimeError(problem.format("sslmode inconnu"))
     host = parts.hostname or ''
-    if sslmode is None and not debug and host not in _LOCAL_HOSTS:
-        sslmode = 'require'  # base distante en production : chiffrement exigé sauf choix explicite
+    # Base distante en production : chiffrement exigé. `prefer` (TLS facultatif) est la valeur que fournit Scalingo, pas un
+    # choix de renoncer au chiffrement : il est relevé à `require`. `disable` et `allow`, choix explicites, sont respectés.
+    if sslmode in (None, 'prefer') and not debug and host not in _LOCAL_HOSTS:
+        sslmode = 'require'
     conf = {
         'ENGINE': 'django.db.backends.postgresql', 'NAME': name,
         'USER': unquote(parts.username or ''), 'PASSWORD': unquote(parts.password or ''),

@@ -33,7 +33,7 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | **D1** | Confirmer que les ambitions de la mission (IA, SaaS multi-organisation, « de bout en bout », automatisation) sont des phases **conditionnelles** après les entretiens, et que seules les Fondations sont engagées maintenant | oui | l'ordre de toute la feuille de route | REQ-DEC-17, invariants stratégiques, réserve n° 3 |
 | **D2** | Valider la notion d'**agence, d'équipe et de rôles** (une agence par utilisateur, trois rôles, reprise automatique) | valider tel que proposé, ou amender | Phase 2 | REQ-DEC-08 (OUVERT, « proposé, jamais validé ») |
 | **D3** | **Existe-t-il des données de production à conserver ?** | à établir en premier ; si oui, toute migration passe par une copie et une étape réversible | R1.8, R2.1, D5 de la dette | REQ-DEC-10 (OUVERT) |
-| **D4** | **Hébergement et base de production** (UE, RGPD) et budget dans la limite de 300 € par mois | PostgreSQL en UE ; chiffrer avant de choisir | Phase 4 | REQ-DEC-11 (OUVERT) |
+| **D4** | **Hébergement et base de production** (UE, RGPD) et budget dans la limite de 300 € par mois | PostgreSQL en UE ; chiffrer avant de choisir | Phase 4 | REQ-DEC-11 : fournisseur **Scalingo** choisi le 2026-11-26 ; reste ouvert (voir en fin de journal) |
 | **D5** | **Extranet** : corriger l'inscription (jeton d'activation, aucun mot de passe par e-mail) ou la désactiver jusqu'à MOD-08 (v1.5) | désactiver tant que MOD-08 n'est pas engagé ; corriger l'accès sans filtre (S1) dans tous les cas | R1.7 | nouveau |
 | **D6** | **Modèle utilisateur** : garder `auth.User` avec correctif, ou passer à un modèle personnalisé | ne pas changer maintenant (risque de migration) ; trancher après D3 | D6 de la dette, S10 | nouveau |
 | **D7** | **Rotation des secrets** et **droits sur le code** avant toute poussée ou tout partage | à faire d'abord ; ce dépôt reste local d'ici là | tout partage | REQ-DEC-18, STRAT-DEC-07 (OUVERTS) |
@@ -128,6 +128,17 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Effet | le moteur ne lit que les règles validées : **aucune échéance n'est calculée** à partir de ces brouillons ; la validation exige la source lue, sa date de consultation et la référence du document du juriste |
 | Conditions **non levées** | validation écrite du juriste (REQ-DEC-05 et 20), entretiens de terrain, porte G3 : inchangées. Cet import ne lève aucune réserve |
 | Enregistré par | l'assistant, d'après la réponse « Importer en brouillon » ; à corriger si le choix visait autre chose |
+
+## Décision du responsable humain, 2026-11-26 : hébergeur du pilote (D4, REQ-DEC-11)
+
+| Point | Contenu |
+|---|---|
+| Décision | **Scalingo** (plateforme gérée, France, société française), option A1 de `docs/ops/CHOIX_HEBERGEMENT.md` · réponse « Scalingo » à la question « Quel hébergement retenez-vous pour le pilote ? » |
+| Ce qui est tranché | le fournisseur seulement |
+| Restent ouverts | région (standard ou SecNumCloud), plan (Starter ou Business), stockage objet des fichiers, service d'e-mail transactionnel, D11 (fréquence et conservation des sauvegardes), D12 (copie chiffrée hors site) ; disponibilité de PostgreSQL 16 non vérifiée |
+| Ce qui n'est pas fait | aucun compte créé, rien de déployé ; l'adaptation du déploiement (plateforme sans Docker Compose ni Caddy, fichiers vers un stockage objet) est un incrément de la phase Fondations, non commencé |
+| Conditions inchangées | aucune démo extérieure ni pilote avant la rotation des secrets (SEC-04) et la levée du tableau des droits ; ce choix ne les lève pas |
+| Enregistré par | l'assistant, d'après la réponse du responsable |
 
 
 ## Décisions du responsable humain, 2026-11-26 : calendrier de la matrice, et « terminer hors Phase 7 »

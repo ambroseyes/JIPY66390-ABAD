@@ -33,3 +33,25 @@ Conséquence : tant que ces valeurs sont actives, quiconque obtient le dépôt (
 - [ ] Détecteur de secrets : zéro résultat actif
 
 Tant que les cases ne sont pas cochées, SEC-04 reste **ouvert** dans `docs/audit/03_SECURITY_AUDIT.md` et la démo reste réservée à l'équipe.
+
+---
+
+## Fiche de séance (préparée le 26/11/2026) — environ 90 minutes, par vous
+
+Cette fiche réunit les deux listes : celle de ce dépôt (ci-dessus) et celle du dépôt documentaire
+(`G-STRAT/SECRETS_ROTATION_CHECKLIST.md`, hors Git), qui couvre aussi les anciens dépôts Vue et FastAPI. **Aucune valeur n'est notée
+nulle part, ni communiquée à l'assistant** : seulement la date et la preuve (« ancien mot de passe refusé le … »).
+
+| Ordre | Compte | Ce que vous faites | Preuve à noter (sans valeur) | Fait le |
+|---|---|---|---|---|
+| 1 | Messagerie d'envoi (Gmail) | nouveau mot de passe ; double authentification ; supprimer les mots de passe d'application inutiles ; vérifier appareils, sessions, **règles de transfert et filtres**, adresses de récupération | ancien mot de passe refusé ; journal sans accès inconnu | |
+| 2 | Heroku (dépôt Vue) | lister applications et collaborateurs ; régénérer la clé d'API ; révoquer les jetons ; supprimer l'inutile | clé régénérée ; liste des applications restantes | |
+| 3 | Clé secrète Django | générer une clé neuve localement ; la ranger dans votre gestionnaire de mots de passe ; elle n'ira que dans l'environnement de l'hébergeur choisi (D4) | clé neuve rangée, absente de tout fichier suivi | |
+| 4 | Syncfusion (dépôt Vue) | envoyer le message préparé (`terrain/MESSAGES_DRAFTS.md` § 1) | date d'envoi, puis réponse | |
+| 5 | Clé de paiement de la démo (D8) | si c'est une vraie clé : la révoquer chez le prestataire | révoquée, ou « fausse clé » constaté | |
+| 6 | Accès aux dépôts | GitHub : garder `komsihon` (décision du 26/11/2026), lui demander de **recloner après la séance** ; relever les accès GitLab (CI du dépôt Vue), non relevés à ce jour | liste des accès au … | |
+| 7 | Double authentification | GitHub, Heroku, Syncfusion, messagerie | activée partout | |
+
+**Après la séance**, dites « rotation faite » : je relance une recherche de secrets sur le code actuel des trois dépôts et je coche les
+cases de contrôle de fin. **Outil manquant** : ni `gitleaks` ni `trufflehog` ne sont installés sur cette machine ; l'analyse de tout
+l'historique (étape 6) demande d'en installer un, avec votre accord. **Purge de l'historique : non engagée**, décision séparée.
