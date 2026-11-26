@@ -82,7 +82,7 @@ def _verifier_regle(regle, vus):
     vus.add(cle)
 
 
-def verifier(contenu):
+def verifier_contenu(contenu):
     """Valide tout le contenu avant la moindre écriture ; renvoie la liste des règles."""
     if not isinstance(contenu, dict):
         raise ValueError("Fichier de données : un objet est attendu.")
@@ -112,7 +112,7 @@ def texte_source(regle):
 
 def importer(contenu, *, a_blanc=False):
     """Crée en brouillon les règles absentes. Renvoie ce qui a été (ou serait) créé et ce qui existait déjà."""
-    regles = verifier(contenu)
+    regles = verifier_contenu(contenu)
     creees, presentes = [], []
     with transaction.atomic():
         for regle in regles:
