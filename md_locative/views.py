@@ -24,7 +24,8 @@ from audit.services import record
 from md_locative.forms import BailForm, LocataireForm, ReglementForm, RelanceForm
 from md_locative.loyers import generer_echeances
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, RelanceLoyer
-from md_locative.relances import (NIVEAUX, RelanceEnvoiError, RelanceImpossibleError, contenu_pdf_relance, eligibilite,
+from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
+                                  RelanceNonValideeError, contenu_pdf_relance, eligibilite,
                                   envoyer_par_email, rediger_relance, verifier)
 from md_locative.quittances import QuittanceImpossibleError, contenu_quittance, pdf_quittance
 
@@ -416,8 +417,17 @@ def modifier_relance(request, pk):
         return render(request, "md_locative/relance_form.html", {**contexte, "form": None})
     form = RelanceForm(request.POST or None, instance=relance)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Relance enregistrée.")
+        validation_annulee = form.has_changed() and relance.validee_le is not None
+        relance = form.save(commit=False)
+        if validation_annulee:   # un texte modifié après validation doit être relu et validé de nouveau
+            relance.validee_le, relance.validee_par = None, None
+        relance.save()
+        if validation_annulee:
+            record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+                   details={"operation": "validation_annulee", "niveau": relance.niveau})
+            messages.warning(request, "Relance enregistrée : le texte a changé, la validation est annulée. Une personne doit la valider de nouveau.")
+        else:
+            messages.success(request, "Relance enregistrée.")
         return redirect("liste_relances")
     return render(request, "md_locative/relance_form.html", {**contexte, "form": form})
 
@@ -428,6 +438,8 @@ def _marquer_envoyee(request, relance, mode):
         verrouillee = RelanceLoyer.objects.select_for_update().get(pk=relance.pk)
         if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
             return False
+        if verrouillee.proposee_automatiquement and verrouillee.validee_le is None:
+            raise RelanceNonValideeError(MESSAGE_VALIDATION_REQUISE)
         verrouillee.statut, verrouillee.mode_envoi, verrouillee.date_envoi = RelanceLoyer.STATUT_ENVOYEE, mode, timezone.localdate()
         verrouillee.save(update_fields=["statut", "mode_envoi", "date_envoi"])
     record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
@@ -437,9 +449,38 @@ def _marquer_envoyee(request, relance, mode):
 
 @login_required(login_url=LOGIN)
 @require_http_methods(["POST"])
+def valider_relance(request, pk):
+    """Une PERSONNE relit une proposition automatique et la valide (qui, quand) : seule cette validation permet de l'envoyer."""
+    relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
+    with transaction.atomic():
+        verrouillee = RelanceLoyer.objects.select_for_update().get(pk=relance.pk)
+        if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
+            messages.error(request, "Cette relance est déjà envoyée : elle ne se valide plus.")
+            return redirect("liste_relances")
+        if not verrouillee.proposee_automatiquement:
+            messages.info(request, "Cette relance n'a pas été proposée automatiquement : elle n'a pas besoin de validation.")
+            return redirect("liste_relances")
+        if verrouillee.validee_le is not None:
+            messages.info(request, "Cette relance est déjà validée.")
+            return redirect("liste_relances")
+        verrouillee.validee_le, verrouillee.validee_par = timezone.now(), request.user
+        verrouillee.save(update_fields=["validee_le", "validee_par"])
+    record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,
+           details={"operation": "validee", "niveau": relance.niveau})
+    messages.success(request, "Proposition validée : elle peut maintenant être marquée envoyée ou envoyée.")
+    return redirect("liste_relances")
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
 def marquer_relance_envoyee(request, pk):
     relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
-    if _marquer_envoyee(request, relance, "manuel"):
+    try:
+        envoyee = _marquer_envoyee(request, relance, "manuel")
+    except RelanceNonValideeError as erreur:
+        messages.error(request, str(erreur))
+        return redirect("liste_relances")
+    if envoyee:
         messages.success(request, "Relance marquée comme envoyée.")
     else:
         messages.error(request, "Cette relance est déjà envoyée.")
@@ -466,6 +507,8 @@ def envoyer_relance_email(request, pk):
             echeance = EcheanceLoyer.objects.get(pk=verrouillee.echeance_id)
             if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
                 refus = "Cette relance est déjà envoyée."
+            elif verrouillee.proposee_automatiquement and verrouillee.validee_le is None:
+                refus = MESSAGE_VALIDATION_REQUISE     # jamais d'envoi d'une proposition automatique que personne n'a validée
             elif echeance.statut(timezone.localdate()) != EcheanceLoyer.STATUT_EN_RETARD:
                 refus = "Ce loyer n'est plus en retard : la relance n'a plus lieu d'être. Un gérant peut supprimer ce brouillon."
             else:

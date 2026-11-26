@@ -985,3 +985,26 @@ Après la demande « terminer hors Phase 7 » (la Phase 7 reste suspendue, aucun
 | Temps de génération avec 200 pièces non mesuré | **mesuré** (voir ci-dessus) ; aucun changement de code nécessaire | script de mesure, hachage par blocs |
 
 **Reste ouvert, honnêtement** : la suivante détachée n'est pas rattachée automatiquement (rouvrir puis refaire peut en créer une autre) ; le pire cas de temps n'est pas mesuré sur disque froid ; le contenu de la matrice, les entretiens de terrain, la rotation des secrets (SEC-04), le tableau des droits et le choix d'hébergement (D4) restent des actions humaines.
+
+
+## Phase 7, incrément P7.1 : relances de loyer proposées automatiquement, validées par une personne (2026-11-26, GO du responsable)
+
+GO de la Phase 7 donné par le responsable (voir `DECISION_LOG.md`). Périmètre prudent retenu **par défaut** : l'ordre du plan de clôture (relances validées par un humain, puis notifications, puis IA qui suggère) ; **ce premier incrément ne contient aucune IA et n'envoie rien**.
+
+| Ce qui existe | Détail |
+|---|---|
+| Commande `proposer_relances_loyer [--a-blanc]` | pour chaque loyer en retard et chaque niveau que les règles de la P6.5 autorisent, crée un **brouillon** « proposé automatiquement » ; tout-ou-rien (transaction), plafond de 500 par exécution, relançable sans doublon (contrainte de base + point de sauvegarde) |
+| Interrupteur `DJANGO_PROPOSER_RELANCES` | **désactivé par défaut** ; sans lui, la commande refuse d'écrire (seul `--a-blanc` reste permis) ; transmis par le kit de déploiement, à `false` |
+| **Validation humaine obligatoire** | route `valider_relance` : une personne (rôle d'écriture) relit et valide ; **qui et quand** sont conservés ; sans validation, la proposition **ne peut ni être marquée envoyée ni être envoyée par e-mail** (contrôle sous verrou, avant l'envoi) ; **modifier le texte annule la validation** (tracé) ; garantie **en base** : une proposition ne peut pas être « envoyée » sans validation enregistrée |
+| Affichage | la page des relances étiquette « Proposée automatiquement », dit si elle est « Validée » ou « à relire et valider », et n'offre le bouton qu'aux propositions non validées ; le formulaire de relecture affiche un bandeau |
+| Piste d'audit | `proposee` (acteur : aucun, c'est le système), `validee`, `validation_annulee` ; niveau et mode seulement, **aucune donnée personnelle** |
+
+**Preuves.** 49 tests (`tests/test_relances_proposees.py`) en plus des 60 de la P6.5, qui passent toujours ; **30 sabotages détectés** (garde-fous d'envoi retirés, validation écrasée ou non annulée, proposition pré-validée ou non marquée, règles d'éligibilité ou transaction ou plafond retirés, interrupteur par défaut activé, import de la fonction d'envoi, contrainte de base supprimée, étiquettes retirées…), dont celui du point de sauvegarde, détectable **seulement sur PostgreSQL** (vérifié sur un vrai PostgreSQL 16). Quatre sabotages d'abord non détectés ont conduit à renforcer les tests (doublon concurrent réel, analyse des imports, contrainte réellement retirée).
+
+**Ce que ce premier incrément ne fait PAS, dit tel quel :**
+- **Aucune IA** : le cadre écrit (fournisseur, lieu de traitement, accord sur les données) n'existe pas, donc rien n'est branché.
+- **Aucun planificateur** : personne ne lance la commande ; il faudra un cron, une fois le pilote et le cadre d'usage décidés.
+- **Aucun pilote en production** : le plan de clôture le demande pour la Phase 7 ; la Phase 5 n'y est pas non plus.
+- Le second rappel n'est proposé qu'**après** qu'une personne a envoyé le premier et que 7 jours ont passé : le système ne peut donc jamais enchaîner deux relances sans geste humain.
+- Les textes restent des brouillons **non validés juridiquement** ; une validation « humaine » est un clic de relecture, **pas** une garantie juridique ; tout rôle d'écriture peut valider (pas de double validation) ; un seul interrupteur global (pas de choix par agence) ; l'alerte d'accueil ne compte pas encore les propositions à valider ; pas de notification ; l'envoi par e-mail reste désactivé par défaut (SEC-04).
+- Les conditions du `DECISION_LOG` restent **non levées** : matrice validée par un juriste, entretiens, rotation des secrets, hébergement.

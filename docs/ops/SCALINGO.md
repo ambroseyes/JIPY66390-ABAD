@@ -50,6 +50,7 @@ Le disque d'un conteneur Scalingo est **éphémère** : un fichier téléversé 
 | `DJANGO_S3_ACCESS_KEY_ID`, `DJANGO_S3_SECRET_ACCESS_KEY` | clé du compartiment |
 | `DJANGO_EMAIL_BACKEND`, `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DJANGO_DEFAULT_FROM_EMAIL` | service d'envoi transactionnel retenu (proposé : Scaleway, `smtp.tem.scaleway.com`) ; sans eux, les e-mails restent **non envoyés** |
 | `DJANGO_RENT_REMINDER_EMAIL` | `false` tant que SEC-04 n'est pas fermé |
+| `DJANGO_PROPOSER_RELANCES` | `false` : propositions automatiques de relances en brouillon (Phase 7, aucun envoi) ; aucun planificateur n'est installé |
 
    Chaque variable manquante ou invalide **arrête le démarrage** avec son nom, jamais sa valeur.
 4. **Activer « Force TLS connections »** sur la base (tableau de bord de la base, Settings, Internet Access).

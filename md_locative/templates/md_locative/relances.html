@@ -16,9 +16,12 @@
         <td>{{ e.bail.locataire.name|default:"—" }}</td>
         <td>{{ e.reste_a_payer }} €</td>
         <td>{{ ligne.jours }} jour{{ ligne.jours|pluralize }}</td>
-        <td>{% for r in ligne.relances %}Relance {{ r.niveau }} : {% if r.statut == 'envoyee' %}envoyée le {{ r.date_envoi|date:"d/m/Y" }}{% else %}brouillon{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+        <td>{% for r in ligne.relances %}Relance {{ r.niveau }} : {% if r.statut == 'envoyee' %}envoyée le {{ r.date_envoi|date:"d/m/Y" }}{% else %}brouillon{% endif %}{% if r.proposee_automatiquement %}<br><small><strong>Proposée automatiquement</strong> : {% if r.validee_le %}<span class="statut">Validée</span> le {{ r.validee_le|date:"d/m/Y" }}{% else %}à relire et valider avant tout envoi{% endif %}</small>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
         <td><div class="tableau__actions">
           {% for r in ligne.relances %}<a class="lien-seul" href="{% url 'modifier_relance' r.pk %}" aria-label="{% if r.statut == 'envoyee' %}Voir{% else %}Modifier{% endif %} la relance {{ r.niveau }} (échéance n°{{ e.numero }}, bail {{ e.bail.designation }})">{% if r.statut == 'envoyee' %}Voir{% else %}Modifier{% endif %} la relance {{ r.niveau }}</a>{% endfor %}
+          {% for r in ligne.relances %}{% if r.proposee_automatiquement and not r.validee_le and r.statut == 'brouillon' %}
+          <form method="post" action="{% url 'valider_relance' r.pk %}" class="en-ligne">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="J'ai relu la relance {{ r.niveau }} proposée automatiquement et je la valide (échéance n°{{ e.numero }}, bail {{ e.bail.designation }})">Valider la relance {{ r.niveau }}</button></form>
+          {% endif %}{% endfor %}
           {% for niveau in ligne.possibles %}
           <form method="post" action="{% url 'creer_relance' e.pk niveau %}" class="en-ligne">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Préparer la relance {{ niveau }} (échéance n°{{ e.numero }}, bail {{ e.bail.designation }})">Préparer la relance {{ niveau }}</button></form>
           {% endfor %}

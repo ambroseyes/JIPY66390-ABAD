@@ -120,6 +120,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL') or EMAIL_HOST_U
 # Relances de loyer : l'envoi réel par e-mail à un locataire est DÉSACTIVÉ par défaut (tant que la rotation des secrets
 # SEC-04 n'est pas faite, aucun message ne doit partir vers de vraies boîtes). Sans lui, une relance se télécharge en PDF.
 RENT_REMINDER_EMAIL_ENABLED = _env_bool('DJANGO_RENT_REMINDER_EMAIL', 'false')
+# Phase 7 (P7.1) : proposition automatique de relances EN BROUILLON (jamais envoyées, validation humaine obligatoire). Désactivée par défaut.
+RELANCES_AUTOMATIQUES_ACTIVES = _env_bool('DJANGO_PROPOSER_RELANCES', 'false')
 
 
 
