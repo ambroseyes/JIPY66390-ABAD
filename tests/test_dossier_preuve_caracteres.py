@@ -102,7 +102,7 @@ class PresentationTests(Base):
 
     def test_the_warning_itself_only_uses_drawable_characters(self):
         for _, ligne in self.dossier(intitule=JAPONAIS).blocs:
-            ligne.encode("cp1252")                                  # lève si un caractère non dessinable subsiste
+            self.assertEqual(ligne.encode("cp1252").decode("cp1252"), ligne)   # sinon : un caractère non dessinable subsiste
 
     def test_the_certification_notice_is_still_present_with_the_warning(self):
         self.assertIn(MENTION, texte(self.dossier(intitule=JAPONAIS)))
@@ -114,5 +114,5 @@ class PresentationTests(Base):
 
     def test_the_file_name_and_title_never_contain_unsupported_characters(self):
         contenu = self.dossier(intitule=f"{JAPONAIS} {CYRILLIQUE}")
-        contenu.nom_fichier.encode("ascii")                         # lève si un caractère non ASCII s'y glisse
-        contenu.titre_document.encode("cp1252")
+        self.assertTrue(contenu.nom_fichier.isascii(), contenu.nom_fichier)
+        self.assertEqual(contenu.titre_document.encode("cp1252").decode("cp1252"), contenu.titre_document)

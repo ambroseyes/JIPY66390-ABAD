@@ -93,10 +93,16 @@ class RunnerFolderFailuresTests(SimpleTestCase):
             os.chmod(racine / "interdit", 0o000)
             lanceur = IsolatedFilesRunner()
             lanceur._dossier_temporaire = racine
-            lanceur._ancien_tempdir = tempfile.tempdir
+            ancien = tempfile.tempdir
+            self.addCleanup(setattr, tempfile, "tempdir", ancien)          # quoi qu'il arrive, ne pas laisser la redirection simulée
+            lanceur._ancien_tempdir = ancien
+            tempfile.tempdir = str(racine)                                  # la redirection que le lanceur a installée au démarrage
             lanceur._reglages = mock.Mock()
             try:
-                with mock.patch.object(DiscoverRunner, "teardown_test_environment"):
+                with mock.patch.object(DiscoverRunner, "teardown_test_environment") as parent:
                     lanceur.teardown_test_environment()      # ne doit lever aucune exception
+                lanceur._reglages.disable.assert_called_once_with()          # les réglages sont bien restaurés malgré le dossier récalcitrant
+                self.assertEqual(tempfile.tempdir, ancien)                   # la redirection des dossiers temporaires aussi
+                parent.assert_called_once()                                  # et la suite du nettoyage a bien lieu
             finally:
                 os.chmod(racine / "interdit", 0o700)

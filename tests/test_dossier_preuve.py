@@ -84,7 +84,7 @@ class Base(TestCase):
     def contenu(self):
         return construire_contenu(self.echeance, AUJOURD_HUI)
 
-    def url(self, echeance=None):
+    def url_du_dossier(self, echeance=None):
         return reverse("dossier_preuve_echeance", args=[(echeance or self.echeance).pk])
 
 
@@ -523,7 +523,7 @@ class PdfTests(Base):
 class TelechargementTests(Base):
     def test_the_download_is_a_pdf_attachment_never_cached_and_audited(self):
         self.client.force_login(self.bob)
-        reponse = self.client.get(self.url())
+        reponse = self.client.get(self.url_du_dossier())
         self.assertEqual(reponse.status_code, 200)
         self.assertEqual(reponse["Content-Type"], "application/pdf")
         self.assertRegex(reponse["Content-Disposition"], r'^attachment; filename="dossier-preuve-[a-z0-9-]+-2026-12-31\.pdf"$')
@@ -538,36 +538,36 @@ class TelechargementTests(Base):
         for user in (self.alice, self.bob, self.lea):
             with self.subTest(user=user.username):
                 self.client.force_login(user)
-                self.assertEqual(self.client.get(self.url()).status_code, 200)
+                self.assertEqual(self.client.get(self.url_du_dossier()).status_code, 200)
 
     def test_another_agency_and_an_unknown_deadline_get_a_404_and_leave_no_audit_event(self):
         self.client.force_login(self.carol)
-        self.assertEqual(self.client.get(self.url()).status_code, 404)
+        self.assertEqual(self.client.get(self.url_du_dossier()).status_code, 404)
         self.client.force_login(self.alice)
         self.assertEqual(self.client.get(reverse("dossier_preuve_echeance", args=[10 ** 9])).status_code, 404)
         self.assertFalse(AuditEvent.objects.filter(action=Action.TELECHARGEMENT_DOCUMENT).exists())
 
     def test_a_signed_out_visitor_is_sent_to_the_login(self):
-        reponse = self.client.get(self.url())
+        reponse = self.client.get(self.url_du_dossier())
         self.assertEqual(reponse.status_code, 302)
         self.assertIn(reverse("accounts_login"), reponse["Location"])
         self.assertFalse(AuditEvent.objects.filter(action=Action.TELECHARGEMENT_DOCUMENT).exists())
 
     def test_only_get_is_accepted(self):
         self.client.force_login(self.alice)
-        self.assertEqual(self.client.post(self.url()).status_code, 405)
+        self.assertEqual(self.client.post(self.url_du_dossier()).status_code, 405)
 
     def test_a_second_download_lists_the_first_one_in_the_history(self):
         self.client.force_login(self.alice)
-        self.client.get(self.url())
+        self.client.get(self.url_du_dossier())
         with mock.patch("md_conformite.views_preuve.rendre_pdf", side_effect=lambda c: rendre_pdf(c, comprime=False)):
-            pdf = self.client.get(self.url()).content
+            pdf = self.client.get(self.url_du_dossier()).content
         self.assertIn(b"T\\351l\\351chargement de document", pdf)  # le PDF écrit les accents en octal (WinAnsi)
 
     def test_the_detail_page_links_to_the_dossier(self):
         self.client.force_login(self.alice)
         page = self.client.get(reverse("detail_echeance_conformite", args=[self.echeance.pk])).content.decode()
-        self.assertIn(self.url(), page)
+        self.assertIn(self.url_du_dossier(), page)
         self.assertIn("Dossier de preuve (PDF)", page)
 
     def test_missing_and_unreadable_files_do_not_stop_the_download_and_leak_nothing(self):
@@ -584,7 +584,7 @@ class TelechargementTests(Base):
 
         with mock.patch("django.db.models.fields.files.FieldFile.open", ouvrir), \
                 mock.patch("md_conformite.views_preuve.rendre_pdf", side_effect=lambda c: rendre_pdf(c, comprime=False)):
-            reponse = self.client.get(self.url())
+            reponse = self.client.get(self.url_du_dossier())
         self.assertEqual(reponse.status_code, 200)
         self.assertIn(b"introuvable", reponse.content)
         self.assertIn(b"illisible", reponse.content)
@@ -626,7 +626,7 @@ class PannesTests(Base):
                     return execute(sql, params, many, context)
 
                 with connection.execute_wrapper(panne):
-                    reponse = self.client.get(self.url())
+                    reponse = self.client.get(self.url_du_dossier())
                 transaction.set_rollback(False)
                 self.assertTrue(atteintes, f"la lecture de {table} n'a pas été atteinte : la panne n'a rien prouvé")
                 self.verifier_page_500_propre(reponse)
@@ -634,21 +634,21 @@ class PannesTests(Base):
 
     def test_a_failure_to_read_the_agency_name_gives_a_clean_500(self):
         with mock.patch("md_conformite.dossier_preuve.organisation_de", side_effect=OperationalError(self.PANNE)):
-            reponse = self.client.get(self.url())
+            reponse = self.client.get(self.url_du_dossier())
         self.verifier_page_500_propre(reponse)
         self.assertEqual(self.telechargements(), 0)
 
     def test_a_failure_of_the_pdf_renderer_gives_a_clean_logged_500_and_no_audit_event(self):
         with mock.patch("md_conformite.views_preuve.rendre_pdf", side_effect=RuntimeError("boom /var/interne/secret-disque")), \
                 self.assertLogs("md_conformite.views_preuve", level="ERROR"):
-            reponse = self.client.get(self.url())
+            reponse = self.client.get(self.url_du_dossier())
         self.verifier_page_500_propre(reponse)
         self.assertEqual(self.telechargements(), 0)
 
     def test_a_real_failure_inside_reportlab_gives_the_same_clean_500(self):
         with mock.patch("reportlab.pdfgen.canvas.Canvas.drawString", side_effect=ValueError("boom /var/interne/secret-disque")), \
                 self.assertLogs("md_conformite.views_preuve", level="ERROR"):
-            reponse = self.client.get(self.url())
+            reponse = self.client.get(self.url_du_dossier())
         self.verifier_page_500_propre(reponse)
         self.assertEqual(self.telechargements(), 0)
 
@@ -659,7 +659,7 @@ class PannesTests(Base):
             return execute(sql, params, many, context)
 
         with connection.execute_wrapper(panne), self.assertLogs("audit.services", level="ERROR"):
-            reponse = self.client.get(self.url())
+            reponse = self.client.get(self.url_du_dossier())
         transaction.set_rollback(False)
         self.assertEqual(reponse.status_code, 200)
         self.assertTrue(reponse.content.startswith(b"%PDF"))
