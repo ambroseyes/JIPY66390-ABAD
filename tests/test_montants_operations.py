@@ -8,11 +8,12 @@ jamais les valeurs). Une commande en lecture seule permet de contrôler une base
 import datetime
 import decimal
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import IntegrityError, connection, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
@@ -252,3 +253,30 @@ class MigrationTests(TransactionTestCase):
         modele = nouvelles.get_model("md_cptable", "OPERATION_DIVERSE")
         make_old(nouvelles, modele, utilisateur, debit="1", credit="2", date_op=datetime.date(2026, 1, 1))   # deux montants : permis avant D1
         self.assertEqual(modele.objects.count(), 1)
+
+
+class CommandeEnPanneTests(TestCase):
+    """Si la base est illisible, la commande échoue proprement : message clair, rien de modifié, aucun détail interne affiché."""
+
+    DETAIL_INTERNE = "detail-interne-de-la-base"
+    CIBLE = "md_cptable.management.commands.controler_montants_operations.connection"
+
+    def lancer_en_panne(self):
+        with mock.patch(self.CIBLE) as connexion:
+            connexion.ops.quote_name.side_effect = lambda nom: nom
+            connexion.cursor.side_effect = DatabaseError(self.DETAIL_INTERNE)
+            return call_command("controler_montants_operations", stdout=StringIO())
+
+    def test_a_database_error_becomes_a_clear_command_error_without_the_internal_detail(self):
+        with self.assertRaises(CommandError) as contexte:
+            self.lancer_en_panne()
+        self.assertIn("rien n'a été modifié", str(contexte.exception))
+        self.assertNotIn(self.DETAIL_INTERNE, str(contexte.exception))
+
+    def test_the_failure_is_logged_with_its_type_but_not_its_detail(self):
+        with self.assertLogs("md_cptable.management.commands.controler_montants_operations", level="ERROR") as journal:
+            with self.assertRaises(CommandError):
+                self.lancer_en_panne()
+        texte = "\n".join(journal.output)
+        self.assertIn("DatabaseError", texte)
+        self.assertNotIn(self.DETAIL_INTERNE, texte)
