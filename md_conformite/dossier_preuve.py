@@ -85,7 +85,7 @@ class LecturePiece:
     motif: str | None = None
 
 
-def _date(date):
+def _formater_date(date):
     return f"{date:%d/%m/%Y}"
 
 
@@ -110,7 +110,7 @@ def _taille_lisible(octets):
     return f"{octets:,}".replace(",", " ") + f" octet{plusieurs}"
 
 
-def lire_piece(fichier):
+def calculer_taille_et_empreinte(fichier):
     """Taille et SHA-256 du fichier d'une pièce, lus par blocs dans le stockage privé.
 
     Ne lève jamais pour un problème de fichier : introuvable, illisible ou trop gros donnent un motif, sans chemin ni message du
@@ -140,9 +140,9 @@ def lire_piece(fichier):
 
 
 def _blocs_echeance(echeance, aujourd_hui):
-    realisation = f" le {_date(echeance.date_realisation)}" if echeance.date_realisation else ""
+    realisation = f" le {_formater_date(echeance.date_realisation)}" if echeance.date_realisation else ""
     blocs = [("section", "1. L'échéance"), ("gras", echeance.intitule),
-             ("normal", f"Échéance : {_date(echeance.date_echeance)}"),
+             ("normal", f"Échéance : {_formater_date(echeance.date_echeance)}"),
              ("normal", f"Statut : {echeance.statut_affiche(aujourd_hui)}{realisation}")]
     if echeance.notes:
         notes, coupees = _tronquer_aux_mots(echeance.notes, MAX_NOTES_CARACTERES)
@@ -162,21 +162,21 @@ def _blocs_regle(echeance, aujourd_hui):
         if regle.statut != regle.VALIDEE:
             alerte = "ATTENTION : cette règle a été retirée ; l'échéance n'est plus couverte par une règle en vigueur."
         else:
-            alerte = (f"ATTENTION : cette règle n'est plus en vigueur depuis le {_date(regle.valide_au)} ; "
+            alerte = (f"ATTENTION : cette règle n'est plus en vigueur depuis le {_formater_date(regle.valide_au)} ; "
                       "l'échéance n'est plus couverte par une règle en vigueur.")
         blocs.append(("gras", alerte))
-    vigueur = f"du {_date(regle.valide_du)}" if regle.valide_du else "(début non renseigné)"
-    vigueur += f" au {_date(regle.valide_au)} inclus" if regle.valide_au else ", sans date de fin connue"
+    vigueur = f"du {_formater_date(regle.valide_du)}" if regle.valide_du else "(début non renseigné)"
+    vigueur += f" au {_formater_date(regle.valide_au)} inclus" if regle.valide_au else ", sans date de fin connue"
     blocs += [
         ("gras", f"{regle.code}, version {regle.version}"),
         ("normal", f"Profil : {regle.profil}"),
         ("normal", f"Obligation : {regle.intitule}"),
         ("normal", f"Périodicité : tous les {regle.periodicite_mois} mois"),
         ("normal", f"Point de départ du calcul (dernière réalisation) : "
-                   f"{_date(echeance.point_de_depart) if echeance.point_de_depart else 'non renseigné'}"),
+                   f"{_formater_date(echeance.point_de_depart) if echeance.point_de_depart else 'non renseigné'}"),
         ("normal", f"En vigueur : {vigueur}"),
-        ("normal", f"Source consultée le : {_date(regle.date_consultation) if regle.date_consultation else 'non renseigné'}"),
-        ("normal", f"Validée le : {_date(regle.date_validation) if regle.date_validation else 'non renseigné'}"
+        ("normal", f"Source consultée le : {_formater_date(regle.date_consultation) if regle.date_consultation else 'non renseigné'}"),
+        ("normal", f"Validée le : {_formater_date(regle.date_validation) if regle.date_validation else 'non renseigné'}"
                    f" (référence : {regle.reference_validation or 'non renseignée'})"),
         ("gras", "Source (texte intégral) :"),
     ]
@@ -197,7 +197,7 @@ def _blocs_pieces(echeance):
         return blocs + [("normal", "Aucune pièce jointe.")]
     for numero, piece in enumerate(pieces[:MAX_PIECES], start=1):
         extension = Path(piece.fichier.name or "").suffix.lower() or "(sans extension)"
-        lecture = lire_piece(piece.fichier)
+        lecture = calculer_taille_et_empreinte(piece.fichier)
         if numero > 1:
             blocs.append(("espace", ""))
         blocs += [("gras", f"{numero}. {piece.name}"), ("normal", f"Type de fichier : {extension}")]
@@ -275,7 +275,7 @@ def construire_contenu(echeance, aujourd_hui):
         ("titre", "DOSSIER DE PREUVE"),
         ("gras", "Échéance de conformité"),
         ("normal", f"Agence : {organisation.nom if organisation else '(agence non renseignée)'}"),
-        ("normal", f"Édité le {_date(aujourd_hui)}"),
+        ("normal", f"Édité le {_formater_date(aujourd_hui)}"),
         ("gras", MENTION),
         ("petit", PRECISION),
         ("espace", ""),

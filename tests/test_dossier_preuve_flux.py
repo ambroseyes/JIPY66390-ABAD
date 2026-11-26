@@ -10,7 +10,7 @@ from unittest import mock
 from django.test import SimpleTestCase
 
 from md_conformite import dossier_preuve
-from md_conformite.dossier_preuve import BLOC_LECTURE, lire_piece
+from md_conformite.dossier_preuve import BLOC_LECTURE, calculer_taille_et_empreinte
 
 CONTENU = b"abc"
 SHA_ABC = hashlib.sha256(CONTENU).hexdigest()
@@ -47,7 +47,7 @@ class FermetureDuFluxTests(SimpleTestCase):
     def lire(self, flux, plafond=None):
         plafond = dossier_preuve.MAX_OCTETS_PAR_PIECE if plafond is None else plafond
         with mock.patch.object(dossier_preuve, "MAX_OCTETS_PAR_PIECE", plafond):
-            return lire_piece(FichierEspion(flux))
+            return calculer_taille_et_empreinte(FichierEspion(flux))
 
     def test_the_stream_is_closed_after_a_successful_read(self):
         flux = FluxEspion([CONTENU])
@@ -89,7 +89,7 @@ class FermetureDuFluxTests(SimpleTestCase):
         for erreur in (FileNotFoundError(errno.ENOENT, "absent"), PermissionError(errno.EACCES, "refusé"), ValueError("aucun fichier")):
             with self.subTest(erreur=type(erreur).__name__):
                 fichier = FichierEspion(erreur_ouverture=erreur)
-                lecture = lire_piece(fichier)
+                lecture = calculer_taille_et_empreinte(fichier)
                 self.assertTrue(lecture.motif)
                 self.assertEqual(fichier.ouvertures, 1)
 
