@@ -947,3 +947,25 @@ d'audit sont verbeuses (« operation=creee », libellé d'action complet) avec u
 
 **Phase 5 : état.** P5.1, P5.2, P5.3, P5.5, la structure de la matrice, le lien échéance ↔ règle et l'échéance suivante sont faits. **La Phase 5 n'est pas terminée** : le contenu de la matrice reste à
 fournir par un juriste (REQ-DEC-05 et 20) et aucun entretien ni pilote n'existe ; aucune règle réelle n'a jamais traversé ce code. Aucune porte n'est déclarée franchie.
+
+
+## P5.4 (suite) : la matrice V2 importée en BROUILLON, non validée (2026-11-26, demande du responsable)
+
+**Ce qui existe.** `python manage.py charger_matrice_brouillons [--a-blanc] [--fichier …]` charge dans la matrice les règles
+périodiques que la proposition V2 **retient** (17 sur les 30 de sa partie A). Les données (`md_conformite/donnees/matrice_v2_brouillons.json`)
+sont une extraction mécanique du document, sans texte juridique ajouté. Chaque brouillon porte, dans sa source : la citation V1, le niveau de
+vérification (P, O ou S), le point de départ proposé, les réserves V1 et la décision, la correction et les contrôles requis de la V2.
+
+**Garde-fous prouvés (32 tests, 19 sabotages détectés).** Tout est créé au statut brouillon, jamais fictif, sans date de vigueur ni référence
+de validation. Une règle déjà présente (validée ou non) n'est jamais touchée. Les données sont validées avant la moindre écriture : une ligne
+fautive n'écrit rien. Le moteur renvoie « indéterminé » pour chacun des 17 codes importés. Chaque création laisse une trace d'audit sans la source.
+
+**Les 13 règles écartées** (la V2 les marque à corriger, à suspendre, à confirmer ou à classer) : `hoguet-garant-comptes-annuels`,
+`hoguet-garantie-attestation`, `gerance-reddition-comptes`, `copro-registre-maj-annuelle`, `copro-fiche-synthetique`, `copro-pppt-actualisation`,
+`copro-dpe-collectif`, `copro-chaudiere-entretien`, `copro-chaudiere-controle-400kw`, `copro-pac-entretien`, `copro-porte-garage-entretien`,
+`copro-incendie-verification`, `bail-attestation-assurance`.
+
+**Limites, dites telles quelles.** Rien de ceci n'est une règle applicable : les 17 sont des **propositions** dont plusieurs, selon la V2 elle-même,
+n'ont pas la bonne forme de calcul (année civile, délai après un événement, seuils) et ne pourront pas être exprimées par « tous les N mois »
+sans un autre incrément. Les textes n'ont été lus dans leur version consolidée ni par la V1 ni par la V2. Les profils (libellés) sont à arrêter avec
+le juriste. P5.4 et P5.5 gardent leur condition : **aucune échéance réelle ne doit s'appuyer sur ces brouillons avant validation écrite**.

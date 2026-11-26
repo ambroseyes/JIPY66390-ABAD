@@ -116,3 +116,15 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Conditions **non levées** | entretiens de terrain (REQ-DEC-02) ; matrice réglementaire **validée par un juriste** (REQ-DEC-05 et 20) ; porte G3 non déclarée franchie ; rotation des secrets, droits sur le code, hébergement non faits |
 | Conséquence pour P5.4 et P5.5 | **non démarrés** tant qu'aucune matrice validée par un juriste n'existe : le moteur de règles n'affirme rien qu'une source validée ne dise. Je n'écris aucune règle légale de mémoire |
 | Enregistré par | l'assistant, d'après le message « pousse de87910 et GO Phase 5 » ; à corriger si le GO visait autre chose |
+
+
+## Demande du responsable humain, 2026-11-26 : import en brouillon de la matrice V2 (non validée)
+
+| Point | Contenu |
+|---|---|
+| Demande | « dans ce fichier tu as ta matrice » (`REGULATORY_MATRIX_PROPOSITION_V2_ANNOTATED.md`), puis choix « importer en brouillon » parmi trois options |
+| Ce que dit le document | « NON VALIDÉ JURIDIQUEMENT — NON OPPOSABLE » ; ses annotations sont des « décisions de conception », pas la décision d'un juriste ; la feuille de validation (section M) est vide ; Légifrance n'a pas pu être lu |
+| Ce qui est fait | 17 règles périodiques que la V2 **retient** sont chargées en **brouillon** (`charger_matrice_brouillons`) ; 13 règles que la V2 corrige, suspend ou demande de confirmer ne le sont **pas** |
+| Effet | le moteur ne lit que les règles validées : **aucune échéance n'est calculée** à partir de ces brouillons ; la validation exige la source lue, sa date de consultation et la référence du document du juriste |
+| Conditions **non levées** | validation écrite du juriste (REQ-DEC-05 et 20), entretiens de terrain, porte G3 : inchangées. Cet import ne lève aucune réserve |
+| Enregistré par | l'assistant, d'après la réponse « Importer en brouillon » ; à corriger si le choix visait autre chose |
