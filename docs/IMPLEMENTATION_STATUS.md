@@ -863,3 +863,24 @@ la piste ne contient jamais la source ni la référence de validation ; l'écrit
 bloque pas le changement. Une suppression de brouillon est déjà journalisée par le journal des suppressions. `tests/test_matrice_audit.py`
 (11 tests, 9 rouges avant), 11 sabotages détectés, dérive de migration vue par le contrôle des migrations de la CI. **Limite levée** : « les
 modifications de la matrice par l'administration ne sont pas dans la piste d'audit » ; il reste qu'une écriture directe en base la contourne.
+
+**P5.4, lien entre une échéance et une règle de la matrice (2026-11-26, demande du responsable)** (`md_conformite.0003`) : sur la page d'une
+échéance **à faire**, on choisit une règle proposée (validée, jamais fictive hors des tests) et la date de la dernière réalisation ; l'application
+interroge le **moteur fail-closed** : si la règle est validée, complète, sourcée, en vigueur et sans ambiguïté, l'échéance prend la date calculée
+et garde la **version précise** de la règle et la date de départ (pour être expliquée, avec la source affichée) ; sinon **rien ne change** et le
+motif est expliqué. Une échéance reliée ne permet plus de modifier sa date à la main (détacher la règle d'abord ; le titre et les notes restent
+modifiables). Lier et détacher sont audités (code et version de la règle, jamais sa source). La base impose « règle et date de départ ensemble » ;
+une règle utilisée ne peut pas être supprimée. **La matrice livrée est vide** : la page le dit et ne propose rien.
+**Aucune règle légale** : tout le test utilise des règles fictives marquées. **Preuves** : `tests/test_conformite_regle.py` (25 tests, écrits d'abord),
+19 sabotages détectés dont trois rejoués : un test qui ne vérifiait que l'audit alors que la vue plantait, une date future que le moteur refusait de
+toute façon (le test regarde maintenant le message de chaque ligne de défense), et un sabotage mal conçu qui n'enlevait rien. Défaut trouvé à la
+relecture : une date calculée de plus de dix ans rendait l'échéance **non modifiable, même son titre** (la date désactivée était jugée comme une
+saisie) ; corrigé. **Pas encore fait** : créer l'échéance suivante après « faite » à partir de la date de réalisation, et le dossier de preuve (P5.5).
+
+**Revue du lien échéance ↔ règle (relecture demandée par le contrôle de fin de session, défaut trouvé et corrigé)** : si la règle qui a servi à
+calculer une échéance est ensuite **retirée** ou si sa période de validité est terminée, la page de l'échéance continuait de la présenter comme sa
+base, sans avertissement : contraire au principe fail-closed. La page affiche maintenant « Cette échéance n'est plus couverte par une règle en
+vigueur » (dernier jour de validité inclus) et propose de détacher puis recalculer ; elle ne dit jamais « conforme ». Preuves exécutées : migration
+0003 défaite puis refaite sur **PostgreSQL 16** avec une ligne existante (1 ligne, 2 colonnes, 1 contrainte avant ; 1, 0, 0 en arrière ; 1, 2, 1 après) ;
+clés d'audit du lien vérifiées contre le contrôle des fragments interdits (test) ; variable de gabarit `a_faire` renommée `est_a_faire`.
+`tests/test_conformite_regle.py` : 30 tests, 8 sabotages supplémentaires détectés.

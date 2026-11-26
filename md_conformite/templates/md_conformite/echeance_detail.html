@@ -10,6 +10,37 @@
 </dl>
 <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'modifier_echeance_conformite' echeance.pk %}">Modifier l'échéance</a></div>
 
+<h2>Règle de la matrice</h2>
+{% if regle %}
+<div class="carte">
+  <p><strong>{{ regle.intitule }}</strong> ({{ regle.code }} v{{ regle.version }}, {{ regle.profil }})</p>
+  <dl class="resume">
+    <dt>Date calculée à partir du</dt><dd>{{ echeance.point_de_depart|date:"d/m/Y" }}, tous les {{ regle.periodicite_mois }} mois</dd>
+    <dt>Source</dt><dd>{{ regle.source|linebreaksbr }}</dd>
+    <dt>Source consultée le</dt><dd>{{ regle.date_consultation|date:"d/m/Y" }}</dd>
+    <dt>Règle validée le</dt><dd>{{ regle.date_validation|date:"d/m/Y" }} (réf. {{ regle.reference_validation }})</dd>
+  </dl>
+  {% if regle_perimee %}<p class="message message--error" role="alert"><strong>Cette échéance n'est plus couverte par une règle en vigueur</strong> : la règle a été retirée ou sa période de validité est terminée. La date reste celle qui avait été calculée ; détachez la règle puis recalculez avec la règle en vigueur, ou modifiez la date à la main.</p>{% endif %}
+  <p>La date de cette échéance a été <strong>calculée</strong> d'après cette règle. L'outil n'affirme pas que l'obligation est remplie.</p>
+  <form method="post" action="{% url 'detacher_echeance_regle' echeance.pk %}">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Détacher la règle</button></form>
+</div>
+{% elif not lien_form.regles %}
+<div class="carte"><p>La matrice réglementaire est vide : aucune règle validée n'est disponible. L'échéance reste saisie à la main.</p></div>
+{% elif est_a_faire %}
+<form method="post" action="{% url 'relier_echeance_regle' echeance.pk %}" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Calculer l'échéance avec une règle</legend>
+    <p>La date est calculée seulement si la règle est validée, complète, sourcée et en vigueur ; sinon rien ne change et la raison est expliquée.</p>
+    {% include "champ_formulaire.html" with field=lien_form.regle %}
+    {% include "champ_formulaire.html" with field=lien_form.point_de_depart %}
+  </fieldset>
+  <div class="actions"><button class="bouton" type="submit">Calculer avec cette règle</button></div>
+</form>
+{% else %}
+<div class="carte"><p>Rouvrez l'échéance pour la calculer avec une règle.</p></div>
+{% endif %}
+
 <h2>Pièces jointes</h2>
 <p>Les pièces sont conservées dans la GED privée de l'agence. L'outil les garde et les met à disposition, mais <strong>ne tire aucune conclusion de conformité</strong> de leur présence ou de leur absence.</p>
 {% if pieces %}

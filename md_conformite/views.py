@@ -20,8 +20,9 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from audit.models import Action
 from audit.services import record
 from core.scope import utilisateurs_du_perimetre
-from md_conformite.forms import EcheanceConformiteForm, PieceEcheanceForm, RealisationForm
+from md_conformite.forms import EcheanceConformiteForm, LienRegleForm, PieceEcheanceForm, RealisationForm
 from md_conformite.models import EcheanceConformite
+from md_conformite.moteur import Etat, evaluer, regles_proposables
 
 logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
@@ -46,9 +47,9 @@ def _echeance_verrouillee(request, pk):
     return echeance
 
 
-def _journaliser(request, echeance, operation):
+def _journaliser(request, echeance, operation, **details):
     record(Action.ECHEANCE_CONFORMITE, request=request, objet_type=OBJET_TYPE, objet_id=echeance.pk,
-           details={"operation": operation})
+           details={"operation": operation, **details})
 
 
 @login_required(login_url=LOGIN)
@@ -65,6 +66,13 @@ def liste_echeances_conformite(request):
 
 def _libelle_pieces(nombre):
     return f"{nombre} pièce{'s' if nombre > 1 else ''}"
+
+
+def _regle_perimee(regle, aujourd_hui):
+    """Vrai si la règle qui a servi au calcul a été retirée ou n'est plus en vigueur : la date n'est alors plus couverte."""
+    if regle is None:
+        return False
+    return regle.statut != regle.VALIDEE or (regle.valide_au is not None and regle.valide_au < aujourd_hui)
 
 
 @login_required(login_url=LOGIN)
@@ -91,7 +99,56 @@ def detail_echeance_conformite(request, pk):
             return redirect("detail_echeance_conformite", pk=echeance.pk)
     return render(request, "md_conformite/echeance_detail.html", {
         "nav_actif": NAV, "echeance": echeance, "form": form, "pieces": echeance.pieces.order_by("-id"),
-        "statut": echeance.statut_affiche(timezone.localdate())})
+        "statut": echeance.statut_affiche(timezone.localdate()), "regle": echeance.regle,
+        "regle_perimee": _regle_perimee(echeance.regle, timezone.localdate()),
+        "lien_form": LienRegleForm(regles=regles_proposables()), "est_a_faire": echeance.statut == EcheanceConformite.A_FAIRE})
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
+def relier_echeance_regle(request, pk):
+    """Calcule la date d'une échéance À FAIRE avec une règle de la matrice, par le moteur fail-closed.
+
+    Si le moteur ne peut pas répondre (règle hors vigueur, ambiguë, incomplète…), RIEN ne change et le motif est expliqué.
+    """
+    form = LienRegleForm(request.POST, regles=regles_proposables())
+    if not form.is_valid():
+        get_object_or_404(_echeances_de_l_agence(request), pk=pk)  # une échéance d'une autre agence reste un 404
+        messages.error(request, "Choisissez une règle proposée et une date de dernière réalisation valide.")
+        return redirect("detail_echeance_conformite", pk=pk)
+    choisie, depart = form.cleaned_data["regle"], form.cleaned_data["point_de_depart"]
+    with transaction.atomic():
+        echeance = _echeance_verrouillee(request, pk)
+        if echeance.statut != EcheanceConformite.A_FAIRE:
+            messages.error(request, "Une échéance déjà faite ne se recalcule pas : rouvrez-la d'abord.")
+            return redirect("detail_echeance_conformite", pk=pk)
+        evaluation = evaluer(choisie.code, choisie.profil, depart, timezone.localdate())
+        if evaluation.etat != Etat.ECHEANCE_CALCULEE:
+            messages.error(request, "Cette règle ne peut pas être appliquée : " + " ".join(evaluation.motifs))
+            return redirect("detail_echeance_conformite", pk=pk)
+        echeance.regle, echeance.point_de_depart = evaluation.regle, depart
+        echeance.date_echeance = evaluation.prochaine_echeance
+        echeance.save(update_fields=["regle", "point_de_depart", "date_echeance", "modifie_le"])
+    _journaliser(request, echeance, "regle_liee", regle=evaluation.regle.code, version=evaluation.regle.version)
+    messages.success(request, "Échéance calculée avec la règle choisie.")
+    return redirect("detail_echeance_conformite", pk=pk)
+
+
+@login_required(login_url=LOGIN)
+@require_http_methods(["POST"])
+def detacher_echeance_regle(request, pk):
+    """Retire le lien avec la règle ; la date calculée reste, et redevient modifiable à la main."""
+    with transaction.atomic():
+        echeance = _echeance_verrouillee(request, pk)
+        if echeance.regle_id is None:
+            messages.info(request, "Cette échéance n'a pas de règle appliquée.")
+            return redirect("detail_echeance_conformite", pk=pk)
+        ancienne = echeance.regle
+        echeance.regle = echeance.point_de_depart = None
+        echeance.save(update_fields=["regle", "point_de_depart", "modifie_le"])
+    _journaliser(request, echeance, "regle_detachee", regle=ancienne.code, version=ancienne.version)
+    messages.success(request, "Règle détachée : la date reste, vous pouvez la modifier.")
+    return redirect("detail_echeance_conformite", pk=pk)
 
 
 def _formulaire(request, echeance):

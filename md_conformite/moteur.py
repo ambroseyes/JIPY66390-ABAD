@@ -70,3 +70,20 @@ def evaluer(code, profil, point_de_depart, aujourd_hui, *, accepter_fictives=Non
     if point_de_depart > aujourd_hui:
         return _indetermine("Le point de départ est dans le futur : refusé.")
     return Evaluation(Etat.ECHEANCE_CALCULEE, ajouter_mois(point_de_depart, regle.periodicite_mois), regle, ())
+
+
+def regles_proposables(accepter_fictives=None):
+    """Une règle par couple (code, profil) : la dernière version VALIDÉE, hors règles fictives sauf dans les tests.
+
+    C'est ce que l'application propose de relier à une échéance ; c'est ensuite `evaluer` qui décide si la règle s'applique
+    réellement à la date du jour. Matrice vide : liste vide, rien n'est proposé.
+    """
+    if accepter_fictives is None:
+        accepter_fictives = settings.CONFORMITE_ACCEPTE_REGLES_FICTIVES
+    validees = RegleConformite.objects.filter(statut=RegleConformite.VALIDEE)
+    if not accepter_fictives:
+        validees = validees.filter(fictive=False)
+    derniere = {}
+    for regle in validees.order_by("version"):
+        derniere[(regle.code, regle.profil)] = regle
+    return sorted(derniere.values(), key=lambda r: (r.intitule, r.code, r.profil))
