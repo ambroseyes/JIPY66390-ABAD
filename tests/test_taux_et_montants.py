@@ -11,11 +11,12 @@ Données entièrement fictives.
 import decimal
 import itertools
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import ProtectedError, RestrictedError
 from django.db.utils import IntegrityError
@@ -461,3 +462,50 @@ class CommandeDeControleTests(NettoyageDesDonneesAnciennes, TransactionTestCase)
         with connection.cursor() as curseur:
             curseur.execute("SELECT taux_interet FROM md_finance_fiche_pret_immobilier")
             self.assertEqual(curseur.fetchall(), [("2%",)])
+
+
+class CommandeEnPanneTests(TestCase):
+    """Si la base est illisible, la commande échoue proprement : message clair, rien de modifié, aucun détail interne affiché."""
+
+    DETAIL_INTERNE = "detail-interne-de-la-base"
+    CIBLE = "core.management.commands.controler_valeurs_financieres.connection"
+    JOURNAL = "core.management.commands.controler_valeurs_financieres"
+
+    def lancer_en_panne(self):
+        sortie = StringIO()
+        with mock.patch(self.CIBLE) as connexion:
+            connexion.ops.quote_name.side_effect = lambda nom: nom
+            connexion.cursor.side_effect = DatabaseError(self.DETAIL_INTERNE)
+            call_command("controler_valeurs_financieres", stdout=sortie)
+        return sortie.getvalue()
+
+    def test_a_database_error_becomes_a_clear_command_error_naming_the_table(self):
+        with self.assertRaises(CommandError) as contexte:
+            self.lancer_en_panne()
+        message = str(contexte.exception)
+        self.assertIn("rien n'a été modifié", message)
+        self.assertIn("Prêts immobiliers", message)
+
+    def test_the_internal_detail_is_in_neither_the_message_nor_the_output(self):
+        sortie = StringIO()
+        with mock.patch(self.CIBLE) as connexion, self.assertRaises(CommandError) as contexte:
+            connexion.ops.quote_name.side_effect = lambda nom: nom
+            connexion.cursor.side_effect = DatabaseError(self.DETAIL_INTERNE)
+            call_command("controler_valeurs_financieres", stdout=sortie)
+        self.assertNotIn(self.DETAIL_INTERNE, str(contexte.exception))
+        self.assertNotIn(self.DETAIL_INTERNE, sortie.getvalue())
+
+    def test_the_failure_is_logged_with_its_type_but_not_its_detail(self):
+        with self.assertLogs(self.JOURNAL, level="ERROR") as journal, self.assertRaises(CommandError):
+            self.lancer_en_panne()
+        texte = "\n".join(journal.output)
+        self.assertIn("DatabaseError", texte)
+        self.assertNotIn(self.DETAIL_INTERNE, texte)
+
+    def test_it_stops_at_the_first_unreadable_table_and_never_reports_all_is_well(self):
+        sortie = StringIO()
+        with mock.patch(self.CIBLE) as connexion, self.assertRaises(CommandError):
+            connexion.ops.quote_name.side_effect = lambda nom: nom
+            connexion.cursor.side_effect = DatabaseError(self.DETAIL_INTERNE)
+            call_command("controler_valeurs_financieres", stdout=sortie)
+        self.assertNotIn("aucune anomalie", sortie.getvalue().lower())
