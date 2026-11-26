@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -334,8 +337,10 @@ class FICHE_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom historique de modè
         "Numéro OS", 
         db_index=True
     )
-    montant_os = models.IntegerField(
+    montant_os = models.DecimalField(
         "Montant OS", 
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal("0"))],
         db_index=True
     )
     date_deb_travaux = models.DateField(
@@ -387,6 +392,11 @@ class FICHE_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom historique de modè
         related_name='user_orde_serv_infos',
     )
     
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(montant_os__gte=0), name="ordre_service_montant_positif_ou_nul"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"

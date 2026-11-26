@@ -78,6 +78,10 @@ def objects_in(context):
     return found
 
 
+# Colonnes de TEXTE dans l'ancien schéma devenues des nombres (D2) : un texte de remplissage y serait refusé par la migration, à raison.
+CHAMPS_ANCIENNEMENT_TEXTE_DEVENUS_NOMBRES = {"taux_interet", "taux_ht", "taux_tva", "honoraire_ht_rech_locat", "honoraire_ht_etat_lieu"}
+
+
 def make_old(apps, model, owner, _depth=0, **overrides):
     """Instance minimale d'un modèle *historique* (mêmes règles que tests.factories.make, sans méthodes du code courant)."""
     values = {}
@@ -97,5 +101,6 @@ def make_old(apps, model, owner, _depth=0, **overrides):
             values[field.name] = False
         else:
             # Tronqué à la taille de la colonne : SQLite l'ignore, PostgreSQL refuse une valeur trop longue.
-            values[field.name] = f"v{_depth}-{field.name}"[:field.max_length]
+            valeur_texte = "1" if field.name in CHAMPS_ANCIENNEMENT_TEXTE_DEVENUS_NOMBRES else f"v{_depth}-{field.name}"
+            values[field.name] = valeur_texte[:field.max_length]
     return model.objects.create(**{**values, **overrides})

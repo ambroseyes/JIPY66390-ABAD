@@ -1,5 +1,6 @@
 """Formulaires du registre des mandats et des propriétaires."""
 from django import forms
+from core.lecture_valeurs import lire_honoraire, lire_taux
 from core.scope import utilisateurs_du_perimetre
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
@@ -77,7 +78,39 @@ class ProjetMandatForm(MandatBaseForm):
     """Projet de mandat, à transformer plus tard en mandat."""
 
 
+MESSAGE_TAUX = "Saisissez un taux en pourcentage, de 0 à 100, avec au plus trois décimales, par exemple 8 ou 5,5."
+MESSAGE_HONORAIRE = "Saisissez un montant en euros, positif ou nul, avec au plus deux décimales, par exemple 150,50."
+
+
+def _lecteur(lire, message):
+    """Méthode `clean_<champ>` : lit la saisie avec la règle partagée, sans jamais répéter la valeur dans l'erreur."""
+    def nettoyer(self, champ):
+        try:
+            return lire(self.cleaned_data.get(champ))
+        except ValueError:
+            raise forms.ValidationError(message) from None
+    return nettoyer
+
+
 class AutreInfosForm(forms.ModelForm):
+    # Saisie en texte (virgule ou point, « 5 % », « 150 € ») : la lecture est la règle partagée avec la commande de contrôle et la migration.
+    taux_ht = forms.CharField(label="Taux HT (en %)", required=False)
+    taux_tva = forms.CharField(label="Taux TVA (en %)", required=False)
+    honoraire_ht_rech_locat = forms.CharField(label="Honoraire de recherche du locataire (en €)", required=False)
+    honoraire_ht_etat_lieu = forms.CharField(label="Honoraire HT état des lieux (en €)", required=False)
+
+    def clean_taux_ht(self):
+        return _lecteur(lire_taux, MESSAGE_TAUX)(self, "taux_ht")
+
+    def clean_taux_tva(self):
+        return _lecteur(lire_taux, MESSAGE_TAUX)(self, "taux_tva")
+
+    def clean_honoraire_ht_rech_locat(self):
+        return _lecteur(lire_honoraire, MESSAGE_HONORAIRE)(self, "honoraire_ht_rech_locat")
+
+    def clean_honoraire_ht_etat_lieu(self):
+        return _lecteur(lire_honoraire, MESSAGE_HONORAIRE)(self, "honoraire_ht_etat_lieu")
+
     class Meta:
         model = FICHE_AUTRE_INFOS
         fields = [

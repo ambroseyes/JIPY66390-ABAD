@@ -3,11 +3,13 @@ from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+from core.lecture_valeurs import lire_taux
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 
 
 
 MESSAGE_NUMERO_PRIS = "Ce numéro d'échéance existe déjà pour ce prêt."
+MESSAGE_TAUX = "Saisissez un taux en pourcentage, de 0 à 100, avec au plus trois décimales, par exemple 2,5."
 
 
 def numero_deja_pris(pret, numero, exclure_pk=None):
@@ -28,6 +30,9 @@ class CalculPretForm(forms.Form):
 class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
     per_account_unique = ('code', 'designation')
 
+    # Saisie en texte (« 2,5 », « 2 % ») : la lecture est faite par la règle partagée avec la commande de contrôle et la migration.
+    taux_interet = forms.CharField(label="Taux d'intérêt (en %)", help_text="exemple : 2,5")
+
     date_pret = forms.DateField(label="Date du prêt", 
         widget=forms.TextInput(attrs={'type':'date'}))
 
@@ -39,6 +44,13 @@ class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
                     'cpt_comptable_interet',
                     'cpt_comptable_frais', 'cpt_comptable_assur_empr'
                 ]
+
+    def clean_taux_interet(self):
+        # Le champ est obligatoire : une saisie vide est refusée avant d'arriver ici, `lire_taux` ne renvoie donc jamais None.
+        try:
+            return lire_taux(self.cleaned_data.get("taux_interet"))
+        except ValueError:
+            raise forms.ValidationError(MESSAGE_TAUX) from None
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
