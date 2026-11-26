@@ -900,9 +900,10 @@ donne un message, jamais une erreur 500. La matrice livrée reste vide ; aucun t
 
 **Vérifié après fusion** : CI 1175 tests, suite complète PostgreSQL 16 1175 tests (l'agent annonçait 1157 sur sa base, avant mes ajouts). L'agent
 rapporte 26 tests, 13 sabotages détectés et la migration défaite puis refaite sur PostgreSQL avec une ligne existante.
-**Limites connues** : la vraie concurrence de deux clics simultanés n'est pas exercée (le verrou n'est prouvé que sur PostgreSQL, la contrainte d'unicité est
-le filet) ; tout `IntegrityError` à cet endroit donne le même message (course ou autre contrainte), avec `logger.exception` pour le diagnostic ; la page de détail
-n'affiche pas de lien vers l'échéance précédente ou suivante ; supprimer l'échéance faite détache silencieusement la suivante (`precedente` passe à NULL), donc
+**Limites connues** : la concurrence réelle est prouvée sur PostgreSQL seulement (`tests/test_conformite_concurrence.py`, 2026-11-26) : le verrou de ligne et le contrôle « déjà faite »
+sont protégés ; la contrainte d'unicité et le point de sauvegarde sont des protections en profondeur que le verrou rend inatteignables (prouvées par les tests séquentiels) ; tout `IntegrityError` à cet endroit donne le même message (course ou autre contrainte), avec `logger.exception` pour le diagnostic ; la page de détail
+relie désormais l'échéance précédente et la suivante (limitées à l'agence) ; supprimer une échéance est tracé dans l'audit (identifiants seulement) et, si elle a une suivante,
+l'écran le dit ; la suivante reste détachée (`precedente` passe à NULL), donc
 rouvrir puis refaire une échéance dont la suivante a été détachée peut en créer une autre ; une réalisation très ancienne peut créer une suivante déjà en retard
 (voulu : l'écart apparaît à l'accueil) ; le libellé des messages n'a pas été relu par une personne.
 
@@ -940,8 +941,8 @@ lisible et bien structuré (accents, apostrophes, balise `<b>` affichée telle q
 et un défaut trouvé par PostgreSQL (le caractère NUL est refusé dans un champ texte ; le test a été corrigé).
 
 **Limites connues** : le « nom de fichier d'origine » n'est pas disponible (la GED ne conserve que le nom aléatoire et le nom saisi) ; tout caractère que l'encodage cp1252 ne représente pas devient « ? »,
-donc les alphabets non latins sont perdus sans que le dossier le signale ; les espaces multiples de la source sont réduits (les sauts de ligne sont conservés) ; la génération est synchrone, avec hachage de
-jusqu'à 200 pièces, et le temps de requête n'a pas été mesuré ; les bornes sont des valeurs choisies, pas validées par le métier ; `views_preuve.py` importe deux fonctions privées de `views.py`
+le dossier compte ces caractères et l'indique en tête et en pied (le texte d'origine reste dans l'application) ; les espaces multiples de la source sont réduits (les sauts de ligne sont conservés) ; la génération est synchrone, avec hachage de
+jusqu'à 200 pièces, temps mesuré le 2026-11-26 : 200 pièces de 1 Mio en 0,37 s, 50 pièces de 10 Mio (limite de dépôt de la GED) en 0,40 s, mémoire constante (≈ 1 Mo) ; le pire cas réel (200 × 10 Mo) n'est pas mesuré, extrapolé à ≈ 1,5 s à cache chaud et plus sur un disque froid ; les bornes sont des valeurs choisies, pas validées par le métier ; `views_preuve.py` importe deux fonctions privées de `views.py`
 (`_echeances_de_l_agence`, `_regle_perimee`). **Défauts de présentation vus sur le PDF réel** : les blocs de pièces sont serrés (le titre d'une pièce colle à l'empreinte de la précédente) et les lignes
 d'audit sont verbeuses (« operation=creee », libellé d'action complet) avec un saut de page possible au milieu d'un événement.
 
@@ -969,3 +970,18 @@ fautive n'écrit rien. Le moteur renvoie « indéterminé » pour chacun des 17 
 n'ont pas la bonne forme de calcul (année civile, délai après un événement, seuils) et ne pourront pas être exprimées par « tous les N mois »
 sans un autre incrément. Les textes n'ont été lus dans leur version consolidée ni par la V1 ni par la V2. Les profils (libellés) sont à arrêter avec
 le juriste. P5.4 et P5.5 gardent leur condition : **aucune échéance réelle ne doit s'appuyer sur ces brouillons avant validation écrite**.
+
+
+## Phase 5 : limites connues levées ou mesurées (2026-11-26)
+
+Après la demande « terminer hors Phase 7 » (la Phase 7 reste suspendue, aucun GO ne la nomme). Rien ici ne touche à la matrice, qui attend la validation du juriste avant la mise en production.
+
+| Limite | Résultat | Preuve |
+|---|---|---|
+| Deux clics simultanés sur « faite » non exercés | **prouvé sur PostgreSQL** : 1 seule suivante pour 2 et 5 clics, jamais deux suivantes en course avec une réouverture ; cas limites sous concurrence (date vide = aujourd'hui, invalide, future, sans règle, échéance inconnue) | `tests/test_conformite_concurrence.py` (12 tests), sabotages : verrou retiré et contrôle « déjà faite » retiré détectés |
+| Pas de lien vers l'échéance précédente ou suivante | **fait** (page de détail, limité à l'agence) | `tests/test_conformite_chainage.py` |
+| Suivante détachée sans bruit à la suppression | **dit à l'écran et tracé** ; la suppression d'une échéance n'était **pas du tout tracée** dans l'audit : corrigé (identifiants seulement, jamais l'intitulé ni les notes) | idem, 14 sabotages détectés |
+| Caractères non latins perdus sans le dire | **comptés et signalés** en tête et en pied du PDF | `tests/test_dossier_preuve_caracteres.py` (17 tests), 12 sabotages détectés |
+| Temps de génération avec 200 pièces non mesuré | **mesuré** (voir ci-dessus) ; aucun changement de code nécessaire | script de mesure, hachage par blocs |
+
+**Reste ouvert, honnêtement** : la suivante détachée n'est pas rattachée automatiquement (rouvrir puis refaire peut en créer une autre) ; le pire cas de temps n'est pas mesuré sur disque froid ; le contenu de la matrice, les entretiens de terrain, la rotation des secrets (SEC-04), le tableau des droits et le choix d'hébergement (D4) restent des actions humaines.
