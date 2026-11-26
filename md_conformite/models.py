@@ -6,7 +6,7 @@ obligation est remplie ; les règles datées et sourcées viendront d'une matric
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 
 
@@ -119,13 +119,18 @@ class RegleConformite(models.Model):
             manque.append("la périodicité")
         return manque
 
-    def _verifier_immuabilite(self):
-        """Une règle validée ne se modifie pas (sauf pour être retirée) ; une règle retirée est définitive."""
+    def _verifier_immuabilite(self, verrouiller=False):
+        """Une règle validée ne se modifie pas (sauf pour être retirée) ; une règle retirée est définitive.
+
+        `verrouiller` : relit la ligne sous verrou (à appeler dans une transaction) pour que personne ne puisse la valider entre
+        ce contrôle et l'écriture qui suit.
+        """
         if self.pk is None:
-            return
-        ancien = type(self).objects.filter(pk=self.pk).first()
+            return None
+        lignes = type(self).objects.select_for_update() if verrouiller else type(self).objects
+        ancien = lignes.filter(pk=self.pk).first()
         if ancien is None or ancien.statut == self.BROUILLON:
-            return
+            return ancien
         modifies = [f.name for f in self._meta.concrete_fields
                     if f.name not in self.CHAMPS_LIBRES and getattr(ancien, f.name) != getattr(self, f.name)]
         transition_permise = (ancien.statut, self.statut) in {(self.VALIDEE, self.VALIDEE), (self.VALIDEE, self.RETIREE),
@@ -133,6 +138,30 @@ class RegleConformite(models.Model):
         if modifies or not transition_permise:
             raise ValidationError(
                 "Une règle validée ne se modifie pas et une règle retirée est définitive : créez une nouvelle version.")
+        return ancien
+
+    def _operation_a_journaliser(self, ancien):
+        """Ce qu'il faut inscrire dans la piste d'audit après cette écriture, ou None si rien n'a changé."""
+        if ancien is None:
+            return "creee"
+        if ancien.statut != self.statut:
+            return "validee" if self.statut == self.VALIDEE else "retiree"
+        changes = any(getattr(ancien, f.name) != getattr(self, f.name)
+                      for f in self._meta.concrete_fields if f.name not in self.CHAMPS_LIBRES)
+        return "modifiee" if changes else None
+
+    def _journaliser(self, operation):
+        """Piste d'audit : qui a fait quoi sur quelle règle. Jamais la source ni la référence de validation.
+
+        Appelé APRÈS la transaction d'écriture : une panne de la piste est journalisée par le service d'audit et ne bloque jamais
+        le changement (et ne peut pas abîmer la transaction en cours).
+        """
+        from audit import context  # import tardif : l'audit dépend de l'organisation, pas du modèle de la matrice
+        from audit.models import Action
+        from audit.services import record
+        record(Action.REGLE_CONFORMITE, request=context.current_request(), objet_type=self._meta.label_lower,
+               objet_id=self.pk, details={"operation": operation, "code": self.code, "version": self.version,
+                                          "statut": self.statut})
 
     def clean(self):
         super().clean()
@@ -141,14 +170,20 @@ class RegleConformite(models.Model):
             raise ValidationError("Une règle ne peut être validée qu'avec " + ", ".join(self.manques()) + ".")
 
     def save(self, *args, **kwargs):
-        self._verifier_immuabilite()
-        super().save(*args, **kwargs)
+        with transaction.atomic():  # contrôle et écriture ensemble, sous verrou : une validation concurrente ne peut pas être écrasée
+            ancien = self._verifier_immuabilite(verrouiller=True)
+            operation = self._operation_a_journaliser(ancien)
+            super().save(*args, **kwargs)
+        if operation:
+            self._journaliser(operation)
 
     def delete(self, *args, **kwargs):
-        statut_en_base = type(self).objects.filter(pk=self.pk).values_list("statut", flat=True).first()
-        if statut_en_base not in (None, self.BROUILLON):
-            raise ValidationError("Seul un brouillon se supprime : une règle validée ou retirée garde la trace de ce qui a été appliqué.")
-        return super().delete(*args, **kwargs)
+        with transaction.atomic():
+            statut_en_base = type(self).objects.select_for_update().filter(pk=self.pk).values_list("statut", flat=True).first()
+            if statut_en_base not in (None, self.BROUILLON):
+                raise ValidationError(
+                    "Seul un brouillon se supprime : une règle validée ou retirée garde la trace de ce qui a été appliqué.")
+            return super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} v{self.version} ({self.profil})"
