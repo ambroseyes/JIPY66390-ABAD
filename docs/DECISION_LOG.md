@@ -163,3 +163,15 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Ce que cela ne fait **pas** | rien n'implémente un essai : aucune date de fin, aucun blocage, aucune facturation n'existe dans l'application. La mention est une **promesse affichée**, que le responsable assume ; si l'essai doit réellement exister, c'est un incrément à décider et à cadrer, pas un acquis |
 | Sauvegardes de la réécriture d'historique | sur la question « supprimer ou garder », réponse « **garder** » : la branche locale `backup/avant-reecriture-historique` et le colis `avant-reecriture.bundle` restent, jamais poussés ; ils contiennent encore l'ancienne valeur fictive de mot de passe de test |
 | Enregistré par | l'assistant, d'après les réponses du responsable ; à corriger si l'une visait autre chose |
+
+
+## Décision du responsable humain, 2026-11-26 : GO pour la Phase 7 (automatisation), périmètre prudent
+
+| Point | Contenu |
+|---|---|
+| Décision | « pousse tous les commit encore en local et **lance la phase 7 tout de suite** » : la Phase 7 (automatisation, IA) est **nommée** ; c'est le GO que la suspension attendait |
+| Effet | la réserve n° 3 est levée **pour la Phase 7 seulement** ; les modules sans écran (états des lieux, syndic, transaction) restent suspendus |
+| Périmètre que j'en déduis (valeur par défaut, à corriger si tu voulais autre chose) | l'**ordre proposé par le plan de clôture** : relances validées par un humain, puis notifications, puis IA qui suggère. **Premier incrément P7.1 : proposition automatique de relances de loyer EN BROUILLON, jamais envoyées**, avec **validation humaine explicite obligatoire** avant tout envoi |
+| Garde-fous retenus (critères de sortie du plan) | aucun envoi ni décision automatique ; chaque proposition porte la mention « proposée automatiquement, à relire » ; un humain doit la valider (qui, quand) avant de pouvoir la marquer envoyée ou l'envoyer ; toute modification du texte annule la validation ; interrupteur désactivé par défaut ; piste d'audit sans donnée personnelle ; textes toujours **non validés juridiquement** |
+| Conditions **non levées** | **aucune IA n'est branchée** : le cadre écrit (fournisseur, lieu de traitement, accord sur les données) n'existe pas ; **aucun pilote en production** (la Phase 5 n'y est pas) ; validation de la matrice par un juriste ; entretiens de terrain ; rotation des secrets (SEC-04) ; hébergement (D4) ; le planificateur (cron) qui lancerait la commande n'est pas installé |
+| Enregistré par | l'assistant, d'après le message « lance la phase 7 tout de suite » ; à corriger si le GO visait un autre périmètre |
