@@ -75,5 +75,7 @@ doivent avoir des périodes qui **ne se chevauchent pas** (l'ancienne se termine
 3. Quand le juriste a validé : renseigner la référence et la date de validation, passer en **validée**.
 4. Ne jamais cocher « fictive ». Ne jamais réutiliser un brouillon fictif.
 
-**Pas encore fait (P5.4 suite et P5.5)** : relier une échéance de conformité à une règle (aujourd'hui les échéances sont saisies à la main),
-afficher le résultat du moteur dans l'application, et le dossier de preuve en PDF. Ces trois éléments attendent une matrice réelle.
+**Fait ensuite** : l'échéance se relie à une règle depuis sa page (détail dans `docs/IMPLEMENTATION_STATUS.md`) ; le moteur est donc branché,
+mais la matrice reste vide et la page le dit.
+
+**Pas encore fait (P5.5)** : le dossier de preuve en PDF et la création de l'échéance suivante après « faite ». Ils attendent une matrice réelle.

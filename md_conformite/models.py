@@ -23,6 +23,11 @@ class EcheanceConformite(models.Model):
     statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=A_FAIRE)
     date_realisation = models.DateField("Faite le", null=True, blank=True)
     notes = models.TextField("Notes", blank=True)
+    # P5.4 (suite) : règle de la matrice appliquée. Version PRÉCISE de la règle et date de départ utilisées pour calculer l'échéance,
+    # pour pouvoir l'expliquer. RESTRICT : une règle utilisée ne disparaît pas. Les deux vont ensemble (contrainte ci-dessous).
+    regle = models.ForeignKey("RegleConformite", on_delete=models.RESTRICT, related_name="echeances", null=True, blank=True,
+                              editable=False, verbose_name="Règle appliquée")
+    point_de_depart = models.DateField("Point de départ du calcul", null=True, blank=True, editable=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     modifie_le = models.DateTimeField(auto_now=True)
 
@@ -30,6 +35,10 @@ class EcheanceConformite(models.Model):
         ordering = ["date_echeance", "pk"]
         indexes = [models.Index(fields=["user", "date_echeance"], name="echeance_conformite_user_date")]
         constraints = [
+            models.CheckConstraint(
+                condition=(Q(regle__isnull=True, point_de_depart__isnull=True)
+                           | Q(regle__isnull=False, point_de_depart__isnull=False)),
+                name="echeance_conformite_regle_et_depart_ensemble"),
             models.CheckConstraint(
                 condition=(models.Q(statut="a_faire", date_realisation__isnull=True)
                            | models.Q(statut="fait", date_realisation__isnull=False)),
