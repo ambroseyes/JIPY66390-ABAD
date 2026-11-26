@@ -191,8 +191,9 @@ class DonneesInvalidesTests(TestCase):
 
 class LectureTests(TestCase):
     def ecrire(self, contenu):
-        dossier = tempfile.mkdtemp()
-        chemin = Path(dossier) / "matrice.json"
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        chemin = Path(dossier.name) / "matrice.json"
         chemin.write_text(contenu if isinstance(contenu, str) else json.dumps(contenu), encoding="utf-8")
         return chemin
 
@@ -245,8 +246,9 @@ class CommandeTests(TestCase):
 
     def test_an_invalid_file_is_a_command_error_and_writes_nothing(self):
         contenu = deepcopy(enveloppe(une_regle(periodicite_mois=0)))
-        dossier = tempfile.mkdtemp()
-        chemin = Path(dossier) / "matrice.json"
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        chemin = Path(dossier.name) / "matrice.json"
         chemin.write_text(json.dumps(contenu), encoding="utf-8")
         with self.assertRaises(CommandError):
             self.lancer("--fichier", str(chemin))
