@@ -152,3 +152,14 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Fait en conséquence | limites connues de la Phase 5 traitées (concurrence réelle prouvée sur PostgreSQL, liens précédente/suivante, suppression d'échéance désormais tracée dans l'audit, avertissement des caractères non dessinables dans le PDF, temps de génération mesuré) ; parcours du site (aucun lien affiché ne mène à un refus) ; pages d'accès reprises de l'ancienne version, contrastes AA corrigés |
 | Conditions **non levées** | validation de la matrice par un juriste (REQ-DEC-05 et 20), entretiens de terrain, rotation des secrets (SEC-04), tableau des droits, hébergement (D4), porte G3 non déclarée franchie. Le texte « essai gratuit de 30 jours » vient de l'ancien site et reste à confirmer |
 | Enregistré par | l'assistant, d'après les réponses du responsable ; à corriger si l'un de ces points visait autre chose |
+
+
+## Décision du responsable humain, 2026-11-26 : mention « essai gratuit de 30 jours » conservée
+
+| Point | Contenu |
+|---|---|
+| Question posée | les pages d'inscription et de connexion affichent « essai gratuit pendant 30 jours sans engagement » (texte repris de l'ancien site, alors qu'elles disaient 7 jours avant) ; aucun mécanisme d'essai n'existe dans le code. Options : la retirer, garder 30 jours, revenir à 7 jours |
+| Réponse | « **Garder 30 jours** » |
+| Ce que cela ne fait **pas** | rien n'implémente un essai : aucune date de fin, aucun blocage, aucune facturation n'existe dans l'application. La mention est une **promesse affichée**, que le responsable assume ; si l'essai doit réellement exister, c'est un incrément à décider et à cadrer, pas un acquis |
+| Sauvegardes de la réécriture d'historique | sur la question « supprimer ou garder », réponse « **garder** » : la branche locale `backup/avant-reecriture-historique` et le colis `avant-reecriture.bundle` restent, jamais poussés ; ils contiennent encore l'ancienne valeur fictive de mot de passe de test |
+| Enregistré par | l'assistant, d'après les réponses du responsable ; à corriger si l'une visait autre chose |
