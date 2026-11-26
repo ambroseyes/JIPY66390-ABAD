@@ -257,4 +257,7 @@ PRIVATE_MEDIA_ROOT = Path(os.environ.get('DJANGO_PRIVATE_MEDIA_ROOT', BASE_DIR /
 # Les tests écrivent leurs fichiers dans un dossier temporaire, jamais dans le dépôt (voir src/test_runner.py).
 TEST_RUNNER = 'src.test_runner.IsolatedFilesRunner'
 GED_TAILLE_MAX_OCTETS = 10 * 1024 * 1024
+# Règles de conformité fictives (jeu de test) : refusées par le moteur, sauf dans les tests qui le réglementent eux-mêmes.
+# Valeur fixe, jamais lue dans l'environnement : aucun déploiement ne doit pouvoir l'activer.
+CONFORMITE_ACCEPTE_REGLES_FICTIVES = False
 GED_EXTENSIONS_AUTORISEES = ('pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx', 'xls', 'xlsx', 'odt', 'ods', 'txt', 'csv')

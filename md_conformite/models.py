@@ -4,7 +4,10 @@ Aucune règle légale ici : la personne saisit elle-même l'échéance. L'outil 
 obligation est remplie ; les règles datées et sourcées viendront d'une matrice validée par un juriste (P5.4, non commencé).
 """
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import F, Q
 
 
 class EcheanceConformite(models.Model):
@@ -40,3 +43,112 @@ class EcheanceConformite(models.Model):
 
     def __str__(self):
         return f"{self.intitule} ({self.date_echeance:%d/%m/%Y})"
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# P5.4, structure seulement : la matrice réglementaire versionnée.
+#
+# AUCUNE règle légale n'est écrite ni livrée dans le code ou dans les migrations : la matrice réelle viendra d'un juriste
+# (REQ-DEC-05 et 20) et s'entrera par l'administration. Une règle n'est utilisable que validée, complète, sourcée et en vigueur ;
+# une règle validée ne se modifie jamais (on crée une nouvelle version) ; une règle FICTIVE (jeu de test) porte toujours la marque
+# ci-dessous dans son intitulé et le moteur la refuse hors des tests.
+# ---------------------------------------------------------------------------------------------------------------------
+MARQUE_FICTIVE = "[FICTIF]"
+PERIODICITE_MAXIMALE_EN_MOIS = 1200  # cent ans : au-delà, la saisie est une erreur
+
+
+class RegleConformite(models.Model):
+    BROUILLON, VALIDEE, RETIREE = "brouillon", "validee", "retiree"
+    STATUTS = [(BROUILLON, "Brouillon"), (VALIDEE, "Validée"), (RETIREE, "Retirée")]
+    CHAMPS_LIBRES = ("statut", "modifie_le", "cree_le", "id")  # seuls champs qui peuvent changer sur une règle validée
+
+    code = models.SlugField("Code de la règle", max_length=60)
+    version = models.PositiveIntegerField("Version", validators=[MinValueValidator(1)])
+    profil = models.CharField("Qui est concerné", max_length=100,
+                              help_text="Profil d'agence ou de bien auquel la règle s'applique (à définir avec le juriste).")
+    intitule = models.CharField("Obligation", max_length=200)
+    periodicite_mois = models.PositiveSmallIntegerField(
+        "Périodicité (mois)", null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(PERIODICITE_MAXIMALE_EN_MOIS)],
+        help_text="Nombre de mois entre deux réalisations. La date de départ est la dernière réalisation.")
+    source = models.TextField("Source", blank=True, help_text="Texte officiel, article, adresse : jamais de mémoire.")
+    date_consultation = models.DateField("Source consultée le", null=True, blank=True)
+    reference_validation = models.CharField(
+        "Référence de la validation", max_length=200, blank=True,
+        help_text="Référence du document de validation par le juriste (jamais un nom de personne).")
+    date_validation = models.DateField("Validée le", null=True, blank=True)
+    valide_du = models.DateField("En vigueur du", null=True, blank=True)
+    valide_au = models.DateField("Jusqu'au (inclus)", null=True, blank=True,
+                                 help_text="Vide : sans date de fin connue.")
+    statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=BROUILLON)
+    fictive = models.BooleanField("Règle fictive (jeu de test)", default=False,
+                                  help_text="Réservé aux tests : le moteur refuse une règle fictive hors des tests.")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["code", "profil", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["code", "profil", "version"], name="regle_conformite_version_unique"),
+            models.CheckConstraint(
+                condition=(Q(statut__in=["brouillon", "retiree"])
+                           | (~Q(source="") & ~Q(reference_validation="") & Q(date_consultation__isnull=False)
+                              & Q(date_validation__isnull=False) & Q(valide_du__isnull=False) & Q(periodicite_mois__isnull=False) & Q(periodicite_mois__gte=1)
+                              & Q(date_validation__gte=F("date_consultation")))),
+                name="regle_conformite_validee_complete"),
+            models.CheckConstraint(
+                condition=Q(valide_au__isnull=True) | (Q(valide_du__isnull=False) & Q(valide_au__gte=F("valide_du"))),
+                name="regle_conformite_periode_coherente"),
+            models.CheckConstraint(
+                condition=Q(fictive=False) | Q(intitule__startswith=MARQUE_FICTIVE),
+                name="regle_conformite_fictive_marquee"),
+        ]
+
+    def manques(self):
+        """Ce qui manque pour qu'une règle soit utilisable ; liste vide si elle est complète."""
+        manque = []
+        if not (self.source or "").strip():
+            manque.append("la source")
+        if not (self.reference_validation or "").strip():
+            manque.append("la référence de validation")
+        for champ, libelle in (("date_consultation", "la date de consultation de la source"),
+                               ("date_validation", "la date de validation"), ("valide_du", "le début de la période de vigueur")):
+            if getattr(self, champ) is None:
+                manque.append(libelle)
+        if not self.periodicite_mois or self.periodicite_mois < 1:
+            manque.append("la périodicité")
+        return manque
+
+    def _verifier_immuabilite(self):
+        """Une règle validée ne se modifie pas (sauf pour être retirée) ; une règle retirée est définitive."""
+        if self.pk is None:
+            return
+        ancien = type(self).objects.filter(pk=self.pk).first()
+        if ancien is None or ancien.statut == self.BROUILLON:
+            return
+        modifies = [f.name for f in self._meta.concrete_fields
+                    if f.name not in self.CHAMPS_LIBRES and getattr(ancien, f.name) != getattr(self, f.name)]
+        transition_permise = (ancien.statut, self.statut) in {(self.VALIDEE, self.VALIDEE), (self.VALIDEE, self.RETIREE),
+                                                                (self.RETIREE, self.RETIREE)}
+        if modifies or not transition_permise:
+            raise ValidationError(
+                "Une règle validée ne se modifie pas et une règle retirée est définitive : créez une nouvelle version.")
+
+    def clean(self):
+        super().clean()
+        self._verifier_immuabilite()
+        if self.statut == self.VALIDEE and self.manques():
+            raise ValidationError("Une règle ne peut être validée qu'avec " + ", ".join(self.manques()) + ".")
+
+    def save(self, *args, **kwargs):
+        self._verifier_immuabilite()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        statut_en_base = type(self).objects.filter(pk=self.pk).values_list("statut", flat=True).first()
+        if statut_en_base not in (None, self.BROUILLON):
+            raise ValidationError("Seul un brouillon se supprime : une règle validée ou retirée garde la trace de ce qui a été appliqué.")
+        return super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.code} v{self.version} ({self.profil})"
