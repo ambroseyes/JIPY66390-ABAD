@@ -68,6 +68,13 @@ def _libelle_pieces(nombre):
     return f"{nombre} pièce{'s' if nombre > 1 else ''}"
 
 
+def _regle_perimee(regle, aujourd_hui):
+    """Vrai si la règle qui a servi au calcul a été retirée ou n'est plus en vigueur : la date n'est alors plus couverte."""
+    if regle is None:
+        return False
+    return regle.statut != regle.VALIDEE or (regle.valide_au is not None and regle.valide_au < aujourd_hui)
+
+
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
 def detail_echeance_conformite(request, pk):
@@ -93,7 +100,8 @@ def detail_echeance_conformite(request, pk):
     return render(request, "md_conformite/echeance_detail.html", {
         "nav_actif": NAV, "echeance": echeance, "form": form, "pieces": echeance.pieces.order_by("-id"),
         "statut": echeance.statut_affiche(timezone.localdate()), "regle": echeance.regle,
-        "lien_form": LienRegleForm(regles=regles_proposables()), "a_faire": echeance.statut == EcheanceConformite.A_FAIRE})
+        "regle_perimee": _regle_perimee(echeance.regle, timezone.localdate()),
+        "lien_form": LienRegleForm(regles=regles_proposables()), "est_a_faire": echeance.statut == EcheanceConformite.A_FAIRE})
 
 
 @login_required(login_url=LOGIN)

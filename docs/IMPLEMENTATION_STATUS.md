@@ -876,3 +876,11 @@ une règle utilisée ne peut pas être supprimée. **La matrice livrée est vide
 toute façon (le test regarde maintenant le message de chaque ligne de défense), et un sabotage mal conçu qui n'enlevait rien. Défaut trouvé à la
 relecture : une date calculée de plus de dix ans rendait l'échéance **non modifiable, même son titre** (la date désactivée était jugée comme une
 saisie) ; corrigé. **Pas encore fait** : créer l'échéance suivante après « faite » à partir de la date de réalisation, et le dossier de preuve (P5.5).
+
+**Revue du lien échéance ↔ règle (relecture demandée par le contrôle de fin de session, défaut trouvé et corrigé)** : si la règle qui a servi à
+calculer une échéance est ensuite **retirée** ou si sa période de validité est terminée, la page de l'échéance continuait de la présenter comme sa
+base, sans avertissement : contraire au principe fail-closed. La page affiche maintenant « Cette échéance n'est plus couverte par une règle en
+vigueur » (dernier jour de validité inclus) et propose de détacher puis recalculer ; elle ne dit jamais « conforme ». Preuves exécutées : migration
+0003 défaite puis refaite sur **PostgreSQL 16** avec une ligne existante (1 ligne, 2 colonnes, 1 contrainte avant ; 1, 0, 0 en arrière ; 1, 2, 1 après) ;
+clés d'audit du lien vérifiées contre le contrôle des fragments interdits (test) ; variable de gabarit `a_faire` renommée `est_a_faire`.
+`tests/test_conformite_regle.py` : 30 tests, 8 sabotages supplémentaires détectés.

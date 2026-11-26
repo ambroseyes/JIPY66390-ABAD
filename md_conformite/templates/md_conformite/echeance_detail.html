@@ -20,12 +20,13 @@
     <dt>Source consultée le</dt><dd>{{ regle.date_consultation|date:"d/m/Y" }}</dd>
     <dt>Règle validée le</dt><dd>{{ regle.date_validation|date:"d/m/Y" }} (réf. {{ regle.reference_validation }})</dd>
   </dl>
+  {% if regle_perimee %}<p class="message message--error" role="alert"><strong>Cette échéance n'est plus couverte par une règle en vigueur</strong> : la règle a été retirée ou sa période de validité est terminée. La date reste celle qui avait été calculée ; détachez la règle puis recalculez avec la règle en vigueur, ou modifiez la date à la main.</p>{% endif %}
   <p>La date de cette échéance a été <strong>calculée</strong> d'après cette règle. L'outil n'affirme pas que l'obligation est remplie.</p>
   <form method="post" action="{% url 'detacher_echeance_regle' echeance.pk %}">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Détacher la règle</button></form>
 </div>
 {% elif not lien_form.regles %}
 <div class="carte"><p>La matrice réglementaire est vide : aucune règle validée n'est disponible. L'échéance reste saisie à la main.</p></div>
-{% elif a_faire %}
+{% elif est_a_faire %}
 <form method="post" action="{% url 'relier_echeance_regle' echeance.pk %}" novalidate class="formulaire">
   {% csrf_token %}
   <fieldset class="carte">

@@ -212,6 +212,55 @@ class LinkTests(Base):
 
 
 @ACCEPTER_FICTIVES
+class StaleRuleTests(Base):
+    """Une règle retirée ou plus en vigueur ne doit pas rester présentée comme la base solide d'une échéance."""
+    AVERTISSEMENT = "n'est plus couverte par une règle en vigueur"
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.alice)
+        self.r = regle()
+        self.relier(self.r.pk)
+
+    def avertissements(self):
+        return self.detail().count("n&#x27;est plus couverte par une règle en vigueur") + self.detail().count(self.AVERTISSEMENT)
+
+    def test_a_rule_in_force_raises_no_warning(self):
+        self.assertEqual(self.avertissements(), 0)
+
+    def test_a_retired_rule_is_flagged_on_the_page_of_the_deadline(self):
+        RegleConformite.objects.filter(pk=self.r.pk).update(statut=RegleConformite.RETIREE)
+        self.assertGreater(self.avertissements(), 0)
+
+    def test_a_rule_whose_validity_ended_is_flagged_too(self):
+        RegleConformite.objects.filter(pk=self.r.pk).update(valide_au=self.today - DAY)
+        self.assertGreater(self.avertissements(), 0)
+
+    def test_the_last_day_of_validity_is_still_in_force(self):
+        RegleConformite.objects.filter(pk=self.r.pk).update(valide_au=self.today)
+        self.assertEqual(self.avertissements(), 0)
+
+    def test_the_warning_still_never_says_compliant(self):
+        RegleConformite.objects.filter(pk=self.r.pk).update(statut=RegleConformite.RETIREE)
+        self.assertIsNone(CONFORME.search(self.detail()))
+
+
+@ACCEPTER_FICTIVES
+class AuditKeysTests(Base):
+    def test_every_key_recorded_by_linking_and_detaching_passes_the_audit_key_check(self):
+        from audit.services import FORBIDDEN_KEY_FRAGMENTS, _check_details
+        self.client.force_login(self.alice)
+        self.relier(regle().pk)
+        self.client.post(self.url("detacher_echeance_regle"))
+        evenements = list(AuditEvent.objects.filter(action=Action.ECHEANCE_CONFORMITE, details__operation__in=["regle_liee", "regle_detachee"]))
+        self.assertEqual(len(evenements), 2)
+        for evenement in evenements:
+            _check_details(evenement.details)                              # lève ValueError si une clé est interdite
+            for cle in evenement.details:
+                self.assertFalse(any(f in cle.lower() for f in FORBIDDEN_KEY_FRAGMENTS), cle)
+
+
+@ACCEPTER_FICTIVES
 class DetachAndEditTests(Base):
     def setUp(self):
         super().setUp()
