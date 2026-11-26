@@ -849,3 +849,9 @@ la matrice par l'administration ne sont pas encore dans la piste d'audit du proj
 réglage). Trois découvertes utiles : une contrainte `CHECK` laissait passer une périodicité vide (`NULL >= 1` vaut « inconnu » en SQL) ;
 l'administration décidait des champs figés d'après le statut en mémoire (une tentative de saisie refusée) au lieu du statut enregistré ; et mon
 premier jeu de sabotages était faussé par un test déjà en échec à l'état sain : refait avec l'état sain vérifié d'abord.
+
+**Revue de P5.4 (relecture demandée, défaut trouvé et corrigé)** : `save()` et `delete()` de `RegleConformite` lisaient le statut puis
+écrivaient sans transaction ni verrou ; une validation faite entre les deux pouvait être écrasée (sauvegarde depuis un brouillon obsolète)
+ou un brouillon tout juste validé supprimé, ce qui contredisait « une règle validée ne se modifie pas ». Contrôle et écriture se font maintenant
+dans une transaction sous `SELECT ... FOR UPDATE`. Prouvé sur PostgreSQL 16 : le test qui vérifie que le verrou part (ignoré sur SQLite) passe,
+et il échoue quand on retire le verrou de `save()` ou de `delete()`. Secrets et nommage relus : rien à signaler.

@@ -6,7 +6,7 @@ obligation est remplie ; les règles datées et sourcées viendront d'une matric
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 
 
@@ -119,11 +119,16 @@ class RegleConformite(models.Model):
             manque.append("la périodicité")
         return manque
 
-    def _verifier_immuabilite(self):
-        """Une règle validée ne se modifie pas (sauf pour être retirée) ; une règle retirée est définitive."""
+    def _verifier_immuabilite(self, verrouiller=False):
+        """Une règle validée ne se modifie pas (sauf pour être retirée) ; une règle retirée est définitive.
+
+        `verrouiller` : relit la ligne sous verrou (à appeler dans une transaction) pour que personne ne puisse la valider entre
+        ce contrôle et l'écriture qui suit.
+        """
         if self.pk is None:
             return
-        ancien = type(self).objects.filter(pk=self.pk).first()
+        lignes = type(self).objects.select_for_update() if verrouiller else type(self).objects
+        ancien = lignes.filter(pk=self.pk).first()
         if ancien is None or ancien.statut == self.BROUILLON:
             return
         modifies = [f.name for f in self._meta.concrete_fields
@@ -141,14 +146,17 @@ class RegleConformite(models.Model):
             raise ValidationError("Une règle ne peut être validée qu'avec " + ", ".join(self.manques()) + ".")
 
     def save(self, *args, **kwargs):
-        self._verifier_immuabilite()
-        super().save(*args, **kwargs)
+        with transaction.atomic():  # contrôle et écriture ensemble, sous verrou : une validation concurrente ne peut pas être écrasée
+            self._verifier_immuabilite(verrouiller=True)
+            super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        statut_en_base = type(self).objects.filter(pk=self.pk).values_list("statut", flat=True).first()
-        if statut_en_base not in (None, self.BROUILLON):
-            raise ValidationError("Seul un brouillon se supprime : une règle validée ou retirée garde la trace de ce qui a été appliqué.")
-        return super().delete(*args, **kwargs)
+        with transaction.atomic():
+            statut_en_base = type(self).objects.select_for_update().filter(pk=self.pk).values_list("statut", flat=True).first()
+            if statut_en_base not in (None, self.BROUILLON):
+                raise ValidationError(
+                    "Seul un brouillon se supprime : une règle validée ou retirée garde la trace de ce qui a été appliqué.")
+            return super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} v{self.version} ({self.profil})"

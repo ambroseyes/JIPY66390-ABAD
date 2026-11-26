@@ -18,8 +18,9 @@ from django.conf import settings
 from django.contrib.admin.sites import site as admin_site
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.db import IntegrityError, connection, transaction
+from django.test import TestCase, override_settings, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from md_conformite.models import MARQUE_FICTIVE, RegleConformite
@@ -143,6 +144,29 @@ class VersioningTests(TestCase):
             r.save()
         r.refresh_from_db()
         self.assertEqual(r.statut, RegleConformite.BROUILLON)
+
+    def test_a_stale_draft_cannot_overwrite_a_rule_validated_in_the_meantime(self):
+        copie_obsolete = RegleConformite.objects.get(pk=brouillon().pk)      # chargée quand c'était un brouillon
+        RegleConformite.objects.filter(pk=copie_obsolete.pk).update(statut=RegleConformite.VALIDEE)  # validée entre-temps
+        copie_obsolete.source = "modification tardive"
+        with self.assertRaises(ValidationError):
+            copie_obsolete.save()
+        self.assertEqual(RegleConformite.objects.get(pk=copie_obsolete.pk).source, SOURCE_FICTIVE)
+        with self.assertRaises(ValidationError):
+            copie_obsolete.delete()
+        self.assertTrue(RegleConformite.objects.filter(pk=copie_obsolete.pk).exists())
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_checking_and_writing_a_rule_happen_under_the_same_lock(self):
+        # SQLite ignore le verrou : ce test ne s'exécute que sur PostgreSQL, où il prouve que « FOR UPDATE » part vraiment.
+        r = brouillon()
+        r.intitule = f"{MARQUE_FICTIVE} Autre intitulé"
+        with CaptureQueriesContext(connection) as requetes:
+            r.save()
+        self.assertTrue(any("FOR UPDATE" in q["sql"] for q in requetes.captured_queries), "save() sans verrou")
+        with CaptureQueriesContext(connection) as requetes:
+            r.delete()
+        self.assertTrue(any("FOR UPDATE" in q["sql"] for q in requetes.captured_queries), "delete() sans verrou")
 
     def test_clean_gives_form_errors_instead_of_crashes(self):
         r = regle()
