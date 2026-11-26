@@ -5,6 +5,7 @@ from html import unescape
 import shutil
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 from django.apps import apps as django_apps
 from django.contrib.auth.models import User
@@ -154,6 +155,21 @@ class DocumentFlowTests(GedBase):
         doc.refresh_from_db()
         self.assertFalse(Path(old_path).exists())
         self.assertEqual(Path(doc.fichier.path).read_bytes(), b"%PDF nouveau")
+
+    def test_a_failure_to_remove_the_old_file_does_not_block_the_replacement_and_is_logged(self):
+        doc = self.stored_document(self.alice)
+        ancien = Path(doc.fichier.path)
+        self.as_user(self.alice)
+        data = {"name": "Bail Dupont", "fichier": SimpleUploadedFile("nouveau.pdf", b"%PDF nouveau")}
+        erreur = PermissionError(13, "Permission denied", "/var/interne/disque")
+        with mock.patch("md_GED.storage.StockagePrive.delete", side_effect=erreur), self.assertLogs("md_GED.views", level="ERROR"):
+            reponse = self.client.post(reverse("update_docGD", args=[doc.pk]), data, follow=True)
+        self.assertEqual(reponse.status_code, 200)
+        doc.refresh_from_db()
+        self.assertEqual(Path(doc.fichier.path).read_bytes(), b"%PDF nouveau")      # le nouveau fichier est bien en place
+        self.assertTrue(ancien.exists())                                             # l'ancien reste (orphelin), journalisé
+        self.assertNotIn("/var/interne", reponse.content.decode())
+        self.assertNotIn("Permission denied", reponse.content.decode())
 
     def test_editing_without_a_new_file_keeps_the_file(self):
         doc = self.stored_document(self.alice)
