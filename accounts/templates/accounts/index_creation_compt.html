@@ -1,99 +1,33 @@
-{% extends 'base_accounts.html' %} 
+{% extends 'base_accounts.html' %}
 
-
-{% load static %} 
-{% load widget_tweaks %} 
-
-
-{% block title %} 
-
-{% endblock %} 
-
+{% block title %}Création de compte{% endblock %}
 
 {% block content %}
-<div class="creation-de-compte screen">
-    <div class="frame-7653">
-      <div class="frame-7652">
-        <div class="frame-7646">
-          <div class="logotext-group">
-            <div class="logologo">
-              <img class="logo" src="{% static 'images/logo-6@2x.svg' %}" alt="logo" />
-              <p class="text valign-text-middle poppins-medium-deep-sea-10px">
-                Le logiciel de gestion immobilière par exellence. Gérer des biens n’a jamais été aussi facile.<br />Découvrer
-                XXL-immo
-              </p>
-            </div>
-          </div>
-          <div class="frame-2373">
-            <p class="cration-de-compte-tape-01 poppins-semi-bold-deep-sea-24px">Création de compte : étape 01</p>
-            <p class="et-profitez-dun-ess poppins-semi-bold-mine-shaft-14px">
-              Et profitez d&#39;un essai gratuit pendant 07 jours sans engagement. 🎁
-            </p>
-            <p class="tes-vous-un-non-p poppins-semi-bold-mine-shaft-14px">
-              Êtes-vous un non - proféssionnel, un établissement ou une entreprise ? Veuillez sélectionner pour
-              continuer l’enregistrement
-            </p>
-          </div>
-        </div>
-        <div class="frame-7647">
-          <div class="frame-761">
-            <div class="frame-7649">
-              <div 
-                  class="particulier poppins-medium-mine-shaft-20px" 
-                  id="modal-particulier"
-                  title="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam">
-                Particulier
-              </div>
-              <img class="vector-134" src="{% static 'images/vector-134@2x.svg' %}" alt="Vector 134" />
-              <p class="lorem-ipsum-dolor-si poppins-normal-mine-shaft-14px">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam
-              </p>
-              <a href="{% url 'accounts_register_particulier' %}">
-                <div class="frame-7650">
-                  <div class="inscrivez-vous-1">inscrivez-vous</div>
-                </div>
-              </a>
-            </div>
-          </div>
-          <div class="frame-761">
-            <div class="frame-7649">
-              <div id="modal-pro"
-                  class="profssionnel poppins-medium-mine-shaft-20px" 
-                  title="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam">
-                  Professionnel
-              </div>
-              <img class="vector-134" src="{% static 'images/vector-134@2x.svg' %}" alt="Vector 134" />
-              <p class="lorem-ipsum-dolor-si-1 poppins-normal-mine-shaft-14px">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam
-              </p>
-              <a href="{% url 'accounts_register_pro' %}">
-                <div class="frame-765">
-                  <div class="inscrivez-vous">inscrivez-vous</div>
-                </div>
-              </a>
-            </div>
-          </div>
-          <div class="frame-761">
-            <div class="frame-7649">
-              <div 
-                  class="entreprise poppins-medium-mine-shaft-20px" 
-                  id="modal-entrep"
-                  title="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam">
-                Entreprise                
-              </div>
-              <img class="vector-134" src="{% static 'images/vector-134@2x.svg' %}" alt="Vector 134" />
-              <p class="lorem-ipsum-dolor-si-2 poppins-normal-mine-shaft-14px">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi enim et massa nam
-              </p>
-              <a href="{% url 'accounts_register_entrep' %}">
-                <div class="frame-765">
-                  <div class="inscrivez-vous">inscrivez-vous</div>
-                </div>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
+<div class="xi-carte xi-carte--large">
+    {% include 'accounts/_logo_xi.html' %}
+    <h1 class="xi-titre">Création de compte : étape 01</h1>
+    <p class="xi-intro">Êtes-vous un non - professionnel, un établissement ou une entreprise ? Veuillez sélectionner pour continuer l’enregistrement</p>
+    <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
+
+    <div class="xi-types">
+        <section class="xi-type" aria-labelledby="type-particulier">
+            <h2 id="type-particulier">Particulier</h2>
+            <p>Créez un compte particulier et gérez vos biens.</p>
+            <button type="button" class="xi-detail" id="modal-particulier">Détails &gt;</button>
+            <a class="xi-bouton-rouge" href="{% url 'accounts_register_particulier' %}">Inscrivez-vous</a>
+        </section>
+        <section class="xi-type" aria-labelledby="type-pro">
+            <h2 id="type-pro">Professionnel</h2>
+            <p>Créez un compte professionnel. Centralisez et optimisez la gestion des biens de vos clients.</p>
+            <button type="button" class="xi-detail" id="modal-pro">Détails &gt;</button>
+            <a class="xi-bouton-rouge" href="{% url 'accounts_register_pro' %}">Inscrivez-vous</a>
+        </section>
+        <section class="xi-type" aria-labelledby="type-entrep">
+            <h2 id="type-entrep">Entreprise</h2>
+            <p>Créez un compte entreprise. Administrez les biens de vos clients, vos vendeurs et toutes vos partie prenantes.</p>
+            <button type="button" class="xi-detail" id="modal-entrep">Détails &gt;</button>
+            <a class="xi-bouton-rouge" href="{% url 'accounts_register_entrep' %}">Inscrivez-vous</a>
+        </section>
     </div>
 </div>
 {% endblock %}
