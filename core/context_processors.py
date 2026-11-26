@@ -11,7 +11,7 @@ def demo(request):
     return {"demo_mode": settings.DEMO_MODE}
 
 
-def droits(request):
+def droit_de_suppression(request):
     """Rend `peut_supprimer` disponible dans les gabarits : seul le gérant supprime (décision D9, appliquée par le middleware).
 
     Les gabarits ne proposent la suppression qu'à lui, pour qu'aucun lien affiché ne mène à un refus.
