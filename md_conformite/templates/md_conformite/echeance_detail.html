@@ -1,0 +1,47 @@
+{% extends "base_app.html" %}
+{% block titre %}{{ echeance.intitule }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_echeances_conformite' %}">Échéances de conformité</a></li><li>{{ echeance.intitule }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{{ echeance.intitule }}</h1>
+<dl class="resume">
+  <dt>Échéance</dt><dd>{{ echeance.date_echeance|date:"d/m/Y" }}</dd>
+  <dt>Statut</dt><dd>{{ statut }}{% if echeance.date_realisation %} le {{ echeance.date_realisation|date:"d/m/Y" }}{% endif %}</dd>
+  {% if echeance.notes %}<dt>Notes</dt><dd>{{ echeance.notes|linebreaksbr }}</dd>{% endif %}
+</dl>
+<div class="actions"><a class="bouton bouton--secondaire" href="{% url 'modifier_echeance_conformite' echeance.pk %}">Modifier l'échéance</a></div>
+
+<h2>Pièces jointes</h2>
+<p>Les pièces sont conservées dans la GED privée de l'agence. L'outil les garde et les met à disposition, mais <strong>ne tire aucune conclusion de conformité</strong> de leur présence ou de leur absence.</p>
+{% if pieces %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Pièces de l'échéance">
+  <table class="tableau">
+    <caption class="visuellement-cache">Pièces jointes de l'échéance</caption>
+    <thead><tr><th scope="col">Nom</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for piece in pieces %}
+      <tr>
+        <th scope="row">{{ piece.name }}</th>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'telecharger_docGD' piece.pk %}" aria-label="Télécharger la pièce {{ piece.name }}">Télécharger</a>
+          <a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">Supprimer</a>
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="carte"><p><strong>Aucune pièce jointe pour le moment.</strong></p></div>
+{% endif %}
+
+<h3>Ajouter une pièce</h3>
+{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Nouvelle pièce</legend>
+    {% if form.non_field_errors %}<div class="message message--error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% include "champ_formulaire.html" with field=form.name %}
+    {% include "champ_formulaire.html" with field=form.fichier %}
+  </fieldset>
+  <div class="actions"><button class="bouton" type="submit">Ajouter la pièce</button></div>
+</form>
+{% endblock %}

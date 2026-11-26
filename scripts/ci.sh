@@ -10,7 +10,7 @@ PYTHON="${PYTHON:-python}"
 if [ "${CI_ALLOW_DATABASE_URL:-}" != "true" ]; then
     unset DJANGO_DATABASE_URL
 fi
-APPS="accounts annonces core audit md_cptable md_etat_lieu md_extranet md_finance md_GED md_locative md_reg md_syndic md_transaction md_travaux"
+APPS="accounts annonces core audit md_cptable md_etat_lieu md_extranet md_finance md_GED md_locative md_conformite md_reg md_syndic md_transaction md_travaux"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

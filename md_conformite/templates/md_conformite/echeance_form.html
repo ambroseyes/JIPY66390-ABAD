@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% block titre %}{% if echeance %}Modifier l'échéance{% else %}Nouvelle échéance{% endif %}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_echeances_conformite' %}">Échéances de conformité</a></li><li>{% if echeance %}Modifier{% else %}Nouvelle{% endif %}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{% if echeance %}Modifier l'échéance{% else %}Nouvelle échéance{% endif %}</h1>
+{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Échéance</legend>
+    {% include "champ_formulaire.html" with field=form.intitule %}
+    {% include "champ_formulaire.html" with field=form.date_echeance %}
+    {% include "champ_formulaire.html" with field=form.notes %}
+  </fieldset>
+  <div class="actions">
+    <button class="bouton" type="submit">Enregistrer l'échéance</button>
+    <a class="bouton bouton--secondaire" href="{% url 'liste_echeances_conformite' %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

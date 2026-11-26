@@ -8,7 +8,7 @@ Décision : CONSERVER · CORRIGER · REFACTORISER · REMPLACER · AJOUTER · GEL
 
 | Module | Application | Statut réel | Ce qui existe | Ce qui manque ou est cassé | Décision |
 |---|---|---|---|---|---|
-| MOD-00 Conformité et preuve (**priorité**) | — | NON DISPONIBLE | rien | moteur de règles, matrice réglementaire validée, piste d'audit, dossier de preuve | **AJOUTER** (après G3 et validation terrain) |
+| MOD-00 Conformité et preuve (**priorité**) | `md_conformite` | **EN COURS (Phase 5, GO du 2026-11-26) : P5.1 et P5.2** | échéances saisies à la main (liste, saisie, modification, faite, rouvrir, suppression) et pièces jointes par la GED privée (RESTRICT), par agence, rôles, audit, `TESTED` | alertes d'accueil (P5.3), matrice réglementaire validée par un juriste, moteur de règles, dossier de preuve (P5.4 et P5.5) | **AJOUTER** (P5.1 et P5.2 faits ; P5.3 possible, le reste attend la matrice et les entretiens) |
 | MOD-04 GED | `md_GED` | **TESTÉ ET VALIDÉ** | classeurs, documents, stockage privé, téléchargement réservé, validation de fichier, unicité du classeur par compte | `FICHE_DOCUMENT.name` reste unique globalement ; pas de contrôle de type MIME ni d'antivirus (À VÉRIFIER) ; N+1 sur le comptage des documents | **CONSERVER**, corriger l'unicité |
 | Mandats | `md_reg` | **TESTÉ ET VALIDÉ** | registre des mandats, projets de mandat, impression, propriétaires, suppression et transformation par POST confirmé | gabarit d'impression `mandat-gest.html` non référencé | **CONSERVER** |
 | Accueil / MOD-12 | `annonces` | **TESTÉ ET VALIDÉ** (périmètre minimal) | tableau de bord d'échéances réelles (mandats, prêts, travaux) | source unique des règles d'échéance | **CONSERVER**, factoriser |

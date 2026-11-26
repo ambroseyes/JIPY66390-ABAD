@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     'md_transaction.apps.MdTransactionConfig',
     'md_syndic.apps.MdSyndicConfig',
     'md_locative.apps.MdLocativeConfig',
+    'md_conformite.apps.MdConformiteConfig',
 ]
 
 
