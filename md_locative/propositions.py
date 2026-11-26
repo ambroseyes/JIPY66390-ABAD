@@ -24,12 +24,15 @@ MODE_AUTOMATIQUE = "automatique"
 
 @dataclass(frozen=True)
 class ResultatProposition:
+    """Ce qu'une exécution a créé (ou créerait à blanc), ce qui existait déjà, et si le plafond a arrêté le lot."""
+
     creees: tuple               # couples (identifiant du loyer, niveau) créés (ou qui seraient créés à blanc)
     deja_presentes: tuple       # couples déjà présents (doublon évité, y compris par la base)
     plafond_atteint: bool
 
 
 def _loyers_en_retard(aujourd_hui):
+    """Les loyers échus et non soldés, du plus ancien au plus récent, avec ce qu'il faut pour rédiger sans requête de plus."""
     return (EcheanceLoyer.objects.filter(date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
             .select_related("bail__locataire", "bail__proprietaire").prefetch_related("relances").order_by("date_echeance", "pk"))
 

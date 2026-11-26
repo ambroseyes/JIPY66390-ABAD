@@ -5,6 +5,7 @@ Aucun réseau : le stockage objet est simulé en mémoire par moto ; la base Sca
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import unittest
@@ -29,7 +30,7 @@ from src.stockage import stockages_depuis_env  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 BUCKET = "abad-tests"
 REGION = "fr-par"
-CLE, SECRET = "CLE-DE-TEST", "secret-de-test-jamais-affiche"  # noqa: S105 - valeurs factices, simulées par moto
+CLE, SECRET = "CLE-DE-TEST", secrets.token_hex(16)  # identifiant factice ; secret tiré à chaque exécution (simulés par moto)
 ENV_S3 = {"DJANGO_FILE_STORAGE": "s3", "DJANGO_S3_BUCKET": BUCKET, "DJANGO_S3_ENDPOINT_URL": ENDPOINT,
           "DJANGO_S3_REGION": REGION, "DJANGO_S3_ACCESS_KEY_ID": CLE, "DJANGO_S3_SECRET_ACCESS_KEY": SECRET}
 PDF = b"%PDF-1.4 bail confidentiel"

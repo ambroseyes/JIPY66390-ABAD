@@ -19,9 +19,12 @@ logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
+    """Commande d'administration : propose des brouillons de relance, sans jamais rien envoyer."""
+
     help = "Propose en brouillon les relances de loyer (rien n'est envoyé, validation humaine obligatoire)."
 
     def add_arguments(self, parser):
+        """Une seule option : `--a-blanc`, qui compte sans écrire."""
         parser.add_argument("--a-blanc", action="store_true", dest="a_blanc", help="Ne rien écrire, seulement compter.")
 
     def handle(self, *args, **options):
