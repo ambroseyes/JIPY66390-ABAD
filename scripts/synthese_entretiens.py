@@ -17,7 +17,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-NOMBRE_HYPOTHESES = 20
+NOMBRE_HYPOTHESES = 21
 HYPOTHESES = [f"H{n}" for n in range(1, NOMBRE_HYPOTHESES + 1)]
 MINIMUM_ENTRETIENS = 5
 COLONNES = (["entretien", "date", "profil", "taille", "outil_actuel", "consentement"] + HYPOTHESES

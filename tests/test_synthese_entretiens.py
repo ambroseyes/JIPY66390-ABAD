@@ -18,7 +18,7 @@ SPEC = importlib.util.spec_from_file_location("synthese_entretiens", ROOT / "scr
 synthese = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(synthese)
 
-HYPOTHESES = [f"H{n}" for n in range(1, 21)]
+HYPOTHESES = [f"H{n}" for n in range(1, 22)]
 MINIMUM_ENTRETIENS = 5
 
 

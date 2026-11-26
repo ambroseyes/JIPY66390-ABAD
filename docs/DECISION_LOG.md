@@ -104,3 +104,15 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 
 Même jour : le responsable demande un **kit de déploiement de la démo** (`deploy/demo/`, `docs/ops/DEMO_DEPLOIEMENT.md`), à utiliser une fois les conditions réunies (SEC-04, hébergeur D4).
 
+
+
+## Décision du responsable humain, 2026-11-26 : GO pour la Phase 5 (MOD-00 minimal)
+
+| Point | Contenu |
+|---|---|
+| Décision | « GO Phase 5 », donné par le responsable humain en réponse à une question qui nommait la Phase 5 et son premier incrément P5.1 |
+| Effet | la réserve n° 3 est levée **pour la Phase 5 seulement** ; la Phase 7 (automatisation, IA) et les modules sans écran restent suspendus |
+| Périmètre que j'en déduis | P5.1 à P5.3 (échéances saisies à la main, pièces, alertes d'accueil), qui ne contiennent **aucune règle légale** |
+| Conditions **non levées** | entretiens de terrain (REQ-DEC-02) ; matrice réglementaire **validée par un juriste** (REQ-DEC-05 et 20) ; porte G3 non déclarée franchie ; rotation des secrets, droits sur le code, hébergement non faits |
+| Conséquence pour P5.4 et P5.5 | **non démarrés** tant qu'aucune matrice validée par un juriste n'existe : le moteur de règles n'affirme rien qu'une source validée ne dise. Je n'écris aucune règle légale de mémoire |
+| Enregistré par | l'assistant, d'après le message « pousse de87910 et GO Phase 5 » ; à corriger si le GO visait autre chose |

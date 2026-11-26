@@ -25,7 +25,7 @@ pas de moyen de finir ces phases en travaillant plus vite sur le code.
 | 3 | **Choix de l'hébergement** (D4) | toi | environ 30 min de décision | un pilote réel | À REMPLIR |
 | 4 | **Recruter 5 à 8 personnes** pour les entretiens : `docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.md` § 1 | toi | 2 à 3 semaines (c'est le plus long) | les entretiens | À REMPLIR |
 | 5 | **Faire les entretiens** (45 min chacun), remplir une fiche par entretien dans l'heure | toi (je peux préparer la démo locale) | 1 à 2 semaines | la décision de l'étape 6 | À REMPLIR |
-| 6 | **Synthèse et décision** (tableau de synthèse H1 à H20, § 4 de la grille) | toi, avec moi pour le calcul | environ 2 h | Phases 5 et 6, modules restants | À REMPLIR |
+| 6 | **Synthèse et décision** (tableau de synthèse H1 à H21, § 4 de la grille) | toi, avec moi pour le calcul | environ 2 h | Phases 5 et 6, modules restants | À REMPLIR |
 | 7 | **Trouver un juriste** et lui confier la matrice réglementaire (REQ-DEC-05 et 20) | toi | délai et coût À REMPLIR | Phase 5 | À REMPLIR |
 | 8 | **Trouver un pilote** prêt à utiliser le produit sur ses données (après les étapes 1 à 3) | toi | À REMPLIR | Phases 5 (mise en production) et 7 | À REMPLIR |
 
@@ -81,7 +81,7 @@ Rien de ceci n'ouvre une phase suspendue. Livré :
 - **Parcours de démonstration vérifié** (`docs/entretiens/PARCOURS_DEMO_30_MIN.md`, test `tests/test_demo_walkthrough.py`, 7 tests, 5 sabotages détectés) : la plateforme de démo existe déjà (`docs/DEMO.md`) ; je peux
   vérifier qu'un parcours complet de 30 minutes tourne en local avec des données fictives (locataires, baux, loyers, quittance,
   relance), pour que tu n'aies rien à préparer avant chaque entretien.
-- **Suivi des entretiens** (`docs/entretiens/suivi_entretiens.csv`, vide, 33 colonnes dont H1 à H20), prêt à remplir sans noms.
+- **Suivi des entretiens** (`docs/entretiens/suivi_entretiens.csv`, vide, 34 colonnes dont H1 à H21), prêt à remplir sans noms.
 - **Calculateur de synthèse** (`scripts/synthese_entretiens.py`, `tests/test_synthese_entretiens.py`, 21 tests, 10 sabotages détectés) : un script qui lit ce CSV et produit le tableau de synthèse H1 à H20 et la règle « écartée
   par au moins la moitié », pour que la décision soit mécanique et non intuitive.
 

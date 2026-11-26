@@ -2,7 +2,7 @@
 
 La **trame** (`docs/entretiens/TRAME_ENTRETIEN_PHASE6.md`) dit **quoi demander** : 14 hypothèses (H1 à H14), les règles du jeu et
 la règle de décision. Ce document dit **comment recruter, noter et synthétiser**, pour que 5 entretiens donnent une décision et
-pas 5 souvenirs. Il ajoute six hypothèses (H15 à H20) : H15 à H19 sur ce qui a changé depuis la trame, H20 sur les états des lieux.
+pas 5 souvenirs. Il ajoute sept hypothèses (H15 à H21) : H15 à H19 sur ce qui a changé depuis la trame, H20 sur les états des lieux, H21 sur le suivi des échéances de conformité.
 
 Rappels non négociables, repris de la trame : données **fictives** uniquement ; démo **montrée à l'écran** par vous, sur votre
 machine ; **aucun accès externe** avant la rotation des secrets, la clarification des droits et le choix de l'hébergement ;
@@ -29,9 +29,9 @@ vous, avec des données fictives. Je prends des notes sans votre nom. Seriez-vou
 l'entretien, notes faites*. Si 10 demandes ne donnent pas 5 rendez-vous, c'est déjà un renseignement (le sujet n'est pas
 prioritaire pour eux) : notez-le.
 
-## 2. Les six hypothèses ajoutées (à poser avec la démo, après H14)
+## 2. Les sept hypothèses ajoutées (à poser avec la démo, après H14)
 
-H15 à H19 portent sur des comportements ajoutés **après** la rédaction de la trame (séries B1 à B4). H20 porte sur un module **qui n'existe pas encore** : on ne montre rien à l'écran, on écoute. Même règle : *confirmée /
+H15 à H19 portent sur des comportements ajoutés **après** la rédaction de la trame (séries B1 à B4). H20 porte sur un module **qui n'existe pas encore** : on ne montre rien à l'écran, on écoute. H21 porte sur le suivi des échéances de conformité (Phase 5, P5.1) : on le montre à l'écran. Même règle : *confirmée /
 corrigée / écartée*, avec la réponse dans ses mots.
 
 | N° | Ce que fait la démo (hypothèse) | Question à poser | Réponse qui l'invalide |
@@ -42,6 +42,7 @@ corrigée / écartée*, avec la réponse dans ses mots.
 | H18 | Le **numéro SIRET** compte 14 chiffres, saisis avec ou sans espaces | Avez-vous besoin du SIRET sur vos documents ? De quels autres identifiants (carte professionnelle, TVA) ? | « Il me faut la carte professionnelle ou la TVA » |
 | H19 | Une **opération comptable diverse** est un débit **ou** un crédit, jamais les deux, positif, à deux décimales | Faites-vous votre comptabilité dans l'outil ou à part ? Que saisissez-vous à la main ? | « Je ne fais pas de comptabilité dans l'outil » (note : à quoi sert alors ce module ?) |
 | H20 | *(module non construit, rien à montrer)* L'**état des lieux** se fait par pièce et par élément, avec un état et des photos ; l'entrée et la sortie se comparent | Comment faites-vous un état des lieux aujourd'hui (papier, tableur, logiciel, huissier) ? Qu'est-ce qui vous prend le plus de temps ? Comparez-vous l'entrée et la sortie, et comment ? | « Je le fais sur le papier du locataire ou d'un huissier » ; « je ne compare pas » ; « les photos suffisent » |
+| H21 | Un **suivi d'échéances saisies à la main** (intitulé, date, notes, « faite » ou « à rouvrir ») suffit comme premier pas ; l'outil ne dit jamais qu'une obligation est remplie | Quelles échéances de contrôle, d'assurance ou de diagnostic suivez-vous aujourd'hui, et comment ? Qu'est-ce qui vous a déjà fait manquer une échéance ? Un rappel à la main vous suffirait-il, ou voulez-vous que l'outil vous dise lesquelles s'appliquent ? | « Je veux que l'outil me dise quelles obligations s'appliquent » (règle légale : à ne promettre à personne) ; « mon agenda suffit » |
 
 ## 3. Fiche de notes (une par entretien, copiée vierge ; aucun nom)
 
@@ -57,7 +58,7 @@ DÉCOUVERTE (trame § 1)
 
 HYPOTHÈSES (une ligne chacune : C confirmée / M corrigée / E écartée ; réponse dans ses mots)
 H1 __  H2 __  H3 __  H4 __  H5 __  H6 __  H7 __  H8 __  H9 __  H10 __  H11 __  H12 __  H13 __  H14 __
-H15 __  H16 __  H17 __  H18 __  H19 __  H20 __
+H15 __  H16 __  H17 __  H18 __  H19 __  H20 __  H21 __
 (au dos : citations)
 
 CLÔTURE (trame § 3)
@@ -76,7 +77,7 @@ Remplir la fiche **dans l'heure** qui suit l'entretien, pas le lendemain : les n
 | N° | Confirmée | Corrigée | Écartée | Sans avis | Total | Décision (voir règle) |
 |---|---|---|---|---|---|---|
 | H1 | | | | | | |
-| … jusqu'à H20 | | | | | | |
+| … jusqu'à H21 | | | | | | |
 
 **Règle de lecture, reprise de la trame** : une hypothèse **écartée par au moins la moitié** des personnes → corriger le module
 **avant tout nouveau développement**. Une tâche **hors des cinq modules** citée par au moins la moitié (question « tâche à ne

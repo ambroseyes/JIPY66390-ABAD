@@ -4,6 +4,7 @@ Avant chaque entretien, la personne qui montre la démo doit pouvoir dérouler l
 parcours sur les données fictives de `seed_demo` : écrans de chaque module, un règlement puis la quittance, une relance puis son
 PDF, les refus du collaborateur et du lecteur, et l'étanchéité entre agences. Il ne touche qu'à des données fictives.
 """
+import datetime
 import os
 import tempfile
 from io import StringIO
@@ -15,13 +16,15 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from md_conformite.models import EcheanceConformite
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat
 
 MEDIA = tempfile.mkdtemp(prefix="abad-parcours-media-")
 GERANT, COLLABORATEUR, LECTEUR, AUTRE_AGENCE = ("gerant@demo.example", "collaborateur@demo.example",
                                                  "lecteur@demo.example", "agence-b@demo.example")
 ECRANS_PRINCIPAUX = ("index_annones", "liste_proprietaires", "liste_locataires", "liste_baux", "liste_relances", "list_prets",
-                     "liste_dossier_travaux", "liste_mandat", "index_GED", "list_extranet", "equipe_membres")
+                     "liste_dossier_travaux", "liste_mandat", "index_GED", "list_extranet", "equipe_membres",
+                     "liste_echeances_conformite")
 ACCES_REFUSE = 403
 
 
@@ -82,6 +85,17 @@ class DemoWalkthroughTests(TestCase):
         pdf = self.client.get(reverse("telecharger_relance", args=[brouillon.pk]))
         self.assertEqual((pdf.status_code, pdf["Content-Type"]), (200, "application/pdf"))
         self.assertTrue(pdf.content.startswith(b"%PDF"))
+
+    def test_manager_adds_a_compliance_deadline_marks_it_done_and_reopens_it(self):
+        self._as(GERANT)
+        self.client.post(reverse("add_echeance_conformite"), {"intitule": "Contrôle annuel", "date_echeance": (self.aujourd_hui + datetime.timedelta(days=30)).isoformat(), "notes": ""})
+        echeance = EcheanceConformite.objects.get(user__email=GERANT)
+        self.client.post(reverse("marquer_echeance_faite", args=[echeance.pk]))
+        echeance.refresh_from_db()
+        self.assertEqual(echeance.statut, EcheanceConformite.FAIT)
+        self.client.post(reverse("rouvrir_echeance_conformite", args=[echeance.pk]))
+        echeance.refresh_from_db()
+        self.assertEqual(echeance.statut, EcheanceConformite.A_FAIRE)
 
     def test_manager_sees_the_alerts_announced_by_the_demo_guide(self):
         self._as(GERANT)

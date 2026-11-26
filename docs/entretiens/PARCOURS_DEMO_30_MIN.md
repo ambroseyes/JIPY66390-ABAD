@@ -34,7 +34,8 @@ alertes vieillissent). Démarrer l'application en local (`python manage.py runse
 | 21 | **Quittance** du mois réglé | le PDF ; essayer sur un mois non réglé : expliqué | H9, H10 |
 | 23 | **Relances** | créer le brouillon de première relance, le relire, le modifier, ouvrir le PDF ; rappeler que l'envoi est à la main | H11, H12 |
 | 26 | **Rôles** | se reconnecter en `collaborateur@demo.example` : essayer de supprimer (refusé) ; puis `lecteur@demo.example` : essayer d'ajouter (refusé) | H13 |
-| 28 | **Suppression d'un dossier ou d'un prêt** (en gérant) | la confirmation annonce « Sera aussi supprimé : … » ; **ne pas confirmer** | H15 |
+| 27 | **Suppression d'un dossier ou d'un prêt** (en gérant) | la confirmation annonce « Sera aussi supprimé : … » ; **ne pas confirmer** | H15 |
+| 28 | **Conformité** | ajouter une échéance (contrôle annuel, par exemple), la marquer faite, la rouvrir ; rappeler que l'outil **ne vérifie aucune règle** | H21 |
 | 29 | *(parler)* | « Comment faites-vous un état des lieux aujourd'hui ? » : **rien n'est à montrer** | H20 |
 | 30 | **Clôture** | trame § 3 : utiliserait demain, bloquerait, prix | - |
 

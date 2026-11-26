@@ -746,3 +746,27 @@ suspendues.
 bout en bout), suivi vide (`suivi_entretiens.csv`) et calculateur de synthèse (`scripts/synthese_entretiens.py`) qui applique la
 règle de la trame sans décider à la place du responsable. Date du premier entretien : reportée par le responsable. Aucun GO,
 aucune porte franchie.
+
+
+## Phase 5, incrément P5.1 : échéances de conformité saisies à la main (2026-11-26, GO du responsable)
+
+**Décision** : « GO Phase 5 » (`docs/DECISION_LOG.md`, 2026-11-26). Périmètre construit : P5.1 seulement. P5.2 (pièces) et P5.3
+(alertes d'accueil) ne sont pas commencés ; P5.4 et P5.5 (matrice réglementaire, moteur, dossier de preuve) restent **hors
+périmètre** tant qu'aucune matrice validée par un juriste n'existe. Aucune porte n'est déclarée franchie.
+
+**Fait** (nouvelle application `md_conformite`, migrations `md_conformite.0001` et `audit.0010`) :
+- une échéance = intitulé (200 caractères), date, notes (2000 caractères), statut « à faire » ou « fait » avec la date de
+  réalisation ; saisie, modification, « marquer comme faite », « rouvrir », suppression (gérant seul, confirmation sans écriture) ;
+- par agence (étanchéité vérifiée), par rôle (lecture seule : consulter sans rien écrire), audit de chaque opération (sans
+  intitulé ni notes dans la piste) ;
+- **fail-closed** : l'outil n'affiche jamais « conforme » ; « Fait » veut dire qu'une échéance saisie a été marquée faite, et la page
+  le dit ; **aucune règle légale** dans le code ;
+- la base refuse un état incohérent (fait sans date, ou à faire avec une date de réalisation) ; les dates absurdes sont refusées
+  (échéance à plus de dix ans, réalisation dans le futur) ; le changement de statut relit l'échéance sous verrou.
+
+**Hypothèses déclarées** (aucun entretien) : un suivi manuel suffit comme premier pas ; pas de lien avec un bail ou un bien (P5.2) ;
+statut binaire. À valider avec H21 (`docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.md`).
+
+**Preuves** : `tests/test_conformite.py` (29 tests, écrits d'abord), 15 sabotages détectés (dont deux rejoués : un défaut qui
+plantait au lieu de mal fonctionner, et une contrainte dont je ne connaissais pas la forme dans la migration), CI et PostgreSQL 16.
+**Non testé par les tests** : le verrou `select_for_update` (SQLite l'ignore ; couvert seulement par la lecture du code).
