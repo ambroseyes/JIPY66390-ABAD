@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS — état d'avancement de JIPY66390-ABAD
 
-Date : 24 novembre 2026. Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.
+Dernière mise à jour du tableau d'ensemble : 26 novembre 2026 (les sections détaillées sont datées). Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.
 Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLOCKED · DEFERRED_PENDING_DECISION. « DONE » exige une preuve ; « VERIFIED » exige un contrôle indépendant.
 
 ## 1. Mission en cours
@@ -25,18 +25,18 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 | R1.6 qualité (print, KeyError, `__str__`, README) | **TESTED** : `clean_date_fin` ne plante plus si la date de début manque et n'imprime plus ; `__str__` corrigés sur `FICHE_PHOTO` et `FICHE_INFOS_CONTACT_EXTRANET` ; test générique « aucun `__str__` ne lève » (`tests/test_quality_basics.py`) ; README aligné sur REQ-DEC-09. Suite : 115 OK. **La faute de champ `desigantion` est conservée (la renommer exige une migration).** | — |
 | R1.7 extranet : corriger ou désactiver (S5) | **TESTED — option « désactiver » (D5, option recommandée, confirmée par l'utilisateur le 2026-11-24)** : POST d'inscription → 410, rien modifié, aucun e-mail ; bouton remplacé par un texte ; liste et désinscription conservées (`tests/test_extranet_signup_disabled.py`). Suite : 117 OK | D5 |
 | R1.8 unicités par compte (S4) | **PARTIEL — TESTED pour les modèles qui portent `user`** : classe, type, journal (cptable), prêt (finance), dossier travaux, extranet ; `unique=True` global → `UniqueConstraint(user, champ)`, 4 migrations (assouplissement : toute donnée valide reste valide), formulaires qui refusent le doublon du même compte avec un message (`tests/test_per_account_uniqueness.py`, 5 tests, rouges avant). Migration jouée sur une base peuplée, aller-retour-aller OK (copie jetable ; **aucune donnée réelle testée, D3 reste ouverte**). Suite : 122 OK. **Non fait, exige un modèle de données (D3) : `FICHE_COMPTE_COMPTABLE` (code, désignation) et `FICHE_ECHEANCE` (numéro), qui n'ont pas de `user` direct ; `FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name` ; retour arrière de la migration impossible si des doublons inter-comptes existent entre-temps.** | D3 |
-| Phase 2 organisation et rôles | DEFERRED_PENDING_DECISION | D2, D3 |
-| Phase 3 piste d'audit | NOT_STARTED | Phase 2 |
-| Phase 4 PostgreSQL, conteneur, sauvegarde, CI | DEFERRED_PENDING_DECISION | D4 |
+| Phase 2 organisation et rôles | **TESTED** (D2 validée le 2026-11-24) : voir la section « Phase 2 » plus bas | — |
+| Phase 3 piste d'audit | **TESTED** (ADR-0006, ajout seul) : voir la section « Phase 3 » plus bas | — |
+| Phase 4 PostgreSQL, conteneur, sauvegarde, CI | R4.1 à R4.4 **TESTED** (suite complète sur PostgreSQL 16, restauration réelle prouvée, CI à six étapes) : voir « Bilan de la Phase 4 » | le **choix de l'hébergement (D4)** reste à décider par toi (étape 3 du plan de clôture) |
 
 ## 3. Phases conditionnelles
 
 | Phase | Statut | Bloqué par |
 |---|---|---|
-| 5 MOD-00 minimal | BLOCKED | entretiens ; `REGULATORY_MATRIX.md` validée par un juriste (REQ-DEC-05 et 20) |
-| 6 gestion locative | **EN COURS depuis le GO du responsable du 2026-11-24** : locataires, baux, loyers, quittances et relances construits (voir les sections P6.1 à P6.5), **sans entretiens** ; REQ-DEC-02 **non levée** | hypothèses à valider : `docs/entretiens/TRAME_ENTRETIEN_PHASE6.md` |
+| 5 MOD-00 minimal | **TESTED pour tout le code (P5.1 à P5.5)** depuis le GO du 2026-11-26 ; la matrice contient 17 **brouillons non activés** | **validation de la matrice par un juriste** avant la mise en production (REQ-DEC-05 et 20) ; un pilote ; les entretiens |
+| 6 gestion locative | **TESTED** (P6.1 à P6.5, GO du responsable du 2026-11-24), **sans entretiens** ; REQ-DEC-02 **non levée** | hypothèses à valider : `docs/entretiens/TRAME_ENTRETIEN_PHASE6.md` |
 | modules restants (syndic, transaction, état des lieux…) | BLOCKED | entretiens ; aucun GO |
-| 7 automatisation, IA | BLOCKED | MOD-00 en production chez un pilote ; données propres |
+| 7 automatisation, IA | **EN COURS depuis le GO du responsable du 2026-11-26** : P7.1 (relances proposées en brouillon, validation humaine obligatoire) et P7.2 (alerte d'accueil) **TESTED** ; **aucune IA**, aucun planificateur | cadre écrit pour toute IA (fournisseur, lieu de traitement, accord sur les données) ; un pilote en production ; MOD-00 en production |
 
 ## 4. Ce qui existe déjà et est validé (point de départ)
 
