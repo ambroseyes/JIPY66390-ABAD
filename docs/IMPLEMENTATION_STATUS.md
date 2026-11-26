@@ -737,3 +737,7 @@ agences (aucune donnée réelle ici) ; le reste des actions du responsable (rota
 **Propositions pour les modules sans écran et les phases suspendues** : `docs/PROPOSITIONS_MODULES_ET_PHASES_SUSPENDUES.md`
 (états des lieux, syndic, transaction, Phase 5, Phase 7). Texte de proposition avec des cases `À REMPLIR` ; aucun code, aucune
 décision, aucune règle légale, aucun GO. Les modules restants et les Phases 5 et 7 restent suspendus.
+
+**Plan de clôture** : `docs/PLAN_DE_CLOTURE.md` (chaîne critique en 8 étapes, découpage proposé de la Phase 5 en P5.1 à P5.5,
+critères de sortie, tâches de la semaine). Préparation uniquement : aucun GO, aucune porte franchie, Phases 5 et 7 toujours
+suspendues.
