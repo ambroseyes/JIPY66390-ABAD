@@ -52,7 +52,7 @@
                     <td>{{ travo.statut }}</td>
                     <td>
                         <a href="{% url 'update_dossier_travaux' travo.id %}">Détail</a>
-                        <a href="{% url 'supprimer_dossier_travaux' travo.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_dossier_travaux' travo.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}

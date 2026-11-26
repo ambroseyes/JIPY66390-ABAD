@@ -39,7 +39,7 @@
                     <td>{{ cpt.code }} - {{ cpt.designation }}</td>
                     <td>
                         <a href="{% url 'update_cpt_comptable' cpt.id %}">Détail</a>
-                        <a href="{% url 'supprimer_cpt_comptable' cpt.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_cpt_comptable' cpt.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}

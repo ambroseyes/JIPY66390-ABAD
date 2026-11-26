@@ -22,7 +22,7 @@
     <a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">Télécharger en PDF</a>
     <form method="post" action="{% url 'marquer_relance_envoyee' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Marquer comme envoyée (à la main)</button></form>
     {% if email_actif %}<form method="post" action="{% url 'envoyer_relance_email' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton" type="submit">Envoyer par e-mail au locataire</button></form>{% endif %}
-    <a class="lien-seul" href="{% url 'supprimer_relance' relance.pk %}">Supprimer ce brouillon</a>
+    {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_relance' relance.pk %}">Supprimer ce brouillon</a>{% endif %}
   </div>
 {% else %}
   <div class="carte">

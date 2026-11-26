@@ -43,7 +43,7 @@
                     <td>Enregistrée</td>
                     <td>
                         <a href="{% url 'update_APIs' cle.id %}">Détail</a>
-                        <a href="{% url 'supprimer_APIs' cle.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_APIs' cle.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}

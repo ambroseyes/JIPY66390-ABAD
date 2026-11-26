@@ -37,7 +37,7 @@
                     <td>{{ typCptable.designation }}</td>
                     <td>
                         <a href="{% url 'update_typCpt_comptable' typCptable.id %}">Détail</a>
-                        <a href="{% url 'supprimer_typCpt_comptable' typCptable.id %}">Supprimer</a>
+                        {% if peut_supprimer %}<a href="{% url 'supprimer_typCpt_comptable' typCptable.id %}">Supprimer</a>{% endif %}
                     </td>
                 </tr>
                 {% empty %}
