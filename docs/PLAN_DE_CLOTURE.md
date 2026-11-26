@@ -42,9 +42,9 @@ démarre sans ton GO écrit pour la phase concernée.
 
 | Incrément | Contenu | Heures | Condition supplémentaire |
 |---|---|---|---|
-| P5.1 | Échéances saisies à la main (modèle, liste, formulaire, par agence, rôles) | 8 à 10 | GO Phase 5 |
-| P5.2 | Pièces jointes aux échéances via la GED privée existante | 6 à 8 | P5.1 |
-| P5.3 | Alertes d'accueil : en retard, à venir | 4 à 6 | P5.1 |
+| P5.1 | Échéances saisies à la main (modèle, liste, formulaire, par agence, rôles) | 8 à 10 | **FAIT** (2026-11-26) |
+| P5.2 | Pièces jointes aux échéances via la GED privée existante | 6 à 8 | **FAIT** (2026-11-26) |
+| P5.3 | Alertes d'accueil : en retard, à venir | 4 à 6 | **FAIT** (2026-11-26) |
 | P5.4 | Matrice **versionnée en données** et moteur **fail-closed** (règle inconnue ou sans source : rien n'est affirmé) | 14 à 20 | **matrice validée par un juriste** |
 | P5.5 | Dossier de preuve en PDF (échéance, pièces, source de la règle, date) | 8 à 12 | P5.4 |
 

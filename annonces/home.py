@@ -10,6 +10,7 @@ from django.db.models import F, Min
 from django.urls import reverse
 
 from core.scope import utilisateurs_du_perimetre
+from md_conformite.models import EcheanceConformite
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
 from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer
@@ -154,13 +155,40 @@ def _travaux(user, today, horizon):
     return urgentes, a_preparer, en_cours.count()
 
 
+def _conformite(user, today, horizon):
+    """Échéances de conformité SAISIES et encore à faire : en retard (échéance passée) ou à faire d'ici l'horizon.
+
+    Fail-closed : aucun texte ne dit qu'une obligation est remplie ; seules les échéances saisies à la main sont comptées.
+    """
+    a_faire = EcheanceConformite.objects.filter(user__in=utilisateurs_du_perimetre(user), statut=EcheanceConformite.A_FAIRE)
+    url = reverse("liste_echeances_conformite")
+    urgentes, a_preparer = [], []
+
+    en_retard = a_faire.filter(date_echeance__lt=today)
+    n = en_retard.count()
+    if n:
+        plus_ancienne = en_retard.aggregate(d=Min("date_echeance"))["d"]
+        urgentes.append(Ligne(
+            _pluriel(n, "échéance de conformité en retard", "échéances de conformité en retard"),
+            f"La plus ancienne date de {_jours((today - plus_ancienne).days)}.", url, "Voir les échéances"))
+
+    proches = a_faire.filter(date_echeance__gte=today, date_echeance__lte=horizon)
+    n = proches.count()
+    if n:
+        prochaine = proches.aggregate(d=Min("date_echeance"))["d"]
+        a_preparer.append(Ligne(
+            _pluriel(n, "échéance de conformité à faire", "échéances de conformité à faire") + f" d'ici {HORIZON_JOURS} jours",
+            f"La prochaine est le {prochaine:%d/%m/%Y}.", url, "Voir les échéances"))
+    return urgentes, a_preparer, a_faire.count()
+
+
 def construire_accueil(user, today=None):
     """Assemble l'accueil du compte `user` ; `today` permet de tester à une date donnée."""
     today = today or date.today()
     horizon = today + timedelta(days=HORIZON_JOURS)
 
     urgentes, a_preparer, suivis = [], [], 0
-    for calcul in (_mandats, _echeances_de_pret, _loyers, _travaux):
+    for calcul in (_mandats, _echeances_de_pret, _loyers, _travaux, _conformite):
         u, p, n = calcul(user, today, horizon)
         urgentes += u
         a_preparer += p
@@ -168,8 +196,10 @@ def construire_accueil(user, today=None):
 
     documents = tuple(
         FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
+    perimetre = utilisateurs_du_perimetre(user)
     a_des_donnees = bool(
-        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(user)).exists())
+        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre).exists()
+        or EcheanceConformite.objects.filter(user__in=perimetre).exists())
 
     return Accueil(
         prenom=(user.first_name or "").strip(),
