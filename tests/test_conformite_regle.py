@@ -7,9 +7,10 @@ de départ utilisée, pour pouvoir être expliquée ; elle ne dit jamais « conf
 """
 import datetime
 import re
+from unittest import mock
 
 from django.contrib.auth.models import User
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, OperationalError, connection, transaction
 from django.db.models import RestrictedError
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -210,6 +211,65 @@ class LinkTests(Base):
         self.assertEqual(self.relier(r.pk).status_code, 403)
         self.echeance.refresh_from_db()
         self.assertIsNone(self.echeance.regle)
+
+
+@ACCEPTER_FICTIVES
+class DatabaseFailureTests(Base):
+    """Injection de panne : chaque accès à la base des nouvelles vues répond par la page 500 SANS détail, ne change rien, n'audite rien."""
+    PANNE = "base indisponible /var/interne/secret-disque"
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.alice)
+
+    def verifier_page_500_propre(self, reponse):
+        self.assertEqual(reponse.status_code, 500)
+        page = reponse.content.decode()
+        self.assertNotIn("secret-disque", page)
+        self.assertNotIn("base indisponible", page)
+        self.assertNotIn("OperationalError", page)
+
+    def etat(self):
+        self.echeance.refresh_from_db()
+        return (self.echeance.regle_id, self.echeance.point_de_depart, self.echeance.date_echeance, AuditEvent.objects.count())
+
+    def test_a_failure_while_saving_the_link_changes_nothing_audits_nothing_and_leaks_nothing(self):
+        r = regle()
+        avant = self.etat()
+        with mock.patch.object(EcheanceConformite, "save", side_effect=OperationalError(self.PANNE)):
+            self.verifier_page_500_propre(self.relier(r.pk))
+        self.assertEqual(self.etat(), avant)
+
+    def test_a_failure_while_saving_the_detach_leaves_the_link_and_audits_nothing(self):
+        self.relier(regle().pk)
+        avant = self.etat()
+        self.assertIsNotNone(avant[0])
+        with mock.patch.object(EcheanceConformite, "save", side_effect=OperationalError(self.PANNE)):
+            self.verifier_page_500_propre(self.client.post(self.url("detacher_echeance_regle")))
+        self.assertEqual(self.etat(), avant)
+
+    def test_a_failure_of_the_locked_read_is_handled_the_same_way_in_both_views(self):
+        r = regle()
+        avant = self.etat()
+        with mock.patch("md_conformite.views._echeance_verrouillee", side_effect=OperationalError(self.PANNE)):
+            self.verifier_page_500_propre(self.relier(r.pk))
+            self.verifier_page_500_propre(self.client.post(self.url("detacher_echeance_regle")))
+        self.assertEqual(self.etat(), avant)
+
+    def test_a_failure_reading_the_proposable_rules_is_handled_on_the_page_and_on_the_link(self):
+        r = regle()
+        avant = self.etat()
+        with mock.patch("md_conformite.views.regles_proposables", side_effect=OperationalError(self.PANNE)):
+            self.verifier_page_500_propre(self.client.get(self.url("detail_echeance_conformite")))
+            self.verifier_page_500_propre(self.relier(r.pk))
+        self.assertEqual(self.etat(), avant)
+
+    def test_a_failure_of_the_engine_read_changes_nothing(self):
+        r = regle()
+        avant = self.etat()
+        with mock.patch("md_conformite.views.evaluer", side_effect=OperationalError(self.PANNE)):
+            self.verifier_page_500_propre(self.relier(r.pk))
+        self.assertEqual(self.etat(), avant)
 
 
 @ACCEPTER_FICTIVES
