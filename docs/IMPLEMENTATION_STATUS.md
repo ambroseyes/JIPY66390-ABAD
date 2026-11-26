@@ -1039,3 +1039,20 @@ L'accueil affiche, dans « à préparer » (ce n'est pas une urgence), une ligne
 **Limites, dites telles quelles.** Seuls les identifiants 1 et 2 (ceux d'Alice) et 0 et 999999 sont essayés ; les routes à expression régulière ou à paramètre autre qu'entier ne sont pas balayées (un paramètre texte reçoit « x ») ; un objet qui n'existe qu'après une étape préalable (par exemple une invitation à jeton) n'est pas couvert ; aucune donnée de lecture non textuelle (contenu d'un fichier) n'est comparée, seul le fait qu'un fichier soit servi compte ; le rôle de Bob est celui d'un nouveau gérant de sa propre agence (pas un rôle restreint de la même agence : cas couvert par `tests/test_roles.py`). Ce test ne remplace pas une relecture humaine ni un test d'intrusion.
 
 **Écarts de la mission restés ouverts** (non traités ici, à décider un par un) : en-têtes de sécurité (CSP, Referrer-Policy, Permissions-Policy) ; durée de vie et inactivité des sessions ; contrôle de la **signature réelle** des fichiers (S14) et analyse antivirus ; authentification à deux facteurs ; politique de conservation des données.
+
+
+### Données, incrément D1 : débit et crédit des opérations diverses en décimal (2026-11-26)
+
+**Avant :** deux colonnes de texte libre ; seul le formulaire contrôlait (B2-C), la base acceptait « abc », deux montants ou aucun.
+**Maintenant :** `DecimalField(12, 2)` pour le débit et le crédit, minimum un centime, et **contrainte en base** `operation_diverse_un_seul_montant_positif` (un montant au débit OU au crédit, jamais les deux, jamais aucun, strictement positif).
+
+- **Une seule règle de lecture** (`md_cptable/controle_montants.py`) partagée par le formulaire, la commande de contrôle et la migration : virgule ou point, espaces de milliers (y compris insécables), 10 chiffres et 2 décimales au plus, zéro refusé. Un message d'erreur n'affiche **jamais** la valeur reçue, seulement le motif.
+- **Commande en lecture seule `controler_montants_operations`** : dit combien d'opérations sont lisibles et liste, par motif, les identifiants de celles qui ne le sont pas. Elle ne modifie rien ; elle sort en erreur s'il y a une anomalie. **À lancer sur chaque base réelle avant de migrer.**
+- **Migration `md_cptable.0008_montants_decimaux`** : contrôle et normalise d'abord les valeurs existantes, puis **REFUSE de s'appliquer** s'il reste une valeur illisible, deux montants ou aucun montant (rien n'est effacé, rien n'est deviné ; une seule transaction, la base reste telle qu'elle était), puis change le type, puis ajoute la contrainte. **Retour arrière** testé : les colonnes redeviennent du texte, mêmes valeurs à deux décimales (« 150 » devient « 150.00 »), la contrainte disparaît.
+- Adaptés : le formulaire (renvoie un décimal), la fabrique de tests (valeur par défaut valide pour ce modèle), les données de démonstration (plus de texte vide).
+
+**Effet sur l'existant :** une base qui contient une opération avec deux montants, aucun montant ou un texte illisible **ne migrera pas** tant que ces opérations n'ont pas été corrigées depuis l'application. C'est voulu (rien n'est perdu), mais cela peut bloquer un déploiement : lancer la commande de contrôle avant. **Non vérifié :** une base réelle de production (aucune n'existe à ce jour).
+
+**Preuves :** 33 tests (rouges avant le code), dont migration sur des données de l'ancien schéma, refus avec identifiants et sans valeur, retour arrière, contrainte vérifiée par la base ; **14 sabotages détectés** (contrainte retirée ou affaiblie, refus supprimé, lignes en anomalie supprimées, normalisation retirée, zéro accepté, trois décimales, espaces insécables, virgule, deux montants ou aucun non détectés, commande qui n'échoue plus, qui affiche les valeurs, qui écrit) ; un 15ᵉ (le formulaire qui renvoie du texte) est **équivalent** (Django reconvertit en décimal à l'enregistrement) et écarté.
+
+**Décisions du responsable le 2026-11-26 :** codes comptables numériques (D3 : rien à migrer) ; propriétaire avec opérations : **archivé** (D5 : incrément à concevoir, non commencé). **Reste ouvert :** D2 (taux et montant d'un ordre de service), D4 (unicités globales), D5 (archivage), D6 à D9.

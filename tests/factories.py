@@ -10,6 +10,9 @@ from django.db.models.query import QuerySet
 
 _unique = itertools.count(1)
 
+# Modèles dont une contrainte de la base exige une valeur que la fabrique ne peut pas deviner (champs facultatifs mais « l'un des deux »).
+VALEURS_PAR_DEFAUT = {"md_cptable.OPERATION_DIVERSE": {"debit": decimal.Decimal("10.00")}}
+
 
 def make(model, owner, _depth=0, **overrides):
     """Crée une instance minimale valide ; les parents obligatoires appartiennent aussi à `owner`.
@@ -17,6 +20,7 @@ def make(model, owner, _depth=0, **overrides):
     `overrides` impose la valeur d'un champ (par son nom, ou par son `attname` pour une clé brute : `type_incident_id=0`),
     ce qui permet de casser une dépendance circulaire entre modèles.
     """
+    overrides = {**VALEURS_PAR_DEFAUT.get(model._meta.label, {}), **overrides}
     values = {}
     for field in model._meta.concrete_fields:
         if field.primary_key:

@@ -1,8 +1,13 @@
+from decimal import Decimal
+
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 from accounts.models import Module
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+
+MONTANT_MINIMUM = Decimal("0.01")   # un centime : un montant nul n'est pas une opération
 
 
 class FICHE_COMPTE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
@@ -139,13 +144,23 @@ class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle
                                 max_length=200, 
                                 null=True, blank=True)
     libelle = models.CharField("Libellé", max_length=200)
-    debit = models.CharField("Débit", 
-                        max_length=200, 
+    debit = models.DecimalField("Débit", max_digits=12, decimal_places=2,
+                        validators=[MinValueValidator(MONTANT_MINIMUM)],
                         null=True, blank=True)
-    credit = models.CharField("Crédit", 
-                        max_length=200, 
+    credit = models.DecimalField("Crédit", max_digits=12, decimal_places=2,
+                        validators=[MinValueValidator(MONTANT_MINIMUM)],
                         null=True, blank=True)
     date_op = models.DateField("Date de l'opération", auto_now=False, auto_now_add=False)
+
+    class Meta:
+        constraints = [
+            # Un montant au débit OU au crédit, jamais les deux, jamais aucun, strictement positif : la base le garantit,
+            # pas seulement le formulaire.
+            models.CheckConstraint(
+                condition=(models.Q(debit__isnull=False, credit__isnull=True, debit__gt=0)
+                           | models.Q(debit__isnull=True, credit__isnull=False, credit__gt=0)),
+                name="operation_diverse_un_seul_montant_positif"),
+        ]
 
 
     def __str__(self):
