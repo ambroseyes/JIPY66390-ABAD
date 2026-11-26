@@ -216,6 +216,29 @@ class CommandeTests(Base):
         self.assertIn("1 brouillon(s) seraient proposé(s)", texte)
         self.assertEqual(RelanceLoyer.objects.count(), 0)
 
+    def test_the_if_enabled_option_exits_quietly_while_disabled_and_writes_nothing(self):
+        texte = self.lancer("--si-active")          # aucune CommandError : une tâche planifiée ne doit pas échouer à vide
+        self.assertIn("désactivées", texte)
+        self.assertEqual(RelanceLoyer.objects.count(), 0)
+
+    def test_the_if_enabled_option_says_how_to_enable_without_enabling_anything(self):
+        self.assertIn("DJANGO_PROPOSER_RELANCES", self.lancer("--si-active"))
+        self.assertIs(settings.RELANCES_AUTOMATIQUES_ACTIVES, False)
+
+    @ACTIVE
+    def test_the_if_enabled_option_does_the_work_normally_when_enabled(self):
+        texte = self.lancer("--si-active")
+        self.assertIn("1 brouillon(s) proposé(s)", texte)
+        self.assertEqual(RelanceLoyer.objects.count(), 1)
+
+    def test_the_if_enabled_option_does_not_change_the_dry_run(self):
+        self.assertIn("1 brouillon(s) seraient proposé(s)", self.lancer("--si-active", "--a-blanc"))
+        self.assertEqual(RelanceLoyer.objects.count(), 0)
+
+    def test_without_the_option_a_disabled_command_still_refuses_loudly(self):
+        with self.assertRaises(CommandError):
+            self.lancer()
+
     @ACTIVE
     def test_when_enabled_the_command_creates_drafts_and_says_nothing_was_sent(self):
         texte = self.lancer()

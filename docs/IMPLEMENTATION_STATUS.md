@@ -1017,3 +1017,12 @@ L'accueil affiche, dans « à préparer » (ce n'est pas une urgence), une ligne
 **Preuves.** 22 tests (`tests/test_home_relances_proposees.py`), les 143 tests existants de l'accueil, des loyers et des relances passent toujours ; 12 sabotages détectés (validées ou manuelles comptées, loyer non échu ou soldé compté, agence non cloisonnée, ligne devenue « urgente », pluriel ou lien ou libellé faux, phrase rassurante perdue, une requête par proposition, limite « aujourd'hui »). Un sabotage d'abord non détecté (loyer dont la date a été repoussée) a conduit à trois tests de limites.
 
 **Limites.** Pas de notification par e-mail ni de rappel ; la ligne reste tant qu'une personne n'a pas validé ou supprimé le brouillon ; aucun planificateur ne crée les propositions ; aucune IA.
+
+
+### Phase 7, incrément P7.3 : commande planifiable sans bruit, et cadre écrit pour l'IA (2026-11-26)
+
+**Option `--si-active`** de `proposer_relances_loyer` : tant que `DJANGO_PROPOSER_RELANCES` n'est pas « true », la commande **sort sans erreur et sans rien écrire** en disant comment l'activer, au lieu d'échouer chaque jour dans un planificateur ; activée, elle fait le travail normalement ; `--a-blanc` est inchangé ; sans l'option, la commande refuse toujours bruyamment. 5 tests de plus (54 au total pour la Phase 7), **6 sabotages détectés**. **Aucun planificateur n'est installé** : un cron de l'hébergeur lancerait `python manage.py proposer_relances_loyer --si-active` ; la syntaxe propre à Scalingo est à vérifier dans sa documentation (non lue ici).
+
+**`docs/ops/CADRE_IA.md`** : modèle de **cadre écrit pour toute IA**, critère de sortie de la Phase 7. Il rappelle les invariants déjà appliqués par le code (une IA suggère, une personne décide ; aucun envoi ni décision automatique ; fonction coupée par défaut ; audit sans donnée personnelle), liste **12 décisions à prendre, toutes laissées « À REMPLIR »**, propose des garde-fous techniques **non construits** (passerelle unique, liste blanche de champs, plafonds, sortie toujours en brouillon, journalisation sans contenu, panne sans conséquence) et interdit de brancher un fournisseur tant que le cadre n'est pas signé. **Aucune IA n'est branchée ; rien n'est affirmé sur le plan juridique.**
+
+**Reste, dit tel quel :** le cadre est à remplir et à signer par toi (et un juriste ou délégué à la protection des données) ; aucun pilote en production ; les notifications par e-mail restent bloquées par SEC-04.

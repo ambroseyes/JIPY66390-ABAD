@@ -2,6 +2,7 @@
 
     python manage.py proposer_relances_loyer --a-blanc    # compte ce qui serait proposé, n'écrit rien (toujours autorisé)
     python manage.py proposer_relances_loyer              # crée les brouillons ; refusé tant que DJANGO_PROPOSER_RELANCES n'est pas « true »
+    python manage.py proposer_relances_loyer --si-active  # pour un planificateur : sort sans erreur et sans rien écrire tant que c'est désactivé
 
 À lancer par un planificateur (cron) une fois le pilote et le cadre d'usage décidés : aucun planificateur n'est installé ici. Chaque
 brouillon est « proposé automatiquement » et ne peut être marqué envoyé ou envoyé par e-mail qu'après validation par une personne.
@@ -24,12 +25,17 @@ class Command(BaseCommand):
     help = "Propose en brouillon les relances de loyer (rien n'est envoyé, validation humaine obligatoire)."
 
     def add_arguments(self, parser):
-        """Une seule option : `--a-blanc`, qui compte sans écrire."""
+        """Deux options : `--a-blanc` (compter sans écrire) et `--si-active` (sortir sans erreur tant que l'interrupteur est coupé)."""
         parser.add_argument("--a-blanc", action="store_true", dest="a_blanc", help="Ne rien écrire, seulement compter.")
+        parser.add_argument("--si-active", action="store_true", dest="si_active",
+                            help="Tâche planifiée : si l'interrupteur est coupé, sortir sans erreur et sans rien écrire.")
 
     def handle(self, *args, **options):
         """Refuse d'écrire tant que l'interrupteur est coupé ; toute panne de base devient une CommandError claire (tout ou rien)."""
         if not options["a_blanc"] and not settings.RELANCES_AUTOMATIQUES_ACTIVES:
+            if options["si_active"]:   # une tâche planifiée ne doit pas échouer chaque jour tant que la fonction est coupée
+                self.stdout.write("Propositions automatiques désactivées : rien n'a été fait. Pour les activer, définir DJANGO_PROPOSER_RELANCES=true.")
+                return
             raise CommandError("Les propositions automatiques de relances sont désactivées : définir DJANGO_PROPOSER_RELANCES=true "
                                "pour les activer (essayer d'abord avec --a-blanc).")
         try:
