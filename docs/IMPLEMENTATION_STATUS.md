@@ -741,3 +741,8 @@ décision, aucune règle légale, aucun GO. Les modules restants et les Phases 5
 **Plan de clôture** : `docs/PLAN_DE_CLOTURE.md` (chaîne critique en 8 étapes, découpage proposé de la Phase 5 en P5.1 à P5.5,
 critères de sortie, tâches de la semaine). Préparation uniquement : aucun GO, aucune porte franchie, Phases 5 et 7 toujours
 suspendues.
+
+**Outillage des entretiens (2026-11-26)** : parcours de démonstration vérifié (`docs/entretiens/PARCOURS_DEMO_30_MIN.md`, test de
+bout en bout), suivi vide (`suivi_entretiens.csv`) et calculateur de synthèse (`scripts/synthese_entretiens.py`) qui applique la
+règle de la trame sans décider à la place du responsable. Date du premier entretien : reportée par le responsable. Aucun GO,
+aucune porte franchie.

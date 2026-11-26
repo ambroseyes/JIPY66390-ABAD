@@ -75,14 +75,14 @@ entrée / sortie, PDF), **20 à 30 h** estimées, À REMPLIR après les entretie
    tôt.
 3. **Lister qui a écrit quoi** dans le tableau des droits : seulement la colonne « Auteur », sans rien demander encore (30 min).
 
-## 6. Ce que je peux préparer sans GO et sans rien partager
+## 6. Préparé sans GO et sans rien partager (FAIT le 2026-11-26)
 
-Rien de ceci n'ouvre une phase suspendue ; dis-moi seulement si tu le veux :
-- **Un jeu de données de démonstration pour les entretiens** : la plateforme de démo existe déjà (`docs/DEMO.md`) ; je peux
+Rien de ceci n'ouvre une phase suspendue. Livré :
+- **Parcours de démonstration vérifié** (`docs/entretiens/PARCOURS_DEMO_30_MIN.md`, test `tests/test_demo_walkthrough.py`, 7 tests, 5 sabotages détectés) : la plateforme de démo existe déjà (`docs/DEMO.md`) ; je peux
   vérifier qu'un parcours complet de 30 minutes tourne en local avec des données fictives (locataires, baux, loyers, quittance,
   relance), pour que tu n'aies rien à préparer avant chaque entretien.
-- **Un tableur de suivi des entretiens** au format CSV (une ligne par entretien, une colonne par hypothèse), prêt à remplir.
-- **Un calculateur de synthèse** : un petit script qui lit ce CSV et produit le tableau de synthèse H1 à H20 et la règle « écartée
+- **Suivi des entretiens** (`docs/entretiens/suivi_entretiens.csv`, vide, 33 colonnes dont H1 à H20), prêt à remplir sans noms.
+- **Calculateur de synthèse** (`scripts/synthese_entretiens.py`, `tests/test_synthese_entretiens.py`, 21 tests, 10 sabotages détectés) : un script qui lit ce CSV et produit le tableau de synthèse H1 à H20 et la règle « écartée
   par au moins la moitié », pour que la décision soit mécanique et non intuitive.
 
 Ces trois éléments ne touchent pas à l'application.
@@ -92,5 +92,5 @@ Ces trois éléments ne touchent pas à l'application.
 | Question | Réponse |
 |---|---|
 | Lances-tu la chaîne critique par les étapes 1, 4 et 2 en parallèle ? | À REMPLIR |
-| Veux-tu que je prépare les trois éléments de la section 6 ? | À REMPLIR |
-| Date visée pour le premier entretien | À REMPLIR |
+| Veux-tu que je prépare les trois éléments de la section 6 ? | **Oui, fait** (2026-11-26) |
+| Date visée pour le premier entretien | **Reportée** : « terminons déjà l'application, nous en déciderons plus tard » (2026-11-26) |
