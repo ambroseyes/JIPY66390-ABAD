@@ -42,7 +42,7 @@ agence de gestion locative fait à l'entrée et à la sortie d'un locataire, et 
 | Dispose-t-on d'un modèle d'état des lieux d'agence à reproduire ? (le déposer dans `docs/entretiens/`, **sans données réelles**) | À REMPLIR |
 | Décision (GO / report / abandon), date | À REMPLIR |
 
-**Hypothèse à ajouter à la grille d'entretien** : **H20** — « L'état des lieux se fait par pièce et par élément, avec un état et
+**Hypothèse ajoutée à la grille d'entretien** (`docs/entretiens/GRILLE_NOTES_ET_SYNTHESE.md`) : **H20** — « L'état des lieux se fait par pièce et par élément, avec un état et
 des photos ; l'entrée et la sortie se comparent. » *Question* : « Comment faites-vous un état des lieux aujourd'hui, et qu'est-ce
 qui vous prend le plus de temps ? » *Réponse qui l'invalide* : « Je le fais sur papier fourni par le locataire / par un huissier. »
 
