@@ -821,3 +821,31 @@ Phase 5 n'est donc **pas terminée** ; aucune porte n'est déclarée franchie.
 
 **Hygiène traitée dans la foulée** : les dossiers temporaires créés à l'import par onze modules de test ne s'accumulent plus
 (lanceur : `src/test_runner.py`, `tests/test_media_isolation.py`) ; une exécution complète n'en laisse aucun.
+
+
+## Phase 5, incrément P5.4 (structure seulement) : matrice réglementaire versionnée et moteur fail-closed (2026-11-26)
+
+**Décision du responsable** : « prépare la structure de la matrice (colonnes, versionnement, fail-closed) avec un jeu de test fictif
+clairement marqué, sans aucune règle légale réelle ». Périmètre construit : la **structure**. La **matrice reste vide** et P5.4 n'est pas
+terminé : le contenu attend un juriste (REQ-DEC-05 et 20). Détail : `docs/MATRICE_REGLEMENTAIRE_STRUCTURE.md`.
+
+**Fait** (migration `md_conformite.0002`, application `md_conformite`) :
+- modèle `RegleConformite` : code, version, profil, intitulé, périodicité en mois, source, date de consultation, référence et date de
+  validation, période de vigueur, statut (brouillon, validée, retirée) ; la base refuse une règle **validée** incomplète (source, référence,
+  dates, périodicité), une validation antérieure à la consultation, une période inversée, une règle fictive sans la marque `[FICTIF]` et
+  deux fois la même version ;
+- **versionnement** : une règle validée ne se modifie pas (nouvelle version) et ne se supprime pas ; une règle retirée est définitive ;
+  l'administration le rend lisible (champs figés, erreur de formulaire au lieu d'une erreur 500) ;
+- **moteur fail-closed** (`md_conformite/moteur.py`) : calcule la prochaine échéance seulement avec une règle validée, complète, sourcée, en
+  vigueur et sans ambiguïté ; sinon « indéterminé » avec les motifs ; **aucun état « conforme »** ; fins de mois ramenées au dernier jour ;
+- **jeu fictif tenu à l'écart** : marque imposée par la base, refus par le moteur hors des tests, réglage constant à `False` non lu dans
+  l'environnement, aucune donnée dans les migrations, base neuve vide (tests).
+
+**Non fait** : relier une échéance à une règle, afficher le résultat du moteur dans l'application, dossier de preuve en PDF (P5.5), toute
+règle réelle. **Limites connues** : une écriture directe en base contourne le formulaire pour les champs non contraints ; les modifications de
+la matrice par l'administration ne sont pas encore dans la piste d'audit du projet.
+
+**Preuves** : `tests/test_matrice_conformite.py` (47 tests, écrits d'abord) ; 25 sabotages détectés (base, modèle, moteur, administration,
+réglage). Trois découvertes utiles : une contrainte `CHECK` laissait passer une périodicité vide (`NULL >= 1` vaut « inconnu » en SQL) ;
+l'administration décidait des champs figés d'après le statut en mémoire (une tentative de saisie refusée) au lieu du statut enregistré ; et mon
+premier jeu de sabotages était faussé par un test déjà en échec à l'état sain : refait avec l'état sain vérifié d'abord.
