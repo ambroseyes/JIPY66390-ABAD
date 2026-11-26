@@ -128,3 +128,16 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Effet | le moteur ne lit que les règles validées : **aucune échéance n'est calculée** à partir de ces brouillons ; la validation exige la source lue, sa date de consultation et la référence du document du juriste |
 | Conditions **non levées** | validation écrite du juriste (REQ-DEC-05 et 20), entretiens de terrain, porte G3 : inchangées. Cet import ne lève aucune réserve |
 | Enregistré par | l'assistant, d'après la réponse « Importer en brouillon » ; à corriger si le choix visait autre chose |
+
+
+## Décisions du responsable humain, 2026-11-26 : calendrier de la matrice, et « terminer hors Phase 7 »
+
+| Point | Contenu |
+|---|---|
+| Matrice réglementaire | « la matrice n'est pas urgente faisons que le site tourne bien ensuite nous ferons valider la matrice avant la mise en production » |
+| Effet | la **validation écrite du juriste devient une condition de mise en production** ; d'ici là, les 17 règles importées restent des **brouillons non activés** (le moteur ne lit que les règles validées) et aucune échéance réelle ne doit s'appuyer dessus |
+| Phase suivante | message « passe à la phase suivante et terminons tout ce qui reste » ; l'assistant a posé une question qui **nommait la Phase 7** (automatisation, IA) ; réponse choisie : « **Terminer hors Phase 7** » |
+| Effet | la **Phase 7 reste suspendue** : aucun GO ne la nomme ; ses conditions (Phase 5 en production chez un pilote, cadre écrit pour toute IA) ne sont pas levées |
+| Fait en conséquence | limites connues de la Phase 5 traitées (concurrence réelle prouvée sur PostgreSQL, liens précédente/suivante, suppression d'échéance désormais tracée dans l'audit, avertissement des caractères non dessinables dans le PDF, temps de génération mesuré) ; parcours du site (aucun lien affiché ne mène à un refus) ; pages d'accès reprises de l'ancienne version, contrastes AA corrigés |
+| Conditions **non levées** | validation de la matrice par un juriste (REQ-DEC-05 et 20), entretiens de terrain, rotation des secrets (SEC-04), tableau des droits, hébergement (D4), porte G3 non déclarée franchie. Le texte « essai gratuit de 30 jours » vient de l'ancien site et reste à confirmer |
+| Enregistré par | l'assistant, d'après les réponses du responsable ; à corriger si l'un de ces points visait autre chose |
