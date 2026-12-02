@@ -1,0 +1,18 @@
+{% extends "base_app.html" %}
+{% block titre %}Compte {{ compte.code }}{% endblock %}
+{% block content %}
+<h1>Compte{% if compte %} {{ compte.code }} · {{ compte.designation }}{% endif %}</h1>
+<p><a class="lien-seul" href="{% url 'grand_livre' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">Retour à la balance</a></p>
+{% include "md_cptable/pages/grand_livre/_periode.html" %}
+{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
+{% if lignes %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Lignes d'écriture du compte">
+  <table class="tableau">
+    <thead><tr><th scope="col">Date</th><th scope="col">Écriture</th><th scope="col">Libellé</th><th scope="col">Débit</th><th scope="col">Crédit</th></tr></thead>
+    <tbody>{% for l in lignes %}
+      <tr><td>{{ l.ecriture.date_ecriture|date:"d/m/Y" }}</td><td>n°{{ l.ecriture.numero }}</td><td>{{ l.ecriture.libelle }}</td><td>{{ l.debit }} €</td><td>{{ l.credit }} €</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif not erreur %}<p>Aucune ligne sur cette période.</p>{% endif %}
+{% endblock %}

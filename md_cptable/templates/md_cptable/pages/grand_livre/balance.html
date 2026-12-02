@@ -1,0 +1,23 @@
+{% extends "base_app.html" %}
+{% block titre %}Balance du grand livre{% endblock %}
+{% block content %}
+<h1>Balance du grand livre</h1>
+{% include "md_cptable/pages/grand_livre/_periode.html" %}
+{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
+{% if balance %}
+  <p>{% if balance.equilibree %}Balance équilibrée.{% else %}<strong>Balance déséquilibrée : à examiner.</strong>{% endif %}
+     Total débit {{ balance.total_debit }} € · total crédit {{ balance.total_credit }} €</p>
+  {% if balance.lignes %}
+  <div class="tableau-defilant" role="region" tabindex="0" aria-label="Balance par compte">
+    <table class="tableau">
+      <caption class="visuellement-cache">Balance par compte du {{ debut|date:"d/m/Y" }} au {{ fin|date:"d/m/Y" }}</caption>
+      <thead><tr><th scope="col">Compte</th><th scope="col">Débit</th><th scope="col">Crédit</th><th scope="col">Solde</th></tr></thead>
+      <tbody>{% for l in balance.lignes %}
+        <tr><th scope="row"><a class="lien-seul" href="{% url 'detail_compte_grand_livre' l.compte.pk %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">{{ l.compte.code }} · {{ l.compte.designation }}</a></th>
+            <td>{{ l.debit }} €</td><td>{{ l.credit }} €</td><td>{{ l.solde }} €</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p>Aucune écriture sur cette période.</p>{% endif %}
+{% endif %}
+{% endblock %}

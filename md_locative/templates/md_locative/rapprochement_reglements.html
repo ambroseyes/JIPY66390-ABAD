@@ -1,0 +1,17 @@
+{% extends "base_app.html" %}
+{% block titre %}Rapprochement des règlements{% endblock %}
+{% block content %}
+<h1>Rapprochement des règlements</h1>
+<p>Compare le cumul réglé de chaque échéance au net du journal. Aucune correction automatique : un écart est à examiner par une personne.</p>
+{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>
+{% elif ecarts %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Écarts de rapprochement">
+  <table class="tableau">
+    <thead><tr><th scope="col">Bail</th><th scope="col">Échéance</th><th scope="col">Cumul réglé</th><th scope="col">Net du journal</th><th scope="col">Nature</th></tr></thead>
+    <tbody>{% for e in ecarts %}
+      <tr><td>{{ e.echeance.bail.designation }}</td><td>n°{{ e.echeance.numero }}</td><td>{{ e.cumul }} €</td><td>{{ e.journal }} €</td><td>{% if e.nature == "anterieur" %}Antérieur au journal{% else %}Écart à examiner{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p>Aucun écart.</p>{% endif %}
+{% endblock %}

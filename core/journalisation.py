@@ -36,6 +36,17 @@ def oublier_identifiant(jeton) -> None:
     _IDENTIFIANT.reset(jeton)
 
 
+def masquer(cle, valeur):
+    """Masque la valeur d'un champ dont le nom évoque un secret, à tous les niveaux d'un dictionnaire ou d'une liste (D-SAAS-12)."""
+    if isinstance(cle, str) and CHAMPS_SECRETS.search(cle):
+        return MASQUE
+    if isinstance(valeur, dict):
+        return {k: masquer(k, v) for k, v in valeur.items()}
+    if isinstance(valeur, (list, tuple)):
+        return [masquer(None, v) for v in valeur]
+    return valeur
+
+
 class FormatJson(logging.Formatter):
     """Une ligne JSON par enregistrement ; les champs additionnels dont le nom évoque un secret sont masqués."""
 
@@ -49,7 +60,7 @@ class FormatJson(logging.Formatter):
         }
         if record.exc_info:
             ligne["exception"] = self.formatException(record.exc_info)
-        extras = {cle: (MASQUE if CHAMPS_SECRETS.search(cle) else valeur)
+        extras = {cle: masquer(cle, valeur)
                   for cle, valeur in record.__dict__.items() if cle not in CHAMPS_STANDARD}
         if extras:
             ligne["extra"] = extras

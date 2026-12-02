@@ -246,3 +246,13 @@ class RevueIndependanteTests(Base):
             passer_ecriture(self.moi, self.journal, jour(6, 1), "Loyer", [(self.banque, D("40"), D("0")), (self.banque, D("60"), D("0")),
                                                                           (self.loyers, D("0"), D("100"))], cle_idempotence="k")
         self.assertEqual(EcritureComptable.objects.count(), 1)
+
+
+class VerrouDAgenceTests(Base):
+    """D-FIN-9 : l'ouverture d'une période prend le verrou de l'agence avant de vérifier le chevauchement."""
+
+    def test_opening_a_period_takes_the_agency_lock_first(self):
+        from unittest import mock
+        with mock.patch("md_cptable.grand_livre.verrouiller_agence") as verrou:
+            ouvrir_periode(self.moi, jour(1, 1).replace(year=2030), jour(12, 31).replace(year=2030))
+        verrou.assert_called_once_with(self.moi)

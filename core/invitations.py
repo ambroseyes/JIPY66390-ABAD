@@ -14,6 +14,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.politiques import verifier_invitation
+from core.scope import verrouiller_agence
 from core.models import INVITABLE_ROLES, VALIDITE_INVITATION, Invitation, Membre
 
 TAILLE_MAX_JETON = 100
@@ -50,8 +51,9 @@ def inviter(*, organisation, email, role, invite_par):
     jeton = secrets.token_urlsafe(32)
     now = timezone.now()
     with transaction.atomic():
-        verifier_invitation(organisation)       # quota de places, si une règle est branchée (voir core.politiques)
-        Invitation.objects.filter(organisation=organisation, email__iexact=email).en_attente().update(revoquee_le=now)
+        verrouiller_agence(organisation)        # D-SAAS-10 : deux invitations simultanées à la limite ne passent plus toutes les deux
+        Invitation.objects.filter(organisation=organisation, email__iexact=email).en_attente().update(revoquee_le=now)   # d'abord : l'ancienne ne compte plus
+        verifier_invitation(organisation)       # quota de places, si une règle est branchée (voir core.politiques) ; un refus annule la révocation
         invitation = Invitation.objects.create(
             organisation=organisation, email=email, role=role, jeton_hash=hacher(jeton),
             expire_le=now + VALIDITE_INVITATION, invite_par=invite_par)

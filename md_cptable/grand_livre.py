@@ -16,7 +16,7 @@ from django.utils import timezone
 from core.autorisation import peut
 from core.catalogue import COMPTA_CLOTURER, DONNEES_ECRIRE
 from core.pannes import traduire_panne_de_base
-from core.scope import utilisateurs_du_perimetre
+from core.scope import utilisateurs_du_perimetre, verrouiller_agence
 from md_cptable.models import (EcritureComptable, EcritureRefuseeError, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, LigneEcriture,
                                PeriodeComptable)
 
@@ -97,6 +97,7 @@ def ouvrir_periode(auteur, debut: date, fin: date) -> PeriodeComptable:
     if debut > fin:
         raise EcritureRefuseeError("La période est inversée : le début suit la fin.")
     with transaction.atomic():
+        verrouiller_agence(auteur)       # D-FIN-9 : deux ouvertures simultanées ne se croisent plus
         existantes = PeriodeComptable.objects.filter(user__in=utilisateurs_du_perimetre(auteur), debut__lte=fin, fin__gte=debut)
         if existantes.exists():
             raise EcritureRefuseeError("Cette période chevauche une période existante de l'agence.")

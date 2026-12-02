@@ -1,9 +1,11 @@
 from django.urls import path
 
 
-from md_cptable import views
+from md_cptable import views, views_grand_livre
 
 urlpatterns = [
+    path('grand-livre/', views_grand_livre.grand_livre, name='grand_livre'),
+    path('grand-livre/compte/<int:compte_id>/', views_grand_livre.detail_compte, name='detail_compte_grand_livre'),
     path(
         '', 
         views.index_md_comptable, 
