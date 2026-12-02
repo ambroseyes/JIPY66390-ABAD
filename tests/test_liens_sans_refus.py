@@ -24,8 +24,8 @@ LIEN = re.compile(r'href="(/[^"#]*)"')
 MOT_DE_PASSE_DE_TEST = f"Essai-{secrets.token_hex(8)}-Xq9"   # tiré à chaque exécution : aucune valeur de mot de passe dans le dépôt
 
 
-def parcourir_les_liens_depuis_l_accueil(utilisateur):
-    """Suit les liens internes depuis l'accueil ; renvoie (liste des (url, statut) refusés ou en erreur, nombre de pages visitées)."""
+def parcourir(utilisateur):
+    """Suit les liens internes depuis l'accueil ; renvoie la liste des (url, statut) refusés ou en erreur."""
     client = Client(raise_request_exception=False)
     client.force_login(utilisateur)
     file, vus, refus = deque([reverse("index_annones")]), set(), []
@@ -64,17 +64,17 @@ class LiensSansRefusTests(TestCase):
             self.assertIsNotNone(self.utilisateur(role), role)
 
     def test_a_manager_never_sees_a_link_that_leads_to_a_refusal(self):
-        refus, visitees = parcourir_les_liens_depuis_l_accueil(self.utilisateur(Role.GERANT))
+        refus, visitees = parcourir(self.utilisateur(Role.GERANT))
         self.assertGreater(visitees, 100, "le parcours doit atteindre l'essentiel du site")
         self.assertEqual(refus, [])
 
     def test_a_collaborator_never_sees_a_link_that_leads_to_a_refusal(self):
-        refus, visitees = parcourir_les_liens_depuis_l_accueil(self.utilisateur(Role.COLLABORATEUR))
+        refus, visitees = parcourir(self.utilisateur(Role.COLLABORATEUR))
         self.assertGreater(visitees, 100)
         self.assertEqual(refus, [])
 
     def test_a_read_only_member_never_sees_a_link_that_leads_to_a_refusal(self):
-        refus, visitees = parcourir_les_liens_depuis_l_accueil(self.utilisateur(Role.LECTURE_SEULE))
+        refus, visitees = parcourir(self.utilisateur(Role.LECTURE_SEULE))
         self.assertGreater(visitees, 100)
         self.assertEqual(refus, [])
 
@@ -97,11 +97,9 @@ class IndicateurPeutSupprimerTests(TestCase):
 
     def test_only_the_manager_may_delete(self):
         utilisateurs = get_user_model().objects
-        for role, attendu in ((Role.GERANT, True), (Role.COLLABORATEUR, False), (Role.LECTURE_SEULE, False)):
-            with self.subTest(role=role):
-                compte = utilisateurs.filter(membre__role=role).first()
-                self.assertIsNotNone(compte, "la démonstration doit fournir un compte de ce rôle")
-                self.assertIs(self.indicateur(compte), attendu)
+        self.assertIs(self.indicateur(utilisateurs.filter(membre__role=Role.GERANT).first()), True)
+        self.assertIs(self.indicateur(utilisateurs.filter(membre__role=Role.COLLABORATEUR).first()), False)
+        self.assertIs(self.indicateur(utilisateurs.filter(membre__role=Role.LECTURE_SEULE).first()), False)
 
     def test_an_anonymous_visitor_and_an_account_without_membership_may_not_delete(self):
         self.assertIs(self.indicateur(None), False)

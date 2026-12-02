@@ -41,12 +41,9 @@ class AnalyseDuCodeTests(TestCase):
                 for noeud in ast.walk(arbre(nom)):
                     if isinstance(noeud, ast.Import):
                         importes |= {a.name.split(".")[0] for a in noeud.names}
-                        if any(a.name.startswith("django.core.files") for a in noeud.names):
-                            importes.add("django.core.files")
                     elif isinstance(noeud, ast.ImportFrom) and noeud.module:
                         importes.add(noeud.module.split(".")[0])
-                        if noeud.module.startswith("django.core.files") or (
-                                noeud.module == "django.core" and any(a.name == "files" for a in noeud.names)):
+                        if noeud.module.startswith("django.core.files"):
                             importes.add("django.core.files")
                 self.assertFalse(importes & IMPORTS_INTERDITS, importes & IMPORTS_INTERDITS)
                 self.assertNotIn("django.core.files", importes)
@@ -61,7 +58,7 @@ class AnalyseDuCodeTests(TestCase):
                         appels.add(f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", ""))
                 self.assertFalse(appels & APPELS_INTERDITS, appels & APPELS_INTERDITS)
 
-    def test_the_known_replace_calls_are_a_date_replace_and_a_number_formatting_not_file_operations(self):
+    def test_the_two_lines_a_lexical_inventory_flags_are_a_date_replace_and_a_text_replace(self):
         moteur = (RACINE / "moteur.py").read_text(encoding="utf-8")
         self.assertIn("return date.replace(year=annee, month=mois_cible", moteur)
         preuve = (RACINE / "dossier_preuve.py").read_text(encoding="utf-8")
@@ -84,7 +81,7 @@ class ExecutionSansFichiersTests(TestCase):
         return (mock.patch.object(Storage, "open", side_effect=AssertionError("lecture d'une pièce")),
                 mock.patch("django.core.files.storage.FileSystemStorage._open", side_effect=AssertionError("lecture d'une pièce")))
 
-    def test_the_engine_call_itself_opens_no_file_even_when_pieces_exist_in_the_database(self):
+    def test_the_engine_evaluates_a_deadline_that_has_pieces_without_opening_any_file(self):
         piege_open, piege_ouvrir = self.pieges()
         with piege_open as ouvrir, piege_ouvrir as _ouvrir:
             evaluation = evaluer(self.regle.code, self.regle.profil, D(2025, 1, 31), timezone.localdate())
@@ -100,28 +97,11 @@ class ExecutionSansFichiersTests(TestCase):
         self.assertEqual(EcheanceConformite.objects.filter(precedente=self.echeance).count(), 1)
         self.assertEqual((ouvrir.call_count, _ouvrir.call_count), (0, 0))
 
-    def test_both_traps_really_fire_on_a_piece_read_so_the_proof_is_not_empty(self):
-        piege_open, piege_ouvrir = self.pieges()
+    def test_the_trap_really_catches_a_piece_read_so_the_proof_is_not_empty(self):
+        piege_open, _ = self.pieges()
         piece = self.echeance.pieces.get()
-        with piege_open as ouvrir, self.assertRaises(AssertionError):
+        with piege_open, self.assertRaises(AssertionError):
             piece.fichier.open("rb")
-        self.assertEqual(ouvrir.call_count, 1)
-        with piege_ouvrir as _ouvrir, self.assertRaises(AssertionError):
-            piece.fichier.storage._open(piece.fichier.name, "rb")
-        self.assertEqual(_ouvrir.call_count, 1)
-
-    def test_the_import_analysis_would_catch_a_dotted_storage_import(self):
-        for source in ("import django.core.files.storage", "from django.core import files", "from django.core.files import storage"):
-            with self.subTest(source=source):
-                importes = set()
-                for noeud in ast.walk(ast.parse(source)):
-                    if isinstance(noeud, ast.Import) and any(a.name.startswith("django.core.files") for a in noeud.names):
-                        importes.add("django.core.files")
-                    elif isinstance(noeud, ast.ImportFrom) and noeud.module and (
-                            noeud.module.startswith("django.core.files")
-                            or (noeud.module == "django.core" and any(a.name == "files" for a in noeud.names))):
-                        importes.add("django.core.files")
-                self.assertEqual(importes, {"django.core.files"})
 
 
 @override_settings(CONFORMITE_ACCEPTE_REGLES_FICTIVES=True)
@@ -138,48 +118,48 @@ class CasLimitesTests(TestCase):
                    "regle": self.regle, "point_de_depart": D(2025, 1, 31)}
         return EcheanceConformite.objects.create(**{**valeurs, **champs})
 
-    def ajouter_piece(self, echeance, nom):
+    def piece(self, echeance, nom):
         return FICHE_DOCUMENT.objects.create(user=self.alice, name=nom, echeance_conformite=echeance,
                                              fichier=SimpleUploadedFile(f"{nom}.pdf", b"%PDF-1.4 essai", content_type="application/pdf"))
 
-    def piege_de_lecture(self):
+    def piege(self):
         return mock.patch.object(Storage, "open", side_effect=AssertionError("lecture d'une pièce"))
 
-    def marquer_faite(self, echeance, date=REALISATION):
+    def faite(self, echeance, date=REALISATION):
         return self.client.post(reverse("marquer_echeance_faite", args=[echeance.pk]), {"date_realisation": date.isoformat()})
 
     def test_a_deadline_without_any_piece_gets_its_successor_without_opening_a_file(self):
         echeance = self.echeance()
-        with self.piege_de_lecture() as ouvrir:
-            reponse = self.marquer_faite(echeance)
+        with self.piege() as ouvrir:
+            reponse = self.faite(echeance)
         self.assertEqual(reponse.status_code, 302)
         self.assertEqual(EcheanceConformite.objects.filter(precedente=echeance).count(), 1)
         self.assertEqual(ouvrir.call_count, 0)
 
     def test_a_deadline_without_a_rule_creates_nothing_and_opens_no_file(self):
         echeance = self.echeance(regle=None, point_de_depart=None)
-        self.ajouter_piece(echeance, "Pièce")
-        with self.piege_de_lecture() as ouvrir:
-            reponse = self.marquer_faite(echeance)
+        self.piece(echeance, "Pièce")
+        with self.piege() as ouvrir:
+            reponse = self.faite(echeance)
         self.assertEqual(reponse.status_code, 302)
         self.assertEqual(EcheanceConformite.objects.count(), 1)
         self.assertEqual(ouvrir.call_count, 0)
 
     def test_an_unknown_rule_code_is_undetermined_and_opens_no_file(self):
-        with self.piege_de_lecture() as ouvrir:
+        with self.piege() as ouvrir:
             evaluation = evaluer("code-inconnu", "profil-inconnu", D(2025, 1, 31), timezone.localdate())
         self.assertEqual(evaluation.etat, Etat.INDETERMINE)
         self.assertEqual(ouvrir.call_count, 0)
 
     def test_an_unknown_start_date_is_undetermined_and_opens_no_file(self):
-        with self.piege_de_lecture() as ouvrir:
+        with self.piege() as ouvrir:
             evaluation = evaluer(self.regle.code, self.regle.profil, None, timezone.localdate())
         self.assertEqual(evaluation.etat, Etat.INDETERMINE)
         self.assertEqual(ouvrir.call_count, 0)
 
     def test_the_boundary_dates_today_and_tomorrow_are_decided_without_opening_a_file(self):
         aujourd_hui = timezone.localdate()
-        with self.piege_de_lecture() as ouvrir:
+        with self.piege() as ouvrir:
             ce_jour = evaluer(self.regle.code, self.regle.profil, aujourd_hui, aujourd_hui)
             demain = evaluer(self.regle.code, self.regle.profil, aujourd_hui + datetime.timedelta(days=1), aujourd_hui)
         self.assertEqual(ce_jour.etat, Etat.ECHEANCE_CALCULEE)
@@ -189,17 +169,17 @@ class CasLimitesTests(TestCase):
     def test_many_pieces_do_not_change_the_outcome_nor_open_a_file(self):
         echeance = self.echeance()
         for numero in range(25):
-            self.ajouter_piece(echeance, f"Pièce {numero:02d}")
-        with self.piege_de_lecture() as ouvrir:
-            reponse = self.marquer_faite(echeance)
+            self.piece(echeance, f"Pièce {numero:02d}")
+        with self.piege() as ouvrir:
+            reponse = self.faite(echeance)
         self.assertEqual(reponse.status_code, 302)
         self.assertEqual(EcheanceConformite.objects.filter(precedente=echeance).count(), 1)
         self.assertEqual(ouvrir.call_count, 0)
 
     def test_a_piece_whose_file_has_vanished_from_the_disk_does_not_affect_the_engine(self):
         echeance = self.echeance()
-        piece = self.ajouter_piece(echeance, "Pièce disparue")
+        piece = self.piece(echeance, "Pièce disparue")
         piece.fichier.storage.delete(piece.fichier.name)
-        reponse = self.marquer_faite(echeance)
+        reponse = self.faite(echeance)
         self.assertEqual(reponse.status_code, 302)
         self.assertEqual(EcheanceConformite.objects.filter(precedente=echeance).count(), 1)

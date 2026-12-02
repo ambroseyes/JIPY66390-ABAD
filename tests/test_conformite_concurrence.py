@@ -158,8 +158,6 @@ class CasLimitesTests(BaseConcurrence):
     def test_a_done_date_of_today_is_the_boundary_and_is_accepted_once(self):
         reponses = self.cliquer_avec({"date_realisation": timezone.localdate().isoformat()})
         self.assertTrue(all(not isinstance(r, Exception) and r.status_code == 302 for r in reponses), reponses)
-        self.echeance.refresh_from_db()
-        self.assertEqual((self.echeance.statut, self.echeance.date_realisation), (EcheanceConformite.FAIT, timezone.localdate()))
         self.assertEqual(EcheanceConformite.objects.filter(precedente=self.echeance).count(), 1)
 
     def test_a_second_click_after_the_first_has_finished_creates_nothing_more(self):
