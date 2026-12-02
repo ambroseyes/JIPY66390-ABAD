@@ -253,14 +253,14 @@ def _blocs_historique(echeance):
     return blocs
 
 
-def _compter_caracteres_non_dessinables(texte):
+def _caracteres_non_dessinables(texte):
     """Nombre de caractères que `nettoyer` remplacera par « ? » (hors « ? » écrit tel quel et hors caractères de contrôle)."""
     return sum(1 for c in str(texte) if c != "?" and c.encode("cp1252", errors="replace") == b"?")
 
 
 def _avec_avertissement(blocs):
     """Ajoute, en tête et en pied, l'avertissement qui dit combien de caractères le PDF n'a pas pu reproduire (rien s'il n'y en a pas)."""
-    nombre = sum(_compter_caracteres_non_dessinables(texte) for _, texte in blocs)
+    nombre = sum(_caracteres_non_dessinables(texte) for _, texte in blocs)
     if not nombre:
         return blocs
     avertissement = ("gras", AVERTISSEMENT_CARACTERES.format(nombre=nombre))

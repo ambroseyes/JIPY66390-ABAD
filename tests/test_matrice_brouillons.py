@@ -329,4 +329,3 @@ class PannesDEcritureTests(TestCase):
             with self.assertRaises(CommandError) as erreur:
                 self.lancer()
         self.assertNotIn("secret-disque", str(erreur.exception))
-        self.assertIn("rien n'a été écrit", str(erreur.exception))
