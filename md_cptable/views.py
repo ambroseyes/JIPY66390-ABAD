@@ -207,7 +207,8 @@ class ListCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/compte/list-compte.html"
 
     def get(self, request, *args, **kwoargs):
-        cptables = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(request.user))
+        cptables = (FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(request.user))
+                    .select_related("classe_comptable"))
         self.context['cptables'] = cptables
         return render(request, self.template_name, self.context)
 
@@ -555,7 +556,8 @@ class ListOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/opero-diverse/list-od.html"
 
     def get(self, request, *args, **kwoargs):
-        ods = OPERATION_DIVERSE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        ods = (OPERATION_DIVERSE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+               .select_related("compte_cptable", "proprio", "journal"))
         self.context['ods'] = ods
         return render(request, self.template_name, self.context)
 

@@ -5,6 +5,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from core.scope import utilisateurs_du_perimetre
@@ -48,11 +49,10 @@ def index_ged(request):
 # -- classeurs ---------------------------------------------------------------
 @login_required(login_url=LOGIN)
 def liste_classeurs(request):
-    classeurs = _mes_classeurs(request).order_by("name")
-    comptes = {c.pk: FICHE_DOCUMENT.objects.filter(classeur=c).count() for c in classeurs}
+    classeurs = list(_mes_classeurs(request).annotate(nombre_de_documents=Count("documents")).order_by("name"))  # un seul comptage SQL
     return render(request, "md_GD/classeurs.html", {
         "nav_actif": "documents", "classeurs": classeurs,
-        "lignes": [(c, comptes[c.pk]) for c in classeurs],
+        "lignes": [(c, c.nombre_de_documents) for c in classeurs],
     })
 
 
