@@ -16,3 +16,8 @@ Moteur BPMN ou Temporal (exploitation et complexité disproportionnées) ; logiq
 
 ## Déclencheur de réévaluation
 Des processus longs, parallèles ou durables qui dépassent des machines à états simples.
+
+## Mise à jour du 2026-12-01
+Premier code : `core/machine.py` (machines immuables validées à la construction, permission, garde, effet, événement par transition ; état relu sous verrou). Machine de référence : `md_conformite/cycle.py`, **non encore branchée** aux vues. Plan : `docs/architecture/10_CYCLE_DE_VIE.md`.
+
+Le moteur de tâches (`core/taches.py`) applique cette décision : la table `Tache` suit les actions en attente, validées, escaladées ou échouées ; chaque état est une transition de machine. Voir `docs/architecture/11_MOTEUR_AUTONOMIE.md`.

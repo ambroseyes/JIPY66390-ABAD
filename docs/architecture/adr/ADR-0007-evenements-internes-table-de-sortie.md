@@ -16,3 +16,6 @@ Signaux Django seuls (pas de garantie de livraison) ; courtier dès maintenant (
 
 ## Déclencheur de réévaluation
 Livraison vers l'extérieur ou volume qui dépasse un distributeur interne.
+
+## Mise à jour du 2026-12-01
+Premier code : `core/evenements.py`, tables `EvenementMetier` et `LivraisonEvenement`, commande `distribuer_evenements`. Une livraison par abonné (réussie, en échec, abandonnée après 5 tentatives), échec noté par sa classe d'erreur seulement. Aucun planificateur n'est configuré ; aucun événement n'est encore publié par un écran.
