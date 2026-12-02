@@ -20,6 +20,7 @@ urlpatterns = [
     path('relances/', views.liste_relances, name='liste_relances'),
     path('loyers/<int:pk>/relance/<int:niveau>/creer', views.creer_relance, name='creer_relance'),
     path('relances/<int:pk>/modifier', views.modifier_relance, name='modifier_relance'),
+    path('relances/<int:pk>/valider/', views.valider_relance, name='valider_relance'),
     path('relances/<int:pk>/envoyee', views.marquer_relance_envoyee, name='marquer_relance_envoyee'),
     path('relances/<int:pk>/email', views.envoyer_relance_email, name='envoyer_relance_email'),
     path('relances/<int:pk>/relance.pdf', views.telecharger_relance, name='telecharger_relance'),

@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS — état d'avancement de JIPY66390-ABAD
 
-Date : 24 novembre 2026. Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.
+Dernière mise à jour du tableau d'ensemble : 26 novembre 2026 (les sections détaillées sont datées). Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.
 Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLOCKED · DEFERRED_PENDING_DECISION. « DONE » exige une preuve ; « VERIFIED » exige un contrôle indépendant.
 
 ## 1. Mission en cours
@@ -25,18 +25,18 @@ Statuts : NOT_STARTED · IN_PROGRESS · IMPLEMENTED · TESTED · VERIFIED · BLO
 | R1.6 qualité (print, KeyError, `__str__`, README) | **TESTED** : `clean_date_fin` ne plante plus si la date de début manque et n'imprime plus ; `__str__` corrigés sur `FICHE_PHOTO` et `FICHE_INFOS_CONTACT_EXTRANET` ; test générique « aucun `__str__` ne lève » (`tests/test_quality_basics.py`) ; README aligné sur REQ-DEC-09. Suite : 115 OK. **La faute de champ `desigantion` est conservée (la renommer exige une migration).** | — |
 | R1.7 extranet : corriger ou désactiver (S5) | **TESTED — option « désactiver » (D5, option recommandée, confirmée par l'utilisateur le 2026-11-24)** : POST d'inscription → 410, rien modifié, aucun e-mail ; bouton remplacé par un texte ; liste et désinscription conservées (`tests/test_extranet_signup_disabled.py`). Suite : 117 OK | D5 |
 | R1.8 unicités par compte (S4) | **PARTIEL — TESTED pour les modèles qui portent `user`** : classe, type, journal (cptable), prêt (finance), dossier travaux, extranet ; `unique=True` global → `UniqueConstraint(user, champ)`, 4 migrations (assouplissement : toute donnée valide reste valide), formulaires qui refusent le doublon du même compte avec un message (`tests/test_per_account_uniqueness.py`, 5 tests, rouges avant). Migration jouée sur une base peuplée, aller-retour-aller OK (copie jetable ; **aucune donnée réelle testée, D3 reste ouverte**). Suite : 122 OK. **Non fait, exige un modèle de données (D3) : `FICHE_COMPTE_COMPTABLE` (code, désignation) et `FICHE_ECHEANCE` (numéro), qui n'ont pas de `user` direct ; `FICHE_TYPE_TRAVAUX`, `FICHE_PHOTO`, `FICHE_ORDRE_SERVICE`, `COMMONFIELD_*`, `FICHE_DOCUMENT.name` ; retour arrière de la migration impossible si des doublons inter-comptes existent entre-temps.** | D3 |
-| Phase 2 organisation et rôles | DEFERRED_PENDING_DECISION | D2, D3 |
-| Phase 3 piste d'audit | NOT_STARTED | Phase 2 |
-| Phase 4 PostgreSQL, conteneur, sauvegarde, CI | DEFERRED_PENDING_DECISION | D4 |
+| Phase 2 organisation et rôles | **TESTED** (D2 validée le 2026-11-24) : voir la section « Phase 2 » plus bas | — |
+| Phase 3 piste d'audit | **TESTED** (ADR-0006, ajout seul) : voir la section « Phase 3 » plus bas | — |
+| Phase 4 PostgreSQL, conteneur, sauvegarde, CI | R4.1 à R4.4 **TESTED** (suite complète sur PostgreSQL 16, restauration réelle prouvée, CI à six étapes) : voir « Bilan de la Phase 4 » | **fournisseur Scalingo choisi le 2026-11-26** (`DECISION_LOG.md`) ; restent ouverts la région, le plan, le stockage objet, l'e-mail transactionnel, D11 et D12 ; **rien n'est déployé** |
 
 ## 3. Phases conditionnelles
 
 | Phase | Statut | Bloqué par |
 |---|---|---|
-| 5 MOD-00 minimal | BLOCKED | entretiens ; `REGULATORY_MATRIX.md` validée par un juriste (REQ-DEC-05 et 20) |
-| 6 gestion locative | **EN COURS depuis le GO du responsable du 2026-11-24** : locataires, baux, loyers, quittances et relances construits (voir les sections P6.1 à P6.5), **sans entretiens** ; REQ-DEC-02 **non levée** | hypothèses à valider : `docs/entretiens/TRAME_ENTRETIEN_PHASE6.md` |
+| 5 MOD-00 minimal | **TESTED pour tout le code (P5.1 à P5.5)** depuis le GO du 2026-11-26 ; la matrice contient 17 **brouillons non activés** | **validation de la matrice par un juriste** avant la mise en production (REQ-DEC-05 et 20) ; un pilote ; les entretiens |
+| 6 gestion locative | **TESTED** (P6.1 à P6.5, GO du responsable du 2026-11-24), **sans entretiens** ; REQ-DEC-02 **non levée** | hypothèses à valider : `docs/entretiens/TRAME_ENTRETIEN_PHASE6.md` |
 | modules restants (syndic, transaction, état des lieux…) | BLOCKED | entretiens ; aucun GO |
-| 7 automatisation, IA | BLOCKED | MOD-00 en production chez un pilote ; données propres |
+| 7 automatisation, IA | **EN COURS depuis le GO du responsable du 2026-11-26** : P7.1 (relances proposées en brouillon, validation humaine obligatoire) et P7.2 (alerte d'accueil) **TESTED** ; **aucune IA**, aucun planificateur | cadre écrit pour toute IA (fournisseur, lieu de traitement, accord sur les données) ; un pilote en production ; MOD-00 en production |
 
 ## 4. Ce qui existe déjà et est validé (point de départ)
 
@@ -985,3 +985,93 @@ Après la demande « terminer hors Phase 7 » (la Phase 7 reste suspendue, aucun
 | Temps de génération avec 200 pièces non mesuré | **mesuré** (voir ci-dessus) ; aucun changement de code nécessaire | script de mesure, hachage par blocs |
 
 **Reste ouvert, honnêtement** : la suivante détachée n'est pas rattachée automatiquement (rouvrir puis refaire peut en créer une autre) ; le pire cas de temps n'est pas mesuré sur disque froid ; le contenu de la matrice, les entretiens de terrain, la rotation des secrets (SEC-04), le tableau des droits et le choix d'hébergement (D4) restent des actions humaines.
+
+
+## Phase 7, incrément P7.1 : relances de loyer proposées automatiquement, validées par une personne (2026-11-26, GO du responsable)
+
+GO de la Phase 7 donné par le responsable (voir `DECISION_LOG.md`). Périmètre prudent retenu **par défaut** : l'ordre du plan de clôture (relances validées par un humain, puis notifications, puis IA qui suggère) ; **ce premier incrément ne contient aucune IA et n'envoie rien**.
+
+| Ce qui existe | Détail |
+|---|---|
+| Commande `proposer_relances_loyer [--a-blanc]` | pour chaque loyer en retard et chaque niveau que les règles de la P6.5 autorisent, crée un **brouillon** « proposé automatiquement » ; tout-ou-rien (transaction), plafond de 500 par exécution, relançable sans doublon (contrainte de base + point de sauvegarde) |
+| Interrupteur `DJANGO_PROPOSER_RELANCES` | **désactivé par défaut** ; sans lui, la commande refuse d'écrire (seul `--a-blanc` reste permis) ; transmis par le kit de déploiement, à `false` |
+| **Validation humaine obligatoire** | route `valider_relance` : une personne (rôle d'écriture) relit et valide ; **qui et quand** sont conservés ; sans validation, la proposition **ne peut ni être marquée envoyée ni être envoyée par e-mail** (contrôle sous verrou, avant l'envoi) ; **modifier le texte annule la validation** (tracé) ; garantie **en base** : une proposition ne peut pas être « envoyée » sans validation enregistrée |
+| Affichage | la page des relances étiquette « Proposée automatiquement », dit si elle est « Validée » ou « à relire et valider », et n'offre le bouton qu'aux propositions non validées ; le formulaire de relecture affiche un bandeau |
+| Piste d'audit | `proposee` (acteur : aucun, c'est le système), `validee`, `validation_annulee` ; niveau et mode seulement, **aucune donnée personnelle** |
+
+**Preuves.** 49 tests (`tests/test_relances_proposees.py`) en plus des 60 de la P6.5, qui passent toujours ; **30 sabotages détectés** (garde-fous d'envoi retirés, validation écrasée ou non annulée, proposition pré-validée ou non marquée, règles d'éligibilité ou transaction ou plafond retirés, interrupteur par défaut activé, import de la fonction d'envoi, contrainte de base supprimée, étiquettes retirées…), dont celui du point de sauvegarde, détectable **seulement sur PostgreSQL** (vérifié sur un vrai PostgreSQL 16). Quatre sabotages d'abord non détectés ont conduit à renforcer les tests (doublon concurrent réel, analyse des imports, contrainte réellement retirée).
+
+**Ce que ce premier incrément ne fait PAS, dit tel quel :**
+- **Aucune IA** : le cadre écrit (fournisseur, lieu de traitement, accord sur les données) n'existe pas, donc rien n'est branché.
+- **Aucun planificateur** : personne ne lance la commande ; il faudra un cron, une fois le pilote et le cadre d'usage décidés.
+- **Aucun pilote en production** : le plan de clôture le demande pour la Phase 7 ; la Phase 5 n'y est pas non plus.
+- Le second rappel n'est proposé qu'**après** qu'une personne a envoyé le premier et que 7 jours ont passé : le système ne peut donc jamais enchaîner deux relances sans geste humain.
+- Les textes restent des brouillons **non validés juridiquement** ; une validation « humaine » est un clic de relecture, **pas** une garantie juridique ; tout rôle d'écriture peut valider (pas de double validation) ; un seul interrupteur global (pas de choix par agence) ; pas de notification (l'alerte d'accueil des propositions à valider est faite : voir P7.2 ci-dessous) ; l'envoi par e-mail reste désactivé par défaut (SEC-04).
+- Les conditions du `DECISION_LOG` restent **non levées** : matrice validée par un juriste, entretiens, rotation des secrets, hébergement.
+
+
+### Phase 7, incrément P7.2 : l'accueil signale les propositions à valider (2026-11-26)
+
+L'accueil affiche, dans « à préparer » (ce n'est pas une urgence), une ligne **« N relance(s) proposée(s) automatiquement à valider »** avec la phrase « Rien n'est envoyé tant qu'une personne ne l'a pas relue et validée » et le bouton « Relire et valider » vers la page des relances. Sont comptées : les propositions en brouillon, non validées, dont le loyer est **encore en retard** (échu strictement avant aujourd'hui et non soldé) ; un brouillon manuel, une proposition validée ou un loyer soldé entre-temps n'y sont pas. Cloisonnement par agence ; une seule requête de comptage (le nombre de requêtes ne grandit pas avec le nombre de propositions).
+
+**Preuves.** 22 tests (`tests/test_home_relances_proposees.py`), les 143 tests existants de l'accueil, des loyers et des relances passent toujours ; 12 sabotages détectés (validées ou manuelles comptées, loyer non échu ou soldé compté, agence non cloisonnée, ligne devenue « urgente », pluriel ou lien ou libellé faux, phrase rassurante perdue, une requête par proposition, limite « aujourd'hui »). Un sabotage d'abord non détecté (loyer dont la date a été repoussée) a conduit à trois tests de limites.
+
+**Limites.** Pas de notification par e-mail ni de rappel ; la ligne reste tant qu'une personne n'a pas validé ou supprimé le brouillon ; aucun planificateur ne crée les propositions ; aucune IA.
+
+
+### Phase 7, incrément P7.3 : commande planifiable sans bruit, et cadre écrit pour l'IA (2026-11-26)
+
+**Option `--si-active`** de `proposer_relances_loyer` : tant que `DJANGO_PROPOSER_RELANCES` n'est pas « true », la commande **sort sans erreur et sans rien écrire** en disant comment l'activer, au lieu d'échouer chaque jour dans un planificateur ; activée, elle fait le travail normalement ; `--a-blanc` est inchangé ; sans l'option, la commande refuse toujours bruyamment. 5 tests de plus (54 au total pour la Phase 7), **6 sabotages détectés**. **Aucun planificateur n'est installé** : un cron de l'hébergeur lancerait `python manage.py proposer_relances_loyer --si-active` ; la syntaxe propre à Scalingo est à vérifier dans sa documentation (non lue ici).
+
+**`docs/ops/CADRE_IA.md`** : modèle de **cadre écrit pour toute IA**, critère de sortie de la Phase 7. Il rappelle les invariants déjà appliqués par le code (une IA suggère, une personne décide ; aucun envoi ni décision automatique ; fonction coupée par défaut ; audit sans donnée personnelle), liste **12 décisions à prendre, toutes laissées « À REMPLIR »**, propose des garde-fous techniques **non construits** (passerelle unique, liste blanche de champs, plafonds, sortie toujours en brouillon, journalisation sans contenu, panne sans conséquence) et interdit de brancher un fournisseur tant que le cadre n'est pas signé. **Aucune IA n'est branchée ; rien n'est affirmé sur le plan juridique.**
+
+**Reste, dit tel quel :** le cadre est à remplir et à signer par toi (et un juriste ou délégué à la protection des données) ; aucun pilote en production ; les notifications par e-mail restent bloquées par SEC-04.
+
+
+### Sécurité : balayage de toutes les routes à identifiant (2026-11-26)
+
+**Constat avant de commencer.** Le dépôt contenait déjà, pour la mission « renforcement de la sécurité » : refus par défaut des rôles et filtres de compte par vue (S1 à S3 de `SECURITY_AUDIT.md`, traités), suppressions en POST avec CSRF, confirmation, rôle et piste d'audit (D9), limitation des connexions, comptes désactivés refusés, stockage privé des documents, validation de la taille et de l'extension. Aucun test ne parcourait **toutes** les routes depuis un autre compte.
+
+**Ajout : `tests/test_balayage_inter_comptes.py`** (8 tests). Alice possède 2 objets de **chaque** modèle de l'application (marqueurs uniques) ; Bob (autre compte) puis un visiteur anonyme demandent **chacune des routes à identifiant** (255 routes dont l'adresse est analysable, GET puis POST). Violations recherchées : donnée d'Alice visible, fichier servi, **modification de la moindre ligne métier**, e-mail envoyé, erreur 500 (identifiants 0 et 999999). Chaque route est jouée dans un point de sauvegarde annulé : une faille ne fausse pas les suivantes. Un témoin vérifie que le détecteur voit les données quand le propriétaire les demande.
+
+**Résultat : aucune faille trouvée** par ce balayage sur l'état actuel. **7 sabotages détectés** (filtre de compte retiré sur locataires, baux, loyers, téléchargement GED, suppression d'un prêt, suppression d'un dossier de travaux ; connexion et filtre retirés sur le téléchargement pour un visiteur).
+
+**Limites, dites telles quelles.** Seuls les identifiants 1 et 2 (ceux d'Alice) et 0 et 999999 sont essayés ; les routes à expression régulière ou à paramètre autre qu'entier ne sont pas balayées (un paramètre texte reçoit « x ») ; un objet qui n'existe qu'après une étape préalable (par exemple une invitation à jeton) n'est pas couvert ; aucune donnée de lecture non textuelle (contenu d'un fichier) n'est comparée, seul le fait qu'un fichier soit servi compte ; le rôle de Bob est celui d'un nouveau gérant de sa propre agence (pas un rôle restreint de la même agence : cas couvert par `tests/test_roles.py`). Ce test ne remplace pas une relecture humaine ni un test d'intrusion.
+
+**Écarts de la mission restés ouverts** (non traités ici, à décider un par un) : en-têtes de sécurité (CSP, Referrer-Policy, Permissions-Policy) ; durée de vie et inactivité des sessions ; contrôle de la **signature réelle** des fichiers (S14) et analyse antivirus ; authentification à deux facteurs ; politique de conservation des données.
+
+
+### Données, incrément D1 : débit et crédit des opérations diverses en décimal (2026-11-26)
+
+**Avant :** deux colonnes de texte libre ; seul le formulaire contrôlait (B2-C), la base acceptait « abc », deux montants ou aucun.
+**Maintenant :** `DecimalField(12, 2)` pour le débit et le crédit, minimum un centime, et **contrainte en base** `operation_diverse_un_seul_montant_positif` (un montant au débit OU au crédit, jamais les deux, jamais aucun, strictement positif).
+
+- **Une seule règle de lecture** (`md_cptable/controle_montants.py`) partagée par le formulaire, la commande de contrôle et la migration : virgule ou point, espaces de milliers (y compris insécables), 10 chiffres et 2 décimales au plus, zéro refusé. Un message d'erreur n'affiche **jamais** la valeur reçue, seulement le motif.
+- **Commande en lecture seule `controler_montants_operations`** : dit combien d'opérations sont lisibles et liste, par motif, les identifiants de celles qui ne le sont pas. Elle ne modifie rien ; elle sort en erreur s'il y a une anomalie. **À lancer sur chaque base réelle avant de migrer.**
+- **Migration `md_cptable.0008_montants_decimaux`** : contrôle et normalise d'abord les valeurs existantes, puis **REFUSE de s'appliquer** s'il reste une valeur illisible, deux montants ou aucun montant (rien n'est effacé, rien n'est deviné ; une seule transaction, la base reste telle qu'elle était), puis change le type, puis ajoute la contrainte. **Retour arrière** testé : les colonnes redeviennent du texte, mêmes valeurs à deux décimales (« 150 » devient « 150.00 »), la contrainte disparaît.
+- Adaptés : le formulaire (renvoie un décimal), la fabrique de tests (valeur par défaut valide pour ce modèle), les données de démonstration (plus de texte vide).
+
+**Effet sur l'existant :** une base qui contient une opération avec deux montants, aucun montant ou un texte illisible **ne migrera pas** tant que ces opérations n'ont pas été corrigées depuis l'application. C'est voulu (rien n'est perdu), mais cela peut bloquer un déploiement : lancer la commande de contrôle avant. **Non vérifié :** une base réelle de production (aucune n'existe à ce jour).
+
+**Preuves :** 33 tests (rouges avant le code), dont migration sur des données de l'ancien schéma, refus avec identifiants et sans valeur, retour arrière, contrainte vérifiée par la base ; **14 sabotages détectés** (contrainte retirée ou affaiblie, refus supprimé, lignes en anomalie supprimées, normalisation retirée, zéro accepté, trois décimales, espaces insécables, virgule, deux montants ou aucun non détectés, commande qui n'échoue plus, qui affiche les valeurs, qui écrit) ; un 15ᵉ (le formulaire qui renvoie du texte) est **équivalent** (Django reconvertit en décimal à l'enregistrement) et écarté.
+
+**Décisions du responsable le 2026-11-26 :** codes comptables numériques (D3 : rien à migrer) ; propriétaire avec opérations : **archivé** (D5 : incrément à concevoir, non commencé). **Reste ouvert :** D2 (taux et montant d'un ordre de service), D4 (unicités globales), D5 (archivage), D6 à D9.
+
+
+### Données, incrément D2 : taux, honoraires et montant d'un ordre de service en décimal (2026-11-26)
+
+**Avant :** `taux_interet` (prêt), `taux_ht`, `taux_tva`, `honoraire_ht_rech_locat`, `honoraire_ht_etat_lieu` (mandat) en **texte libre** (« 12%, 1.123%, etc… ») ; `montant_os` (ordre de service) en **entier**, donc sans centimes. Les deux honoraires n'étaient **pas dans ma première mesure** (D2 du rapport) : je les ai trouvés en lisant le code et je les ai ajoutés.
+**Maintenant :** taux en décimal de **0 à 100** (3 décimales) ; honoraires et montant d'ordre de service en décimal **positif ou nul** (2 décimales, 10 chiffres) ; **contraintes en base** sur chaque colonne (`pret_taux_entre_0_et_100`, `autre_infos_*`, `ordre_service_montant_positif_ou_nul`).
+
+**Hypothèses métier, à confirmer par toi :** un taux est un **pourcentage** ; un honoraire et un montant d'ordre de service sont des **montants en euros** ; **zéro est permis** (« 0 € hors taxes » figure dans le modèle de mandat imprimé).
+
+- **Une règle de lecture** (`core/lecture_valeurs.py`) partagée par les formulaires, la commande de contrôle et les trois migrations : virgule ou point, espaces (dont insécables), unité finale « % » ou « € / EUR / euros ». Un message ne contient jamais la valeur reçue, seulement le motif (illisible, hors des bornes, négatif, absent).
+- **Commande en lecture seule `controler_valeurs_financieres`** : par table, colonne et motif, les identifiants des lignes qui ne sont pas lisibles ; sort en erreur s'il y en a. **À lancer sur chaque base réelle avant de migrer.**
+- **Migrations** `md_finance.0006_taux_decimal`, `md_reg.0005_taux_honoraires_decimaux`, `md_travaux.0006_montant_os_decimal` : contrôlent d'abord, **REFUSENT de s'appliquer** s'il reste une valeur illisible, hors des bornes, négative ou (pour un champ obligatoire) absente ; rien n'est effacé ni deviné ; une seule transaction par migration. Les vides facultatifs du mandat deviennent NULL. **Retour arrière** testé : colonnes de nouveau en texte (mêmes valeurs ; `montant_os` revient entier, les centimes saisis depuis sont arrondis : à connaître avant de revenir en arrière).
+- Adaptés : formulaires du prêt et du mandat (lecture partagée, erreur sans répéter la saisie), fabrique des tests « ancien schéma », test d'un ancien chantier qui fabriquait un prêt avec un taux de remplissage non numérique (c'était un cas que la nouvelle migration refuse, à raison).
+
+**Effet sur l'existant :** un prêt dont le taux est un texte non numérique (« taux fixe 2% »), un taux supérieur à 100, un taux vide, un honoraire négatif ou un montant d'ordre de service négatif **bloque la migration** tant qu'il n'est pas corrigé depuis l'application. **Non vérifié :** une base réelle (aucune n'existe à ce jour).
+
+**Défaut trouvé en chemin dans mon propre nettoyage de tests :** un `TransactionTestCase` qui fabrique des données « ancien schéma » laissait derrière lui les lignes des tables **sans propriétaire** (types de travaux, biens…) ; elles polluaient les tests suivants. Le nettoyage mémorise désormais l'existant et supprime exactement ce que le test a créé. **Révélateur de D4 :** ces tables ont des unicités globales (`FICHE_TYPE_TRAVAUX.designation`, `FICHE_ORDRE_SERVICE.email_destinataire`) qui empêchent même de fabriquer deux lignes.
+
+**Preuves :** 41 tests (écrits avant le code) ; **24 sabotages détectés** (bornes, décimales, unités, négatif, absent, refus supprimé, absence de réécriture, résumé, contraintes retirées ou affaiblies sur les trois tables, contrôle d'une colonne retiré, formulaire qui répète la valeur, commande qui n'échoue plus, qui affiche les valeurs, qui écrit) ; un sabotage visait du **code mort** (branche « taux vide » du formulaire, jamais atteinte car le champ est obligatoire) : la branche est supprimée.

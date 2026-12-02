@@ -106,17 +106,22 @@ PUBLIC_SIGNUP = _env_bool('DJANGO_PUBLIC_SIGNUP', 'true' if (DEMO_MODE or DEBUG)
 # dans la console du serveur plutôt que de partir vers de vraies boîtes.
 EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or (
     'django.core.mail.backends.console.EmailBackend' if DEMO_MODE else 'django.core.mail.backends.smtp.EmailBackend')
-EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST') or 'smtp.gmail.com'
 EMAIL_TIMEOUT = 10  # secondes : un serveur de messagerie muet ne doit jamais garder une transaction (et son verrou) ouverte sans limite
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-EMAIL_PORT = 587
+try:
+    EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT') or '587')
+except ValueError as exc:
+    raise RuntimeError("DJANGO_EMAIL_PORT doit être un entier (numéro de port).") from exc
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER or 'webmaster@localhost'
 
 # Relances de loyer : l'envoi réel par e-mail à un locataire est DÉSACTIVÉ par défaut (tant que la rotation des secrets
 # SEC-04 n'est pas faite, aucun message ne doit partir vers de vraies boîtes). Sans lui, une relance se télécharge en PDF.
 RENT_REMINDER_EMAIL_ENABLED = _env_bool('DJANGO_RENT_REMINDER_EMAIL', 'false')
+# Phase 7 (P7.1) : proposition automatique de relances EN BROUILLON (jamais envoyées, validation humaine obligatoire). Désactivée par défaut.
+RELANCES_AUTOMATIQUES_ACTIVES = _env_bool('DJANGO_PROPOSER_RELANCES', 'false')
 
 
 
@@ -210,6 +215,17 @@ STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT') or BASE_DIR / 'staticfil
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media')
+
+# Fichiers téléversés : disque local par défaut, ou stockage objet S3 (D4, Scalingo : le disque d'un conteneur est éphémère).
+from src.stockage import sorte_de_stockage, stockages_depuis_env
+
+FICHIERS_STOCKAGE = sorte_de_stockage(os.environ)
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+if FICHIERS_STOCKAGE == 's3':
+    STORAGES.update(stockages_depuis_env(os.environ))
 
 #=================================== Default primary key field type
 

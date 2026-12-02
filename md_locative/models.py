@@ -245,6 +245,11 @@ class RelanceLoyer(models.Model):
     mode_envoi = models.CharField("Mode d'envoi", max_length=10, choices=MODES, blank=True, default="")
     date_envoi = models.DateField("Date d'envoi", null=True, blank=True)
     cree_le = models.DateTimeField("Créée le", auto_now_add=True)
+    # Phase 7 (P7.1) : un brouillon peut être PROPOSÉ automatiquement ; il ne peut alors être envoyé qu'après validation par une personne.
+    proposee_automatiquement = models.BooleanField("Proposée automatiquement", default=False, editable=False)
+    validee_le = models.DateTimeField("Validée le", null=True, blank=True, editable=False)
+    validee_par = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", editable=False,
+                                    verbose_name="Validée par")
 
     class Meta:
         ordering = ["echeance_id", "niveau"]
@@ -253,6 +258,13 @@ class RelanceLoyer(models.Model):
             models.CheckConstraint(condition=models.Q(niveau__in=[1, 2]), name="relance_loyer_niveau_connu"),
             models.CheckConstraint(condition=models.Q(statut="brouillon") | models.Q(date_envoi__isnull=False),
                                    name="relance_loyer_envoyee_a_une_date"),
+            # Garde-fou de la Phase 7 : une proposition automatique n'est jamais « envoyée » sans validation humaine enregistrée.
+            models.CheckConstraint(condition=models.Q(statut="brouillon") | models.Q(proposee_automatiquement=False)
+                                   | models.Q(validee_le__isnull=False),
+                                   name="relance_loyer_proposee_envoyee_validee"),
+            models.CheckConstraint(condition=models.Q(validee_le__isnull=True, validee_par__isnull=True)
+                                   | models.Q(validee_le__isnull=False, validee_par__isnull=False),
+                                   name="relance_loyer_validation_complete"),
         ]
 
     def __str__(self):

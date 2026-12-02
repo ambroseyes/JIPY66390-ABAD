@@ -1,6 +1,14 @@
+from decimal import Decimal
+
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 from md_locative.models import (TYPE_BAIL, FICHE_PROPRIETAIRE_locat)
+
+TAUX = dict(max_digits=6, decimal_places=3, null=True, blank=True, db_index=True,
+            validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))])
+HONORAIRE = dict(max_digits=12, decimal_places=2, null=True, blank=True, db_index=True,
+                 validators=[MinValueValidator(Decimal("0"))])
 
 
 
@@ -80,20 +88,28 @@ class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle
     mandataire_rech_loc = models.BooleanField(
         "Mandataire de recherche locataire",
         default=False, null=True, blank=True, db_index=True)
-    taux_ht = models.CharField("Taux HT", max_length = 150, 
-                null=True, blank=True, db_index=True)
+    taux_ht = models.DecimalField("Taux HT (en %)", **TAUX)
     base_calcul = models.CharField("Base de calcul", 
         max_length=50, null=True, blank=True, db_index=True)
-    taux_tva = models.CharField("Taux TVA", max_length=50, 
-                null=True, blank=True, db_index=True)
-    honoraire_ht_rech_locat = models.CharField("Honoraire de recherche du locataire", 
-        max_length=50, null=True, blank=True, db_index=True)
-    honoraire_ht_etat_lieu = models.CharField("Honoraire HT état des lieux", 
-        max_length=50, null=True, blank=True, db_index=True)
+    taux_tva = models.DecimalField("Taux TVA (en %)", **TAUX)
+    honoraire_ht_rech_locat = models.DecimalField("Honoraire de recherche du locataire (en €)", **HONORAIRE)
+    honoraire_ht_etat_lieu = models.DecimalField("Honoraire HT état des lieux (en €)", **HONORAIRE)
     superficie = models.CharField("Superficie", max_length=50, 
                 null=True, blank=True, db_index=True)
     zone = models.CharField("Zone", max_length=50, 
                 null=True, blank=True, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(taux_ht__isnull=True) | models.Q(taux_ht__gte=0, taux_ht__lte=100),
+                                   name="autre_infos_taux_ht_entre_0_et_100"),
+            models.CheckConstraint(condition=models.Q(taux_tva__isnull=True) | models.Q(taux_tva__gte=0, taux_tva__lte=100),
+                                   name="autre_infos_taux_tva_entre_0_et_100"),
+            models.CheckConstraint(condition=models.Q(honoraire_ht_rech_locat__isnull=True) | models.Q(honoraire_ht_rech_locat__gte=0),
+                                   name="autre_infos_honoraire_recherche_positif"),
+            models.CheckConstraint(condition=models.Q(honoraire_ht_etat_lieu__isnull=True) | models.Q(honoraire_ht_etat_lieu__gte=0),
+                                   name="autre_infos_honoraire_etat_lieux_positif"),
+        ]
 
     def __str__(self):
         return "Infos supplémentaire du mandat {0}".format(

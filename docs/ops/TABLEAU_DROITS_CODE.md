@@ -123,3 +123,50 @@ c'est déjà un partage : **ne commencez pas avant que la section 1 soit à « o
 Le blocage de D7 pour les droits est levé quand **chaque ligne** de la section 1 est à « oui » ou « sans objet », **et** que les
 sections 2 et 3 n'ont plus de ligne « source inconnue » non traitée. C'est vous qui le déclarez ; ce document ne le fait pas.
 La rotation des secrets (`docs/ops/ROTATION_SECRETS.md`) et le choix de l'hébergement (D4) restent des conditions séparées.
+
+---
+
+## 8. Réponses du responsable du 26/11/2026, et constats du même jour
+
+**Déclarations** (réponses en session, non étayées par une pièce à ce jour) :
+
+| Question | Réponse déclarée | Effet sur le tableau |
+|---|---|---|
+| Les trois identités Git (`ambroseyes`, `Ambrose-Yves`, `Ambrose-Yves TOUKO`) sont-elles la même personne ? | **Oui, toutes moi** | Constat : aucune autre identité n'apparaît dans l'historique (119 + 34 + 15 commits, toutes branches). |
+| Qui a écrit le code importé le 15/10/2022 (246 fichiers, 19 847 lignes) ? | **Moi seul, hors de tout contrat** | Section 1 : toutes les parties de 2022 passent à « écrit par moi seul, hors contrat » ; le code de 2026 aussi. **Statut proposé : « sans objet » (déclaré)**. |
+| Accès en écriture de `komsihon` au dépôt | **Garder l'accès** | Rôle à noter ci-dessous ; cette personne devra recloner après la rotation (SEC-04) et, si elle contribue, signer l'accord du § 5 **avant** sa première contribution. |
+| Origine des images | **Mélange** (créées pour le projet, achetées, inconnues) | Tri fichier par fichier : `docs/ops/INVENTAIRE_VISUELS.csv`. |
+
+**Point à réconcilier avant de déclarer la section 1 levée.** Le dossier stratégique (`RIGHTS_CLARIFICATION_DOSSIER.md`, dépôt
+documentaire, hors Git) relève une lettre du 12/04/2025 d'une société tierce indiquant que le projet « a été entièrement réglé selon
+notre accord initial » et demandant l'accès au code. La réponse « hors de tout contrat » et cette lettre ne disent pas la même chose.
+Il est possible que la lettre ne concerne que les dépôts Vue et FastAPI, ou une prestation postérieure à 2022 : c'est à établir par
+une pièce, ou par le juriste. **Tant que ce point n'est pas réglé, la section 1 reste « déclarée », pas « levée »** ; c'est vous qui
+la déclarerez levée (§ 7).
+
+**Constats sur les bibliothèques (§ 3), en-têtes lus le 26/11/2026 :**
+
+| Fichier | Constat |
+|---|---|
+| `bootstrap.min.css`, `bootstrap.min.js` | Bootstrap **4.4.1**, MIT, en-tête présent |
+| `jquery.min.js` | jQuery **3.4.1**, licence jQuery (MIT), en-tête présent |
+| `htmx.min.js` | htmx **1.8.0**, **aucun en-tête de licence** dans le fichier minifié : ajouter la mention BSD-2 dans la liste des composants tiers |
+| `fontawesome.css` | Font Awesome **Free** 5.15.4, mention d'attribution présente |
+| `all.min.css` | même bibliothèque, **sans** la mention d'attribution : si seul ce fichier est servi, l'attribution CC BY 4.0 des icônes manque |
+| `slick/` | Slick **1.8.0** (Ken Wheeler), MIT |
+
+Remarque : les versions de Bootstrap 4.4.1 et jQuery 3.4.1 sont anciennes (failles publiées corrigées dans les versions suivantes) :
+c'est un sujet de sécurité, pas de droits, à suivre dans `docs/audit/03_SECURITY_AUDIT.md`.
+
+**Constats sur les visuels (§ 2) :** les dossiers `md_reg/static/img` et `annonces/static/img` sont **identiques fichier pour fichier**
+(même empreinte) : un seul tri suffit. Les noms (`image-28@2x.png`, `vector-132@2x.svg`, `wrapper-logo-text@2x.svg`) sont ceux d'un
+**export de maquette** : l'origine réelle dépend de la maquette et de ce qu'on y a importé. Dix fichiers portent le nom d'icônes
+**Akar Icons** (jeu publié sous MIT, à confirmer) ; un fichier porte un numéro de catalogue et la marque d'un détourage remove.bg
+(probablement une banque d'icônes). Tri : 274 lignes dans `INVENTAIRE_VISUELS.csv`, dont 244 « à trier ».
+
+**Pour lever le blocage (rappel du § 7, à cocher par vous) :**
+- [ ] Lettre du 12/04/2025 réconciliée avec la réponse « hors contrat » (pièce ou avis du juriste)
+- [ ] Rôle de `komsihon` noté ici : ……
+- [ ] `INVENTAIRE_VISUELS.csv` : plus aucune ligne « inconnue » non traitée (remplacée ou retirée)
+- [ ] Mention BSD-2 de htmx et attribution Font Awesome ajoutées à une liste des composants tiers
+- [ ] Liste des licences Python produite (`pip-licenses`, § 4) : **non faite le 26/11/2026** (commande refusée par la politique d'outils de la session)

@@ -13,19 +13,19 @@
         <section class="xi-type" aria-labelledby="type-particulier">
             <h2 id="type-particulier">Particulier</h2>
             <p>Créez un compte particulier et gérez vos biens.</p>
-            <button type="button" class="xi-detail" id="modal-particulier">Détails &gt;</button>
+            <button type="button" class="xi-detail" id="modal-particulier" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte particulier">Détails &gt;</button>
             <a class="xi-bouton-rouge" href="{% url 'accounts_register_particulier' %}">Inscrivez-vous</a>
         </section>
         <section class="xi-type" aria-labelledby="type-pro">
             <h2 id="type-pro">Professionnel</h2>
             <p>Créez un compte professionnel. Centralisez et optimisez la gestion des biens de vos clients.</p>
-            <button type="button" class="xi-detail" id="modal-pro">Détails &gt;</button>
+            <button type="button" class="xi-detail" id="modal-pro" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte professionnel">Détails &gt;</button>
             <a class="xi-bouton-rouge" href="{% url 'accounts_register_pro' %}">Inscrivez-vous</a>
         </section>
         <section class="xi-type" aria-labelledby="type-entrep">
             <h2 id="type-entrep">Entreprise</h2>
             <p>Créez un compte entreprise. Administrez les biens de vos clients, vos vendeurs et toutes vos partie prenantes.</p>
-            <button type="button" class="xi-detail" id="modal-entrep">Détails &gt;</button>
+            <button type="button" class="xi-detail" id="modal-entrep" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte entreprise">Détails &gt;</button>
             <a class="xi-bouton-rouge" href="{% url 'accounts_register_entrep' %}">Inscrivez-vous</a>
         </section>
     </div>

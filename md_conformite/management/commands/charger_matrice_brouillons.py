@@ -27,7 +27,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         """Importe les brouillons ; toute erreur de données ou de base devient une CommandError claire."""
         try:
-            resultat = matrice_brouillons.importer(matrice_brouillons.lire_donnees(options["fichier"]), a_blanc=options["a_blanc"])
+            resultat = matrice_brouillons.importer_brouillons(matrice_brouillons.lire_donnees(options["fichier"]), a_blanc=options["a_blanc"])
         except ValueError as erreur:
             raise CommandError(str(erreur)) from erreur
         except DatabaseError as erreur:

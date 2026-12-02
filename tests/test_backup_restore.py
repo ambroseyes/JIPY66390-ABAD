@@ -296,7 +296,7 @@ class DrillHelpersTests(unittest.TestCase):
     POSITIONS = {1: "pg_dump --version", 2: "interrogation du serveur", 3: "CREATE DATABASE", 6: "migration (manage)",
                  7: "jeu d'exemple (manage)", 8: "sauvegarde (script)"}
 
-    def echouer_au_sous_processus(self, position, erreur):
+    def lancer_main_avec_echec_au_sous_processus(self, position, erreur):
         import contextlib
         import io
         import unittest.mock as mock
@@ -317,24 +317,84 @@ class DrillHelpersTests(unittest.TestCase):
             code = self.drill.main()
         return code, sortie.getvalue(), flux_erreur.getvalue(), len(appels)
 
-    def test_every_subprocess_failing_with_an_io_error_ends_cleanly_without_a_traceback_or_the_password(self):
+    def test_a_failure_to_launch_any_of_the_first_listed_subprocesses_ends_cleanly_without_a_traceback_or_the_password(self):
         erreurs = (FileNotFoundError(2, "No such file or directory", "/var/interne/outil"),
-                   PermissionError(13, "Permission denied", "/var/interne/outil"))
+                   PermissionError(13, "Permission denied", "/var/interne/outil"),
+                   subprocess.TimeoutExpired(["/var/interne/outil"], 5))
         for position, nom in self.POSITIONS.items():
             for erreur in erreurs:
                 with self.subTest(sous_processus=nom, erreur=type(erreur).__name__):
-                    code, sortie, flux_erreur, appels = self.echouer_au_sous_processus(position, erreur)   # une exception ici = test en échec
+                    code, sortie, flux_erreur, appels = self.lancer_main_avec_echec_au_sous_processus(position, erreur)   # une exception ici = test en échec
                     self.assertEqual(appels, position, "le sous-processus visé n'a pas été atteint")
                     self.assertEqual(code, 2 if position <= 2 else 1)
                     self.assertTrue((sortie + flux_erreur).strip(), "le script doit expliquer ce qui s'est passé")
                     self.assertNotIn("mdp-fictif", sortie + flux_erreur)
                     self.assertNotIn("Traceback", sortie + flux_erreur)
 
+    def lancer_main_avec(self, faux_run, **autres_patchs):
+        """Lance main() avec un `subprocess.run` simulé ; renvoie (code, sortie, erreur, noms des commandes appelées)."""
+        import contextlib
+        import io
+        import unittest.mock as mock
+        appels = []
+
+        def run(commande, *args, **kwargs):
+            appels.append(commande)
+            return faux_run(len(appels), commande)
+
+        self.drill.failures.clear()
+        self.addCleanup(self.drill.failures.clear)
+        sortie, flux_erreur = io.StringIO(), io.StringIO()
+        patchs = [mock.patch.dict(os.environ, {"DJANGO_DATABASE_URL": self.URL}), mock.patch.object(self.drill.subprocess, "run", side_effect=run)]
+        patchs += [mock.patch.object(self.drill.tempfile, nom, side_effect=erreur) for nom, erreur in autres_patchs.items()]
+        with contextlib.ExitStack() as pile:
+            for patch in patchs:
+                pile.enter_context(patch)
+            pile.enter_context(contextlib.redirect_stdout(sortie))
+            pile.enter_context(contextlib.redirect_stderr(flux_erreur))
+            code = self.drill.main()
+        return code, sortie.getvalue(), flux_erreur.getvalue(), appels
+
+    @staticmethod
+    def reponse(stdout="", returncode=0):
+        from types import SimpleNamespace
+        return SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
+
+    def test_a_temporary_folder_that_cannot_be_created_ends_cleanly_before_any_database_is_created(self):
+        def faux(numero, commande):
+            return self.reponse("pg_dump (PostgreSQL) 16.4" if numero == 1 else "160000")
+        code, sortie, erreur, appels = self.lancer_main_avec(faux, mkdtemp=PermissionError(13, "Permission denied", "/var/interne/tmp"))
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", sortie + erreur)
+        self.assertNotIn("/var/interne", sortie + erreur)
+        self.assertIn("dossier temporaire", sortie + erreur)
+        self.assertEqual(len(appels), 2, "aucune base ne doit être créée avant d'avoir un dossier de travail")
+
+    def test_a_backup_that_prints_nothing_is_reported_not_crashed_on(self):
+        def faux(numero, commande):
+            if numero == 1:
+                return self.reponse("pg_dump (PostgreSQL) 16.4")
+            if "backup.sh" in " ".join(map(str, commande)):
+                return self.reponse(stdout="")          # sortie 0 mais aucun chemin de sauvegarde
+            return self.reponse("160000")
+        code, sortie, erreur, _ = self.lancer_main_avec(faux)
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", sortie + erreur)
+        self.assertNotIn("IndexError", sortie + erreur)
+        self.assertIn("aucun chemin", sortie + erreur)
+
+    def test_a_timeout_message_is_clear_names_no_command_and_leaks_no_password(self):
+        code, sortie, erreur, _ = self.lancer_main_avec_echec_au_sous_processus(2, subprocess.TimeoutExpired(["psql", "--secret"], 5))[:4]
+        self.assertEqual(code, 2)
+        self.assertIn("délai", (sortie + erreur).lower())
+        self.assertNotIn("--secret", sortie + erreur)
+        self.assertNotIn("mdp-fictif", sortie + erreur)
+
     def test_a_missing_client_tool_and_an_unreachable_server_are_not_confused(self):
         absent = FileNotFoundError(2, "No such file or directory", "pg_dump")
-        _, _, erreur_outil, _ = self.echouer_au_sous_processus(1, absent)
+        _, _, erreur_outil, _ = self.lancer_main_avec_echec_au_sous_processus(1, absent)
         self.assertIn("pg_dump est introuvable", erreur_outil)
-        _, _, erreur_serveur, _ = self.echouer_au_sous_processus(2, absent)
+        _, _, erreur_serveur, _ = self.lancer_main_avec_echec_au_sous_processus(2, absent)
         self.assertIn("Impossible d'interroger le serveur PostgreSQL", erreur_serveur)
         self.assertNotIn("pg_dump est introuvable", erreur_serveur)
 

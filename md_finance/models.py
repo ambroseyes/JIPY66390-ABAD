@@ -66,14 +66,17 @@ class FICHE_PRET_IMMOBILIER(models.Model):  # noqa: N801 - nom historique de mod
     designation = models.CharField("Désignation", max_length=200)
     montant = models.DecimalField("Montant", max_digits=10, decimal_places=2, validators=[MONTANT_DU_PRET_MINIMUM])
     date_pret = models.DateField("Date du pret", auto_now=False, auto_now_add=False)
-    taux_interet = models.CharField("Taux d'intéret", max_length=50,
-        help_text="exemple: 12%, 1.123%, etc...")
+    taux_interet = models.DecimalField("Taux d'intérêt (en %)", max_digits=6, decimal_places=3,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+        help_text="en pourcentage, de 0 à 100, trois décimales au plus : 2,5")
     duree_pret = models.CharField("Durée du pret", max_length=20, 
         help_text="exemple: 12jr, 02mois, 5ans, etc...")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['user', 'code'], name='fiche_pret_immobilier_code_unique_par_compte'),
+            models.CheckConstraint(condition=models.Q(taux_interet__gte=0, taux_interet__lte=100),
+                                   name='fiche_pret_immobilier_taux_entre_0_et_100'),
             models.UniqueConstraint(fields=['user', 'designation'], name='fiche_pret_immobilier_designation_unique_par_compte'),
         ]
 

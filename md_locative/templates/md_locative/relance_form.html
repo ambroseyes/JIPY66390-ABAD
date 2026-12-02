@@ -4,6 +4,9 @@
 {% block content %}
 <h1>Relance {{ relance.niveau }} · loyer n°{{ relance.echeance.numero }} du bail {{ relance.echeance.bail.designation }}</h1>
 <div class="message message--info" role="note"><strong>Brouillon à relire.</strong> Le contenu de ce texte n'a pas été validé juridiquement : relisez-le et adaptez-le avant tout envoi.</div>
+{% if relance.proposee_automatiquement and relance.statut == 'brouillon' %}
+<div class="message message--warning" role="note"><strong>Relance proposée automatiquement.</strong> Aucune personne ne l'a encore relue : elle est à relire, puis à valider depuis la page des relances avant de pouvoir être envoyée.{% if relance.validee_le %} <em>Validé le {{ relance.validee_le|date:"d/m/Y" }}.</em> Toute modification du texte annule cette validation.{% endif %}</div>
+{% endif %}
 {% if form %}
   {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés.</div>{% endif %}
   <form method="post" novalidate class="formulaire">

@@ -10,6 +10,9 @@ from django.db.models.query import QuerySet
 
 _unique = itertools.count(1)
 
+# Modèles dont une contrainte de la base exige une valeur que la fabrique ne peut pas deviner (champs facultatifs mais « l'un des deux »).
+VALEURS_PAR_DEFAUT = {"md_cptable.OPERATION_DIVERSE": {"debit": decimal.Decimal("10.00")}}
+
 
 def make(model, owner, _depth=0, **overrides):
     """Crée une instance minimale valide ; les parents obligatoires appartiennent aussi à `owner`.
@@ -17,6 +20,7 @@ def make(model, owner, _depth=0, **overrides):
     `overrides` impose la valeur d'un champ (par son nom, ou par son `attname` pour une clé brute : `type_incident_id=0`),
     ce qui permet de casser une dépendance circulaire entre modèles.
     """
+    overrides = {**VALEURS_PAR_DEFAUT.get(model._meta.label, {}), **overrides}
     values = {}
     for field in model._meta.concrete_fields:
         if field.primary_key:
@@ -74,6 +78,10 @@ def objects_in(context):
     return found
 
 
+# Colonnes de TEXTE dans l'ancien schéma devenues des nombres (D2) : un texte de remplissage y serait refusé par la migration, à raison.
+CHAMPS_ANCIENNEMENT_TEXTE_DEVENUS_NOMBRES = {"taux_interet", "taux_ht", "taux_tva", "honoraire_ht_rech_locat", "honoraire_ht_etat_lieu"}
+
+
 def make_old(apps, model, owner, _depth=0, **overrides):
     """Instance minimale d'un modèle *historique* (mêmes règles que tests.factories.make, sans méthodes du code courant)."""
     values = {}
@@ -93,5 +101,6 @@ def make_old(apps, model, owner, _depth=0, **overrides):
             values[field.name] = False
         else:
             # Tronqué à la taille de la colonne : SQLite l'ignore, PostgreSQL refuse une valeur trop longue.
-            values[field.name] = f"v{_depth}-{field.name}"[:field.max_length]
+            valeur_texte = "1" if field.name in CHAMPS_ANCIENNEMENT_TEXTE_DEVENUS_NOMBRES else f"v{_depth}-{field.name}"
+            values[field.name] = valeur_texte[:field.max_length]
     return model.objects.create(**{**values, **overrides})

@@ -33,7 +33,7 @@ Neuf missions successives ont été transmises pour ce dépôt. Traitement reten
 | **D1** | Confirmer que les ambitions de la mission (IA, SaaS multi-organisation, « de bout en bout », automatisation) sont des phases **conditionnelles** après les entretiens, et que seules les Fondations sont engagées maintenant | oui | l'ordre de toute la feuille de route | REQ-DEC-17, invariants stratégiques, réserve n° 3 |
 | **D2** | Valider la notion d'**agence, d'équipe et de rôles** (une agence par utilisateur, trois rôles, reprise automatique) | valider tel que proposé, ou amender | Phase 2 | REQ-DEC-08 (OUVERT, « proposé, jamais validé ») |
 | **D3** | **Existe-t-il des données de production à conserver ?** | à établir en premier ; si oui, toute migration passe par une copie et une étape réversible | R1.8, R2.1, D5 de la dette | REQ-DEC-10 (OUVERT) |
-| **D4** | **Hébergement et base de production** (UE, RGPD) et budget dans la limite de 300 € par mois | PostgreSQL en UE ; chiffrer avant de choisir | Phase 4 | REQ-DEC-11 (OUVERT) |
+| **D4** | **Hébergement et base de production** (UE, RGPD) et budget dans la limite de 300 € par mois | PostgreSQL en UE ; chiffrer avant de choisir | Phase 4 | REQ-DEC-11 : fournisseur **Scalingo** choisi le 2026-11-26 ; reste ouvert (voir en fin de journal) |
 | **D5** | **Extranet** : corriger l'inscription (jeton d'activation, aucun mot de passe par e-mail) ou la désactiver jusqu'à MOD-08 (v1.5) | désactiver tant que MOD-08 n'est pas engagé ; corriger l'accès sans filtre (S1) dans tous les cas | R1.7 | nouveau |
 | **D6** | **Modèle utilisateur** : garder `auth.User` avec correctif, ou passer à un modèle personnalisé | ne pas changer maintenant (risque de migration) ; trancher après D3 | D6 de la dette, S10 | nouveau |
 | **D7** | **Rotation des secrets** et **droits sur le code** avant toute poussée ou tout partage | à faire d'abord ; ce dépôt reste local d'ici là | tout partage | REQ-DEC-18, STRAT-DEC-07 (OUVERTS) |
@@ -128,3 +128,61 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Effet | le moteur ne lit que les règles validées : **aucune échéance n'est calculée** à partir de ces brouillons ; la validation exige la source lue, sa date de consultation et la référence du document du juriste |
 | Conditions **non levées** | validation écrite du juriste (REQ-DEC-05 et 20), entretiens de terrain, porte G3 : inchangées. Cet import ne lève aucune réserve |
 | Enregistré par | l'assistant, d'après la réponse « Importer en brouillon » ; à corriger si le choix visait autre chose |
+
+## Décision du responsable humain, 2026-11-26 : hébergeur du pilote (D4, REQ-DEC-11)
+
+| Point | Contenu |
+|---|---|
+| Décision | **Scalingo** (plateforme gérée, France, société française), option A1 de `docs/ops/CHOIX_HEBERGEMENT.md` · réponse « Scalingo » à la question « Quel hébergement retenez-vous pour le pilote ? » |
+| Ce qui est tranché | le fournisseur seulement |
+| Restent ouverts | région (standard ou SecNumCloud), plan (Starter ou Business), stockage objet des fichiers, service d'e-mail transactionnel, D11 (fréquence et conservation des sauvegardes), D12 (copie chiffrée hors site) ; disponibilité de PostgreSQL 16 non vérifiée |
+| Ce qui n'est pas fait | aucun compte créé, rien de déployé ; l'adaptation du déploiement (plateforme sans Docker Compose ni Caddy, fichiers vers un stockage objet) est un incrément de la phase Fondations, non commencé |
+| Conditions inchangées | aucune démo extérieure ni pilote avant la rotation des secrets (SEC-04) et la levée du tableau des droits ; ce choix ne les lève pas |
+| Enregistré par | l'assistant, d'après la réponse du responsable |
+
+
+## Décisions du responsable humain, 2026-11-26 : calendrier de la matrice, et « terminer hors Phase 7 »
+
+| Point | Contenu |
+|---|---|
+| Matrice réglementaire | « la matrice n'est pas urgente faisons que le site tourne bien ensuite nous ferons valider la matrice avant la mise en production » |
+| Effet | la **validation écrite du juriste devient une condition de mise en production** ; d'ici là, les 17 règles importées restent des **brouillons non activés** (le moteur ne lit que les règles validées) et aucune échéance réelle ne doit s'appuyer dessus |
+| Phase suivante | message « passe à la phase suivante et terminons tout ce qui reste » ; l'assistant a posé une question qui **nommait la Phase 7** (automatisation, IA) ; réponse choisie : « **Terminer hors Phase 7** » |
+| Effet | la **Phase 7 reste suspendue** : aucun GO ne la nomme ; ses conditions (Phase 5 en production chez un pilote, cadre écrit pour toute IA) ne sont pas levées |
+| Fait en conséquence | limites connues de la Phase 5 traitées (concurrence réelle prouvée sur PostgreSQL, liens précédente/suivante, suppression d'échéance désormais tracée dans l'audit, avertissement des caractères non dessinables dans le PDF, temps de génération mesuré) ; parcours du site (aucun lien affiché ne mène à un refus) ; pages d'accès reprises de l'ancienne version, contrastes AA corrigés |
+| Conditions **non levées** | validation de la matrice par un juriste (REQ-DEC-05 et 20), entretiens de terrain, rotation des secrets (SEC-04), tableau des droits, déploiement de l'hébergement (fournisseur Scalingo choisi le 2026-11-26 ; région, plan, stockage objet, e-mail, D11 et D12 ouverts), porte G3 non déclarée franchie. Le texte « essai gratuit de 30 jours » vient de l'ancien site et reste à confirmer |
+| Enregistré par | l'assistant, d'après les réponses du responsable ; à corriger si l'un de ces points visait autre chose |
+
+
+## Décision du responsable humain, 2026-11-26 : mention « essai gratuit de 30 jours » conservée
+
+| Point | Contenu |
+|---|---|
+| Question posée | les pages d'inscription et de connexion affichent « essai gratuit pendant 30 jours sans engagement » (texte repris de l'ancien site, alors qu'elles disaient 7 jours avant) ; aucun mécanisme d'essai n'existe dans le code. Options : la retirer, garder 30 jours, revenir à 7 jours |
+| Réponse | « **Garder 30 jours** » |
+| Ce que cela ne fait **pas** | rien n'implémente un essai : aucune date de fin, aucun blocage, aucune facturation n'existe dans l'application. La mention est une **promesse affichée**, que le responsable assume ; si l'essai doit réellement exister, c'est un incrément à décider et à cadrer, pas un acquis |
+| Sauvegardes de la réécriture d'historique | sur la question « supprimer ou garder », réponse « **garder** » : la branche locale `backup/avant-reecriture-historique` et le colis `avant-reecriture.bundle` restent, jamais poussés ; ils contiennent encore l'ancienne valeur fictive de mot de passe de test |
+| Enregistré par | l'assistant, d'après les réponses du responsable ; à corriger si l'une visait autre chose |
+
+
+## Décision du responsable humain, 2026-11-26 : GO pour la Phase 7 (automatisation), périmètre prudent
+
+| Point | Contenu |
+|---|---|
+| Décision | « pousse tous les commit encore en local et **lance la phase 7 tout de suite** » : la Phase 7 (automatisation, IA) est **nommée** ; c'est le GO que la suspension attendait |
+| Effet | la réserve n° 3 est levée **pour la Phase 7 seulement** ; les modules sans écran (états des lieux, syndic, transaction) restent suspendus |
+| Périmètre que j'en déduis (valeur par défaut, à corriger si tu voulais autre chose) | l'**ordre proposé par le plan de clôture** : relances validées par un humain, puis notifications, puis IA qui suggère. **Premier incrément P7.1 : proposition automatique de relances de loyer EN BROUILLON, jamais envoyées**, avec **validation humaine explicite obligatoire** avant tout envoi |
+| Garde-fous retenus (critères de sortie du plan) | aucun envoi ni décision automatique ; chaque proposition porte la mention « proposée automatiquement, à relire » ; un humain doit la valider (qui, quand) avant de pouvoir la marquer envoyée ou l'envoyer ; toute modification du texte annule la validation ; interrupteur désactivé par défaut ; piste d'audit sans donnée personnelle ; textes toujours **non validés juridiquement** |
+| Conditions **non levées** | **aucune IA n'est branchée** : le cadre écrit (fournisseur, lieu de traitement, accord sur les données) n'existe pas ; **aucun pilote en production** (la Phase 5 n'y est pas) ; validation de la matrice par un juriste ; entretiens de terrain ; rotation des secrets (SEC-04) ; déploiement de l'hébergement (fournisseur Scalingo choisi le 2026-11-26, rien de déployé) ; le planificateur (cron) qui lancerait la commande n'est pas installé |
+| Enregistré par | l'assistant, d'après le message « lance la phase 7 tout de suite » ; à corriger si le GO visait un autre périmètre |
+
+
+## Décision du responsable humain, 2026-11-26 : GO Phase 7 confirmé, suite prudente
+
+| Point | Contenu |
+|---|---|
+| Décision | « lance la phase 7 : GO » (deuxième fois, après P7.1 et P7.2) |
+| Lecture retenue (valeur par défaut, à corriger) | **même périmètre prudent** : aucune IA branchée, aucun envoi réel, aucune décision automatique. Le GO ne lève ni la condition « cadre écrit pour toute IA » ni celle du pilote en production |
+| Fait en conséquence | **P7.3** : option `--si-active` de la commande de proposition (une tâche planifiée sort sans erreur et sans rien écrire tant que l'interrupteur est coupé) ; **`docs/ops/CADRE_IA.md`** : modèle de cadre écrit pour toute IA, **12 décisions laissées à remplir** (fournisseur, lieu de traitement, accord sur les données, données autorisées, conservation, coût, évaluation, responsabilité, coupure, clé), garde-fous techniques proposés, interdits tant qu'il n'est pas signé |
+| Ce que je ne fais **pas** sans ta décision | brancher un fournisseur d'IA, envoyer des e-mails réels (SEC-04 ouvert), installer un planificateur |
+| Enregistré par | l'assistant, d'après le message « lance la phase 7 : GO » ; à corriger si le GO visait un périmètre plus large (par exemple les notifications par e-mail ou une IA : dis-le alors explicitement, avec le fournisseur et le cadre) |

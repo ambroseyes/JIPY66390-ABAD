@@ -30,6 +30,14 @@ class RelanceImpossibleError(Exception):
     """Aucune relance de ce niveau ne peut être créée pour ce loyer (le message explique pourquoi)."""
 
 
+MESSAGE_VALIDATION_REQUISE = ("Cette relance a été proposée automatiquement : une personne doit la relire et la valider "
+                              "avant de pouvoir la marquer envoyée ou l'envoyer.")
+
+
+class RelanceNonValideeError(Exception):
+    """Une proposition automatique ne part pas tant qu'une personne ne l'a pas validée."""
+
+
 class RelanceEnvoiError(Exception):
     """L'envoi n'a pas eu lieu (le message est montrable à l'utilisateur : aucun détail technique)."""
 

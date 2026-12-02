@@ -70,7 +70,7 @@ class DonneesTests(TestCase):
 
 class ImportTests(TestCase):
     def test_every_rule_is_created_as_a_draft_with_nothing_that_could_pass_for_a_validation(self):
-        resultat = mb.importer(donnees())
+        resultat = mb.importer_brouillons(donnees())
         self.assertEqual((len(resultat.creees), len(resultat.deja_presentes)), (17, 0))
         self.assertEqual(RegleConformite.objects.count(), 17)
         for regle in RegleConformite.objects.all():
@@ -84,7 +84,7 @@ class ImportTests(TestCase):
                 self.assertIsNone(regle.date_consultation)
 
     def test_the_source_keeps_the_citation_the_verification_level_and_the_v2_reservations(self):
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
         regle = RegleConformite.objects.get(code="hoguet-carte-renouvellement")
         self.assertIn("NON VALIDÉ", regle.source)
         self.assertIn("Décret 72-678, art. 80", regle.source)
@@ -93,8 +93,8 @@ class ImportTests(TestCase):
         self.assertIn("Correction V2", regle.source)
 
     def test_a_second_run_creates_nothing_more(self):
-        mb.importer(donnees())
-        resultat = mb.importer(donnees())
+        mb.importer_brouillons(donnees())
+        resultat = mb.importer_brouillons(donnees())
         self.assertEqual((len(resultat.creees), len(resultat.deja_presentes)), (0, 17))
         self.assertEqual(RegleConformite.objects.count(), 17)
 
@@ -103,7 +103,7 @@ class ImportTests(TestCase):
             code="hoguet-carte-renouvellement", version=1, profil="cabinet-carte-hoguet", intitule="Autre intitulé", periodicite_mois=24,
             source="Source lue par le juriste", date_consultation=date(2026, 1, 1), reference_validation="DOC-1",
             date_validation=date(2026, 2, 1), valide_du=date(2026, 1, 1), statut=RegleConformite.VALIDEE)
-        resultat = mb.importer(donnees())
+        resultat = mb.importer_brouillons(donnees())
         validee.refresh_from_db()
         self.assertEqual(validee.source, "Source lue par le juriste")
         self.assertEqual(validee.periodicite_mois, 24)
@@ -112,31 +112,34 @@ class ImportTests(TestCase):
         self.assertEqual(len(resultat.creees), 16)
 
     def test_an_existing_draft_edited_by_hand_is_not_overwritten(self):
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
         regle = RegleConformite.objects.get(code="copro-ramonage")
         regle.source = "Texte relu par le juriste"
         regle.save()
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
         regle.refresh_from_db()
         self.assertEqual(regle.source, "Texte relu par le juriste")
 
     def test_the_rules_the_v2_sets_aside_are_not_created(self):
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
         ecartees = {e["code"] for e in donnees()["ecartees"]}
         self.assertFalse(RegleConformite.objects.filter(code__in=ecartees).exists())
 
     def test_each_creation_leaves_an_audit_trace_without_the_source(self):
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
         evenements = AuditEvent.objects.filter(action=Action.REGLE_CONFORMITE)
         self.assertEqual(evenements.count(), 17)
         for e in evenements:
             self.assertEqual(e.details["operation"], "creee")
             self.assertNotIn("source", e.details)
+            self.assertNotIn("Décret", str(e.details))          # ni la citation ni aucun texte de la source
+            self.assertNotIn("NON VALIDÉ", str(e.details))
 
 
 class MoteurTests(TestCase):
     def test_the_engine_never_computes_a_date_from_an_imported_draft(self):
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
+        self.assertEqual(RegleConformite.objects.count(), 17, "sans brouillon importé, la boucle ci-dessous ne prouverait rien")
         for regle in RegleConformite.objects.all():
             with self.subTest(code=regle.code):
                 evaluation = evaluer(regle.code, regle.profil, date(2026, 1, 1), AUJOURD_HUI)
@@ -144,17 +147,20 @@ class MoteurTests(TestCase):
                 self.assertTrue(any("validée" in m for m in evaluation.motifs), evaluation.motifs)
 
     def test_a_draft_cannot_be_validated_without_the_lawyers_evidence(self):
-        mb.importer(donnees())
+        mb.importer_brouillons(donnees())
         regle = RegleConformite.objects.get(code="copro-ramonage")
         regle.statut = RegleConformite.VALIDEE
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValidationError) as erreur:
             regle.full_clean()
+        message = " ".join(erreur.exception.messages)
+        for manque in ("la référence de validation", "la date de consultation", "la date de validation", "le début de la période de vigueur"):
+            self.assertIn(manque, message)
 
 
 class DonneesInvalidesTests(TestCase):
     def refuse(self, contenu, morceau):
         with self.assertRaises(ValueError) as erreur:
-            mb.importer(contenu)
+            mb.importer_brouillons(contenu)
         self.assertIn(morceau, str(erreur.exception))
         self.assertEqual(RegleConformite.objects.count(), 0, "rien n'est écrit quand les données sont refusées")
 
@@ -210,12 +216,15 @@ class LectureTests(TestCase):
         self.assertIn("JSON", str(erreur.exception))
 
     def test_a_file_that_is_not_an_object_is_a_clear_error(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as erreur:
             mb.lire_donnees(self.ecrire("[1, 2]"))
+        self.assertIn("objet JSON", str(erreur.exception))
 
     def test_a_directory_instead_of_a_file_is_a_clear_error(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as erreur:
             mb.lire_donnees(Path(tempfile.gettempdir()))
+        self.assertIn("illisible", str(erreur.exception))
+        self.assertNotIn(tempfile.gettempdir(), str(erreur.exception), "aucun chemin dans le message")
 
 
 class CommandeTests(TestCase):

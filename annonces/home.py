@@ -13,7 +13,7 @@ from core.scope import utilisateurs_du_perimetre
 from md_conformite.models import EcheanceConformite
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
-from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer
+from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer, RelanceLoyer
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -121,6 +121,17 @@ def _loyers(user, today, horizon):
         urgentes.append(Ligne(
             _pluriel(n, "loyer impayé", "loyers impayés"),
             f"Le plus ancien date de {_jours((today - plus_ancien).days)}.", reverse("liste_relances"), "Préparer les relances"))
+
+    # Phase 7 : propositions automatiques de relance qu'aucune personne n'a encore relues (et dont le loyer est toujours en retard).
+    n = RelanceLoyer.objects.filter(
+        user__in=perimetre, statut=RelanceLoyer.STATUT_BROUILLON, proposee_automatiquement=True, validee_le__isnull=True,
+        echeance__date_echeance__lt=today, echeance__montant_regle__lt=F("echeance__montant")).count()
+    if n:
+        a_preparer.append(Ligne(
+            _pluriel(n, "relance proposée automatiquement à valider", "relances proposées automatiquement à valider"),
+            "Rien n'est envoyé tant qu'une personne ne les a pas relues et validées." if n > 1
+            else "Rien n'est envoyé tant qu'une personne ne l'a pas relue et validée.",
+            reverse("liste_relances"), "Relire et valider"))
 
     proches = non_regles.filter(date_echeance__gte=today, date_echeance__lte=horizon)
     n = proches.count()

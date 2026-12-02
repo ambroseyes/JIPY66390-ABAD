@@ -27,7 +27,7 @@ def texte(contenu):
     return "\n".join(ligne for _, ligne in contenu.blocs)
 
 
-def phrase(nombre):
+def phrase_d_avertissement(nombre):
     return f"{nombre} {MOT_CLE}"
 
 

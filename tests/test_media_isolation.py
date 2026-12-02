@@ -91,12 +91,22 @@ class RunnerFolderFailuresTests(SimpleTestCase):
             (racine / "interdit").mkdir(parents=True)
             (racine / "interdit" / "fichier").write_text("x", encoding="utf-8")
             os.chmod(racine / "interdit", 0o000)
+            if os.geteuid() == 0 or os.access(racine / "interdit", os.R_OK):
+                os.chmod(racine / "interdit", 0o700)
+                self.skipTest("les droits du système ne bloquent pas la suppression ici (root ou système de fichiers sans droits)")
             lanceur = IsolatedFilesRunner()
             lanceur._dossier_temporaire = racine
-            lanceur._ancien_tempdir = tempfile.tempdir
+            ancien = tempfile.tempdir
+            self.addCleanup(setattr, tempfile, "tempdir", ancien)          # quoi qu'il arrive, ne pas laisser la redirection simulée
+            lanceur._ancien_tempdir = ancien
+            tempfile.tempdir = str(racine)                                  # la redirection que le lanceur a installée au démarrage
             lanceur._reglages = mock.Mock()
             try:
-                with mock.patch.object(DiscoverRunner, "teardown_test_environment"):
+                with mock.patch.object(DiscoverRunner, "teardown_test_environment") as parent:
                     lanceur.teardown_test_environment()      # ne doit lever aucune exception
+                lanceur._reglages.disable.assert_called_once_with()          # les réglages sont bien restaurés malgré le dossier récalcitrant
+                self.assertEqual(tempfile.tempdir, ancien)                   # la redirection des dossiers temporaires aussi
+                parent.assert_called_once()                                  # et la suite du nettoyage a bien lieu
+                self.assertTrue(racine.exists(), "le dossier récalcitrant n'a pas pu être supprimé : le cas est bien exercé")
             finally:
                 os.chmod(racine / "interdit", 0o700)

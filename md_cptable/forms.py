@@ -1,10 +1,8 @@
-import re
-from decimal import Decimal
-
 from django import forms
 from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_cptable.controle_montants import lire_montant_strictement_positif
 from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 
 
@@ -78,28 +76,25 @@ class PaiementBancaireAPIForm(forms.ModelForm):
         return valeur
 
 
-MONTANT_OD = re.compile(r"\A\d{1,10}(?:[.,]\d{1,2})?\Z")
-ESPACES_DE_MILLIERS = dict.fromkeys(map(ord, " \u00a0\u202f"))
 MESSAGE_MONTANT = "Saisissez un montant positif avec au plus deux décimales, par exemple 1250,50."
 
 
 def normaliser_montant(saisie):
-    """Montant saisi (virgule ou point, espaces de milliers) -> texte canonique « 1250.50 » ; None si vide.
+    """Montant saisi (virgule ou point, espaces de milliers) -> `Decimal` à deux décimales ; None si vide.
 
+    Règle unique, partagée avec la commande de contrôle et la migration (`md_cptable.controle_montants`).
     Lève ValidationError pour tout ce qui n'est pas un montant strictement positif de 10 chiffres et 2 décimales au plus.
     """
-    texte = (saisie or "").translate(ESPACES_DE_MILLIERS)
-    if not texte:
-        return None
-    if not MONTANT_OD.match(texte):
-        raise forms.ValidationError(MESSAGE_MONTANT)
-    montant = Decimal(texte.replace(",", "."))
-    if montant <= 0:
-        raise forms.ValidationError(MESSAGE_MONTANT)
-    return format(montant, "f")
+    try:
+        return lire_montant_strictement_positif(saisie)
+    except ValueError:
+        raise forms.ValidationError(MESSAGE_MONTANT) from None
 
 
 class OperationDiverseForm(forms.ModelForm):
+    # Saisie en texte : la virgule et les espaces de milliers sont acceptés ; `clean_*` renvoie le décimal.
+    debit = forms.CharField(label="Débit", required=False)
+    credit = forms.CharField(label="Crédit", required=False)
 
     class Meta:
         model = OPERATION_DIVERSE

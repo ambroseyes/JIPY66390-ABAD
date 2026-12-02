@@ -1,9 +1,10 @@
 """B2-C : une opération diverse a un montant au débit OU au crédit, positif, avec au plus deux décimales.
 
-Avant : débit et crédit étaient du texte libre (« abc », deux montants, aucun, montant négatif…). Aucune migration :
-la colonne reste du texte, mais ce qui y entre est contrôlé et normalisé (point décimal, sans espace).
+Avant : débit et crédit étaient du texte libre (« abc », deux montants, aucun, montant négatif…). D1 (voir test_montants_operations) : la colonne est maintenant décimale ;
+la saisie est lue par la même règle (virgule ou point, espaces de milliers) et stockée avec deux décimales.
 """
 import datetime
+import decimal
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -12,6 +13,8 @@ from django.urls import reverse
 from md_cptable.models import FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, OPERATION_DIVERSE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from tests.factories import make
+
+D = decimal.Decimal
 
 REJECTED_AMOUNTS = {
     "texte": "abc",
@@ -51,12 +54,12 @@ class EntryAmountTests(TestCase):
     def test_a_debit_alone_is_accepted(self):
         self.assertEqual(self._post(debit="150").status_code, 302)
         saved = self._saved()
-        self.assertEqual((saved.debit, saved.credit), ("150", None))
+        self.assertEqual((saved.debit, saved.credit), (D("150.00"), None))
 
     def test_a_credit_alone_is_accepted(self):
         self.assertEqual(self._post(credit="150.50").status_code, 302)
         saved = self._saved()
-        self.assertEqual((saved.debit, saved.credit), (None, "150.50"))
+        self.assertEqual((saved.debit, saved.credit), (None, D("150.50")))
 
     def test_both_empty_is_refused(self):
         self.assertEqual(self._post().status_code, 200)
@@ -79,8 +82,8 @@ class EntryAmountTests(TestCase):
                     self.assertIsNone(self._saved())
 
     def test_the_amount_is_normalised_before_storage(self):
-        for saisi, attendu in (("1 234,50", "1234.50"), ("1\u202f234,5", "1234.5"), (" 12,3 ", "12.3"),
-                               ("0,01", "0.01"), ("007", "7")):
+        for saisi, attendu in (("1 234,50", D("1234.50")), ("1\u202f234,5", D("1234.50")), (" 12,3 ", D("12.30")),
+                               ("0,01", D("0.01")), ("007", D("7.00"))):
             with self.subTest(saisi=saisi):
                 OPERATION_DIVERSE.objects.all().delete()
                 self.assertEqual(self._post(debit=saisi).status_code, 302)
@@ -106,7 +109,7 @@ class EntryAmountTests(TestCase):
                 "libelle": "OD de test", "date_op": datetime.date.today().isoformat(), "debit": "10", "credit": "5"}
         self.assertEqual(self.client.post(url, data).status_code, 200)
         operation.refresh_from_db()
-        self.assertEqual((operation.debit, operation.credit), ("10", None))
+        self.assertEqual((operation.debit, operation.credit), (D("10.00"), None))
         self.assertEqual(self.client.post(url, {**data, "credit": "", "debit": "20"}).status_code, 302)
         operation.refresh_from_db()
-        self.assertEqual(operation.debit, "20")
+        self.assertEqual(operation.debit, D("20.00"))

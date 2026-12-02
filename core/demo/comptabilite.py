@@ -42,9 +42,9 @@ def comptabilite(responsable, proprietaires_, complet):
 
 
 def operations(responsable, comptes, journaux, proprietaires_):
-    plan = [("OD-DEMO-01", "Honoraires de gestion – SCI Les Tilleuls", 706000, 0, "", "420.00", -20),
-            ("OD-DEMO-02", "Quittance de loyer – M. Alain Exemple", 411000, 1, "850.00", "", -12),
-            ("OD-DEMO-03", "Prime d'assurance immeuble", 616000, 3, "310.00", "", -5)]
+    plan = [("OD-DEMO-01", "Honoraires de gestion – SCI Les Tilleuls", 706000, 0, None, Decimal("420.00"), -20),
+            ("OD-DEMO-02", "Quittance de loyer – M. Alain Exemple", 411000, 1, Decimal("850.00"), None, -12),
+            ("OD-DEMO-03", "Prime d'assurance immeuble", 616000, 3, Decimal("310.00"), None, -5)]
     for reference, libelle, code, rang, debit, credit, jours in plan:
         obtenir(OPERATION_DIVERSE, {"user": responsable, "ref_piece": reference},
                 compte_cptable=comptes[code], proprio=proprietaires_[rang % len(proprietaires_)],

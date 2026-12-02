@@ -154,7 +154,7 @@ class ConversionKeepsExistingValuesTests(TransactionTestCase):
             elif field.get_internal_type() == "DateField":
                 pret_values[field.name] = datetime.date(2026, 1, 1)
             else:
-                pret_values[field.name] = f"v-{field.name}"
+                pret_values[field.name] = "1" if field.name == "taux_interet" else f"v-{field.name}"   # D2 : le taux est lu par la migration
         pret = pret_model.objects.create(**pret_values)
         echeance_model = old.get_model("md_finance", "FICHE_ECHEANCE")
         echeance_model.objects.create(pret_immo=pret, numero_echeance=1, date_echeance=datetime.date(2026, 2, 1),
