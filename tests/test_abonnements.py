@@ -228,3 +228,20 @@ class PanneDuControleDAbonnementTests(Base):
             reponse = self.client.get(reverse("index_annones"))
         self.assertContains(reponse, "momentanément indisponible", status_code=503)
         self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
+
+
+class CommandeAttribuerTests(Base):
+    def test_a_database_error_during_the_lookup_is_a_clear_command_error_without_technical_detail(self):
+        from io import StringIO
+        from unittest import mock
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.db import OperationalError
+        with mock.patch("abonnements.management.commands.attribuer_abonnement.Organisation.objects") as objets, \
+                self.assertLogs("abonnements.management.commands.attribuer_abonnement", level="ERROR"):
+            objets.get.side_effect = OperationalError("detail-secret-de-base")
+            with self.assertRaises(CommandError) as contexte:
+                call_command("attribuer_abonnement", self.agence.pk, self.plan.code, stdout=StringIO())
+        self.assertIn("indisponible", str(contexte.exception))
+        self.assertNotIn("detail-secret-de-base", str(contexte.exception))
