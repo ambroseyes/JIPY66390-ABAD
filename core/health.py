@@ -2,6 +2,7 @@
 migrations sont appliquées) et `/metrics/` (compteurs, fermé par défaut, jeton obligatoire). Aucun détail technique dans aucune réponse."""
 import hmac
 import logging
+import time
 
 from django.conf import settings
 from django.db import Error, connection
@@ -19,6 +20,27 @@ def _base_joignable() -> None:
     connection.ensure_connection()
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
+
+
+DUREE_CACHE_PRET = 10.0          # secondes : une sonde toutes les secondes ne recalcule pas le plan de migrations à chaque appel (D-SAAS-11)
+_PRET_JUSQUA = 0.0
+
+
+def oublier_cache_migrations() -> None:
+    global _PRET_JUSQUA
+    _PRET_JUSQUA = 0.0
+
+
+def migrations_appliquees_en_cache() -> bool:
+    """Vrai si aucune migration n'est en attente. Seul « tout est appliqué » est gardé quelques secondes ; un « pas prêt » est toujours recalculé,
+    pour que la reprise après un déploiement soit vue immédiatement."""
+    global _PRET_JUSQUA
+    if time.monotonic() < _PRET_JUSQUA:
+        return True
+    if migrations_en_attente():
+        return False
+    _PRET_JUSQUA = time.monotonic() + DUREE_CACHE_PRET
+    return True
 
 
 def migrations_en_attente() -> bool:
@@ -44,7 +66,7 @@ def readyz(request):
     """200 seulement si la base répond ET qu'aucune migration n'est en attente (un déploiement à moitié fait ne reçoit pas de trafic)."""
     try:
         _base_joignable()
-        en_attente = migrations_en_attente()
+        en_attente = not migrations_appliquees_en_cache()
     except Error:
         logger.exception("contrôle de disponibilité : base de données injoignable")
         return JsonResponse({"status": "unavailable"}, status=503)

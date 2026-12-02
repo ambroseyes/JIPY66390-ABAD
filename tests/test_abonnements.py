@@ -190,3 +190,26 @@ class IndependanceTests(TestCase):
             for ligne in texte.splitlines():
                 if ligne.startswith(("from ", "import ")):
                     self.assertNotRegex(ligne, r"^(from|import) (md_|annonces)", f"{chemin.name} : {ligne}")
+
+
+class InvitationVerrouEtRevocationTests(Base):
+    """D-SAAS-10 : le quota est contrôlé sous le verrou de l'agence, et la ré-invitation d'une adresse déjà invitée n'est pas refusée à la limite."""
+
+    def test_reinviting_a_pending_address_at_the_limit_is_allowed_because_the_old_invitation_is_revoked_first(self):
+        souscrire_essai(self.agence, self.plan, AUJOURDHUI)          # limite 2 : gérant + 1 invité
+        inviter(organisation=self.agence, email="a@x.fr", role="collaborateur", invite_par=self.gerant)
+        inviter(organisation=self.agence, email="a@x.fr", role="collaborateur", invite_par=self.gerant)
+
+    def test_a_refused_invitation_does_not_revoke_the_existing_one(self):
+        from core.models import Invitation
+        souscrire_essai(self.agence, self.plan, AUJOURDHUI)
+        inviter(organisation=self.agence, email="a@x.fr", role="collaborateur", invite_par=self.gerant)
+        with self.assertRaises(InvitationRefuseeError):
+            inviter(organisation=self.agence, email="b@x.fr", role="collaborateur", invite_par=self.gerant)
+        self.assertEqual(Invitation.objects.filter(organisation=self.agence, email="a@x.fr", revoquee_le__isnull=True).count(), 1)
+
+    def test_the_quota_is_checked_under_the_agency_lock(self):
+        from unittest import mock
+        with mock.patch("core.invitations.verrouiller_agence") as verrou:
+            inviter(organisation=self.agence, email="c@x.fr", role="collaborateur", invite_par=self.gerant)
+        verrou.assert_called_once_with(self.agence)

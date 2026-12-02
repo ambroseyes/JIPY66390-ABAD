@@ -4,16 +4,21 @@ Garanties : montants `Decimal` exacts (flottant, texte, plus de deux décimales 
 une clé d'idempotence ne crée qu'un mouvement ; le cumul de l'échéance varie dans la même transaction que le journal.
 Le solde réglé AVANT le journal n'est jamais « reconstitué » : le rapprochement le signale comme antérieur.
 """
+import logging
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
+from core.pannes import traduire_panne_de_base
 from core.scope import utilisateurs_du_perimetre
 from md_locative.models import EcheanceLoyer, MouvementLoyer, ReglementRefuseError
 
 __all__ = ["ReglementRefuseError", "Resultat", "Ecart", "Releve", "enregistrer_reglement", "annuler_reglement", "annuler_cumul", "rapprocher", "releve"]
+
+journal = logging.getLogger(__name__)
+panne_de_base = traduire_panne_de_base(ReglementRefuseError, journal)
 
 CENTIMES = Decimal("0.01")
 LONGUEUR_CLE_MAX = 100
@@ -165,6 +170,7 @@ def _net(sens, montant):
     return montant if sens == MouvementLoyer.REGLEMENT else -montant
 
 
+@panne_de_base
 def rapprocher(utilisateurs) -> tuple:
     """Compare, pour chaque échéance du périmètre, le cumul au net du journal. Lecture seule ; ne corrige jamais rien.
 
@@ -188,6 +194,7 @@ def rapprocher(utilisateurs) -> tuple:
     return tuple(ecarts)
 
 
+@panne_de_base
 def releve(utilisateurs, debut: date, fin: date) -> Releve:
     """Encaissé, annulé et net entre deux dates de valeur (bornes comprises) ; `lignes` est exactement ce qui compose ces trois chiffres."""
     if debut > fin:

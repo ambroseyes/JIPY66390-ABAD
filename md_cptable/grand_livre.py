@@ -4,6 +4,7 @@ Toute écriture : transaction atomique, droits vérifiés côté serveur (refus 
 ouverte obligatoire, équilibre exact en `Decimal`. Une correction est une extourne liée. Rien n'est jamais modifié ni supprimé.
 Aucune conformité réglementaire n'est affirmée : le plan comptable et les règles de clôture applicables restent à valider.
 """
+import logging
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -14,12 +15,16 @@ from django.utils import timezone
 
 from core.autorisation import peut
 from core.catalogue import COMPTA_CLOTURER, DONNEES_ECRIRE
-from core.scope import utilisateurs_du_perimetre
+from core.pannes import traduire_panne_de_base
+from core.scope import utilisateurs_du_perimetre, verrouiller_agence
 from md_cptable.models import (EcritureComptable, EcritureRefuseeError, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, LigneEcriture,
                                PeriodeComptable)
 
 __all__ = ["EcritureRefuseeError", "LigneBalance", "Balance", "ouvrir_periode", "passer_ecriture", "extourner", "cloturer_periode",
            "balance", "detail_du_compte"]
+
+journal = logging.getLogger(__name__)
+panne_de_base = traduire_panne_de_base(EcritureRefuseeError, journal)
 
 CENTIMES = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -86,11 +91,13 @@ def _lignes_valides(lignes):
     return controlees
 
 
+@panne_de_base
 def ouvrir_periode(auteur, debut: date, fin: date) -> PeriodeComptable:
     _exiger(auteur, DONNEES_ECRIRE)
     if debut > fin:
         raise EcritureRefuseeError("La période est inversée : le début suit la fin.")
     with transaction.atomic():
+        verrouiller_agence(auteur)       # D-FIN-9 : deux ouvertures simultanées ne se croisent plus
         existantes = PeriodeComptable.objects.filter(user__in=utilisateurs_du_perimetre(auteur), debut__lte=fin, fin__gte=debut)
         if existantes.exists():
             raise EcritureRefuseeError("Cette période chevauche une période existante de l'agence.")
@@ -116,6 +123,7 @@ def _enregistrer(auteur, journal, periode, date_ecriture, libelle, ref_piece, cl
     return ecriture
 
 
+@panne_de_base
 def passer_ecriture(auteur, journal, date_ecriture: date, libelle, lignes, ref_piece="", cle_idempotence="") -> EcritureComptable:
     """Passe une écriture équilibrée ; rejouée avec la même clé et le même contenu, renvoie l'écriture existante."""
     _exiger(auteur, DONNEES_ECRIRE)
@@ -145,6 +153,7 @@ def passer_ecriture(auteur, journal, date_ecriture: date, libelle, lignes, ref_p
         return _enregistrer(auteur, journal, periode, date_ecriture, libelle, (ref_piece or "").strip()[:200], cle, lignes)
 
 
+@panne_de_base
 def extourner(auteur, ecriture_pk, date_ecriture: date, motif) -> EcritureComptable:
     """Corrige une écriture par son inverse (débits et crédits échangés), liée à l'originale ; une seule fois, jamais une extourne."""
     _exiger(auteur, DONNEES_ECRIRE)
@@ -165,6 +174,7 @@ def extourner(auteur, ecriture_pk, date_ecriture: date, motif) -> EcritureCompta
                             "", inverses, extourne_de=originale, motif=motif)
 
 
+@panne_de_base
 def cloturer_periode(auteur, periode_pk) -> PeriodeComptable:
     """Clôture une période (gérant) après avoir vérifié que ses écritures s'équilibrent ; irréversible dans cette version."""
     _exiger(auteur, COMPTA_CLOTURER)
@@ -182,6 +192,7 @@ def cloturer_periode(auteur, periode_pk) -> PeriodeComptable:
         return periode
 
 
+@panne_de_base
 def balance(utilisateurs, debut: date, fin: date) -> Balance:
     """Balance par compte entre deux dates d'écriture (bornes comprises) ; lecture seule. `detail_du_compte` donne les lignes de chaque chiffre."""
     if debut > fin:
@@ -197,6 +208,7 @@ def balance(utilisateurs, debut: date, fin: date) -> Balance:
     return Balance(resultat, sum((l.debit for l in resultat), ZERO), sum((l.credit for l in resultat), ZERO))
 
 
+@panne_de_base
 def detail_du_compte(utilisateurs, compte, debut: date, fin: date) -> tuple:
     """Les lignes d'écriture qui composent le débit et le crédit d'un compte sur la période : l'explication d'un chiffre de la balance."""
     return tuple(LigneEcriture.objects.filter(ecriture__user__in=utilisateurs, compte=compte, ecriture__date_ecriture__range=(debut, fin))

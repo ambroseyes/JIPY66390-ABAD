@@ -11,9 +11,9 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-FIN-3 | Générer automatiquement les écritures depuis les règlements de loyer (`MouvementLoyer`) | dépend de D-FIN-1 et D-FIN-2 |
 | D-FIN-4 | Politique de réouverture d'une période clôturée (aujourd'hui : irréversible) | décision de gouvernance comptable |
 | D-FIN-5 | Justificatif obligatoire lié à la GED (aujourd'hui : référence texte facultative) | décision de procédure |
-| D-FIN-6 | Écrans et API versionnée : grand livre, balance, relevé des règlements, rapprochement | services faits et testés, aucune interface branchée ; chaque écran reprendra le traitement des pannes de base |
+| D-FIN-6 | ~~résolue~~ Écrans en lecture seule : balance et détail d'un compte, relevé et rapprochement des règlements ; pannes de base traduites en message lisible, testées avec une vraie `OperationalError`. Reste l'API versionnée (non demandée) | fait |
 | D-FIN-7 | Rapprochement bancaire, factures, devis, budgets, commissions, dépôts de garantie : non modélisés | besoin à cadrer avec un utilisateur réel avant de construire |
-| D-FIN-9 | `ouvrir_periode` vérifie le chevauchement sans verrou : deux appels simultanés peuvent créer deux périodes qui se chevauchent | revue indépendante ; verrou d'agence à prévoir |
+| D-FIN-9 | ~~résolue~~ `ouvrir_periode` prend le verrou de l'agence (`core.scope.verrouiller_agence`) | fait |
 | D-FIN-8 | Un cumul antérieur au journal plus des règlements journalisés est classé « écart » (prudent) | un jeu de reprise d'ouverture serait nécessaire |
 
 ## Performance (PERF-1) — `docs/ops/PERFORMANCE.md`
@@ -30,9 +30,9 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-SAAS-6 | Export des données et suppression à la résiliation (conservation légale, RGPD) | décision juridique |
 | D-SAAS-7 | Quotas branchés seulement sur les utilisateurs (invitations) ; les documents ont un compteur mais aucun blocage d'envoi | à brancher avec les plans réels |
 | D-SAAS-8 | Le contrôle d'abonnement ajoute une requête par écran métier | mesurer sur PostgreSQL ; cache seulement si démontré |
-| D-SAAS-10 | Quota non verrouillé (deux invitations simultanées à la limite) et ré-invitation d'une adresse déjà invitée refusée à la limite | revue indépendante ; verrou de l'agence et révocation avant contrôle |
-| D-SAAS-11 | `/readyz/` recalcule le plan de migrations à chaque appel : mettre en cache quelques secondes | revue indépendante |
-| D-SAAS-12 | Masquage des secrets des journaux limité aux champs de premier niveau | revue indépendante |
+| D-SAAS-10 | ~~résolue~~ Quota contrôlé sous le verrou de l'agence, après révocation de l'ancienne invitation (annulée si refus) | fait |
+| D-SAAS-11 | ~~résolue~~ `/readyz/` garde « tout est appliqué » 10 s ; un « pas prêt » n'est jamais mis en cache | fait |
+| D-SAAS-12 | ~~résolue~~ Masquage récursif des secrets dans les dictionnaires et listes des journaux | fait |
 | D-SAAS-9 | Les métriques sont par processus | agrégation côté collecteur |
 
 ## Qualité et gouvernance

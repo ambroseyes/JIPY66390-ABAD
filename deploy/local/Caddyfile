@@ -1,0 +1,16 @@
+# Serveur local : certificat HTTPS émis par l'autorité INTERNE de Caddy (aucune sortie vers Internet). Le navigateur affichera un avertissement
+# tant que cette autorité n'est pas approuvée : voir docs/ops/DEPLOIEMENT_LOCAL.md (scripts/local.sh certificat).
+{
+	auto_https disable_redirects
+}
+
+{$LOCAL_HOST:localhost} {
+	tls internal
+	encode zstd gzip
+	reverse_proxy app:8000
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

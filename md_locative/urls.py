@@ -1,8 +1,10 @@
 from django.urls import path
 
-from md_locative import views
+from md_locative import views, views_finance
 
 urlpatterns = [
+    path('reglements/releve/', views_finance.releve_reglements, name='releve_reglements'),
+    path('reglements/rapprochement/', views_finance.rapprochement_reglements, name='rapprochement_reglements'),
     path('locataires/', views.liste_locataires, name='liste_locataires'),
     path('locataires/ajouter', views.add_locataire, name='add_locataire'),
     path('locataires/<int:pk>/modifier/', views.modifier_locataire, name='modifier_locataire'),

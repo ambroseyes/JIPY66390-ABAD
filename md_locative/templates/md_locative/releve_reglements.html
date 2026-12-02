@@ -1,0 +1,24 @@
+{% extends "base_app.html" %}
+{% block titre %}Relevé des règlements{% endblock %}
+{% block content %}
+<h1>Relevé des règlements</h1>
+<form method="get" class="actions">
+  <label>Du <input type="date" name="debut" value="{{ debut|date:'Y-m-d' }}"></label>
+  <label>au <input type="date" name="fin" value="{{ fin|date:'Y-m-d' }}"></label>
+  <button class="bouton bouton--secondaire" type="submit">Afficher</button>
+</form>
+{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
+{% if releve %}
+<p><strong>Encaissé :</strong> {{ releve.encaisse }} € · <strong>Annulé :</strong> {{ releve.annule }} € · <strong>Net :</strong> {{ releve.net }} €</p>
+{% if releve.lignes %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Lignes du relevé">
+  <table class="tableau">
+    <thead><tr><th scope="col">Date de valeur</th><th scope="col">Bail</th><th scope="col">Nature</th><th scope="col">Montant</th></tr></thead>
+    <tbody>{% for m in releve.lignes %}
+      <tr><td>{{ m.date_valeur|date:"d/m/Y" }}</td><td>{{ m.echeance.bail.designation }}</td><td>{{ m.get_sens_display }}</td><td>{{ m.montant }} €</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p>Aucun mouvement sur cette période.</p>{% endif %}
+{% endif %}
+{% endblock %}

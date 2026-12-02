@@ -24,3 +24,20 @@ def utilisateurs_du_perimetre(user):
         return user_model.objects.none()
     organisation = Subquery(Membre.objects.filter(user=user).values("organisation_id")[:1])
     return user_model.objects.filter(Q(pk=user.pk) | Q(membre__organisation_id=organisation))
+
+
+def verrouiller_agence(agence_ou_utilisateur):
+    """Verrou de ligne sur l'organisation (à appeler dans `transaction.atomic()`), pour sérialiser un contrôle suivi d'une écriture.
+
+    Accepte une organisation ou un utilisateur (on prend alors celle dont il est membre). Renvoie l'organisation verrouillée, ou `None` pour un
+    compte sans organisation : son périmètre est lui seul, aucun autre écrivain concurrent à attendre. Sur SQLite le verrou est sans effet
+    (les écritures y sont déjà sérialisées) ; sur PostgreSQL il fait attendre le second appel jusqu'à la fin du premier.
+    """
+    from core.models import Organisation
+    if isinstance(agence_ou_utilisateur, Organisation):
+        organisation_id = agence_ou_utilisateur.pk
+    else:
+        organisation_id = Membre.objects.filter(user=agence_ou_utilisateur).values_list("organisation_id", flat=True).first()
+    if organisation_id is None:
+        return None
+    return Organisation.objects.select_for_update().get(pk=organisation_id)

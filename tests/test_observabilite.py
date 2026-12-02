@@ -124,3 +124,34 @@ class MetriquesTests(TestCase):
         self.assertIn('requetes_http_total{route="a",classe="5xx"} 1', texte)
         self.assertIn('duree_http_secondes_somme{route="a"} 1.75', texte)
         self.assertEqual(texte, rendre_prometheus())
+
+
+class MasquageImbriqueTests(SimpleTestCase):
+    """D-SAAS-12 : un secret niché dans un dictionnaire ou une liste ajoutés au journal est masqué comme un champ de premier niveau."""
+
+    def test_a_secret_inside_a_nested_structure_is_masked_but_other_values_remain(self):
+        marqueur = f"m-{secrets.token_hex(6)}"
+        enregistrement = logging.LogRecord("app", logging.WARNING, __file__, 1, "x", (), None)
+        enregistrement.contexte = {"agence": "A", "acces": {"password": marqueur, "liste": [{"token": marqueur}, "ok"]}}
+        ligne = json.dumps(json.loads(FormatJson().format(enregistrement)))
+        self.assertNotIn(marqueur, ligne)
+        self.assertIn('"agence": "A"', ligne)
+        self.assertIn("ok", ligne)
+
+
+class CacheDeDisponibiliteTests(TestCase):
+    """D-SAAS-11 : le plan de migrations n'est pas recalculé à chaque appel de /readyz/ (sondes fréquentes)."""
+
+    def test_two_probes_close_together_compute_the_migration_plan_once_and_a_failure_is_not_cached(self):
+        from core import health
+        health.oublier_cache_migrations()
+        with mock.patch("core.health.migrations_en_attente", return_value=False) as calcul:
+            self.client.get(reverse("readyz"))
+            self.client.get(reverse("readyz"))
+        self.assertEqual(calcul.call_count, 1)
+        health.oublier_cache_migrations()
+        with mock.patch("core.health.migrations_en_attente", return_value=True) as calcul, self.assertLogs("core.health", level="ERROR"):
+            self.client.get(reverse("readyz"))
+            self.client.get(reverse("readyz"))
+        self.assertEqual(calcul.call_count, 2)     # « pas prêt » n'est jamais mis en cache : la reprise est vue tout de suite
+        health.oublier_cache_migrations()
