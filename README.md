@@ -1,24 +1,95 @@
-# XXL-immo — plateforme de gestion immobilière
+# XXL-immo — la gestion immobilière où l'application suggère et la personne décide
 
-Application Django multi-agences : mandats, baux et loyers, travaux, conformité, comptabilité, documents, espace propriétaires. Chaque agence ne voit que ses propres données.
+Plateforme Django **multi-agences** pour gérer mandats, baux, loyers, travaux, conformité, comptabilité et documents. Chaque agence ne voit que ses données ; chaque chiffre affiché se retrace ; rien d'incertain n'est enregistré sans validation humaine.
 
-> Principe du produit : l'application **suggère, une personne décide**. Rien de ce qui est incertain n'est enregistré automatiquement, et les calculs financiers sont faits en `Decimal`, jamais en flottant.
+<p align="center">
+  <img src="docs/images/tableau-de-bord.png" alt="Tableau de bord : indicateurs chiffrés, actions requises, à préparer" width="860">
+  <br><sub>Le tableau de bord : neuf indicateurs réellement calculés (montants exacts), chacun mène à l'écran où agir.</sub>
+</p>
 
-## Ce que l'application permet
+> Les captures viennent de la **plateforme de démonstration** : toutes les données sont fictives (bandeau jaune visible).
 
-| Domaine | Fonctions |
+## En un coup d'œil
+
+| | |
 |---|---|
-| **Location** | mandats, propriétaires, locataires, baux, échéancier de loyers, règlements partiels, quittances PDF, relances d'impayés (brouillon à valider) |
-| **Travaux** | dossiers, demandes de devis, ordres de service, sinistres, interventions |
-| **Finance** | prêts immobiliers et échéances, comptabilité (comptes, journaux, opérations), journal des règlements de loyer, grand livre en partie double (périodes, extourne, balance) |
-| **Conformité** | échéances réglementaires, dossier de preuve PDF, chaîne d'échéances |
-| **Documents** | GED privée par classeur, accès tracé dans la piste d'audit |
-| **Analyse** | graphe du patrimoine, recherche transversale, contrôle de la qualité des données, indicateurs de maintenance |
-| **Pilotage** | tableau de bord chiffré (loyers en retard, baux à échéance, travaux en retard…) |
-| **Équipe et accès** | rôles gérant / collaborateur / lecture seule, invitations, droits refusés par défaut |
-| **Plateforme** | abonnements (plans, quotas, essai), journaux JSON, `/healthz/`, `/readyz/`, `/metrics/` |
+| **Multi-agences sûr** | une agence ne voit jamais les données d'une autre ; droits refusés par défaut, vérifiés côté serveur |
+| **Argent exact** | tout en `Decimal`, jamais de flottant ; règlements journalisés, rejouables sans doublon |
+| **Rien de caché** | historique immuable, piste d'audit, chaque chiffre mène à ses lignes sources |
+| **Humain aux commandes** | l'application propose, un gérant valide ; aucune prédiction inventée quand les données manquent |
+| **Prêt à exploiter** | santé, métriques, journaux JSON, abonnements et quotas, sauvegarde et restauration |
 
-Les rôles : le **gérant** crée, modifie, supprime et gère l'équipe ; le **collaborateur** crée et modifie ; la **lecture seule** consulte. L'application est servie sous `/XXL-IMMO/`.
+## Les écrans principaux
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/echeancier-loyers.png" alt="Échéancier des loyers d'un bail"><br><b>Loyers d'un bail</b> — dû, réglé, reste à payer, statut de chaque mois, quittance PDF.</td>
+<td width="50%"><img src="docs/images/regler-un-loyer.png" alt="Enregistrement d'un règlement"><br><b>Enregistrer un règlement</b> — partiel autorisé, trop-perçu refusé, un double clic ne règle qu'une fois.</td>
+</tr>
+<tr>
+<td><img src="docs/images/relances-impayes.png" alt="Relances des loyers impayés"><br><b>Relances d'impayés</b> — brouillons à relire et valider ; l'envoi n'est jamais automatique.</td>
+<td><img src="docs/images/qualite-des-donnees.png" alt="Contrôle de la qualité des données"><br><b>Qualité des données</b> — anomalies classées par gravité, en lecture seule, avec le lien vers la fiche à corriger.</td>
+</tr>
+<tr>
+<td><img src="docs/images/conformite.png" alt="Échéances de conformité"><br><b>Conformité</b> — échéances réglementaires, dossier de preuve PDF, chaîne d'échéances.</td>
+<td><img src="docs/images/finance-prets.png" alt="Prêts immobiliers et échéances"><br><b>Prêts</b> — capital, intérêts, assurance et capital restant, en décimal exact.</td>
+</tr>
+<tr>
+<td><img src="docs/images/equipe.png" alt="Gestion de l'équipe et des rôles"><br><b>Équipe</b> — invitations, rôles (gérant, collaborateur, lecture seule), désactivation d'un accès.</td>
+<td><img src="docs/images/connexion.png" alt="Page de connexion"><br><b>Connexion</b> — par e-mail ; essai et abonnements gérés par la plateforme.</td>
+</tr>
+</table>
+
+## Fonctions principales
+
+| Domaine | Ce que l'on peut faire |
+|---|---|
+| **Location** | mandats, propriétaires, locataires, baux, échéancier généré, règlements partiels, quittances PDF, relances d'impayés |
+| **Travaux** | dossiers, demandes de devis, ordres de service, sinistres, interventions |
+| **Finance** | prêts et échéances, comptabilité (comptes, journaux, opérations), **journal des règlements**, **grand livre en partie double** |
+| **Conformité** | échéances réglementaires, dossier de preuve, chaîne d'échéances |
+| **Documents** | GED privée par classeur ; chaque accès est tracé |
+| **Analyse** | graphe du patrimoine, recherche transversale, qualité des données, indicateurs de maintenance |
+| **Équipe** | rôles, invitations, désactivation ; le gérant seul supprime et gère l'équipe |
+| **Plateforme** | abonnements (plans, quotas, essai), `/healthz/`, `/readyz/`, `/metrics/`, journaux structurés |
+
+## Améliorations et innovations apportées
+
+**Fiabilité de l'argent**
+- *Journal des règlements immuable* : un règlement ne se modifie ni ne se supprime, il s'annule par un mouvement inverse, une seule fois. Le cumul de l'échéance est rapproché du journal ; le solde antérieur est signalé « antérieur », jamais reconstitué.
+- *Idempotence* : une clé unique par règlement rend le double envoi inoffensif. Un rejeu avec un autre montant est refusé, pas avalé.
+- *Grand livre en partie double* : écritures équilibrées à l'euro près, périodes ouvertes puis clôturées par le gérant, correction par **extourne liée**, balance dont chaque chiffre se retrace jusqu'à ses lignes. Aucune conformité comptable n'est affirmée : le plan comptable reste à valider.
+
+**Sécurité et confiance**
+- *Droits refusés par défaut*, rôles du catalogue, isolation entre agences prouvée par des tests sur chaque référence ; actions sensibles réservées au gérant.
+- *Moteur d'autonomie borné par le risque* : trois niveaux d'autonomie ; une tâche à risque élevé ne dépasse jamais « semi-automatique » ; une suggestion n'est jamais exécutée par le système.
+- *Graphe immobilier honnête* : une relation « confirmée » est un lien réellement stocké ; une relation « suggérée » est distinguée et jamais présentée comme un fait.
+- *Aucun score inventé* : statistiques avec un échantillon minimal explicite, « non évaluable » quand les données manquent.
+
+**Fiabilité d'exploitation**
+- *Événements fiables* : file d'événements métier, une livraison par abonné, au moins une fois, avec reprise des tâches bloquées.
+- *Pannes de base de données éprouvées* par fautes injectées : message clair, erreur journalisée, aucune donnée à moitié écrite.
+- *Santé et métriques* : `/readyz/` refuse le trafic tant qu'une migration manque ; `/metrics/` est fermé sans jeton ; journaux JSON corrélés par identifiant de requête, sans secret.
+
+**Performance mesurée, pas supposée**
+
+| Écran | Requêtes SQL à 40 lignes, avant → après |
+|---|---|
+| Opérations comptables | 91 → 5 |
+| Comptes comptables | 91 → 5 |
+| Classeurs de documents | 50 → 7 |
+| Toute page (périmètre d'agence) | 15–18 recherches identiques → 0 |
+
+Chaque correction est gardée par un test de non-régression (nombre de requêtes indépendant du volume). Rapport : `docs/ops/PERFORMANCE.md`.
+
+**Expérience**
+- Navigation par activités (six groupes et une barre secondaire) au lieu de quatorze liens plats ; recherche globale ; système de design *Serenity* avec contrastes AA vérifiés par test.
+
+**Qualité de fabrication**
+- 2 038 tests, 96 % de couverture (seuil 94 %), lint de sécurité, contrôle des migrations ; une porte unique : `bash scripts/ci.sh`.
+- Une revue indépendante a été menée sur le code ajouté : aucun problème critique ; les constats sont traités ou consignés (`docs/ops/REVUE_INDEPENDANTE.md`).
+
+> Ce qui reste à décider ou valider est listé, sans détour, dans `docs/DETTES_TECHNIQUES.md`.
 
 ## Démarrer en local (2 minutes)
 
@@ -29,14 +100,14 @@ uv sync
 export DJANGO_DEBUG=true            # mode développement : clé secrète éphémère, SQLite
 uv run python manage.py migrate
 uv run python manage.py seed_demo   # comptes et données FICTIVES (voir docs/DEMO.md)
-uv run python manage.py runserver   # http://127.0.0.1:8000/
+uv run python manage.py runserver   # http://127.0.0.1:8000/XXL-IMMO
 ```
 
 `seed_demo` affiche une seule fois les mots de passe générés ; il ne s'exécute qu'en mode développement ou démo. Avec `DJANGO_DEMO_MODE=true`, les e-mails (liens d'invitation) s'affichent dans la console du serveur au lieu de partir.
 
 ## Déployer
 
-Trois chemins, du plus simple au plus contrôlé. Dans tous les cas : **migrer une fois par déploiement, jamais au démarrage**, et ne rien ouvrir à l'extérieur avant la rotation des secrets (`docs/ops/ROTATION_SECRETS.md`).
+Trois chemins. Dans tous les cas : **migrer une fois par déploiement, jamais au démarrage**, et ne rien ouvrir à l'extérieur avant la rotation des secrets (`docs/ops/ROTATION_SECRETS.md`).
 
 ### 1. Conteneur (n'importe quel hébergeur)
 
@@ -56,7 +127,7 @@ Détails, vérifications faites et limites : `docs/ops/CONTENEUR.md` et `docs/op
 
 ### 2. Scalingo (hébergeur retenu pour le pilote)
 
-Le `Procfile` lance gunicorn et exécute `migrate` après chaque construction. Stockage des fichiers : objet privé (`DJANGO_FILE_STORAGE=s3`). Pas à pas : `docs/ops/SCALINGO.md`.
+Le `Procfile` lance gunicorn et exécute `migrate` après chaque construction. Fichiers : stockage objet privé (`DJANGO_FILE_STORAGE=s3`). Pas à pas : `docs/ops/SCALINGO.md`.
 
 ### 3. Démonstration
 
@@ -76,13 +147,13 @@ Le `Procfile` lance gunicorn et exécute `migrate` après chaque construction. S
 | `DJANGO_LOG_FORMAT=json` | journaux structurés, corrélés par `X-Request-ID` |
 | `METRICS_TOKEN` | active `/metrics/` (fermé tant qu'il est vide) |
 
-Aucun secret n'entre dans l'image ni dans le dépôt : tout vient de l'environnement. Copier `.env.example` comme point de départ.
+Aucun secret n'entre dans l'image ni dans le dépôt : tout vient de l'environnement. `.env.example` liste les variables, sans valeur.
 
 ### Exploitation
 
-- **Santé** : `/healthz/` (l'application et sa base répondent), `/readyz/` (de plus, aucune migration en attente : à utiliser comme sonde de disponibilité).
+- **Santé** : `/healthz/` (l'application et sa base répondent) ; `/readyz/` (de plus, aucune migration en attente : sonde de disponibilité).
 - **Sauvegarde et restauration** : `docs/ops/SAUVEGARDE.md` (`scripts/backup.sh`, `scripts/restore.sh`, exercice `scripts/restore_drill.sh`).
-- **Abonnements, observabilité, incidents** : `docs/ops/EXPLOITATION_SAAS.md`. **Performance** : `docs/ops/PERFORMANCE.md`.
+- **Abonnements, observabilité, incidents** : `docs/ops/EXPLOITATION_SAAS.md`.
 - **Premier gérant d'une agence** : `docs/ops/PREMIER_GERANT.md`.
 
 ## Développer
@@ -99,10 +170,11 @@ Règles du dépôt : tests écrits d'abord, aucun secret dans le code, isolation
 
 | Pour… | Lire |
 |---|---|
-| comprendre l'architecture | `docs/architecture/` (modèle de domaine, sécurité, événements, graphe, moteur financier) |
+| comprendre l'architecture | `docs/architecture/` (domaine, sécurité, événements, graphe, moteur financier) |
 | voir l'état et les décisions | `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISION_LOG.md` |
 | connaître ce qui reste à valider | `docs/DETTES_TECHNIQUES.md` |
 | la sécurité et les droits | `docs/SECURITY_AUDIT.md`, `docs/ops/TABLEAU_DROITS_CODE.md` |
+| la performance | `docs/ops/PERFORMANCE.md` |
 | la stratégie de test | `docs/QA_STRATEGY.md` |
 
 Les dépôts `xxl-lockimmo` (Vue) et `xxl-lockimmo-backend` (FastAPI) sont gelés : cette base Django est la base unique retenue.
