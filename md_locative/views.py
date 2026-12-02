@@ -25,6 +25,7 @@ from audit.services import record
 from md_locative.forms import BailForm, LocataireForm, ReglementForm, RelanceForm
 from md_locative.loyers import generer_echeances
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, MouvementLoyer, RelanceLoyer
+from core.pagination import paginer
 from md_locative.reglements import LONGUEUR_CLE_MAX, ReglementRefuseError, annuler_cumul
 from md_locative.reglements import enregistrer_reglement as enregistrer_reglement_du_journal
 from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
@@ -47,7 +48,7 @@ def liste_locataires(request):
     locataires = (_locataires_de_l_agence(request)
                   .annotate(nb_baux=Count("baux", distinct=True) + Count("baux_en_colocation", distinct=True))
                   .order_by("name", "pk"))
-    return render(request, "md_locative/locataires.html", {"nav_actif": NAV, "locataires": locataires})
+    return render(request, "md_locative/locataires.html", {"nav_actif": NAV, "locataires": paginer(request, locataires)})
 
 
 def _formulaire(request, locataire):
@@ -129,8 +130,9 @@ def liste_baux(request):
     aujourd_hui = timezone.localdate()
     baux = (_baux_de_l_agence(request).select_related("locataire", "proprietaire")
             .prefetch_related("colocataires").order_by("designation", "pk"))
-    lignes = [{"bail": bail, "statut": bail.statut(aujourd_hui)} for bail in baux]
-    return render(request, "md_locative/baux.html", {"nav_actif": "baux", "lignes": lignes})
+    page = paginer(request, baux)
+    lignes = [{"bail": bail, "statut": bail.statut(aujourd_hui)} for bail in page]
+    return render(request, "md_locative/baux.html", {"nav_actif": "baux", "lignes": lignes, "page": page})
 
 
 def _generer(bail):
@@ -388,8 +390,9 @@ def liste_relances(request):
     echeances = (EcheanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user),
                                               date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
                  .select_related("bail__locataire").prefetch_related("relances").order_by("date_echeance", "pk"))
+    page = paginer(request, echeances)
     lignes = []
-    for echeance in echeances:
+    for echeance in page:
         par_niveau = {r.niveau: r for r in echeance.relances.all()}
         possibles = []
         for niveau in NIVEAUX:
@@ -400,7 +403,7 @@ def liste_relances(request):
             possibles.append(niveau)
         lignes.append({"echeance": echeance, "jours": (aujourd_hui - echeance.date_echeance).days,
                        "relances": [par_niveau[n] for n in NIVEAUX if n in par_niveau], "possibles": possibles})
-    return render(request, "md_locative/relances.html", {"nav_actif": "baux", "lignes": lignes})
+    return render(request, "md_locative/relances.html", {"nav_actif": "baux", "lignes": lignes, "page": page})
 
 
 @login_required(login_url=LOGIN)

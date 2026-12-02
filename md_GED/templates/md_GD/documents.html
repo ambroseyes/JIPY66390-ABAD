@@ -24,6 +24,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=documents %}
 {% else %}
 <div class="carte"><p><strong>Aucun document enregistré pour le moment.</strong></p><p>Commençons simplement : vous pourrez les classer ensuite.</p>
 <div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter mon premier document</a></div></div>

@@ -17,7 +17,7 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-FIN-8 | Un cumul antérieur au journal plus des règlements journalisés est classé « écart » (prudent) | un jeu de reprise d'ouverture serait nécessaire |
 
 ## Performance (PERF-1) — `docs/ops/PERFORMANCE.md`
-| D-PERF-1 | Pagination, tri et filtres sur toutes les listes (aucune pagination aujourd'hui) | à faire avec l'interface (UI-2) |
+| D-PERF-1 | Pagination (50 lignes, `core.pagination.paginer`) faite sur les listes de locataires, baux, relances et documents ; page erronée jamais en erreur. Restent : les autres listes (comptabilité, travaux, mandats), le tri et les filtres, qui relèvent de l'interface (UI-2) | partiel |
 | D-PERF-2 | Accueil encore à 40+ requêtes : à remesurer sur PostgreSQL avec un volume réaliste | mesure SQLite non représentative |
 | D-PERF-3 | Index supplémentaires : seulement après `EXPLAIN` sur PostgreSQL | aucune supposition |
 
