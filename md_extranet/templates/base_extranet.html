@@ -8,6 +8,7 @@
     <meta property="og:title" content="XXL-IMMO votre logiciel de gestion facile"/>
     <meta property="og:url" content="/" />
     <meta property="og:image" content="{% static 'images_root/icon2/favicon2.ico' %}"/>
+    <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/all.min.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/fontawesome.css' %}">
@@ -21,6 +22,8 @@
     </title>
 </head>
 <body>
+    {% include "coque_entete.html" with nav_actif="proprietaires" %}
+    <main id="contenu">
 
     <div class="container">
         <div class="row" style="padding-top:35px; padding-bottom:35px">
@@ -43,6 +46,8 @@
         {% endblock %}
     </div>
     
+    </main>
+
     <script src="{% static 'js_root/jquery.min.js' %}"></script>
     <script src="{% static 'js_root/bootstrap.min.js' %}"></script>
 </body>

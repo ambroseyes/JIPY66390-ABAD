@@ -8,6 +8,7 @@
     <meta property="og:title" content="XXL-IMMO votre logiciel de gestion facile"/>
     <meta property="og:url" content="/" />
     <meta property="og:image" content="{% static 'images_root/icon2/favicon2.ico' %}"/>
+    <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/all.min.css' %}">
     <link rel="stylesheet" href="{% static 'css_root/fontawesome.css' %}">
@@ -21,9 +22,11 @@
     </title>
 </head>
 <body>
+    {% include "coque_entete.html" with nav_actif="comptabilite" %}
+    <main id="contenu">
 
     <div class="container">
-        <div class="row" style="padding-top:35px; padding-bottom:35px">
+        <nav class="row" aria-label="Comptabilité" style="padding-top:35px; padding-bottom:35px">
             <a class="btn btn-link" 
                 href="{% url 'index_md_comptable' %}">
                 Home
@@ -52,13 +55,15 @@
                 href="{% url 'list_ODCpt_comptable' %}">
                 Opération diverse(OD)
             </a>
-        </div> 
+        </nav> 
 
         {% block content %}
             
         {% endblock %}
     </div>
     
+    </main>
+
     <script src="{% static 'js_root/jquery.min.js' %}"></script>
     <script src="{% static 'js_root/bootstrap.min.js' %}"></script>
     <script src="{% static 'js/reg.js' %}"></script>
