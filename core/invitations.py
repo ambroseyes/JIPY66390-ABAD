@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from core.politiques import verifier_invitation
 from core.models import INVITABLE_ROLES, VALIDITE_INVITATION, Invitation, Membre
 
 TAILLE_MAX_JETON = 100
@@ -49,6 +50,7 @@ def inviter(*, organisation, email, role, invite_par):
     jeton = secrets.token_urlsafe(32)
     now = timezone.now()
     with transaction.atomic():
+        verifier_invitation(organisation)       # quota de places, si une règle est branchée (voir core.politiques)
         Invitation.objects.filter(organisation=organisation, email__iexact=email).en_attente().update(revoquee_le=now)
         invitation = Invitation.objects.create(
             organisation=organisation, email=email, role=role, jeton_hash=hacher(jeton),

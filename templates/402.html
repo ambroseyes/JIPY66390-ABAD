@@ -1,0 +1,10 @@
+{% extends request.user.is_authenticated|yesno:"base_app.html,base_erreur.html" %}
+{% block titre %}Abonnement{% endblock %}
+{% block content %}
+<h1>Abonnement</h1>
+<div class="carte carte--danger" role="alert">
+  <p>{% if message %}{{ message }}{% else %}Votre abonnement ne permet pas cette action.{% endif %}</p>
+  <p>Vos données sont conservées et intactes.</p>
+  <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'accounts_mon_compte' %}">Mon compte</a></div>
+</div>
+{% endblock %}

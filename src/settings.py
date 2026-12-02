@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     'md_syndic.apps.MdSyndicConfig',
     'md_locative.apps.MdLocativeConfig',
     'md_conformite.apps.MdConformiteConfig',
+    'abonnements.apps.AbonnementsConfig',
 ]
 
 
@@ -126,6 +127,7 @@ RELANCES_AUTOMATIQUES_ACTIVES = _env_bool('DJANGO_PROPOSER_RELANCES', 'false')
 
 
 MIDDLEWARE = [
+    'core.observabilite.ObservabiliteMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -133,6 +135,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'abonnements.middleware.AbonnementMiddleware',
     'core.middleware.RolesMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -257,9 +260,11 @@ LOGGING = {
     'disable_existing_loggers': False,
     'formatters': {
         'standard': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
+        'json': {'()': 'core.journalisation.FormatJson'},
     },
     'handlers': {
-        'console': {'class': 'logging.StreamHandler', 'formatter': 'standard'},
+        # DJANGO_LOG_FORMAT=json : une ligne JSON par événement, corrélée par l'identifiant de requête (exploitation).
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'json' if os.environ.get('DJANGO_LOG_FORMAT') == 'json' else 'standard'},
     },
     'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'WARNING')},
     'loggers': {
@@ -267,6 +272,9 @@ LOGGING = {
     },
 }
 
+
+# Jeton d'accès aux métriques (/metrics/) : vide = route fermée (404). Jamais une valeur par défaut.
+METRICS_TOKEN = os.environ.get('METRICS_TOKEN', '')
 
 # Documents (GED) : stockés hors de MEDIA_ROOT, jamais servis directement par une URL publique.
 PRIVATE_MEDIA_ROOT = Path(os.environ.get('DJANGO_PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
