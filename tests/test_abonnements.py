@@ -213,3 +213,18 @@ class InvitationVerrouEtRevocationTests(Base):
         with mock.patch("core.invitations.verrouiller_agence") as verrou:
             inviter(organisation=self.agence, email="c@x.fr", role="collaborateur", invite_par=self.gerant)
         verrou.assert_called_once_with(self.agence)
+
+
+class PanneDuControleDAbonnementTests(Base):
+    """Si la base ne répond pas pendant le contrôle d'abonnement : 503 lisible, JAMAIS un accès ouvert faute de savoir."""
+
+    def test_a_database_error_during_the_check_is_a_503_with_the_readable_message_and_no_technical_detail(self):
+        from unittest import mock
+
+        from django.db import OperationalError
+        self.client.force_login(self.gerant)
+        with mock.patch("abonnements.middleware.Abonnement.objects") as objets, self.assertLogs("abonnements.middleware", level="ERROR"):
+            objets.filter.side_effect = OperationalError("detail-secret-de-base")
+            reponse = self.client.get(reverse("index_annones"))
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)

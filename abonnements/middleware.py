@@ -1,10 +1,17 @@
 """Applique le niveau d'accès de l'abonnement de l'agence aux écrans métier : lecture seule ou blocage, jamais de suppression de données."""
+import logging
+
+from django.db import DatabaseError
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import Resolver404, resolve
 from django.utils import timezone
 
 from abonnements.models import Abonnement
 from abonnements.services import BLOQUE, COMPLET, LECTURE, niveau_d_acces
+from core.pannes import MESSAGE_INDISPONIBLE
+
+logger = logging.getLogger(__name__)
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 MODULES_CONCERNES = ("md_", "annonces", "core.")
@@ -27,7 +34,12 @@ class AbonnementMiddleware:
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated or not _vue_metier(request):
             return self.get_response(request)
-        abonnement = Abonnement.objects.filter(organisation__membres__user=user).first()      # une requête, aucune sans abonnement géré
+        try:
+            abonnement = Abonnement.objects.filter(organisation__membres__user=user).first()      # une requête, aucune sans abonnement géré
+        except DatabaseError:
+            # Refus par défaut : sans réponse de la base on ne sait pas si l'abonnement autorise l'accès, on ne l'ouvre donc pas.
+            logger.exception("contrôle d'abonnement : base de données indisponible")
+            return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
         niveau = niveau_d_acces(abonnement, timezone.localdate())
         if niveau == COMPLET or (niveau == LECTURE and request.method in SAFE_METHODS):
             return self.get_response(request)
