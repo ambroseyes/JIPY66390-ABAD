@@ -25,6 +25,25 @@
     <p class="intro">Voici vos derniers éléments.</p>
   {% endif %}
 
+  {% if not a.indicateurs_disponibles %}
+  <p class="intro" role="status">Les indicateurs sont momentanément indisponibles. Le reste de la page est à jour.</p>
+  {% endif %}
+
+  {% if a.indicateurs %}
+  <section class="section" aria-labelledby="titre-indicateurs">
+    <h2 class="section__titre" id="titre-indicateurs">Vue d'ensemble</h2>
+    <ul class="indicateurs">
+      {% for indicateur in a.indicateurs %}
+      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a href="{{ indicateur.url }}">
+        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }} €{% else %}{{ indicateur.valeur }}{% endif %}</span>
+        <span class="indicateur__libelle">{{ indicateur.libelle }}</span>
+        <span class="indicateur__detail">{{ indicateur.detail }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   {% if a.urgentes %}
   <section class="section section--urgente" aria-labelledby="titre-urgent">
     <h2 class="section__titre" id="titre-urgent">Action requise</h2>

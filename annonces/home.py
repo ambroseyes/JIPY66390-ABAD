@@ -3,9 +3,12 @@
 Rien n'est inventé : chaque ligne vient d'une donnée réelle, et la phrase rassurante
 n'apparaît que si aucune échéance n'est en retard ni proche.
 """
+from annonces.indicateurs import construire_indicateurs
+import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from django.db import DatabaseError
 from django.db.models import F, Min
 from django.urls import reverse
 
@@ -16,6 +19,8 @@ from md_GED.models import FICHE_DOCUMENT
 from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer, RelanceLoyer
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+
+logger = logging.getLogger(__name__)
 
 HORIZON_JOURS = 30
 DOCUMENTS_RECENTS_MAX = 5
@@ -42,6 +47,8 @@ class Accueil:
     suivis: int
     documents_recents: tuple
     a_des_donnees: bool
+    indicateurs: tuple = ()
+    indicateurs_disponibles: bool = True
 
     @property
     def etat(self):
@@ -193,6 +200,18 @@ def _conformite(user, today, horizon):
     return urgentes, a_preparer, a_faire.count()
 
 
+def _indicateurs_ou_rien(user, today):
+    """(indicateurs, disponibles). L'aperçu chiffré est secondaire : une panne de LECTURE en base ne doit pas priver l'accueil de ses actions urgentes.
+
+    Seule une erreur de base est absorbée, et jamais en silence (journal + message visible) ; toute autre exception est un défaut de programmation et remonte.
+    """
+    try:
+        return construire_indicateurs(user, today), True
+    except DatabaseError:
+        logger.exception("accueil : indicateurs indisponibles (erreur de base de données)")
+        return (), False
+
+
 def construire_accueil(user, today=None):
     """Assemble l'accueil du compte `user` ; `today` permet de tester à une date donnée."""
     today = today or date.today()
@@ -212,6 +231,8 @@ def construire_accueil(user, today=None):
         suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre).exists()
         or EcheanceConformite.objects.filter(user__in=perimetre).exists())
 
+    indicateurs, indicateurs_disponibles = _indicateurs_ou_rien(user, today)
+
     return Accueil(
         prenom=(user.first_name or "").strip(),
         urgentes=tuple(urgentes),
@@ -219,4 +240,6 @@ def construire_accueil(user, today=None):
         suivis=suivis,
         documents_recents=documents,
         a_des_donnees=a_des_donnees,
+        indicateurs=indicateurs,
+        indicateurs_disponibles=indicateurs_disponibles,
     )

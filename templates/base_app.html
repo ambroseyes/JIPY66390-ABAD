@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static navigation %}<!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -10,28 +10,7 @@
   <a class="lien-evitement" href="#contenu">Aller au contenu</a>
   {% if demo_mode %}<p class="bandeau-demo" role="status" style="margin:0;padding:.5rem 1rem;background:#fff3cd;color:#533f03;text-align:center">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
 
-  <header class="entete">
-    <div class="entete__interieur">
-      <a class="marque" href="{% url 'index_annones' %}">XXL-immo</a>
-      <nav aria-label="Navigation principale">
-        <ul>
-          <li><a href="{% url 'index_annones' %}"{% if nav_actif == 'accueil' %} aria-current="page"{% endif %}>Accueil</a></li>
-          <li><a href="{% url 'index_reg' %}"{% if nav_actif == 'mandats' %} aria-current="page"{% endif %}>Mandats</a></li>
-          <li><a href="{% url 'index_TRAVAUX' %}"{% if nav_actif == 'travaux' %} aria-current="page"{% endif %}>Travaux</a></li>
-          <li><a href="{% url 'index_GED' %}"{% if nav_actif == 'documents' %} aria-current="page"{% endif %}>Documents</a></li>
-          <li><a href="{% url 'liste_locataires' %}"{% if nav_actif == 'locataires' %} aria-current="page"{% endif %}>Locataires</a></li>
-          <li><a href="{% url 'liste_baux' %}"{% if nav_actif == 'baux' %} aria-current="page"{% endif %}>Baux</a></li>
-          <li><a href="{% url 'liste_echeances_conformite' %}"{% if nav_actif == 'conformite' %} aria-current="page"{% endif %}>Conformité</a></li>
-          <li><a href="{% url 'list_prets' %}"{% if nav_actif == 'prets' %} aria-current="page"{% endif %}>Prêts</a></li>
-          <li><a href="{% url 'index_md_comptable' %}"{% if nav_actif == 'comptabilite' %} aria-current="page"{% endif %}>Comptabilité</a></li>
-          <li><a href="{% url 'index_EXTRANET' %}"{% if nav_actif == 'proprietaires' %} aria-current="page"{% endif %}>Espace propriétaires</a></li>
-          <li><a href="{% url 'accounts_mon_compte' %}"{% if nav_actif == 'compte' %} aria-current="page"{% endif %}>Mon compte</a></li>
-          {% if request.user.membre.role == 'gerant' %}<li><a href="{% url 'equipe_membres' %}"{% if nav_actif == 'equipe' %} aria-current="page"{% endif %}>Équipe</a></li>{% endif %}
-          <li><a href="{% url 'aide' %}"{% if nav_actif == 'aide' %} aria-current="page"{% endif %}>Aide</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  {% menu_principal %}
 
   <main id="contenu" class="contenu">
     {% block fil %}{% endblock %}

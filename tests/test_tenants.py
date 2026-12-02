@@ -98,7 +98,9 @@ class ListTests(Base):
         self.assertContains(page, reverse("add_locataire"))
 
     def test_the_navigation_leads_to_the_tenants(self):
-        self.assertContains(self.as_user(self.alice).get(reverse("index_annones")), reverse("liste_locataires"))
+        # Le menu est organisé par activité : « Location » regroupe mandats, baux, locataires et propriétaires (deux clics depuis l'accueil).
+        self.assertContains(self.as_user(self.alice).get(reverse("index_annones")), ">Location</a>")
+        self.assertContains(self.as_user(self.alice).get(reverse("liste_baux")), reverse("liste_locataires"))
 
 
 class CreateTests(Base):
