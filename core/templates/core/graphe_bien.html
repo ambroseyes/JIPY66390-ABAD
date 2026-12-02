@@ -1,0 +1,48 @@
+{% extends "base_app.html" %}
+{% block titre %}{{ bien.designation }}{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'graphe_recherche' %}">Recherche</a></li><li>{{ bien.designation }}</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>{{ bien.designation }}</h1>
+<p>Fiche contextuelle calculée sur les fiches de votre agence. Un lien est <strong>confirmé</strong> quand il est enregistré tel quel dans vos données ; il est <strong>suggéré</strong> quand il va au-delà de ce qui est enregistré. Aucune suggestion n'est enregistrée ni présentée comme un fait.</p>
+<p>Coût des ordres de service rattachés à ce bien : <strong>{{ cout|floatformat:2 }} €</strong>.</p>
+
+<h2>Relations confirmées</h2>
+{% if confirmees %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Relations confirmées">
+  <table class="tableau">
+    <caption class="visuellement-cache">Relations confirmées du bien</caption>
+    <thead><tr><th scope="col">Type</th><th scope="col">Élément</th><th scope="col">Pourquoi</th></tr></thead>
+    <tbody>{% for relation in confirmees %}
+      <tr><th scope="row">{{ relation.libelle }}</th><td>{{ relation.cible_libelle|default:"—" }}</td><td>{{ relation.source }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<div class="carte"><p>Aucune relation confirmée : aucune fiche de votre agence ne cite ce bien.</p></div>{% endif %}
+
+<h2>Relations suggérées</h2>
+<p>Ces relations ne sont pas enregistrées : elles se déduisent des données et sont à confirmer par une personne.</p>
+{% if suggerees %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Relations suggérées">
+  <table class="tableau">
+    <caption class="visuellement-cache">Relations suggérées du bien</caption>
+    <thead><tr><th scope="col">Type</th><th scope="col">Élément</th><th scope="col">D'où vient la suggestion</th></tr></thead>
+    <tbody>{% for relation in suggerees %}
+      <tr><th scope="row">{{ relation.libelle }}</th><td><a class="lien-seul" href="{% url 'graphe_recherche' %}?q={{ relation.cible_libelle|urlencode }}">{{ relation.cible_libelle }}</a></td><td>{{ relation.source }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<div class="carte"><p>Aucune relation suggérée.</p></div>{% endif %}
+
+<h2>Chronologie</h2>
+{% if chronologie %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Chronologie du bien">
+  <table class="tableau">
+    <caption class="visuellement-cache">Événements du bien, du plus ancien au plus récent</caption>
+    <thead><tr><th scope="col">Date</th><th scope="col">Événement</th><th scope="col">Détail</th><th scope="col">Lien</th></tr></thead>
+    <tbody>{% for evenement in chronologie %}
+      <tr><th scope="row">{{ evenement.date|date:"d/m/Y" }}</th><td>{{ evenement.libelle_categorie }}</td><td>{{ evenement.libelle|default:"—" }}</td><td>{% if evenement.statut_relation == SUGGEREE %}suggéré (à confirmer){% else %}confirmé{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<div class="carte"><p>Aucun événement daté pour ce bien. Les documents n'ont pas de date : ils n'apparaissent pas ici.</p></div>{% endif %}
+{% endblock %}

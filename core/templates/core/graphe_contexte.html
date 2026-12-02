@@ -1,0 +1,46 @@
+{% extends "base_app.html" %}
+{% block titre %}Recherches contextualisées{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'graphe_recherche' %}">Recherche</a></li><li>Recherches contextualisées</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Recherches contextualisées</h1>
+<ul class="liste-simple carte">
+  <li><a class="lien-seul" href="?vue=baux">Baux qui arrivent à échéance</a></li>
+  <li><a class="lien-seul" href="?vue=incidents">Biens avec des incidents récurrents</a></li>
+  <li><a class="lien-seul" href="?vue=sans_document">Biens sans aucun document</a></li>
+  <li><a class="lien-seul" href="?vue=prestataire">Biens liés à un prestataire</a></li>
+</ul>
+<p>Les travaux qui dépassent un budget ne peuvent pas être recherchés : aucun budget n'est enregistré dans les données.</p>
+
+{% if vue == "baux" %}
+<h2>Baux qui finissent dans les {{ jours }} prochains jours</h2>
+{% if baux %}<div class="tableau-defilant" role="region" tabindex="0" aria-label="Baux à échéance"><table class="tableau">
+  <thead><tr><th scope="col">Bail</th><th scope="col">Adresse</th><th scope="col">Fin</th></tr></thead>
+  <tbody>{% for bail in baux %}<tr><th scope="row">{{ bail.designation }}</th><td>{{ bail.adresse_du_bien }}</td><td>{{ bail.date_fin|date:"d/m/Y" }}</td></tr>{% endfor %}</tbody>
+</table></div>{% else %}<div class="carte"><p>Aucun bail ne finit dans cette période. Un bail sans date de fin n'est jamais listé.</p></div>{% endif %}
+
+{% elif vue == "incidents" %}
+<h2>Incidents récurrents{% if type %} : « {{ type }} »{% endif %}</h2>
+<p>Au moins 2 sinistres du même type sur le même bien durant les 12 derniers mois (hypothèse à confirmer avec votre métier). Ajoutez <code>&amp;type=plomberie</code> à l'adresse pour filtrer par type.</p>
+{% if incidents %}<ul class="liste-simple carte">{% for incident in incidents %}
+  <li><a class="lien-seul" href="{% url 'graphe_bien' incident.bien.pk %}">{{ incident.bien.designation }}</a> — {{ incident.type_incident }} : {{ incident.nombre }} sinistres</li>{% endfor %}
+</ul>{% else %}<div class="carte"><p>Aucun incident récurrent trouvé.</p></div>{% endif %}
+
+{% elif vue == "sans_document" %}
+<h2>Biens sans aucun document</h2>
+<p>Ce n'est pas une liste de pièces manquantes : aucune liste de pièces attendues n'existe. Ce sont les biens cités par vos fiches et sans aucun document rattaché.</p>
+{% if biens %}<ul class="liste-simple carte">{% for bien in biens %}<li><a class="lien-seul" href="{% url 'graphe_bien' bien.pk %}">{{ bien.designation }}</a></li>{% endfor %}</ul>
+{% else %}<div class="carte"><p>Tous les biens cités ont au moins un document.</p></div>{% endif %}
+
+{% elif vue == "prestataire" %}
+{% if fournisseur %}
+<h2>Biens liés à {{ fournisseur.name }}</h2>
+<p>Lien enregistré par un devis, une demande d'avis ou un dossier de travaux. Cela n'affirme pas que le prestataire a réalisé les travaux.</p>
+{% if liens %}<ul class="liste-simple carte">{% for lien in liens %}<li><a class="lien-seul" href="{% url 'graphe_bien' lien.bien.pk %}">{{ lien.bien.designation }}</a> — {{ lien.sources|join:", " }}</li>{% endfor %}</ul>
+{% else %}<div class="carte"><p>Aucun bien de votre agence n'est lié à ce prestataire.</p></div>{% endif %}
+{% else %}
+<h2>Choisir un prestataire</h2>
+{% if fournisseurs %}<ul class="liste-simple carte">{% for fournisseur in fournisseurs %}<li><a class="lien-seul" href="?vue=prestataire&amp;fournisseur={{ fournisseur.pk }}">{{ fournisseur.name }}</a></li>{% endfor %}</ul>
+{% else %}<div class="carte"><p>Aucun prestataire n'est cité par vos devis, demandes d'avis ou dossiers.</p></div>{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

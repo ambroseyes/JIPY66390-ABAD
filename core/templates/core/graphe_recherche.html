@@ -1,0 +1,25 @@
+{% extends "base_app.html" %}
+{% block titre %}Recherche{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Recherche</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Recherche</h1>
+<p>La recherche parcourt <strong>uniquement les fiches de votre agence</strong> : biens, propriétaires, locataires, baux, travaux, sinistres, fournisseurs et documents.</p>
+<form method="get" action="{% url 'graphe_recherche' %}" class="actions" role="search">
+  <label for="q">Rechercher</label>
+  <input id="q" type="search" name="q" value="{{ q }}" minlength="2" autocomplete="off">
+  <button class="bouton" type="submit">Rechercher</button>
+</form>
+<p><a class="lien-seul" href="{% url 'graphe_contexte' %}">Recherches contextualisées</a> · <a class="lien-seul" href="{% url 'graphe_qualite' %}">Qualité des données</a></p>
+{% if resultats is None %}
+<div class="carte"><p>Saisissez au moins 2 caractères pour lancer une recherche.</p></div>
+{% elif total == 0 %}
+<div class="carte"><p><strong>Aucun résultat</strong> pour « {{ q }} » dans les fiches de votre agence.</p></div>
+{% else %}
+{% for categorie, lot in resultats.items %}{% if lot %}
+<h2>{{ categorie|capfirst }} ({{ lot|length }})</h2>
+<ul class="liste-simple carte">
+  {% for resultat in lot %}<li>{% if resultat.categorie == "biens" %}<a class="lien-seul" href="{% url 'graphe_bien' resultat.objet_id %}">{{ resultat.libelle }}</a>{% else %}{{ resultat.libelle }}{% endif %}{% if resultat.detail %} — {{ resultat.detail }}{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}{% endfor %}
+{% endif %}
+{% endblock %}
