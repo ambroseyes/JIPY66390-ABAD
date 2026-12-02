@@ -1,5 +1,6 @@
 """Locataires : liste, création, modification, suppression, toujours dans le périmètre de l'agence."""
 import logging
+import uuid
 from decimal import Decimal
 
 from django.contrib import messages
@@ -23,7 +24,9 @@ from audit.models import Action, Resultat
 from audit.services import record
 from md_locative.forms import BailForm, LocataireForm, ReglementForm, RelanceForm
 from md_locative.loyers import generer_echeances
-from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, RelanceLoyer
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, MouvementLoyer, RelanceLoyer
+from md_locative.reglements import ReglementRefuseError, annuler_cumul
+from md_locative.reglements import enregistrer_reglement as enregistrer_reglement_du_journal
 from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
                                   RelanceNonValideeError, contenu_pdf_relance, eligibilite,
                                   envoyer_par_email, rediger_relance, verifier)
@@ -281,25 +284,29 @@ def completer_echeancier(request, pk):
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
 def enregistrer_reglement(request, pk):
+    """Enregistre un règlement dans le journal ; la clé d'idempotence du formulaire fait qu'un double envoi ne règle qu'une fois."""
     echeance = get_object_or_404(_echeances_de_l_agence(request).select_related("bail"), pk=pk)
-    form = ReglementForm(request.POST or None, echeance=echeance, initial={"montant": echeance.reste_a_payer})
+    cle = request.POST.get("cle_idempotence") or uuid.uuid4().hex
+    if request.method == "POST" and MouvementLoyer.objects.filter(echeance=echeance, cle_idempotence=cle).exists():
+        messages.success(request, "Règlement déjà enregistré.")
+        return redirect("liste_loyers", pk=echeance.bail_id)
+    form = ReglementForm(request.POST or None, echeance=echeance, initial={"montant": echeance.reste_a_payer, "cle_idempotence": cle})
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            # Relue sous verrou : deux règlements simultanés ne doivent pas dépasser le montant dû ensemble.
-            verrouillee = EcheanceLoyer.objects.select_for_update().get(pk=echeance.pk)
-            montant = form.cleaned_data["montant"]
-            if montant > verrouillee.reste_a_payer:
-                form.add_error("montant", f"Ce montant dépasse le reste à payer ({verrouillee.reste_a_payer} €).")
-            else:
-                date = form.cleaned_data["date_reglement"]
-                verrouillee.montant_regle += montant
-                verrouillee.date_dernier_reglement = max(filter(None, [verrouillee.date_dernier_reglement, date]))
-                verrouillee.save(update_fields=["montant_regle", "date_dernier_reglement"])
-                record(Action.REGLEMENT_LOYER, request=request, objet_type="md_locative.echeanceloyer",
-                       objet_id=verrouillee.pk, details={"operation": "enregistre", "montant": str(montant)})
-                messages.success(request, "Règlement enregistré.")
-                return redirect("liste_loyers", pk=echeance.bail_id)
-    return render(request, "md_locative/reglement_form.html", {"nav_actif": "baux", "form": form, "echeance": echeance})
+        montant, date = form.cleaned_data["montant"], form.cleaned_data["date_reglement"]
+        try:
+            enregistrer = enregistrer_reglement_du_journal(echeance.pk, montant, date, cle, request.user, timezone.localdate())
+        except ReglementRefuseError as refus:
+            form.add_error("montant", str(refus))
+        except DatabaseError:
+            logger.exception("règlement de l'échéance %s : écriture impossible (base de données)", echeance.pk)
+            form.add_error(None, "Le règlement n'a pas pu être enregistré : réessayez dans un instant. Rien n'a été modifié.")
+        else:
+            record(Action.REGLEMENT_LOYER, request=request, objet_type="md_locative.echeanceloyer",
+                   objet_id=echeance.pk, details={"operation": "enregistre", "montant": str(montant), "mouvement": enregistrer.mouvement.pk})
+            messages.success(request, "Règlement enregistré.")
+            return redirect("liste_loyers", pk=echeance.bail_id)
+    return render(request, "md_locative/reglement_form.html",
+                  {"nav_actif": "baux", "form": form, "echeance": echeance, "cle_idempotence": cle})
 
 
 @login_required(login_url=LOGIN)
@@ -340,17 +347,17 @@ class SupprimerReglement(ConfirmDeleteMixin, LoginRequiredMixin, View):
     def post(self, request, pk, *args, **kwargs):
         echeance = self.get_model(request, pk)
         bail_id = echeance.bail_id
-        with transaction.atomic():
-            verrouillee = EcheanceLoyer.objects.select_for_update().get(pk=echeance.pk)
-            annule = verrouillee.montant_regle
-            if annule <= 0:
-                messages.error(request, "Aucun règlement à annuler pour cette échéance.")
-                return redirect("liste_loyers", pk=bail_id)
-            verrouillee.montant_regle = Decimal("0")
-            verrouillee.date_dernier_reglement = None
-            verrouillee.save(update_fields=["montant_regle", "date_dernier_reglement"])
-            record(Action.REGLEMENT_LOYER, request=request, objet_type="md_locative.echeanceloyer",
-                   objet_id=verrouillee.pk, details={"operation": "annule", "montant": str(annule)})
+        try:
+            lignes = annuler_cumul(echeance.pk, request.user)
+        except ReglementRefuseError as refus:
+            messages.error(request, str(refus))
+            return redirect("liste_loyers", pk=bail_id)
+        except DatabaseError:
+            logger.exception("annulation du règlement de l'échéance %s : écriture impossible (base de données)", echeance.pk)
+            messages.error(request, "Le règlement n'a pas pu être annulé : réessayez dans un instant. Rien n'a été modifié.")
+            return redirect("liste_loyers", pk=bail_id)
+        record(Action.REGLEMENT_LOYER, request=request, objet_type="md_locative.echeanceloyer",
+               objet_id=echeance.pk, details={"operation": "annule", "montant": str(sum((ligne.montant for ligne in lignes), Decimal("0")))})
         messages.success(request, "Règlement annulé.")
         return redirect("liste_loyers", pk=bail_id)
 
