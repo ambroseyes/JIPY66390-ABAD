@@ -1,0 +1,68 @@
+"""Navigation organisée autour des activités de l'utilisateur, pas autour des modèles de données (UI-1).
+
+Six groupes d'activité et trois liens d'usage (compte, équipe pour le gérant, aide). Une seconde barre montre les écrans du groupe actif quand il
+en compte plusieurs. La structure est une donnée : elle se teste, et `CLES_CONNUES` permet de vérifier qu'aucun écran n'utilise une clé de menu
+qui n'existe pas (un tel écran n'aurait aucun repère actif).
+"""
+from dataclasses import dataclass
+
+from core.autorisation import peut
+from core.catalogue import EQUIPE_GERER
+
+
+@dataclass(frozen=True)
+class Entree:
+    cle: str
+    libelle: str
+    url_name: str
+
+
+@dataclass(frozen=True)
+class Groupe:
+    cle: str
+    libelle: str
+    url_name: str
+    entrees: tuple = ()
+
+
+GROUPES = (
+    Groupe("accueil", "Tableau de bord", "index_annones"),
+    Groupe("location", "Location", "index_reg", (
+        Entree("mandats", "Mandats", "index_reg"), Entree("baux", "Baux", "liste_baux"),
+        Entree("locataires", "Locataires", "liste_locataires"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET"))),
+    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"),)),
+    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable"))),
+    Groupe("conformite_documents", "Conformité et documents", "liste_echeances_conformite", (
+        Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED"))),
+    Groupe("analyse", "Analyse", "graphe_recherche", (
+        Entree("recherche", "Recherche", "graphe_recherche"), Entree("qualite", "Qualité des données", "graphe_qualite"),
+        Entree("contexte", "Recherches ciblées", "graphe_contexte"))),
+)
+UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte"), Entree("equipe", "Équipe", "equipe_membres"), Entree("aide", "Aide", "aide"))
+CLES_CONNUES = frozenset({"accueil"} | {entree.cle for groupe in GROUPES for entree in groupe.entrees} | {utilitaire.cle for utilitaire in UTILITAIRES})
+
+
+@dataclass(frozen=True)
+class Navigation:
+    groupes: tuple          # ((groupe, actif), …)
+    utilitaires: tuple      # ((entrée, actif), …), l'équipe seulement pour qui peut la gérer
+    secondaire: tuple       # ((entrée, active), …) du groupe actif, vide s'il n'a qu'un écran
+    groupe_actif: object
+    entree_active: object
+
+
+def _groupe_de(cle):
+    for groupe in GROUPES:
+        if groupe.cle == cle or any(entree.cle == cle for entree in groupe.entrees):
+            return groupe
+    return None
+
+
+def construire_navigation(user, nav_actif):
+    """La navigation de `user` avec l'écran `nav_actif` repéré. Aucun repère actif si la clé est absente ou inconnue."""
+    groupe_actif = _groupe_de(nav_actif)
+    entree_active = next((entree for entree in groupe_actif.entrees if entree.cle == nav_actif), None) if groupe_actif else None
+    utilitaires = tuple((utilitaire, utilitaire.cle == nav_actif) for utilitaire in UTILITAIRES if utilitaire.cle != "equipe" or peut(user, EQUIPE_GERER))
+    secondaire = tuple((entree, entree == entree_active) for entree in groupe_actif.entrees) if groupe_actif and len(groupe_actif.entrees) > 1 else ()
+    return Navigation(groupes=tuple((groupe, groupe == groupe_actif) for groupe in GROUPES), utilitaires=utilitaires, secondaire=secondaire,
+                      groupe_actif=groupe_actif, entree_active=entree_active)

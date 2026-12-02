@@ -16,3 +16,6 @@ Neo4j (aucune requête de parcours profond démontrée) ; jointures ad hoc dans 
 
 ## Déclencheur de réévaluation
 Requêtes de parcours profondes **mesurées** et non servies par le relationnel.
+
+## Mise à jour du 2026-12-01
+L'évaluation est faite sur le code réel (`docs/architecture/09_PROPERTY_GRAPH.md`) : chemins de trois sauts au plus, tous par clé étrangère ; **la décision est confirmée**. Le manque n'est pas le moteur mais le modèle (aucun lien de propriété bien ↔ propriétaire, aucune hiérarchie de biens, tables de biens sans agence). Volumes réels et temps de réponse : **non mesurés**, aucune donnée réelle n'existe. Premier incrément : `core/relations.py`, lecture seule, sans migration.

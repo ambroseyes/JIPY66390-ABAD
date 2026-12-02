@@ -4,8 +4,9 @@ from django.contrib.auth.decorators import login_required
 
 from audit.models import Action, Resultat
 from audit.services import record
+from core.autorisation import peut
+from core.catalogue import EQUIPE_GERER
 from core.http import forbidden
-from core.models import Membre, Role
 
 
 def gerant_requis(view):
@@ -14,8 +15,7 @@ def gerant_requis(view):
     @wraps(view)
     @login_required(login_url="accounts_login")
     def enveloppe(request, *args, **kwargs):
-        role = Membre.objects.filter(user=request.user).values_list("role", flat=True).first()
-        if role != Role.GERANT:
+        if not peut(request.user, EQUIPE_GERER):
             match = getattr(request, "resolver_match", None)
             record(Action.REFUS_ACCES, request=request, resultat=Resultat.REFUS,
                    details={"route": getattr(match, "url_name", None) or "", "methode": request.method,

@@ -1075,3 +1075,84 @@ L'accueil affiche, dans « à préparer » (ce n'est pas une urgence), une ligne
 **Défaut trouvé en chemin dans mon propre nettoyage de tests :** un `TransactionTestCase` qui fabrique des données « ancien schéma » laissait derrière lui les lignes des tables **sans propriétaire** (types de travaux, biens…) ; elles polluaient les tests suivants. Le nettoyage mémorise désormais l'existant et supprime exactement ce que le test a créé. **Révélateur de D4 :** ces tables ont des unicités globales (`FICHE_TYPE_TRAVAUX.designation`, `FICHE_ORDRE_SERVICE.email_destinataire`) qui empêchent même de fabriquer deux lignes.
 
 **Preuves :** 41 tests (écrits avant le code) ; **24 sabotages détectés** (bornes, décimales, unités, négatif, absent, refus supprimé, absence de réécriture, résumé, contraintes retirées ou affaiblies sur les trois tables, contrôle d'une colonne retiré, formulaire qui répète la valeur, commande qui n'échoue plus, qui affiche les valeurs, qui écrit) ; un sabotage visait du **code mort** (branche « taux vide » du formulaire, jamais atteinte car le champ est obligatoire) : la branche est supprimée.
+
+## IAM — gestion des organisations et des accès niveau SaaS (mission du 2026-12-01)
+
+D2 est **levée par étapes** (réponse du responsable, 2026-12-01) : on passe d'« une agence par utilisateur, trois rôles fixes » à plusieurs agences par utilisateur, des rôles configurables, des équipes et des portefeuilles, **sans rien remplacer d'un seul coup** : `Membre.role` reste la source tant que l'incrément suivant n'a pas migré les membres.
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| IAM-1 modèle de permissions et refus par défaut | `Permission`, `RoleDefini` (rôle système si `organisation` vide, sinon rôle d'agence), catalogue `core/catalogue.py` (4 permissions : `donnees.lire`, `donnees.ecrire`, `donnees.supprimer`, `equipe.gerer`), fonction unique `core.autorisation.peut(user, permission, organisation=None)`. Les trois rôles actuels deviennent des rôles système au contenu identique aux règles codées avant : **aucun changement de comportement**. `core/middleware.py` et `gerant_requis` décident par `peut`. Le catalogue est (re)posé après chaque `migrate` par `post_migrate` (rejouable, ignoré si les tables n'existent pas : retour arrière de migration). Migration `core.0004` : création de deux tables, aucune donnée existante touchée | **TESTED** | `tests/test_permissions_iam.py` (17 tests, rouges avant : module absent). Suite complète : 1 588 tests OK (16 ignorés) sur SQLite ; `ruff` propre ; `makemigrations --check` : seule la migration `auth` 0013 déjà connue |
+| IAM-2 rôles d'agence configurables, `Membre.role` → `RoleDefini` | rôle choisi par membre dans les rôles système ou ceux de son agence ; migration réversible des membres actuels | NOT_STARTED | — |
+| IAM-3 plusieurs agences par utilisateur | lever le `OneToOne` de `Membre.user`, agence active en session, choix à la connexion ; touche `core.scope` | NOT_STARTED | — |
+| IAM-4 agences, équipes, portefeuilles (périmètre d'accès) | modèles sous `Organisation`, rattachement des fiches | NOT_STARTED | — |
+| IAM-5 contexte (ABAC) | décision selon agence, portefeuille, bien, sensibilité, état de la mission, action | NOT_STARTED | — |
+| IAM-6 sessions et révocation | liste et fermeture des sessions, révocation immédiate à la désactivation | NOT_STARTED | — |
+| IAM-7 API sécurisées | premier consommateur seulement (ADR-0002), même `peut` côté serveur | NOT_STARTED | — |
+| IAM-8 matrice inter-tenant complète, diagrammes | tests d'accès entre agences sur toutes les routes, diagrammes dans `docs/architecture/` | NOT_STARTED | — |
+
+**Limites d'IAM-1** : la lecture (`donnees.lire`) existe dans le catalogue mais n'est pas encore exigée par le middleware (comportement actuel conservé : un GET reste permis) ; les permissions ne sont pas encore par module ; un rôle système n'est pas modifiable (le catalogue le remet à l'état de départ à chaque `migrate`) ; `/admin/` reste hors périmètre ; chaque contrôle fait une requête SQL de plus (pas de cache).
+
+## QA — culture de qualité et tests automatisés (mission du 2026-12-01)
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| QA-1 mesure et porte de couverture | `coverage` (branches) en dépendance de développement épinglée (7.18.0), configuration et seuil `fail_under = 94` dans `pyproject.toml` (ligne de base mesurée : 96 %), étape 6 de `scripts/ci.sh` mesurée avec rapports XML et HTML, rapports conservés par la CI même en échec, `docs/QA_STRATEGY.md` (stratégie, matrice de risques, liste des tests critiques) | **TESTED** | `tests/test_ci_contract.py` : 7 tests ajoutés, rouges avant ; `sh scripts/ci.sh` : exit 0, 1 595 tests, 96 % ; même script avec un seuil de 99,9 : exit 2 **et** rapports produits. **Non exécuté ici** : PostgreSQL, restauration réelle, CI sur GitHub |
+| QA-2 à QA-6 | voir `docs/QA_STRATEGY.md` § 8 | NOT_STARTED | — |
+
+## PIG — Property Intelligence Graph (mission du 2026-12-01)
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| PIG-1 relations en lecture seule | `core/relations.py` : `chronologie_du_bien`, `cout_des_ordres_de_service`, `travaux_en_attente`, `biens_lies_au_proprietaire`. Aucune table nouvelle, aucune migration. Périmètre par l'auteur de la fiche qui référence le bien (les tables de biens n'ont pas d'agence). Évaluation PostgreSQL contre base de graphe : relationnel confirmé (`docs/architecture/09_PROPERTY_GRAPH.md`) | **TESTED** | `tests/test_relations_graphe.py` : 26 tests, rouges avant (module absent) ; **10 sabotages du code, tous attrapés** (deux ne l'étaient pas au premier passage : tests renforcés) ; `core/relations.py` à 100 % lignes et branches par ses propres tests ; `sh scripts/ci.sh` : 1 620 tests OK, 96 % |
+| PIG-2 à PIG-6 | voir `docs/architecture/09_PROPERTY_GRAPH.md` § 5 | NOT_STARTED, décisions requises (§ 6) | — |
+
+**Limites de PIG-1** : « biens liés à un propriétaire » est une **déduction** (aucun lien de propriété n'existe) ; un document n'a pas de date, un bail ne désigne pas de bien : ni l'un ni l'autre n'est dans la chronologie ; le coût ne compte que les ordres de service (les montants de `FICHE_AUTRE_INFOS` existent, non repris, risque de double compte) ; « travaux en attente » = prévision ou en attente (hypothèse à confirmer) ; aucune API de recherche (attend IAM-7) ; performances et gros volumes **non mesurés**.
+
+## LIFE — cycle de vie immobilier unifié (mission du 2026-12-01)
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| LIFE-1 moteur de machines et événements | `core/machine.py` (machines à états immuables, validées à la construction ; `appliquer` sans base ; `effectuer_transition` : état relu sous verrou, enregistré, événement publié dans la même transaction), `core/evenements.py` (événements immuables en table de sortie, abonnés composables, une livraison par abonné, échec sans message, abandon après 5 tentatives), modèles `EvenementMetier` et `LivraisonEvenement` (migration `core.0005`), commande `distribuer_evenements`, machine de référence `md_conformite/cycle.py` (à faire <-> fait). `docs/architecture/10_CYCLE_DE_VIE.md` : les 28 étapes face au code réel, conception composable, plan de migration | **TESTED** | `tests/test_machine_etats.py` et `tests/test_evenements.py` : 56 tests, rouges avant (modules absents) ; **24 sabotages du code, tous attrapés** (un survivant au premier passage : test ajouté) ; `sh scripts/ci.sh` : 1 677 tests OK, 96 %, migrations propres |
+| LIFE-2 à LIFE-8 | voir `docs/architecture/10_CYCLE_DE_VIE.md` § 5 | NOT_STARTED, décisions requises (§ 6) | — |
+
+**Limites de LIFE-1** : aucune vue n'est branchée sur la machine, donc **aucun événement n'est publié en production** ; aucun planificateur n'exécute `distribuer_evenements` ; un abonné qui produit un effet externe (courriel) doit être idempotent (garantie « au moins une fois ») ; la concurrence réelle (verrou de ligne) n'est exercée que sur PostgreSQL, **non exécutée ici** ; la piste d'audit n'est pas encore alimentée par les transitions ; 27 des 28 étapes n'existent pas ou sont minimales (aucun entretien métier) ; aucune API (attend IAM-7).
+
+**Rattrapage IAM-1** : la garde de `core/catalogue.py` qui rend `post_migrate` inoffensif pendant un retour arrière de migration n'était pas couverte (ligne 41 non exécutée au rapport de couverture) ; deux tests ajoutés (`tests/test_permissions_iam.py`, 21 tests). Un vrai retour arrière `migrate core 0003` n'a pas été rejoué.
+
+## AUTO — moteur d'autonomie des opérations immobilières (mission du 2026-12-01)
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| AUTO-1 moteur de tâches et scénario « échéance contractuelle » | `core/autonomie.py` (trois niveaux plafonnés par le risque, réglage d'agence journalisé), `core/taches.py` (machine de la tâche : proposer, valider, exécuter, réessayer avec attente croissante, escalader, annuler, rouvrir, reprendre, récupérer, acquitter avec clôture vérifiée), `core/declencheurs.py`, modèles `Tache` et `ReglageAutonomie` (migration `core.0006`), 3 permissions (`taches.valider`, `taches.valider_sensible`, `taches.configurer`), commandes `executer_taches` et `detecter_echeances_conformite`, scénario réel sur les échéances de conformité (`md_conformite/autonomie.py`). `docs/architecture/11_MOTEUR_AUTONOMIE.md` | **TESTED** | 85 tests spécifiques ; **42 sabotages du code, chacun depuis des fichiers d'origine à somme de contrôle vérifiée : 39 attrapés, 3 équivalents** (redondance voulue entre garde et filtre) ; `sh scripts/ci.sh` : voir ci-dessous |
+| AUTO-2 à AUTO-7 | interface de gestion, API, notifications, scénarios travaux et incident, clôture automatique | NOT_STARTED ou BLOCKED, décisions requises (`11_MOTEUR_AUTONOMIE.md` § 7) | — |
+
+**Limites d'AUTO-1** : aucune interface ni API de tâches ; aucune notification (l'escalade et l'échec sont des événements) ; une tâche n'a pas de responsable désigné, seulement une agence ; aucun planificateur n'exécute les trois commandes ; seules les échéances de conformité sont couvertes (ni baux, ni mandats, ni loyers) ; les scénarios « incident » et « travaux » ne sont pas réalisés ; le verrou de ligne sous concurrence réelle n'est exercé que sur PostgreSQL, **non exécuté ici** ; quelques chemins de course (création concurrente d'une même tâche, tâche prise par un autre processus pendant l'escalade) ne sont pas reproduits sur SQLite.
+
+**Incident de méthode du 2026-12-01** : un premier passage de sabotage a échoué à restaurer les fichiers (variable non découpée par zsh : les sauvegardes n'ont pas été créées) et a laissé quatre fichiers sources mutés cumulativement. Les résultats de ce passage ont été écartés ; les fichiers ont été réécrits à partir du code d'origine, vérifiés par la suite de tests, puis sauvegardés avec somme de contrôle avant de refaire le sabotage.
+
+### PIG-2 (2026-12-01) : graphe des relations, recherche contextuelle, qualité des données, interface
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| PIG-2 | `core/graphe.py` (relations confirmées / suggérées, visibilité d'un bien, chronologie étendue), `core/recherche.py`, `core/qualite_donnees.py`, `core/views_graphe.py`, 4 gabarits, 4 routes, entrée « Recherche » du menu. Aucune migration. `docs/architecture/09_PROPERTY_GRAPH.md` § 7 | **TESTED** | 4 fichiers de tests (86 tests dont volume et isolation) ; **31 sabotages du code, tous attrapés** (4 survivants au premier passage, dont 3 sur l'isolation entre agences : tests ajoutés) ; `sh scripts/ci.sh` : 1 850 tests OK, 96 % ; sauvegardes à somme de contrôle vérifiées avant et après |
+
+**Limites de PIG-2** : voir `09_PROPERTY_GRAPH.md` § 7 (équipements exclus, budget absent, rapprochement par adresse exact, volume non mesuré sur PostgreSQL, pas d'API).
+
+## MAINT — maintenance prédictive (mission du 2026-12-01)
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| MAINT-1 moteur de détection | `core/maintenance.py` : règles (incidents répétitifs, travaux récurrents, retards), statistique de Tukey refusée sous 12 observations, hypothèse de budget annuel refusée sous 3 années, niveau ordinal sans score chiffré, explicabilité complète de chaque alerte, liste de ce qui n'est pas évaluable. Aucune migration. `docs/architecture/12_MAINTENANCE_PREDICTIVE.md` | **TESTED** (moteur seulement) | 29 tests ; **20 sabotages tous attrapés** (2 survivants au premier passage : tests ajoutés) ; `sh scripts/ci.sh` : 1 879 tests OK, 97 % |
+| MAINT-2 | tableau de bord, alerte -> tâche (AUTO-1) avec clôture vérifiée par recalcul, historique des alertes, API | NOT_STARTED | — |
+
+**Limites de MAINT-1** : pas d'interface ni d'API ; alertes calculées à la demande, non conservées ; seuils en constantes ; équipements, garanties, factures, inspections, âge, budgets inexistants ou inutilisables ; aucun modèle prédictif ; aucune donnée réelle n'existe, donc rien n'a été évalué sur de vraies données.
+
+## UI — modernisation UX/UI (mission du 2026-12-01)
+
+| Incrément | Contenu | Statut | Preuve |
+|---|---|---|---|
+| UI-1 navigation, tableau de bord, base du design system | navigation par activités (6 groupes + 3 liens d'usage au lieu de 14 liens plats, seconde barre, test de dérive des clés de menu), recherche globale dans l'en-tête, 9 indicateurs calculés avec leurs liens, composants CSS en jetons seulement, `docs/UX_DESIGN_SYSTEM.md`. Aucune migration | **TESTED** | `tests/test_navigation.py` (21), `tests/test_tableau_de_bord.py` (16) ; **22 sabotages du code tous attrapés** (un « survivant » était une mutation sans effet de ma part, corrigée) ; test de contraste étendu ; suite complète : voir la CI ci-dessous |
+| UI-2 et suite | formulaires, tableaux (tri, filtres, pagination), modales, notifications, icônes, refonte écran par écran, pages d'entrée par groupe | NOT_STARTED | — |
+
+**Changement de comportement à connaître** : les locataires (comme baux, mandats, espace propriétaires) sont à deux clics de l'accueil. Un test existant (`test_the_navigation_leads_to_the_tenants`) a été **modifié** en conséquence, et non supprimé.

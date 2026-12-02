@@ -79,6 +79,26 @@ img { max-width: 100%; height: auto; }
 .entete nav a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 0.35em; }
 .entete :focus-visible { outline-color: var(--couleur-blanc); }
 
+/* Recherche globale de l'en-tête */
+.recherche-globale { display: flex; gap: var(--espace-2); align-items: center; flex: 0 1 18rem; }
+.recherche-globale input {
+  flex: 1 1 auto; min-width: 0; min-height: var(--cible-min); padding: 0 var(--espace-3); border-radius: var(--espace-2);
+  border: 2px solid var(--couleur-bordure); background: var(--couleur-surface); color: var(--couleur-texte); font: inherit;
+}
+.recherche-globale .bouton { background: var(--couleur-blanc); color: var(--couleur-primaire); border-color: var(--couleur-blanc); }
+.recherche-globale .bouton:hover { background: var(--couleur-surface); color: var(--couleur-primaire-survol); border-color: var(--couleur-surface); }
+
+/* Seconde barre : les écrans du groupe d'activité courant */
+.sous-navigation { background: var(--couleur-surface); border-bottom: 1px solid var(--couleur-bordure); }
+.sous-navigation__interieur { max-width: var(--largeur-contenu); margin: 0 auto; padding: 0 var(--espace-4); }
+.sous-navigation ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-1); }
+.sous-navigation a {
+  display: inline-flex; align-items: center; min-height: var(--cible-min); padding: 0 var(--espace-3); color: var(--couleur-primaire);
+  text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent;
+}
+.sous-navigation a:hover { color: var(--couleur-primaire-survol); background: var(--couleur-fond); }
+.sous-navigation a[aria-current="page"] { font-weight: 700; border-bottom-color: var(--couleur-primaire); }
+
 /* Contenu */
 .contenu { max-width: var(--largeur-contenu); margin: 0 auto; padding: var(--espace-5) var(--espace-4) var(--espace-6); }
 .fil { font-size: 0.9375rem; color: var(--couleur-texte-secondaire); margin-bottom: var(--espace-4); }
@@ -175,8 +195,26 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .resume dt { font-weight: 600; }
 .resume dd { margin: 0; }
 
+/* Indicateurs du tableau de bord : une carte entière est un lien vers l'écran où agir */
+.indicateurs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--espace-3); }
+.indicateur { margin: 0; }
+.indicateur a {
+  display: flex; flex-direction: column; gap: var(--espace-1); height: 100%; min-height: var(--cible-min); padding: var(--espace-3) var(--espace-4);
+  background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-left-width: 6px; border-radius: var(--rayon);
+  box-shadow: var(--ombre); color: var(--couleur-texte); text-decoration: none;
+}
+.indicateur a:hover { border-color: var(--couleur-primaire); }
+.indicateur--ok a { border-left-color: var(--couleur-succes); }
+.indicateur--attention a { border-left-color: var(--couleur-alerte); }
+.indicateur--alerte a { border-left-color: var(--couleur-danger); }
+.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+.indicateur__libelle { font-weight: 600; }
+.indicateur__detail { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
+
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
+  .recherche-globale { flex: 1 1 100%; }
+  .indicateurs { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
   .contenu { padding: var(--espace-4) var(--espace-3) var(--espace-5); }
   .ligne .bouton { width: 100%; }
 }

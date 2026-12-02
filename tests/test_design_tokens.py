@@ -38,7 +38,9 @@ class DesignTokenTests(SimpleTestCase):
         pairs = [("texte", "fond"), ("texte", "surface"), ("texte-secondaire", "fond"), ("texte-secondaire", "surface"),
                  ("primaire", "fond"), ("primaire", "surface"), ("accent", "fond"), ("accent", "surface"),
                  ("succes", "surface"), ("alerte", "surface"), ("danger", "surface"), ("info", "surface"),
-                 ("succes", "fond"), ("alerte", "fond"), ("danger", "fond")]
+                 ("succes", "fond"), ("alerte", "fond"), ("danger", "fond"),
+                 # bouton de la recherche globale (texte primaire sur blanc) et seconde barre de navigation (primaire sur surface, survol sur fond)
+                 ("primaire", "blanc"), ("primaire-survol", "surface"), ("primaire-survol", "fond")]
         for fg, bg in pairs:
             with self.subTest(couple=f"{fg} sur {bg}"):
                 self.assertGreaterEqual(contrast(t[fg], t[bg]), AA_TEXT)

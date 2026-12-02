@@ -72,3 +72,24 @@ Ce qu'une IA **ne fait jamais** : envoyer un message ; valider une règle de la 
 
 **Après signature**, dis « cadre IA signé » : je consigne la décision dans `DECISION_LOG.md` et je propose le premier incrément du § 3
 (la passerelle, **désactivée**, avec ses tests), sans brancher de fournisseur tant que la clé n'est pas rangée dans le coffre (décision 12).
+
+## 6. Propositions de l'assistant pour chaque décision du § 2 (2026-12-01) : NON DÉCIDÉES
+
+**Ce ne sont pas des décisions.** Chaque ligne est une proposition à accepter, modifier ou rejeter par la personne compétente. Aucune ne vaut avis juridique : les points juridiques restent à valider par un juriste ou un délégué à la protection des données. Rien n'est construit, aucun fournisseur n'est nommé, aucune offre n'est comparée (je n'ai accès à aucune donnée de performance ni de prix vérifiée).
+
+| # | Proposition | À vérifier par |
+|---|---|---|
+| 1 Fournisseur | **Aucun fournisseur nommé.** Choisir par évaluation (décision 9), pas par réputation. Exiger une **version de modèle épinglée**, un modèle **local** pour tout ce qui est sensible, et au moins **deux** options par capacité pour ne pas dépendre d'un seul | responsable |
+| 2 Lieu de traitement | **Local ou Union européenne seulement** ; aucune donnée hors de l'Union tant qu'un juriste ne l'a pas autorisé par écrit | responsable + juriste |
+| 3 Accord sur les données | Pour tout fournisseur externe : contrat de sous-traitance signé **avant** tout appel, **interdiction de réutiliser les données pour l'entraînement**, conservation nulle ou minimale chez lui. Sans objet pour un modèle local | juriste / DPO |
+| 4 Données autorisées à sortir | **Liste blanche de champs, vide au départ.** Premiers candidats : niveaux et statuts (retard, gravité), types, dates relatives. **Jamais** : nom, adresse, e-mail, téléphone, IBAN, montant nominatif, texte libre non pseudonymisé | responsable + DPO |
+| 5 Pseudonymisation | **Obligatoire** avant tout envoi hors du serveur ; recommandée même en local ; masquage des e-mails, téléphones, IBAN, adresses | DPO |
+| 6 Conservation | **Chez nous : empreintes seulement, jamais le contenu** (déjà la règle du § 3). Durée de conservation des empreintes à fixer par le DPO. **Chez le fournisseur : aucune conservation** exigée au contrat | DPO |
+| 7 Information des personnes | Mention dans la politique de confidentialité et **mention « suggéré par une IA »** sur tout texte généré (déjà imposée au § 3) ; rédaction par le juriste | juriste / DPO |
+| 8 Coût | **0 € tant que le cadre n'est pas signé** (fonction coupée). Ensuite un plafond mensuel **fixé par vous**, par agence et par cas d'usage, avec **arrêt net** au plafond | responsable |
+| 9 Évaluation avant usage | Jeu d'essai **fictif** versionné, critère **mesurable par cas d'usage** (par exemple : part des champs de facture exacts après relecture, jamais « ça semble bon »), jugé par le responsable plus un gestionnaire ; aucune mise en service sans seuil atteint | responsable |
+| 10 Responsabilité | La **personne qui valide** un texte ou un champ en est responsable ; la validation est journalisée (qui, quand) | responsable |
+| 11 Coupure d'urgence | **Trois interrupteurs** : par environnement (existe déjà), par agence, par cas d'usage ; qui peut couper et en combien de temps : **à fixer par vous** | responsable |
+| 12 Clé du fournisseur | Dans le coffre de l'hébergeur, **jamais dans Git**, rotation périodique à fixer. **Préalable bloquant** : les secrets de l'historique Git ne sont **pas encore révoqués** (REQ-DEC-18) ; ils doivent l'être **avant** toute clé d'IA | responsable |
+
+**Ordre conseillé après signature** : voir `docs/architecture/06_AI_GATEWAY.md` § 6.6 (passerelle désactivée, puis index lexical avec citations, puis un adaptateur local sur jeu d'essai fictif, puis éventuellement l'externe, puis les agents un par capacité mesurée).

@@ -15,14 +15,14 @@ from django.urls import Resolver404, resolve
 
 from audit.models import Action, Resultat
 from audit.services import record
+from core.autorisation import peut
+from core.catalogue import DONNEES_ECRIRE, DONNEES_SUPPRIMER
 from core.http import forbidden
-from core.models import Membre, Role
 
 logger = logging.getLogger("core.roles")
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 BUSINESS_MODULE_PREFIXES = ("md_", "annonces", "core.")
-WRITE_ROLES = frozenset({Role.GERANT, Role.COLLABORATEUR})
 
 
 DELETION_ROUTE_MARKER = "supprim"
@@ -35,10 +35,6 @@ def _business_match(request):
     except Resolver404:
         return None
     return match if match.func.__module__.startswith(BUSINESS_MODULE_PREFIXES) else None
-
-
-def _role_of(user):
-    return Membre.objects.filter(user=user).values_list("role", flat=True).first()
 
 
 def _refusal(request, user, reason, motif, route):
@@ -59,11 +55,10 @@ class RolesMiddleware:
         match = _business_match(request)
         if match is None:
             return self.get_response(request)
-        role = _role_of(user)
-        if DELETION_ROUTE_MARKER in (match.url_name or "") and role != Role.GERANT:
+        if DELETION_ROUTE_MARKER in (match.url_name or "") and not peut(user, DONNEES_SUPPRIMER):
             return _refusal(request, user, "Seul le gérant de l'agence peut supprimer des données.",
                             "suppression_reservee_au_gerant", match.url_name)
-        if request.method not in SAFE_METHODS and role not in WRITE_ROLES:
+        if request.method not in SAFE_METHODS and not peut(user, DONNEES_ECRIRE):
             return _refusal(request, user, "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.",
                             "lecture_seule", match.url_name)
         return self.get_response(request)

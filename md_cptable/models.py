@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 from accounts.models import Module
+from core.immuable import ImmuabiliteError, ModeleImmuable
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 
@@ -165,3 +166,83 @@ class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle
 
     def __str__(self):
         return f"OD--{self.libelle}"
+
+# -- Grand livre en partie double (FIN-2) ------------------------------------------------------------------------------------------
+# Les invariants techniques sont garantis ici et en base ; le plan comptable applicable reste à valider par un professionnel.
+class EcritureRefuseeError(ImmuabiliteError):
+    """Une écriture, une période ou une clôture refusée, avec son motif lisible (jamais une valeur de donnée personnelle)."""
+
+
+class PeriodeComptable(models.Model):
+    """Une période d'exercice d'une agence : on n'écrit que dans une période ouverte ; une période clôturée ne se rouvre pas (décision à prendre)."""
+    OUVERTE, CLOTUREE = "ouverte", "cloturee"
+    STATUTS = [(OUVERTE, "Ouverte"), (CLOTUREE, "Clôturée")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="periodes_comptables", editable=False, verbose_name="Ouverte par")
+    debut = models.DateField("Début")
+    fin = models.DateField("Fin")
+    statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=OUVERTE)
+    cloturee_le = models.DateTimeField("Clôturée le", null=True, blank=True)
+    cloturee_par = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="+", verbose_name="Clôturée par")
+
+    class Meta:
+        ordering = ["debut"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(debut__lte=models.F("fin")), name="periode_comptable_debut_avant_fin"),
+            models.CheckConstraint(condition=models.Q(statut__in=["ouverte", "cloturee"]), name="periode_comptable_statut_connu"),
+            models.UniqueConstraint(fields=["user", "debut"], name="periode_comptable_debut_unique_par_compte"),
+        ]
+
+    def __str__(self):
+        return f"période {self.debut} → {self.fin} ({self.get_statut_display()})"
+
+
+class EcritureComptable(ModeleImmuable):
+    """L'en-tête immuable d'une écriture équilibrée ; une correction est une écriture d'extourne liée (une seule fois)."""
+    erreur_immuabilite = EcritureRefuseeError
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="ecritures_comptables", editable=False, verbose_name="Compte auquel appartient la fiche")
+    journal = models.ForeignKey(FICHE_JOURNAL_COMPTABLE, on_delete=models.PROTECT, related_name="ecritures", verbose_name="Journal")
+    periode = models.ForeignKey(PeriodeComptable, on_delete=models.PROTECT, related_name="ecritures", verbose_name="Période")
+    numero = models.PositiveIntegerField("Numéro dans le journal")
+    date_ecriture = models.DateField("Date de l'écriture")
+    libelle = models.CharField("Libellé", max_length=200)
+    ref_piece = models.CharField("Référence de la pièce justificative", max_length=200, blank=True)
+    cle_idempotence = models.CharField("Clé d'idempotence", max_length=100, blank=True)
+    extourne_de = models.OneToOneField("self", on_delete=models.PROTECT, null=True, blank=True, related_name="extourne",
+                                       verbose_name="Écriture extournée")
+    motif = models.CharField("Motif de l'extourne", max_length=200, blank=True)
+    saisi_par = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", verbose_name="Saisie par")
+    cree_le = models.DateTimeField("Enregistrée le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["date_ecriture", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["journal", "numero"], name="ecriture_numero_unique_par_journal"),
+            models.UniqueConstraint(fields=["user", "cle_idempotence"], condition=~models.Q(cle_idempotence=""),
+                                    name="ecriture_cle_unique_par_compte"),
+        ]
+
+    def __str__(self):
+        return f"écriture n°{self.numero} du {self.date_ecriture} : {self.libelle}"
+
+
+class LigneEcriture(ModeleImmuable):
+    """Une ligne d'écriture : un montant au débit OU au crédit d'un compte, strictement positif ; la base le garantit."""
+    erreur_immuabilite = EcritureRefuseeError
+
+    ecriture = models.ForeignKey(EcritureComptable, on_delete=models.PROTECT, related_name="lignes", verbose_name="Écriture")
+    compte = models.ForeignKey(FICHE_COMPTE_COMPTABLE, on_delete=models.PROTECT, related_name="lignes_ecriture", verbose_name="Compte")
+    debit = models.DecimalField("Débit", max_digits=12, decimal_places=2, default=0)
+    credit = models.DecimalField("Crédit", max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["ecriture", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(debit__gt=0, credit=0) | models.Q(credit__gt=0, debit=0)),
+                name="ligne_ecriture_un_seul_cote_positif"),
+        ]
+
+    def __str__(self):
+        return f"{self.compte} : débit {self.debit} / crédit {self.credit}"

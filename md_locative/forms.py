@@ -133,6 +133,8 @@ class ReglementForm(forms.Form):
     montant = forms.DecimalField(label="Montant réglé (€)", max_digits=10, decimal_places=2, min_value=MONTANT_MINIMUM)
     date_reglement = forms.DateField(label="Date du règlement (aujourd'hui si vide)", required=False,
                                      widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    # Générée à l'affichage du formulaire : un double clic ou un rechargement renvoie la même clé, donc ne règle qu'une fois.
+    cle_idempotence = forms.CharField(widget=forms.HiddenInput, max_length=100, required=False)
 
     def __init__(self, *args, echeance, **kwargs):
         super().__init__(*args, **kwargs)

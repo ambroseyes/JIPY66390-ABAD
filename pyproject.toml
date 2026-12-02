@@ -17,6 +17,24 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "coverage>=7.18.0",
     "moto[s3]>=5",
     "ruff>=0.17.6",
 ]
+
+[tool.coverage.run]
+branch = true
+# Même liste que APPS de scripts/ci.sh, plus `src` (un test du contrat CI interdit qu'elles divergent).
+source = [
+    "abonnements", "accounts", "annonces", "core", "audit", "md_cptable", "md_etat_lieu", "md_extranet", "md_finance", "md_GED",
+    "md_locative", "md_conformite", "md_reg", "md_syndic", "md_transaction", "md_travaux", "src",
+]
+# Seuls exclus : les migrations (générées) et les `tests.py` vides laissés par `startapp`.
+omit = ["*/migrations/*", "*/tests.py"]
+
+[tool.coverage.report]
+# Ligne de base mesurée le 2026-12-01 : 96 % (lignes et branches, SQLite, 1 588 tests). Seuil à 94 : une marge pour les tests propres à
+# PostgreSQL, pas un objectif. On le relève quand la ligne de base monte ; on ne le baisse jamais sans décision écrite.
+fail_under = 94
+show_missing = true
+skip_covered = true

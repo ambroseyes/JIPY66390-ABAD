@@ -13,6 +13,7 @@ cffi==2.1.1 ; platform_python_implementation != 'PyPy'
     # via cryptography
 charset-normalizer==3.5.3
     # via requests
+coverage==7.18.0
 cryptography==50.0.2
     # via moto
 idna==3.20

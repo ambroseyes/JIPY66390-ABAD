@@ -1,0 +1,19 @@
+{% extends "base_app.html" %}
+{% block titre %}Qualité des données{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'graphe_recherche' %}">Recherche</a></li><li>Qualité des données</li></ol></nav>{% endblock %}
+{% block content %}
+<h1>Qualité des données</h1>
+<p>Chaque anomalie est un fait lu dans les fiches de votre agence, pas une supposition. Les doublons sont signalés, jamais fusionnés : une personne décide.</p>
+<p>Non contrôlés, faute de règle ou de donnée : les documents manquants (aucune liste de pièces attendues n'existe) et les budgets (aucun budget n'est enregistré).</p>
+{% if anomalies %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Anomalies détectées">
+  <table class="tableau">
+    <caption class="visuellement-cache">Anomalies détectées, les plus graves d'abord</caption>
+    <thead><tr><th scope="col">Gravité</th><th scope="col">Contrôle</th><th scope="col">Fiche</th><th scope="col">Raison</th></tr></thead>
+    <tbody>{% for anomalie in anomalies %}
+      <tr><th scope="row">{{ anomalie.gravite }}</th><td>{{ anomalie.code }}</td><td>{{ anomalie.libelle_objet|default:"—" }}</td><td>{{ anomalie.detail }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<div class="carte"><p><strong>Aucune anomalie</strong> détectée dans les fiches de votre agence.</p></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% if navigation %}<header>
+  <div class="entete">
+    <div class="entete__interieur">
+      <a class="marque" href="{% url 'index_annones' %}">XXL-immo</a>
+      <nav aria-label="Navigation principale">
+        <ul>
+          {% for groupe, actif in navigation.groupes %}<li><a href="{% url groupe.url_name %}"{% if actif %} aria-current="page"{% endif %}>{{ groupe.libelle }}</a></li>
+          {% endfor %}{% for entree, actif in navigation.utilitaires %}<li><a href="{% url entree.url_name %}"{% if actif %} aria-current="page"{% endif %}>{{ entree.libelle }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <form class="recherche-globale" role="search" method="get" action="{% url 'graphe_recherche' %}">
+        <label class="visuellement-cache" for="recherche-globale">Rechercher dans mes fiches</label>
+        <input id="recherche-globale" type="search" name="q" minlength="2" placeholder="Rechercher" autocomplete="off">
+        <button class="bouton" type="submit">Rechercher</button>
+      </form>
+    </div>
+  </div>
+  {% if navigation.secondaire %}<div class="sous-navigation">
+    <div class="sous-navigation__interieur">
+      <nav aria-label="Section : {{ navigation.groupe_actif.libelle }}">
+        <ul>
+          {% for entree, active in navigation.secondaire %}<li><a href="{% url entree.url_name %}"{% if active %} aria-current="page"{% endif %}>{{ entree.libelle }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </div>{% endif %}
+</header>{% endif %}

@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.db import models
 from django.contrib.auth.models import User
 
+from core.immuable import ImmuabiliteError, ModeleImmuable
 from md_extranet.models import FICHE_EXTRANET
 
 
@@ -222,6 +223,50 @@ class EcheanceLoyer(models.Model):
 
     def __str__(self):
         return f"Échéance n°{self.numero} du bail {self.bail.designation}"
+
+
+class ReglementRefuseError(ImmuabiliteError):
+    """Un règlement ou une annulation refusé, avec son motif lisible (jamais une valeur de donnée personnelle)."""
+
+
+class MouvementLoyer(ModeleImmuable):
+    """Une ligne immuable du journal des règlements d'une échéance : un règlement (+) ou une annulation (−).
+
+    Le cumul `EcheanceLoyer.montant_regle` reste la lecture rapide ; ce journal en est la preuve. Un règlement ne se modifie ni ne se
+    supprime : une erreur se corrige par une annulation, liée au règlement qu'elle annule (une seule fois). Une annulation sans lien
+    (`annule` vide) efface le solde réglé AVANT l'existence du journal. `cle_idempotence` rend l'enregistrement rejouable sans doublon.
+    """
+    REGLEMENT, ANNULATION = "reglement", "annulation"
+    SENS = [(REGLEMENT, "Règlement"), (ANNULATION, "Annulation")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="mouvements_loyer", null=True, blank=True, editable=False,
+                             verbose_name="Compte auquel appartient la fiche")
+    echeance = models.ForeignKey(EcheanceLoyer, on_delete=models.PROTECT, related_name="mouvements", verbose_name="Échéance")
+    sens = models.CharField("Sens", max_length=12, choices=SENS)
+    montant = models.DecimalField("Montant (€)", max_digits=10, decimal_places=2)
+    date_valeur = models.DateField("Date de valeur")
+    cle_idempotence = models.CharField("Clé d'idempotence", max_length=100, blank=True)
+    annule = models.OneToOneField("self", on_delete=models.PROTECT, null=True, blank=True, related_name="annulation",
+                                  verbose_name="Règlement annulé")
+    motif = models.CharField("Motif", max_length=200, blank=True)
+    saisi_par = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", verbose_name="Saisi par")
+    cree_le = models.DateTimeField("Enregistré le", auto_now_add=True)
+
+    erreur_immuabilite = ReglementRefuseError
+
+    class Meta:
+        ordering = ["date_valeur", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(montant__gt=0), name="mouvement_loyer_montant_positif"),
+            models.CheckConstraint(condition=models.Q(sens__in=["reglement", "annulation"]), name="mouvement_loyer_sens_connu"),
+            models.CheckConstraint(condition=models.Q(sens="annulation") | models.Q(annule__isnull=True),
+                                   name="mouvement_loyer_seule_une_annulation_annule"),
+            models.UniqueConstraint(fields=["echeance", "cle_idempotence"], condition=~models.Q(cle_idempotence=""),
+                                    name="mouvement_loyer_cle_unique_par_echeance"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_sens_display()} de {self.montant} € le {self.date_valeur}"
 
 
 class RelanceLoyer(models.Model):

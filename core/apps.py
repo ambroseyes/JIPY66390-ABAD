@@ -6,4 +6,10 @@ class CoreConfig(AppConfig):
     name = "core"
 
     def ready(self):
+        from django.db.models.signals import post_migrate
+
         from core import signals  # noqa: F401 - branche la création automatique d'organisation
+        from core.catalogue import assurer_catalogue
+
+        # Après chaque migrate (et chaque vidage de base des tests) : permissions et rôles système présents.
+        post_migrate.connect(assurer_catalogue, sender=self, dispatch_uid="core.assurer_catalogue")
