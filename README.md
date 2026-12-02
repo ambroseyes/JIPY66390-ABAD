@@ -86,7 +86,7 @@ Chaque correction est gardée par un test de non-régression (nombre de requête
 - Navigation par activités (six groupes et une barre secondaire) au lieu de quatorze liens plats ; recherche globale ; système de design *Serenity* avec contrastes AA vérifiés par test.
 
 **Qualité de fabrication**
-- 2 044 tests, 97 % de couverture (seuil 94 %), lint de sécurité, contrôle des migrations ; une porte unique : `bash scripts/ci.sh`.
+- 2 056 tests, 97 % de couverture (seuil 94 %), lint de sécurité, contrôle des migrations ; une porte unique : `bash scripts/ci.sh`.
 - Une revue indépendante a été menée sur le code ajouté : aucun problème critique ; les constats sont traités ou consignés (`docs/ops/REVUE_INDEPENDANTE.md`).
 
 > Ce qui reste à décider ou valider est listé, sans détour, dans `docs/DETTES_TECHNIQUES.md`.
@@ -107,7 +107,18 @@ uv run python manage.py runserver   # http://127.0.0.1:8000/XXL-IMMO
 
 ## Déployer
 
-Trois chemins. Dans tous les cas : **migrer une fois par déploiement, jamais au démarrage**, et ne rien ouvrir à l'extérieur avant la rotation des secrets (`docs/ops/ROTATION_SECRETS.md`).
+Quatre chemins. Dans tous les cas : **migrer une fois par déploiement, jamais au démarrage**, et ne rien ouvrir à l'extérieur avant la rotation des secrets (`docs/ops/ROTATION_SECRETS.md`).
+
+### 0. Serveur local (votre machine, sans domaine)
+
+```sh
+colima start                          # ou tout moteur Docker déjà lancé
+sh scripts/local.sh up                # démonstration (données fictives) ; --sans-demo pour une base vide
+# → https://localhost:8443/XXL-IMMO     (certificat interne : voir docs/ops/DEPLOIEMENT_LOCAL.md)
+sh scripts/local.sh sauvegarde        # copie de la base dans ~/abad-sauvegardes
+```
+
+Application + PostgreSQL 16 + proxy HTTPS ; secrets générés au hasard (jamais dans le dépôt) ; un seul port publié, sur `127.0.0.1`. Vérifié : santé, connexion, métriques protégées, sauvegarde puis restauration. Détails et limites : `docs/ops/DEPLOIEMENT_LOCAL.md`.
 
 ### 1. Conteneur (n'importe quel hébergeur)
 
