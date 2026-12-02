@@ -60,6 +60,26 @@ class SecretsEtRolesTests(unittest.TestCase):
         self.assertEqual(SCRIPT.count("sslmode=disable"), 3)    # deux adresses et le commentaire qui l'explique
 
 
+class CacheDeSessionTests(unittest.TestCase):
+    """D-QA-2 : les sessions sont dans Redis, jamais exposé, protégé par mot de passe, et l'application l'utilise."""
+
+    def test_the_cache_publishes_no_port_and_demands_a_password(self):
+        bloc = service("cache")
+        self.assertNotIn("ports:", bloc)
+        self.assertIn("--requirepass", bloc)
+        self.assertIn("--appendonly yes", bloc)
+
+    def test_the_application_waits_for_the_cache_and_receives_its_address(self):
+        app = service("app")
+        self.assertIn("DJANGO_REDIS_URL", app)
+        self.assertRegex(app, r"cache:\s+condition: service_healthy")
+
+    def test_the_password_is_generated_at_random_and_an_older_install_is_completed(self):
+        self.assertIn("REDIS_PASSWORD=$cache", SCRIPT)
+        self.assertRegex(SCRIPT, r"completer_env\(\)")
+        self.assertRegex(SCRIPT, r'creer_env "\$\{1:-\}"\s+completer_env')
+
+
 class DonneesEtSauvegardeTests(unittest.TestCase):
     def test_fictitious_data_is_added_only_in_demo_mode(self):
         self.assertRegex(INIT, r'if \[ "\$\{DJANGO_DEMO_MODE:-false\}" = "true" \]; then\s+echo[^\n]*\n\s+python manage\.py seed_demo')

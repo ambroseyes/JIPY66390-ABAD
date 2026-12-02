@@ -7,6 +7,8 @@ from accounts.admin_throttle import proteger_connexion_admin
 
 proteger_connexion_admin(admin.site)  # avant `admin.site.urls` : les routes lisent `site.login` à leur construction
 
+handler500 = 'core.erreurs.erreur_500'     # panne de Redis : 503 lisible ; le reste : la page 500 du projet (D-QA-2)
+
 urlpatterns = [
     path('admin/', admin.site.urls),
 

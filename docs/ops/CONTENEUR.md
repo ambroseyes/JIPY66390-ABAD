@@ -25,6 +25,7 @@ docker run -d -p 8000:8000 -v abad-data:/data \
 | `DJANGO_SECRET_KEY` | oui | Clé secrète (au moins 50 caractères aléatoires). Jamais dans l'image ni le dépôt. |
 | `DJANGO_ALLOWED_HOSTS` | oui | Hôtes acceptés, séparés par des virgules. Le contrôle de santé utilise le premier. |
 | `DJANGO_DATABASE_URL` | recommandé | Voir `POSTGRESQL.md`. Absente : SQLite dans le conteneur (à éviter en production). |
+| `DJANGO_REDIS_URL` | facultatif | `redis://:motdepasse@hôte:6379/0` (`rediss://` pour TLS). Définie : les sessions et le cache vont dans Redis, et une panne de la base donne le message lisible (503) au lieu de la page 500 (D-QA-2). Absente : sessions en base, comme avant. Redis doit être persistant (`--appendonly yes`), sinon un redémarrage déconnecte tout le monde. `/readyz/` passe à 503 si Redis ne répond pas. |
 | `DJANGO_BEHIND_TLS_PROXY` | si un proxy termine le TLS | `true` : fait confiance à `X-Forwarded-Proto`. **Ne l'activer que si le conteneur n'est joignable que par ce proxy.** |
 | `DJANGO_HSTS_SECONDS` | production | Durée HSTS ; commencer court (3600), puis augmenter. `0` par défaut. |
 | `DJANGO_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_HSTS_PRELOAD` | non | **Irréversibles en pratique** : ne les activer qu'après décision. |

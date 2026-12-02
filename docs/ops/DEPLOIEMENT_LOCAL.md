@@ -1,6 +1,6 @@
 # Serveur local (Docker Compose)
 
-Un serveur complet sur **votre machine** : application, PostgreSQL 16 et proxy HTTPS. Aucun nom de domaine, aucun compte d'hébergeur. Vérifié sur macOS avec colima (Docker 29) le 2026-12-02.
+Un serveur complet sur **votre machine** : application, PostgreSQL 16, Redis (sessions) et proxy HTTPS. Aucun nom de domaine, aucun compte d'hébergeur. Vérifié sur macOS avec colima (Docker 29) le 2026-12-02.
 
 ## Démarrer
 
@@ -36,6 +36,7 @@ Restaurer une sauvegarde : `docker compose -f deploy/local/docker-compose.yml --
 ## Ce que garantit le kit
 
 - **Un seul port publié** : le proxy, sur `127.0.0.1:8443`. L'application et la base n'en publient aucun. Pour ouvrir au réseau local : `LOCAL_BIND=0.0.0.0` dans `deploy/local/.env`, puis ajouter l'adresse de la machine à `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` et `LOCAL_HOST` : **à vos risques**, le certificat et les comptes de démonstration ne sont pas faits pour cela.
+- **Sessions dans Redis** : service `cache`, réseau interne, mot de passe aléatoire, données persistées. Une installation créée avant cet ajout est complétée au prochain `sh scripts/local.sh up` (les secrets existants ne changent pas).
 - **Deux rôles de base de données** : l'application n'a pas les droits du propriétaire ; seul le service `init` (migrations, droits) reçoit les identifiants propriétaire.
 - **Aucun secret dans le dépôt** : `.env` est généré localement. Mode démonstration : e-mails affichés dans la console, relances automatiques désactivées.
 - Connexion à la base **sans TLS** (`sslmode=disable`) : le trafic reste sur le réseau privé de Docker, et l'image PostgreSQL n'a pas de TLS. En production, TLS est exigé par `src/dburl.py`.

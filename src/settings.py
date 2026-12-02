@@ -179,6 +179,14 @@ from src.dburl import database_from_env
 DATABASES = {'default': database_from_env(DEBUG, BASE_DIR)}
 
 
+# Cache serveur et sessions (D-QA-2) : Redis si DJANGO_REDIS_URL est défini, sinon sessions en base comme avant.
+from src.cacheurl import session_et_cache_depuis_env
+
+CACHES, _MOTEUR_SESSION = session_et_cache_depuis_env()
+if _MOTEUR_SESSION:
+    SESSION_ENGINE = _MOTEUR_SESSION
+
+
 # Password validation
 
 AUTH_PASSWORD_VALIDATORS = [
