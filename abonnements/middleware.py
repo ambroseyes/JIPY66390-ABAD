@@ -32,14 +32,16 @@ class AbonnementMiddleware:
 
     def __call__(self, request):
         user = getattr(request, "user", None)
-        if user is None or not user.is_authenticated or not _vue_metier(request):
-            return self.get_response(request)
         try:
-            abonnement = Abonnement.objects.filter(organisation__membres__user=user).first()      # une requête, aucune sans abonnement géré
+            # `is_authenticated` charge l'utilisateur depuis la base (paresseux) : avec les sessions en cache, c'est la première requête qui peut échouer.
+            concerne = user is not None and user.is_authenticated and _vue_metier(request)
+            abonnement = Abonnement.objects.filter(organisation__membres__user=user).first() if concerne else None      # une requête, aucune sans abonnement géré
         except DatabaseError:
             # Refus par défaut : sans réponse de la base on ne sait pas si l'abonnement autorise l'accès, on ne l'ouvre donc pas.
             logger.exception("contrôle d'abonnement : base de données indisponible")
             return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
+        if not concerne:
+            return self.get_response(request)       # hors du `try` : une erreur de base levée par la vue garde le comportement du projet
         niveau = niveau_d_acces(abonnement, timezone.localdate())
         if niveau == COMPLET or (niveau == LECTURE and request.method in SAFE_METHODS):
             return self.get_response(request)

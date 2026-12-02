@@ -230,6 +230,19 @@ class PanneDuControleDAbonnementTests(Base):
         self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
 
 
+    def test_a_failure_while_loading_the_signed_in_user_is_the_same_503_not_a_500(self):
+        """Sessions en cache (D-QA-2) : la session se lit sans la base, mais l'utilisateur, lui, vient de la base."""
+        from unittest import mock
+
+        from django.db import OperationalError
+        self.client.force_login(self.gerant)
+        with mock.patch("django.contrib.auth.get_user", side_effect=OperationalError("detail-secret-de-base")), \
+                self.assertLogs("abonnements.middleware", level="ERROR"):
+            reponse = self.client.get(reverse("index_annones"))
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
+
+
 class CommandeAttribuerTests(Base):
     def test_a_database_error_during_the_lookup_is_a_clear_command_error_without_technical_detail(self):
         from io import StringIO
