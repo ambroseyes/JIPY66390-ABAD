@@ -155,3 +155,22 @@ class CacheDeDisponibiliteTests(TestCase):
             self.client.get(reverse("readyz"))
         self.assertEqual(calcul.call_count, 2)     # « pas prêt » n'est jamais mis en cache : la reprise est vue tout de suite
         health.oublier_cache_migrations()
+
+
+class SondesIndependantesDeLaSessionTests(TestCase):
+    """Les sondes répondent AVANT la couche de session : une base en panne donne 503 (pas 500), même avec un cookie de session."""
+
+    def test_probes_answer_503_when_the_session_store_itself_is_down(self):
+        from django.conf import settings
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = "x" * 32      # une session est présentée : le magasin de sessions sera interrogé
+        with mock.patch("django.contrib.sessions.backends.db.SessionStore.load", side_effect=OperationalError("detail-secret-de-base")), \
+                mock.patch("core.health.connection.ensure_connection", side_effect=OperationalError("detail-secret-de-base")), \
+                self.assertLogs("core.health", level="ERROR"):
+            for nom in ("healthz", "readyz"):
+                reponse = self.client.get(reverse(nom))
+                self.assertEqual((reponse.status_code, reponse.json()), (503, {"status": "unavailable"}), nom)
+                self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
+
+    def test_a_probe_is_still_get_only_and_other_routes_still_use_the_session(self):
+        self.assertEqual(self.client.post(reverse("healthz")).status_code, 405)
+        self.assertEqual(self.client.get(reverse("accounts_login")).status_code, 200)

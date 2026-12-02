@@ -128,6 +128,7 @@ RELANCES_AUTOMATIQUES_ACTIVES = _env_bool('DJANGO_PROPOSER_RELANCES', 'false')
 
 MIDDLEWARE = [
     'core.observabilite.ObservabiliteMiddleware',
+    'core.sondes.SondesMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
