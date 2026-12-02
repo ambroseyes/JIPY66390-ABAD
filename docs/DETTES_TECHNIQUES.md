@@ -18,7 +18,7 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 
 ## Performance (PERF-1) — `docs/ops/PERFORMANCE.md`
 | D-PERF-1 | Pagination (50 lignes, `core.pagination.paginer`) faite sur les listes de locataires, baux, relances et documents ; page erronée jamais en erreur. Restent : les autres listes (comptabilité, travaux, mandats), le tri et les filtres, qui relèvent de l'interface (UI-2) | partiel |
-| D-PERF-2 | Accueil encore à 40+ requêtes : à remesurer sur PostgreSQL avec un volume réaliste | mesure SQLite non représentative |
+| D-PERF-2 | Mesuré sur PostgreSQL 16 le 2026-12-02 avec le jeu de démonstration (77 échéances, 5 baux, 5 locataires) : accueil **53 requêtes, p50 62 ms, p95 71 ms** ; baux, locataires, relances, grand livre, graphe : 8 à 9 requêtes, p95 sous 12 ms. Le budget proposé (30 requêtes, 200 ms) est tenu en durée, dépassé en nombre de requêtes sur l'accueil. Volume trop petit pour conclure : à refaire avec plusieurs milliers de fiches avant de regrouper les `COUNT` en agrégats | partiel |
 | D-PERF-3 | Index supplémentaires : seulement après `EXPLAIN` sur PostgreSQL | aucune supposition |
 
 ## SaaS et exploitation (SAAS-1, SAAS-2) — `docs/ops/EXPLOITATION_SAAS.md`

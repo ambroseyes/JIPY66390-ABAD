@@ -21,7 +21,7 @@ Les trois écrans ne dépendent plus du volume (test d'égalité des compteurs �
 ## Constats NON corrigés (à décider ou à mesurer en préproduction)
 
 - **Aucune pagination** dans l'application (aucun `Paginator`). `liste_baux` pèse environ 119 ko de HTML à 40 lignes. Tant que les agences ont quelques dizaines de fiches, ce n'est pas un goulot mesuré ; au-delà de quelques centaines de lignes par liste, il le devient. Correction à prévoir avec le tri et les filtres (UI-2).
-- **Accueil** : encore 40+ requêtes (indicateurs, urgences, projets). Chaque `COUNT` est indexé par agence ; les regrouper en agrégats est possible mais non démontré nécessaire. À remesurer sur PostgreSQL avec un volume réaliste.
+- **Accueil** : encore 40+ requêtes (indicateurs, urgences, projets). Chaque `COUNT` est indexé par agence ; les regrouper en agrégats est possible mais non démontré nécessaire. Mesuré sur PostgreSQL le 2026-12-02 (jeu de démonstration) : 53 requêtes, p50 62 ms, p95 71 ms ; le volume est trop petit pour décider, à refaire avec plusieurs milliers de fiches.
 - **Index** : les clés étrangères sont indexées par Django ; aucun index supplémentaire n'est ajouté sans plan d'exécution (`EXPLAIN`) sur PostgreSQL.
 - Le contexte de template des vues est déjà propre à chaque requête (`accounts/utility/request_context.py`) : vérifié, pas de partage entre utilisateurs.
 
