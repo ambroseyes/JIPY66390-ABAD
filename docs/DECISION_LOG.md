@@ -186,3 +186,12 @@ Même jour : le responsable demande un **kit de déploiement de la démo** (`dep
 | Fait en conséquence | **P7.3** : option `--si-active` de la commande de proposition (une tâche planifiée sort sans erreur et sans rien écrire tant que l'interrupteur est coupé) ; **`docs/ops/CADRE_IA.md`** : modèle de cadre écrit pour toute IA, **12 décisions laissées à remplir** (fournisseur, lieu de traitement, accord sur les données, données autorisées, conservation, coût, évaluation, responsabilité, coupure, clé), garde-fous techniques proposés, interdits tant qu'il n'est pas signé |
 | Ce que je ne fais **pas** sans ta décision | brancher un fournisseur d'IA, envoyer des e-mails réels (SEC-04 ouvert), installer un planificateur |
 | Enregistré par | l'assistant, d'après le message « lance la phase 7 : GO » ; à corriger si le GO visait un périmètre plus large (par exemple les notifications par e-mail ou une IA : dis-le alors explicitement, avec le fournisseur et le cadre) |
+
+
+## Addendum 2026-12-01 — D2 levée par étapes (mission IAM)
+
+Réponse du responsable : remplacer D2 (« une agence par utilisateur, trois rôles fixes ») **par étapes**. `Membre.role` reste la source jusqu'à la migration des membres (IAM-2) ; rien n'est remplacé d'un coup. Premier incrément : modèle de permissions et refus par défaut (IAM-1), voir `docs/IMPLEMENTATION_STATUS.md`. À reporter dans l'ADR-0004 et l'ADR-0005 au fil des incrément suivants.
+
+## Addendum 2026-12-01 — AI Gateway : le cadre IA reste le préalable (choix du responsable)
+
+À la demande de construire une AI Gateway complète (fournisseurs, RAG, agents, OCR, transcription), la question a été posée : lever la règle de `docs/ops/CADRE_IA.md` (§ 3 et § 4 : rien n'est construit ni branché avant signature) pour un noyau désactivé, ou la maintenir ? **Choix du responsable : maintenir la règle.** Conséquences : aucun code d'IA n'est écrit ; la conception est enrichie (`docs/architecture/06_AI_GATEWAY.md` § 6 : adaptateurs, routage, RAG avec droits vérifiés à la lecture, agents conditionnés à une mesure, menaces et contrôles) ; des propositions de réponse aux 12 décisions sont rédigées (`CADRE_IA.md` § 6), **non décidées**. Prochaine étape : le responsable (et un juriste ou un DPO) accepte ou modifie ces propositions, puis dit « cadre IA signé ». Préalable bloquant pour toute clé d'IA : rotation des secrets de l'historique Git (REQ-DEC-18).
