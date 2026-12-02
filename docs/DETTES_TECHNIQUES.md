@@ -36,8 +36,8 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-SAAS-9 | Les métriques sont par processus | agrégation côté collecteur |
 
 ## Qualité et gouvernance
-| D-QA-1 | Anciens scripts de sabotage (mutation) supprimés : aucune preuve rejouable ; les nouveaux modules ont leurs tests de panne et d'immuabilité | non reconstruits volontairement |
-| D-QA-2 | Aucune panne PostgreSQL réelle testée (fautes injectées seulement) ; test de concurrence des règlements exécuté en CI PostgreSQL uniquement | environnement |
+| D-QA-1 | Anciens scripts de sabotage supprimés. Preuve rejouable de remplacement pour les verrous : désactiver `select_for_update` dans `core.scope.verrouiller_agence` fait échouer `test_concurrence_agence` sur PostgreSQL ; pas de rejeu automatisé des autres modules | partiel |
+| D-QA-2 | Concurrence des verrous d'agence prouvée sur PostgreSQL (`tests/test_concurrence_agence.py`) : sans le verrou le test échoue (3 essais sur 3), avec il passe. Reste : une vraie panne PostgreSQL (coupure) jamais testée, seulement des fautes injectées | partiel |
 | D-GOV-1 | Secrets dans l'historique Git non révoqués (REQ-DEC-18) | action de l'administrateur du dépôt |
 | D-GOV-2 | Protection de la branche `master` | décision de l'équipe |
 | D-GOV-3 | Cadre IA (`docs/ops/CADRE_IA.md` §6) à signer avant toute passerelle IA ; 4 décisions « zéro saisie » ; moteur de décision (analyses à choisir) ; seuils de maintenance (MAINT-2) | décisions et signatures humaines |
