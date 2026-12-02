@@ -75,7 +75,11 @@ class ComptageTests(Base):
         self.assertNotIn(MOT_CLE, texte(self.dossier(intitule="Vérifié ? Oui ?")))
 
     def test_control_characters_are_cleaned_without_being_counted_as_unsupported(self):
-        self.assertNotIn(MOT_CLE, texte(self.dossier(intitule="Contrôle\tavec\x07tabulation")))
+        contenu = texte(self.dossier(intitule="Contrôle\tavec\x07tabulation"))
+        self.assertNotIn(MOT_CLE, contenu)
+        self.assertNotIn("\x07", contenu)
+        self.assertNotIn("\t", contenu)
+        self.assertIn("Contrôle avec tabulation", contenu)
 
     def test_a_very_long_unsupported_text_is_counted_exactly_and_stays_bounded(self):
         contenu = self.dossier(intitule="Contrôle", notes=JAPONAIS * 400)      # 800 caractères, sous la borne de 1 500 des notes

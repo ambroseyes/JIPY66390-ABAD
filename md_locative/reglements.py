@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
+from core.scope import utilisateurs_du_perimetre
 from md_locative.models import EcheanceLoyer, MouvementLoyer, ReglementRefuseError
 
 __all__ = ["ReglementRefuseError", "Resultat", "Ecart", "Releve", "enregistrer_reglement", "annuler_reglement", "annuler_cumul", "rapprocher", "releve"]
@@ -63,9 +64,10 @@ def _cle_valide(cle):
     return cle
 
 
-def _echeance_verrouillee(echeance_pk):
+def _echeance_verrouillee(echeance_pk, auteur):
+    """L'échéance, verrouillée, si elle appartient à l'agence de `auteur` ; sinon « introuvable » (aucune fuite sur l'existence d'une autre agence)."""
     try:
-        return EcheanceLoyer.objects.select_for_update().get(pk=echeance_pk)
+        return EcheanceLoyer.objects.select_for_update().get(pk=echeance_pk, user__in=utilisateurs_du_perimetre(auteur))
     except EcheanceLoyer.DoesNotExist:
         raise ReglementRefuseError("Échéance introuvable.") from None
 
@@ -89,7 +91,7 @@ def enregistrer_reglement(echeance_pk, montant, date_valeur, cle_idempotence, au
     if date_valeur > aujourd_hui:
         raise ReglementRefuseError("Un règlement ne peut pas être daté dans le futur.")
     with transaction.atomic():
-        echeance = _echeance_verrouillee(echeance_pk)
+        echeance = _echeance_verrouillee(echeance_pk, auteur)
         existant = MouvementLoyer.objects.filter(echeance=echeance, cle_idempotence=cle).first()
         if existant is not None:
             if existant.sens == MouvementLoyer.REGLEMENT and existant.montant == montant:
@@ -123,10 +125,11 @@ def annuler_reglement(mouvement_pk, motif, auteur) -> MouvementLoyer:
     motif = _motif_valide(motif)
     with transaction.atomic():
         try:
-            echeance_id = MouvementLoyer.objects.values_list("echeance_id", flat=True).get(pk=mouvement_pk)
+            echeance_id = (MouvementLoyer.objects.filter(echeance__user__in=utilisateurs_du_perimetre(auteur))
+                           .values_list("echeance_id", flat=True).get(pk=mouvement_pk))
         except MouvementLoyer.DoesNotExist:
             raise ReglementRefuseError("Mouvement introuvable.") from None
-        echeance = _echeance_verrouillee(echeance_id)
+        echeance = _echeance_verrouillee(echeance_id, auteur)
         mouvement = MouvementLoyer.objects.get(pk=mouvement_pk)
         if mouvement.sens == MouvementLoyer.ANNULATION:
             raise ReglementRefuseError("Une annulation ne s'annule pas : saisissez un nouveau règlement.")
@@ -142,7 +145,7 @@ def annuler_reglement(mouvement_pk, motif, auteur) -> MouvementLoyer:
 def annuler_cumul(echeance_pk, auteur) -> list:
     """Annule tout le réglé d'une échéance : chaque règlement actif, puis le solde antérieur au journal. Refuse si le journal dépasse le cumul."""
     with transaction.atomic():
-        echeance = _echeance_verrouillee(echeance_pk)
+        echeance = _echeance_verrouillee(echeance_pk, auteur)
         actifs = list(_reglements_actifs(echeance))
         anterieur = echeance.montant_regle - sum((m.montant for m in actifs), Decimal("0"))
         if anterieur < 0:

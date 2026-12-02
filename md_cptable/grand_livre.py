@@ -135,9 +135,10 @@ def passer_ecriture(auteur, journal, date_ecriture: date, libelle, lignes, ref_p
         if cle:
             existante = EcritureComptable.objects.filter(user__in=perimetre, cle_idempotence=cle).first()
             if existante is not None:
-                total = sum((d for _, d, _ in lignes), ZERO)
-                if existante.date_ecriture == date_ecriture and existante.journal_id == journal.pk \
-                        and sum((l.debit for l in existante.lignes.all()), ZERO) == total:
+                demandees = sorted((compte.pk, debit, credit) for compte, debit, credit in lignes)
+                enregistrees = sorted(existante.lignes.values_list("compte_id", "debit", "credit"))
+                if existante.date_ecriture == date_ecriture and existante.journal_id == journal.pk and existante.libelle == libelle \
+                        and demandees == enregistrees:
                     return existante
                 raise EcritureRefuseeError("Cette clé d'idempotence a déjà servi pour une autre écriture.")
         periode = _periode_ouverte(auteur, date_ecriture)
@@ -149,9 +150,11 @@ def extourner(auteur, ecriture_pk, date_ecriture: date, motif) -> EcritureCompta
     _exiger(auteur, DONNEES_ECRIRE)
     motif = _texte(motif, "motif", LONGUEUR_MOTIF_MAX)
     with transaction.atomic():
-        originale = EcritureComptable.objects.select_for_update().filter(pk=ecriture_pk, user__in=utilisateurs_du_perimetre(auteur)).first()
-        if originale is None:
+        visible = EcritureComptable.objects.filter(pk=ecriture_pk, user__in=utilisateurs_du_perimetre(auteur)).values_list("journal_id", flat=True).first()
+        if visible is None:
             raise EcritureRefuseeError("Écriture introuvable.")
+        FICHE_JOURNAL_COMPTABLE.objects.select_for_update().get(pk=visible)       # même verrou que passer_ecriture : numérotation sérialisée
+        originale = EcritureComptable.objects.select_for_update().get(pk=ecriture_pk)
         if originale.extourne_de_id is not None:
             raise EcritureRefuseeError("Une extourne ne s'extourne pas : passez une nouvelle écriture.")
         if EcritureComptable.objects.filter(extourne_de=originale).exists():
