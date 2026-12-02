@@ -13,6 +13,7 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-FIN-5 | Justificatif obligatoire lié à la GED (aujourd'hui : référence texte facultative) | décision de procédure |
 | D-FIN-6 | Écrans et API versionnée : grand livre, balance, relevé des règlements, rapprochement | services faits et testés, aucune interface branchée ; chaque écran reprendra le traitement des pannes de base |
 | D-FIN-7 | Rapprochement bancaire, factures, devis, budgets, commissions, dépôts de garantie : non modélisés | besoin à cadrer avec un utilisateur réel avant de construire |
+| D-FIN-9 | `ouvrir_periode` vérifie le chevauchement sans verrou : deux appels simultanés peuvent créer deux périodes qui se chevauchent | revue indépendante ; verrou d'agence à prévoir |
 | D-FIN-8 | Un cumul antérieur au journal plus des règlements journalisés est classé « écart » (prudent) | un jeu de reprise d'ouverture serait nécessaire |
 
 ## Performance (PERF-1) — `docs/ops/PERFORMANCE.md`
@@ -29,6 +30,9 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-SAAS-6 | Export des données et suppression à la résiliation (conservation légale, RGPD) | décision juridique |
 | D-SAAS-7 | Quotas branchés seulement sur les utilisateurs (invitations) ; les documents ont un compteur mais aucun blocage d'envoi | à brancher avec les plans réels |
 | D-SAAS-8 | Le contrôle d'abonnement ajoute une requête par écran métier | mesurer sur PostgreSQL ; cache seulement si démontré |
+| D-SAAS-10 | Quota non verrouillé (deux invitations simultanées à la limite) et ré-invitation d'une adresse déjà invitée refusée à la limite | revue indépendante ; verrou de l'agence et révocation avant contrôle |
+| D-SAAS-11 | `/readyz/` recalcule le plan de migrations à chaque appel : mettre en cache quelques secondes | revue indépendante |
+| D-SAAS-12 | Masquage des secrets des journaux limité aux champs de premier niveau | revue indépendante |
 | D-SAAS-9 | Les métriques sont par processus | agrégation côté collecteur |
 
 ## Qualité et gouvernance
@@ -38,4 +42,4 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-GOV-2 | Protection de la branche `master` | décision de l'équipe |
 | D-GOV-3 | Cadre IA (`docs/ops/CADRE_IA.md` §6) à signer avant toute passerelle IA ; 4 décisions « zéro saisie » ; moteur de décision (analyses à choisir) ; seuils de maintenance (MAINT-2) | décisions et signatures humaines |
 | D-GOV-4 | Chantiers différés : UI-2 (formulaires, tableaux, modales, mode sombre), AUTO-2, LIFE-2, IAM-2 à IAM-8, PIG-3 à PIG-6, QA-2 à QA-6 | planifiés, non commencés |
-| D-REV-1 | Revue indépendante du chantier : voir `docs/ops/REVUE_INDEPENDANTE.md` | — |
+| D-REV-1 | Revue indépendante réalisée : PASS WITH WARNINGS, constats 1, 2, 3, 4 et 7 corrigés, les autres consignés ci-dessus | voir `docs/ops/REVUE_INDEPENDANTE.md` |

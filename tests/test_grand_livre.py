@@ -224,3 +224,25 @@ class IsolationEtDroitsTests(Base):
                                 [(banque, D("5"), D("0")), (produit, D("0"), D("5"))], cle_idempotence="k")
         self.assertEqual(EcritureComptable.objects.count(), 2)
         self.assertNotEqual(autre.pk, EcritureComptable.objects.filter(saisi_par=self.moi).first().pk)
+
+
+class RevueIndependanteTests(Base):
+    """Constats 1 et 2 de la revue indépendante : numérotation continue avec les extournes, rejeu comparé ligne par ligne."""
+
+    def test_numbering_stays_continuous_across_entries_and_reversals(self):
+        premiere = self.ecrire(date=jour(2, 1))
+        extourne = extourner(self.moi, premiere.pk, jour(2, 2), "erreur")
+        suivante = self.ecrire(date=jour(2, 3))
+        self.assertEqual([premiere.numero, extourne.numero, suivante.numero], [1, 2, 3])
+
+    def test_a_replay_with_the_same_total_but_other_accounts_is_a_conflict(self):
+        autre = make(FICHE_COMPTE_COMPTABLE, self.moi, classe_comptable=self.classe, code=999, designation="Autre")
+        passer_ecriture(self.moi, self.journal, jour(6, 1), "Loyer", [(self.banque, D("100"), D("0")), (self.loyers, D("0"), D("100"))],
+                        cle_idempotence="k")
+        with self.assertRaisesMessage(EcritureRefuseeError, "clé"):
+            passer_ecriture(self.moi, self.journal, jour(6, 1), "Loyer", [(self.banque, D("100"), D("0")), (autre, D("0"), D("100"))],
+                            cle_idempotence="k")
+        with self.assertRaisesMessage(EcritureRefuseeError, "clé"):
+            passer_ecriture(self.moi, self.journal, jour(6, 1), "Loyer", [(self.banque, D("40"), D("0")), (self.banque, D("60"), D("0")),
+                                                                          (self.loyers, D("0"), D("100"))], cle_idempotence="k")
+        self.assertEqual(EcritureComptable.objects.count(), 1)

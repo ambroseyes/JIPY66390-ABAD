@@ -319,3 +319,49 @@ class PanneDeBaseTests(Base):
         self.assertContains(reponse, "pas pu être annulé")
         self.assertNotContains(reponse, "panne-secrete")
         self.assertEqual(self.rafraichi(echeance).montant_regle, Decimal("100.00"))
+
+
+class PerimetreDesServicesTests(Base):
+    """Revue indépendante (constat 7) : les services eux-mêmes refusent une échéance ou un mouvement d'une autre agence, sans compter sur la vue."""
+
+    def test_another_agency_cannot_record_or_cancel_on_my_installment(self):
+        echeance = self.echeance("500.00")
+        mouvement = self.regler(echeance, Decimal("100.00"), "k").mouvement
+        with self.assertRaisesMessage(ReglementRefuseError, "introuvable"):
+            enregistrer_reglement(echeance.pk, Decimal("10"), jour(12, 1), "intrus", self.etranger, AUJOURDHUI)
+        with self.assertRaisesMessage(ReglementRefuseError, "introuvable"):
+            annuler_reglement(mouvement.pk, "intrus", self.etranger)
+        with self.assertRaisesMessage(ReglementRefuseError, "introuvable"):
+            annuler_cumul(echeance.pk, self.etranger)
+        self.assertEqual((self.rafraichi(echeance).montant_regle, MouvementLoyer.objects.count()), (Decimal("100.00"), 1))
+
+
+class ReplayDansLaVueTests(Base):
+    """Revue indépendante (constat 3) : un rejeu avec un autre montant n'affiche jamais un faux succès ; le service décide."""
+
+    def poster(self, echeance, montant, cle):
+        from django.urls import reverse
+        return self.client.post(reverse("enregistrer_reglement", args=[echeance.pk]),
+                                {"montant": montant, "date_reglement": "2026-12-01", "cle_idempotence": cle}, follow=True)
+
+    def test_a_replayed_key_with_another_amount_is_an_error_not_a_success(self):
+        echeance = self.echeance("500.00")
+        self.client.force_login(self.moi)
+        self.assertContains(self.poster(echeance, "100.00", "cle-1"), "Règlement enregistré")
+        reponse = self.poster(echeance, "90.00", "cle-1")
+        self.assertNotContains(reponse, "déjà enregistré")
+        self.assertContains(reponse, "clé")
+        self.assertEqual((self.rafraichi(echeance).montant_regle, MouvementLoyer.objects.count()), (Decimal("100.00"), 1))
+
+    def test_replaying_the_payment_that_settled_the_installment_is_still_a_clean_replay(self):
+        echeance = self.echeance("100.00")
+        self.client.force_login(self.moi)
+        self.poster(echeance, "100.00", "cle-2")
+        self.assertContains(self.poster(echeance, "100.00", "cle-2"), "déjà enregistré")
+        self.assertEqual(MouvementLoyer.objects.count(), 1)
+
+    def test_an_oversized_client_key_is_replaced_not_stored(self):
+        echeance = self.echeance("500.00")
+        self.client.force_login(self.moi)
+        self.poster(echeance, "10.00", "x" * 300)
+        self.assertTrue(all(len(m.cle_idempotence) <= 100 for m in MouvementLoyer.objects.all()))

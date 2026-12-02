@@ -1,7 +1,7 @@
 """Locataires : liste, création, modification, suppression, toujours dans le périmètre de l'agence."""
 import logging
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -25,7 +25,7 @@ from audit.services import record
 from md_locative.forms import BailForm, LocataireForm, ReglementForm, RelanceForm
 from md_locative.loyers import generer_echeances
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, MouvementLoyer, RelanceLoyer
-from md_locative.reglements import ReglementRefuseError, annuler_cumul
+from md_locative.reglements import LONGUEUR_CLE_MAX, ReglementRefuseError, annuler_cumul
 from md_locative.reglements import enregistrer_reglement as enregistrer_reglement_du_journal
 from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
                                   RelanceNonValideeError, contenu_pdf_relance, eligibilite,
@@ -281,17 +281,30 @@ def completer_echeancier(request, pk):
     return redirect("liste_loyers", pk=bail.pk)
 
 
+def _montant_poste(request):
+    """Le montant posté, normalisé à deux décimales pour être comparé au montant d'un règlement déjà enregistré (« » si illisible)."""
+    try:
+        return str(Decimal(request.POST.get("montant", "").replace(",", ".")).quantize(Decimal("0.01")))
+    except (InvalidOperation, ValueError):
+        return ""
+
+
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
 def enregistrer_reglement(request, pk):
     """Enregistre un règlement dans le journal ; la clé d'idempotence du formulaire fait qu'un double envoi ne règle qu'une fois."""
     echeance = get_object_or_404(_echeances_de_l_agence(request).select_related("bail"), pk=pk)
     cle = request.POST.get("cle_idempotence") or uuid.uuid4().hex
-    if request.method == "POST" and MouvementLoyer.objects.filter(echeance=echeance, cle_idempotence=cle).exists():
-        messages.success(request, "Règlement déjà enregistré.")
-        return redirect("liste_loyers", pk=echeance.bail_id)
+    if len(cle) > LONGUEUR_CLE_MAX:
+        cle = uuid.uuid4().hex                       # une clé fournie par le client n'entre jamais dans la base si elle est démesurée
     form = ReglementForm(request.POST or None, echeance=echeance, initial={"montant": echeance.reste_a_payer, "cle_idempotence": cle})
-    if request.method == "POST" and form.is_valid():
+    rejeu = request.method == "POST" and MouvementLoyer.objects.filter(echeance=echeance, cle_idempotence=cle).first()
+    if rejeu and rejeu.sens == MouvementLoyer.REGLEMENT and str(rejeu.montant) == _montant_poste(request):
+        messages.success(request, "Règlement déjà enregistré.")      # même clé, même montant : un rejeu, rien n'est refait
+        return redirect("liste_loyers", pk=echeance.bail_id)
+    if rejeu:
+        form.add_error(None, "Cette clé d'idempotence a déjà servi pour un autre mouvement : rechargez la page avant de saisir un règlement.")
+    elif request.method == "POST" and form.is_valid():
         montant, date = form.cleaned_data["montant"], form.cleaned_data["date_reglement"]
         try:
             enregistrer = enregistrer_reglement_du_journal(echeance.pk, montant, date, cle, request.user, timezone.localdate())
