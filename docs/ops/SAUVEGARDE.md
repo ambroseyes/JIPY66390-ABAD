@@ -55,3 +55,19 @@ Il crée des bases de contrôle, migre une source, la peuple (comptes, agence pa
 - Sessions, caches et fichiers hors `DATA_DIR` ne sont pas sauvegardés. La base SQLite de développement n'est pas couverte (copier le fichier suffit).
 - L'extraction des fichiers repose sur `tar` (qui refuse les chemins absolus et `..` par défaut) ; le comportement face à une archive malveillante n'a pas été testé : la vérification d'intégrité n'authentifie pas l'origine de la sauvegarde (une empreinte stockée à côté du fichier ne protège pas d'un attaquant qui peut modifier les deux).
 - Le job PostgreSQL de la CI n'exécutera l'exercice que si les outils clients du runner sont assez récents ; jamais vérifié (dépôt non poussé).
+
+
+## Objectifs proposés et adoptés comme cible (D-SAAS-4, décision du 2026-12-03)
+
+Ce sont des **objectifs**, pas des garanties : rien ci-dessous n'est encore mis en œuvre automatiquement. Ils sont à confirmer avec vos clients.
+
+| Objectif | Valeur cible | État |
+|---|---|---|
+| Perte de données maximale (RPO) | 24 h au départ, puis 1 h avec archivage des journaux PostgreSQL | sauvegarde manuelle seulement : `sh scripts/local.sh sauvegarde` |
+| Durée de remise en service (RTO) | 4 h | restauration documentée et éprouvée ci-dessus ; temps non chronométré |
+| Chiffrement | sauvegarde chiffrée avant toute copie hors machine | **à faire** (aujourd'hui : fichier privé, droits 600, non chiffré) |
+| Copie hors site | chez un hébergeur européen, hors de la machine | **à faire** |
+| Rétention | 30 sauvegardes quotidiennes et 12 mensuelles | **à faire** (purge non automatisée) |
+| Exercice de restauration | chaque trimestre, dans une base temporaire, avec comptage des tables et des lignes | fait une fois le 2026-12-02 ; non planifié |
+
+Prochaines étapes, par ordre : planifier la sauvegarde (cron ou launchd), la chiffrer, ajouter la purge selon la rétention, puis la copie hors site, puis le rappel trimestriel de l'exercice.
