@@ -243,6 +243,21 @@ class PanneDuControleDAbonnementTests(Base):
         self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
 
 
+    def test_a_failure_of_the_unpaid_start_lookup_alone_is_the_same_503_with_the_user_loaded_normally(self):
+        """La branche propre à l'impayé : l'utilisateur et l'abonnement se chargent, seule la recherche de la date d'impayé échoue."""
+        from unittest import mock
+
+        from django.db import OperationalError
+        Abonnement.objects.create(organisation=self.agence, plan=self.plan, statut=Abonnement.IMPAYE, debut=AUJOURDHUI)
+        self.client.force_login(self.gerant)
+        with mock.patch("abonnements.middleware.impaye_depuis", side_effect=OperationalError("detail-secret-de-base")), \
+                self.assertLogs("abonnements.middleware", level="ERROR"):
+            reponse = self.client.get(reverse("index_annones"))
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotIn("detail-secret-de-base", reponse.content.decode())
+        self.assertEqual(reponse["Retry-After"], "30")
+
+
 class CommandeAttribuerTests(Base):
     def test_a_database_error_during_the_lookup_is_a_clear_command_error_without_technical_detail(self):
         from io import StringIO
