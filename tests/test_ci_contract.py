@@ -154,3 +154,105 @@ class LintScopeTests(unittest.TestCase):
             self.assertRegex(command, rf"--extend-exclude\s+['\"]?{re.escape(excluded)}", f"{excluded} doit être exclu explicitement")
         self.assertNotRegex(command, r"--exclude\s", "--exclude remplacerait les exclusions par défaut (venv, .git…)")
 
+
+
+class CoverageGateInCiTests(unittest.TestCase):
+    """QA-1 : la couverture est mesurée à chaque CI, un seuil mesuré (jamais inventé) bloque une régression, les rapports sont conservés."""
+
+    def pyproject(self):
+        return (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+    def test_coverage_is_a_pinned_development_dependency_kept_out_of_the_runtime_requirements(self):
+        dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+        self.assertRegex(dev, r"(?m)^coverage==\d+\.\d+(\.\d+)?$")
+        self.assertNotIn("coverage", (ROOT / "requirements.txt").read_text(encoding="utf-8"))
+
+    def test_the_threshold_is_declared_once_in_the_project_configuration_and_is_a_real_number(self):
+        match = re.search(r"(?m)^fail_under\s*=\s*(\d+(?:\.\d+)?)\s*$", self.pyproject())
+        self.assertIsNotNone(match, "seuil `fail_under` absent de pyproject.toml")
+        self.assertGreaterEqual(float(match.group(1)), 90, "un seuil sous la ligne de base mesurée ne protège rien")
+        self.assertLessEqual(float(match.group(1)), 100)
+        self.assertNotIn("fail-under", SCRIPT.read_text(encoding="utf-8"), "un seul endroit pour le seuil : pyproject.toml")
+
+    def test_branch_coverage_is_measured_and_migrations_and_empty_stubs_are_the_only_exclusions(self):
+        text = self.pyproject()
+        self.assertRegex(text, r"(?m)^branch\s*=\s*true")
+        for omitted in ("*/migrations/*", "*/tests.py"):
+            self.assertIn(omitted, text)
+
+    def test_the_script_measures_the_test_run_and_fails_when_coverage_is_missing(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertRegex(text, r"coverage run")
+        self.assertRegex(text, r"coverage report")
+        self.assertRegex(text, r"coverage xml")
+        self.assertIn("requirements-dev.txt", text)
+        self.assertLess(text.index("coverage run"), text.index("coverage report"))
+
+    def test_the_script_writes_reports_outside_the_tracked_tree_and_git_ignores_them(self):
+        self.assertIn("COVERAGE_REPORT_DIR", SCRIPT.read_text(encoding="utf-8"))
+        self.assertRegex((ROOT / ".gitignore").read_text(encoding="utf-8"), r"(?m)^/?reports/?$")
+
+    def test_the_workflow_keeps_the_reports_even_when_the_run_fails(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("actions/upload-artifact", text)
+        self.assertRegex(text, r"if:\s*always\(\)")
+
+
+class CoverageScopeTests(unittest.TestCase):
+    """La mesure de couverture porte sur les mêmes applications que la porte de lint : une application ajoutée ne peut pas y échapper."""
+
+    def test_coverage_sources_are_the_lint_applications_plus_src(self):
+        script = SCRIPT.read_text(encoding="utf-8")
+        apps = set(re.search(r'(?m)^APPS="([^"]+)"', script).group(1).split())
+        block = re.search(r"(?s)\[tool\.coverage\.run\].*?source\s*=\s*\[(.*?)\]", (ROOT / "pyproject.toml").read_text(encoding="utf-8")).group(1)
+        self.assertEqual(set(re.findall(r'"([^"]+)"', block)), apps | {"src"})
+
+
+class CoverageStepFailureReportingTests(unittest.TestCase):
+    """Étape 6 de `ci.sh` : un dossier de rapports impossible à créer et deux échecs de nature différente (seuil, rapport) sont dits clairement.
+
+    Le vrai script est exécuté avec un faux interpréteur qui réussit partout sauf aux commandes `coverage` choisies.
+    """
+
+    def run_script(self, *, report_status=0, xml_status=0, reports_dir=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "python"
+            fake.write_text(
+                "#!/bin/sh\n"
+                'case "$*" in\n'
+                f"  *'coverage report'*) exit {report_status};;\n"
+                f"  *'coverage xml'*) exit {xml_status};;\n"
+                "  *) exit 0;;\n"
+                "esac\n", encoding="utf-8")
+            fake.chmod(0o755)
+            env = {"PATH": os.environ.get("PATH", ""), "PYTHON": str(fake), "COVERAGE_REPORT_DIR": reports_dir or str(Path(tmp) / "rapports")}
+            return subprocess.run(["sh", str(SCRIPT)], cwd=ROOT, env=env, capture_output=True, text=True)  # noqa: S603, S607 - arguments internes fixes, sans shell
+
+    def test_a_reports_folder_that_cannot_be_created_is_named_in_the_error(self):
+        resultat = self.run_script(reports_dir="/dev/null/rapports")
+        self.assertNotEqual(resultat.returncode, 0)
+        self.assertIn("dossier des rapports", resultat.stderr)
+        self.assertIn("/dev/null/rapports", resultat.stderr)
+
+    def test_everything_green_exits_zero(self):
+        resultat = self.run_script()
+        self.assertEqual(resultat.returncode, 0, resultat.stderr[-400:])
+        self.assertIn("toutes les étapes ont réussi", resultat.stdout)
+
+    def test_a_threshold_failure_keeps_its_exit_code_even_when_a_report_step_also_fails(self):
+        resultat = self.run_script(report_status=2, xml_status=1)
+        self.assertEqual(resultat.returncode, 2)
+        self.assertIn("seuil", resultat.stderr)
+        self.assertIn("rapport", resultat.stderr, "les deux échecs sont dits, pas confondus")
+
+    def test_a_report_failure_alone_is_not_reported_as_a_threshold_failure(self):
+        resultat = self.run_script(xml_status=1)
+        self.assertEqual(resultat.returncode, 1)
+        self.assertIn("rapport", resultat.stderr)
+        self.assertNotIn("seuil", resultat.stderr)
+
+    def test_a_threshold_failure_alone_is_not_reported_as_a_report_failure(self):
+        resultat = self.run_script(report_status=2)
+        self.assertEqual(resultat.returncode, 2)
+        self.assertIn("seuil", resultat.stderr)
+        self.assertNotIn("impossible", resultat.stderr)

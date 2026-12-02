@@ -20,6 +20,14 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt -r requirements-dev.txt
       - run: sh scripts/ci.sh
+      # Rapports de couverture conservés même si la CI échoue : ils servent à comprendre l'échec.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture-sqlite
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
 
   dependencies:
     runs-on: ubuntu-latest
@@ -64,4 +72,12 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt -r requirements-dev.txt
       - run: sh scripts/ci.sh
+      # Rapports de couverture conservés même si la CI échoue : ils servent à comprendre l'échec.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture-postgresql
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
 

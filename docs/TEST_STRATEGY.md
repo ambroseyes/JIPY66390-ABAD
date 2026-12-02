@@ -1,5 +1,7 @@
 # TEST_STRATEGY — stratégie de test de JIPY66390-ABAD
 
+> **Périmé depuis le 2026-12-01 : voir `docs/QA_STRATEGY.md`** (1 595 tests, couverture mesurée, CI, matrice de risques). Conservé pour l'historique du 24 novembre (78 tests).
+
 Date : 24 novembre 2026. Preuves : **[V]** vérifié par commande ou exécution lors de cette analyse ; **[R]** relevé par relecture, non revérifié. Statuts : CONFIRMÉ PAR LE CODE · OBSERVÉ À L'EXÉCUTION · DÉDUIT · À VÉRIFIER · PROPOSÉ · BLOQUÉ.
 Ce document décrit l'état **réel** des tests, puis une stratégie **proposée**. Rien n'y est encore mis en œuvre.
 

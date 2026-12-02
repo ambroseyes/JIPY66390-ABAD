@@ -11,7 +11,13 @@ from django.db.models.query import QuerySet
 _unique = itertools.count(1)
 
 # Modèles dont une contrainte de la base exige une valeur que la fabrique ne peut pas deviner (champs facultatifs mais « l'un des deux »).
-VALEURS_PAR_DEFAUT = {"md_cptable.OPERATION_DIVERSE": {"debit": decimal.Decimal("10.00")}}
+# Une valeur appelable est évaluée à chaque fabrication (contrainte d'unicité : deux périodes ne peuvent pas commencer le même jour).
+VALEURS_PAR_DEFAUT = {
+    "md_cptable.OPERATION_DIVERSE": {"debit": decimal.Decimal("10.00")},
+    "md_cptable.LigneEcriture": {"debit": decimal.Decimal("10.00")},
+    "md_cptable.PeriodeComptable": {"debut": lambda: datetime.date(2000, 1, 1) + datetime.timedelta(days=next(_unique)),
+                                    "fin": datetime.date(2099, 12, 31)},
+}
 
 
 def make(model, owner, _depth=0, **overrides):
@@ -20,7 +26,8 @@ def make(model, owner, _depth=0, **overrides):
     `overrides` impose la valeur d'un champ (par son nom, ou par son `attname` pour une clé brute : `type_incident_id=0`),
     ce qui permet de casser une dépendance circulaire entre modèles.
     """
-    overrides = {**VALEURS_PAR_DEFAUT.get(model._meta.label, {}), **overrides}
+    par_defaut = {cle: (valeur() if callable(valeur) else valeur) for cle, valeur in VALEURS_PAR_DEFAUT.get(model._meta.label, {}).items()}
+    overrides = {**par_defaut, **overrides}
     values = {}
     for field in model._meta.concrete_fields:
         if field.primary_key:
