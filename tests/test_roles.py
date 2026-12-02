@@ -110,7 +110,10 @@ class RouteCoverageTests(TestCase):
     Une nouvelle application dont le module ne commence pas par md_ ou annonces échapperait au contrôle
     sans que personne ne le décide ; ce test oblige à la classer."""
 
-    EXEMPT_PREFIXES = ("accounts.", "django.")
+    # `abonnements.views` : la seule route est la notification de paiement (D-SAAS-1). Elle ne lit aucune donnée métier et n'a pas d'utilisateur connecté :
+    # c'est le fournisseur qui l'appelle, authentifié par sa SIGNATURE (voir tests/test_paiements.py). Le module exact est exempté, pas toute l'application :
+    # une autre vue ajoutée plus tard dans `abonnements` resterait signalée par ce test.
+    EXEMPT_PREFIXES = ("accounts.", "django.", "abonnements.views")
 
     def test_every_route_is_either_controlled_or_explicitly_exempt(self):
         from django.urls import URLPattern, URLResolver, get_resolver

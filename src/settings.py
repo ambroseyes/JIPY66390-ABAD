@@ -179,6 +179,17 @@ from src.dburl import database_from_env
 DATABASES = {'default': database_from_env(DEBUG, BASE_DIR)}
 
 
+# Essai par défaut de 45 jours pour toutes les agences (D-SAAS-2, décision du 2026-12-02) : début de la politique, pour qu'une agence existante ne soit pas
+# fermée le jour du déploiement (son essai implicite court à partir de cette date au plus tôt).
+import datetime as _dt
+
+ABONNEMENTS_ESSAI_DEPUIS = _dt.date.fromisoformat(os.environ.get('DJANGO_ABONNEMENTS_ESSAI_DEPUIS', '2026-12-02'))
+
+# Systèmes de paiement interchangeables (D-SAAS-1) : fournisseurs actifs (chemins `module.Classe`, séparés par des virgules). Par défaut, le seul paiement manuel.
+# Le secret du fournisseur signé vient de l'environnement, jamais du code ; sans lui, aucune notification n'est acceptée.
+ABONNEMENTS_FOURNISSEURS = [c.strip() for c in os.environ.get('DJANGO_ABONNEMENTS_FOURNISSEURS', 'abonnements.paiement.FournisseurManuel').split(',') if c.strip()]
+ABONNEMENTS_WEBHOOK_SECRET = os.environ.get('DJANGO_ABONNEMENTS_WEBHOOK_SECRET', '')
+
 # Cache serveur et sessions (D-QA-2) : Redis si DJANGO_REDIS_URL est défini, sinon sessions en base comme avant.
 from src.cacheurl import session_et_cache_depuis_env
 

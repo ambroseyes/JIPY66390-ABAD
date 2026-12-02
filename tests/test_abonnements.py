@@ -88,7 +88,7 @@ class AccesEtFonctionnalitesTests(Base):
     def test_access_degrades_with_the_status_and_the_end_of_the_trial(self):
         abonnement = souscrire_essai(self.agence, self.plan, AUJOURDHUI)
         fin = abonnement.essai_fin
-        cas = [(AUJOURDHUI, "complet"), (fin, "complet"), (fin + datetime.timedelta(days=1), "lecture")]
+        cas = [(AUJOURDHUI, "complet"), (fin, "complet"), (fin + datetime.timedelta(days=1), "bloque")]    # D-SAAS-2 : essai terminé = fermé, plus lecture seule
         for jour, attendu in cas:
             with self.subTest(jour=jour):
                 self.assertEqual(acces(self.agence, jour), attendu)
@@ -157,10 +157,10 @@ class CycleDeVieDansLesRequetesTests(Base):
         self.assertEqual(self.client.get(reverse("accounts_mon_compte")).status_code, 200)
         self.assertEqual(self.client.get(reverse("healthz")).status_code, 200)
 
-    def test_an_expired_trial_is_read_only_and_a_paid_plan_is_not(self):
+    def test_an_expired_trial_is_closed_and_a_paid_plan_is_not(self):
         abonnement = souscrire_essai(self.agence, self.plan, datetime.date(2020, 1, 1))
         self.client.force_login(self.gerant)
-        self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (200, 402))
+        self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (402, 402))     # D-SAAS-2 : fermé, y compris en lecture
         changer_statut(abonnement.pk, Abonnement.ACTIF, self.exploitant, "payé")
         self.assertNotEqual(self.ecrire().status_code, 402)
 
