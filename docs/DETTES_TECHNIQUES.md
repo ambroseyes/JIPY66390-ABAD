@@ -11,7 +11,7 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-02.
 | D-FIN-3 | Générer automatiquement les écritures depuis les règlements de loyer (`MouvementLoyer`) | dépend de D-FIN-1 et D-FIN-2 |
 | D-FIN-4 | Politique de réouverture d'une période clôturée (aujourd'hui : irréversible) | décision de gouvernance comptable |
 | D-FIN-5 | Justificatif obligatoire lié à la GED (aujourd'hui : référence texte facultative) | décision de procédure |
-| D-FIN-6 | Écrans et API versionnée : grand livre, balance, relevé des règlements, rapprochement | services faits et testés, aucune interface branchée ; chaque écran reprendra le traitement des pannes de base |
+| D-FIN-6 | Écrans et API versionnée : grand livre, balance, relevé des règlements, rapprochement | services faits et testés, aucune interface branchée. Les pannes de base sont déjà traduites par les services eux-mêmes en une erreur métier lisible (`core/pannes.py`) : un écran n'a qu'à l'afficher |
 | D-FIN-7 | Rapprochement bancaire, factures, devis, budgets, commissions, dépôts de garantie : non modélisés | besoin à cadrer avec un utilisateur réel avant de construire |
 | D-FIN-9 | `ouvrir_periode` vérifie le chevauchement sans verrou : deux appels simultanés peuvent créer deux périodes qui se chevauchent | revue indépendante ; verrou d'agence à prévoir |
 | D-FIN-8 | Un cumul antérieur au journal plus des règlements journalisés est classé « écart » (prudent) | un jeu de reprise d'ouverture serait nécessaire |

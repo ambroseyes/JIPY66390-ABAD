@@ -28,7 +28,7 @@ Aucune conformité réglementaire ou comptable n'est affirmée ici : plan compta
 - Un cumul antérieur au journal **plus** des règlements journalisés est classé `ecart` (prudent), pas `anterieur`.
 - Le verrou de ligne n'est exercé que sur PostgreSQL ; le test de concurrence est ignoré sous SQLite (exécuté en CI).
 - Aucun écran de relevé ni de rapprochement n'est encore branché : seuls les services existent.
-- Gestion des pannes de base : `reglements.py` laisse volontairement remonter `DatabaseError` (la transaction est alors annulée, rien n'est à moitié écrit) ; la journalisation et le message à l'utilisateur sont faits à la frontière, dans les deux vues d'écriture, avec un test de panne injectée chacune. `rapprocher` et `releve` (lectures) n'ont pas encore d'appelant : l'écran qui les appellera devra reprendre le même traitement et le même test de panne.
+- Gestion des pannes de base : `reglements.py` laisse volontairement remonter `DatabaseError` (la transaction est alors annulée, rien n'est à moitié écrit) ; la journalisation et le message à l'utilisateur sont faits à la frontière, dans les deux vues d'écriture, avec un test de panne injectée chacune. `rapprocher` et `releve` (lectures) n'ont pas encore d'appelant : l'écran qui les appellera devra reprendre le même traitement et le même test de panne. Le grand livre (`md_cptable/grand_livre.py`) et les abonnements (`abonnements/services.py`) traduisent eux-mêmes une panne de base en erreur métier lisible via `core/pannes.py` (journalisée, sans détail technique), testé dans `tests/test_pannes_services.py`.
 
 ## FIN-2 (à décider) — partie double
 
