@@ -1,63 +1,29 @@
-{% extends 'base_cptable.html' %}
-
-
-{% block title %}
-      LISTE DES JOURNAUX COMPTABLES   
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}Journaux comptables{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>Journaux comptables</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    <h1 class="text-center">LISTE DES JOURNAUX COMPTABLES</h1>
-
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        <a class="btn btn-primary btn-sm" 
-            href="{% url 'add_journalCpt_comptable' %}">
-            Ajouter
-        </a>
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Désignation</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for journal in journals %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ journal.code }} - {{ journal.designation }}</td>
-                    <td>
-                        <a href="{% url 'update_journalCpt_comptable' journal.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_journalCpt_comptable' journal.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="3">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>Journaux comptables</h1>
+{% include "md_cptable/_navigation_comptabilite.html" with ecran="journaux" %}
+<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter un journal comptable</a></div>
+{% if journals %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : journaux comptables">
+  <table class="tableau">
+    <caption class="visuellement-cache">Journaux comptables de l'agence</caption>
+    <thead><tr><th scope="col">Code</th><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for journal in journals %}
+      <tr>
+        <td>{{ journal.code }}</td>
+        <td>{{ journal.designation }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_journalCpt_comptable' journal.id %}" aria-label="Détail : {{ journal }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_journalCpt_comptable' journal.id %}" aria-label="Supprimer : {{ journal }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucun journal comptable pour le moment.</strong></p><p>Créez le premier journal pour commencer.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter mon premier journal</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-
-
-
-
-

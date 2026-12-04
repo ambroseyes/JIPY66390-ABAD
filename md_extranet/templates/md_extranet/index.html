@@ -1,14 +1,8 @@
-{% extends 'base_extranet.html' %}
-{% load widget_tweaks %}
-
-{% block title %}
-    ACCUEIL          
-{% endblock %}
-
-
-
+{% extends "base_app.html" %}
+{% block titre %}Espace propriétaires{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Espace propriétaires</li></ol></nav>{% endblock %}
 {% block content %}
-    <div class="row">
-        <h1 class="col-md-12">Home EXTRANET</h1>
-    </div>
+<h1>Espace propriétaires</h1>
+<p class="intro">Gérez l'extranet de votre agence et suivez l'inscription de vos propriétaires.</p>
+{% include "md_extranet/_navigation_extranet.html" %}
 {% endblock %}

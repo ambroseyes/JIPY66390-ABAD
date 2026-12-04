@@ -5,6 +5,7 @@ from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from core.lecture_valeurs import lire_taux
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
+from md_reg.forms import appliquer_les_styles
 
 
 
@@ -24,6 +25,10 @@ class CalculPretForm(forms.Form):
     taux = forms.CharField(label="Taux d'intérêt (en %)", widget=forms.NumberInput)
     nb_mois = forms.CharField(label="Nombre de mois", widget=forms.NumberInput)
     echeance_1er = forms.CharField(label="Première échéance", widget=forms.DateInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        appliquer_les_styles(self)
 
 
 
@@ -61,6 +66,7 @@ class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
         for name in ('cpt_comptable_capital', 'cpt_comptable_interet',
                      'cpt_comptable_frais', 'cpt_comptable_assur_empr'):
             self.fields[name].queryset = accounts if user is not None else accounts.none()
+        appliquer_les_styles(self)
 
 
 class EcheanceForm(forms.ModelForm):
@@ -79,6 +85,7 @@ class EcheanceForm(forms.ModelForm):
         # Le prêt n'est pas un champ du formulaire : sans lui, Django ignorerait la contrainte (prêt, numéro)
         # et un doublon finirait en erreur 500.
         self.pret = pret
+        appliquer_les_styles(self)
 
     def clean_numero_echeance(self):
         numero = self.cleaned_data["numero_echeance"]
@@ -102,6 +109,7 @@ class UpdateForm(forms.ModelForm):
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
         loans = FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user))
         self.fields['pret_immo'].queryset = loans if user is not None else loans.none()
+        appliquer_les_styles(self)
 
     def clean(self):
         cleaned = super().clean()

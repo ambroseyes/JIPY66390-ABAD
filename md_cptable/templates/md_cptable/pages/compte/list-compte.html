@@ -1,64 +1,30 @@
-{% extends 'base_cptable.html' %}
-
-
-{% block title %}
-      LISTE DES COMPTES COMPTABLES
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}Comptes comptables{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>Comptes comptables</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    <h1 class="text-center">LISTE DES COMPTES COMPTABLES</h1>
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        <a class="btn btn-primary btn-sm" 
-            href="{% url 'add_cpt_comptable' %}">
-            Ajouter
-        </a>
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Classe</th>
-                <th scope="col">Désignation</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for cpt in cptables %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ cpt.classe_comptable.designation }}</td>
-                    <td>{{ cpt.code }} - {{ cpt.designation }}</td>
-                    <td>
-                        <a href="{% url 'update_cpt_comptable' cpt.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_cpt_comptable' cpt.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="4">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>Comptes comptables</h1>
+{% include "md_cptable/_navigation_comptabilite.html" with ecran="comptes" %}
+<div class="actions"><a class="bouton" href="{% url 'add_cpt_comptable' %}">Ajouter un compte comptable</a></div>
+{% if cptables %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : comptes comptables">
+  <table class="tableau">
+    <caption class="visuellement-cache">Comptes comptables de l'agence</caption>
+    <thead><tr><th scope="col">Classe</th><th scope="col">Code</th><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for cpt in cptables %}
+      <tr>
+        <td>{{ cpt.classe_comptable.designation|default_if_none:"—" }}</td>
+        <td>{{ cpt.code }}</td>
+        <td>{{ cpt.designation }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_cpt_comptable' cpt.id %}" aria-label="Détail : {{ cpt }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_cpt_comptable' cpt.id %}" aria-label="Supprimer : {{ cpt }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucun compte comptable pour le moment.</strong></p><p>Créez le premier compte pour commencer à saisir des opérations.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_cpt_comptable' %}">Ajouter mon premier compte</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-
-
-
-
-

@@ -1,75 +1,32 @@
-{% extends 'base_extranet.html' %}
-
-
-{% block title %}
-      LISTE DES EXTRANETS 
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}Extranets{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_EXTRANET' %}">Espace propriétaires</a></li><li>Extranets</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    <h1 class="text-center">LISTE DES EXTRANETS </h1>
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        
-        {% if extranets %}
-            
-        {% else %}
-            <a class="btn btn-primary btn-sm" 
-                href="{% url 'add_extranet' %}">
-                Ajouter
-            </a>
-        {% endif %}
-            
-        
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Nom enseigne</th>
-                <th scope="col">Adresse</th>
-                <th scope="col">Code postal</th>
-                <th scope="col">Ville</th>
-                <th scope="col">Pays</th>
-                <th scope="col">Téléphone</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for extra in extranets %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ extra.nom_enseigne }}</td>
-                    <td>{{ extra.adresse }}</td>
-                    <td>{{ extra.code_postal }}</td>
-                    <td>{{ extra.ville }}</td>
-                    <td>{{ extra.pays }}</td>
-                    <td>{{ extra.tel }}</td>
-                    <td>
-                        <a href="{% url 'update_extranet' extra.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_extranet' extra.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="8">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>Extranets</h1>
+{% include "md_extranet/_navigation_extranet.html" with ecran="extranets" %}
+{% if extranets %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des extranets">
+  <table class="tableau">
+    <caption class="visuellement-cache">Extranets de l'agence</caption>
+    <thead><tr><th scope="col">Enseigne</th><th scope="col">Adresse</th><th scope="col">Code postal</th><th scope="col">Ville</th><th scope="col">Pays</th><th scope="col">Téléphone</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for extra in extranets %}
+      <tr>
+        <th scope="row">{{ extra.nom_enseigne }}</th>
+        <td>{{ extra.adresse|default:"—" }}</td>
+        <td>{{ extra.code_postal|default:"—" }}</td>
+        <td>{{ extra.ville|default:"—" }}</td>
+        <td>{{ extra.pays|default:"—" }}</td>
+        <td>{{ extra.tel|default:"—" }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_extranet' extra.id %}" aria-label="Détail de l'extranet {{ extra.nom_enseigne }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_extranet' extra.id %}" aria-label="Supprimer l'extranet {{ extra.nom_enseigne }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucun extranet pour le moment.</strong></p><p>Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_extranet' %}">Créer mon extranet</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-

@@ -5,6 +5,7 @@ from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 from md_extranet.models import FICHE_EXTRANET
 from md_extranet.telephone import MESSAGE, normaliser_telephone
+from md_reg.forms import appliquer_les_styles
 
 
 
@@ -18,6 +19,10 @@ class ExtranetForm(PerAccountUniqueMixin, forms.ModelForm):
     # Saisie plus large que les 16 caractères stockés : « +33 6 12 34 56 78 » est normalisé avant le contrôle du modèle.
     tel = forms.CharField(label="Téléphone", max_length=40, help_text=MESSAGE)
     portable = forms.CharField(label="Portable", max_length=40, required=False, help_text=MESSAGE)
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        appliquer_les_styles(self)
 
     def clean_tel(self):
         return normaliser_telephone(self.cleaned_data["tel"])
