@@ -1,9 +1,10 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Inscriptions des propriétaires{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_EXTRANET' %}">Espace propriétaires</a></li><li>Inscriptions des propriétaires</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Espace propriétaires" url1="index_EXTRANET" %}Inscriptions des propriétaires{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Inscriptions des propriétaires</h1>
-{% include "md_extranet/_navigation_extranet.html" with ecran="inscriptions" %}
+{% navigation_locale "extranet" ecran="inscriptions" %}
 {% include "messages_app.html" %}
 {% if proprios %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des propriétaires rattachés à l'extranet">
@@ -24,6 +25,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun propriétaire n'est rattaché à l'extranet pour le moment.</strong></p></div>
+{% include "composants/etat_vide.html" with titre="Aucun propriétaire n'est rattaché à l'extranet pour le moment." %}
 {% endif %}
 {% endblock %}

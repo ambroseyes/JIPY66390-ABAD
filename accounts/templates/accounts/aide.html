@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Aide{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Aide</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Aide{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Aide</h1>
 <p class="intro">Les premiers pas, un par un. Avancez à votre rythme : rien ne vous oblige à tout faire aujourd'hui.</p>

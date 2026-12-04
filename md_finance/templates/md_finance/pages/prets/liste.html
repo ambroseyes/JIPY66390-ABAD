@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Prêts{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Prêts</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Prêts{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Prêts</h1>
 <div class="actions">
@@ -30,7 +31,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun prêt enregistré pour le moment.</strong></p>
-<div class="actions"><a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter mon premier prêt</a></div></div>
+{% url 'ajouter_pret_md_finance' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun prêt enregistré pour le moment." action_url=etat_vide_url action_libelle="Ajouter mon premier prêt" %}
 {% endif %}
 {% endblock %}

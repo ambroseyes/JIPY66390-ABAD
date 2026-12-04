@@ -1,9 +1,10 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Journaux comptables{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>Journaux comptables</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" %}Journaux comptables{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Journaux comptables</h1>
-{% include "md_cptable/_navigation_comptabilite.html" with ecran="journaux" %}
+{% navigation_locale "comptabilite" ecran="journaux" %}
 <div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter un journal comptable</a></div>
 {% if journals %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : journaux comptables">
@@ -23,7 +24,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun journal comptable pour le moment.</strong></p><p>Créez le premier journal pour commencer.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter mon premier journal</a></div></div>
+{% url 'add_journalCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun journal comptable pour le moment." conseil="Créez le premier journal pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier journal" %}
 {% endif %}
 {% endblock %}

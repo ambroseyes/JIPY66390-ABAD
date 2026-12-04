@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}{{ bien.designation }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'graphe_recherche' %}">Recherche</a></li><li>{{ bien.designation }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Recherche" url1="graphe_recherche" %}{{ bien.designation }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ bien.designation }}</h1>
 <p>Fiche contextuelle calculée sur les fiches de votre agence. Un lien est <strong>confirmé</strong> quand il est enregistré tel quel dans vos données ; il est <strong>suggéré</strong> quand il va au-delà de ce qui est enregistré. Aucune suggestion n'est enregistrée ni présentée comme un fait.</p>

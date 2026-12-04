@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Relance {{ relance.niveau }} - bail {{ relance.echeance.bail.designation }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_relances' %}">Relances</a></li><li>Relance {{ relance.niveau }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Relances" url1="liste_relances" %}Relance {{ relance.niveau }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Relance {{ relance.niveau }} · loyer n°{{ relance.echeance.numero }} du bail {{ relance.echeance.bail.designation }}</h1>
 <div class="message message--info" role="note"><strong>Brouillon à relire.</strong> Le contenu de ce texte n'a pas été validé juridiquement : relisez-le et adaptez-le avant tout envoi.</div>

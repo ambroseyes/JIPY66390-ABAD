@@ -122,11 +122,11 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 | Boutons (`.bouton`, `--secondaire`, `--danger`) | existant ; **chargement ajouté** (lot C1) ; état désactivé : non fait | `static/css/serenity.css` |
 | Verrou d'envoi et état de chargement | **VERIFIED** (lot C1) | `static/js/soumission.js`, chargé par `base_app.html` et `base_accounts.html` |
 | Messages (`.message`) | existant | `templates/messages_app.html` |
-| Navigation locale (`.nav-locale`) | existant (phase B) | `md_extranet/`, `md_cptable/` : partiels à unifier |
+| Navigation locale (`.nav-locale`) | **VERIFIED** (lot C3) : une balise et une donnée testable | `{% navigation_locale %}`, `core/navigation.py` (`NAVIGATIONS_LOCALES`) |
 | Champ de formulaire | existant | `templates/champ_formulaire.html`, `champ_compte_saisie.html` |
-| Formulaire (enveloppe, erreurs, actions) | **à unifier** : 5 partiels | `md_*/templates/md_*/_formulaire_*.html` |
-| État vide | **à unifier** : 22 copies | dans les listes |
-| Fil d'Ariane | **à unifier** : 66 copies | dans chaque page |
+| Formulaire (enveloppe, erreurs, actions) | **VERIFIED** (lot C2) : 1 composant, 5 partiels supprimés ; les formulaires multi-sections des modules locatif, GED, conformité et registre n'utilisent pas encore le composant | `templates/composants/formulaire.html` |
+| État vide | **VERIFIED** (lot C2) : 1 composant, 20 copies converties | `templates/composants/etat_vide.html` |
+| Fil d'Ariane | **VERIFIED** (lot C3) : une balise, 66 copies converties, `aria-current` sur la page courante | `{% fil_ariane %}`, `core/templatetags/composants.py` |
 | Tableau | existant (défilant, légendé) ; tri et filtres : non fait ; pagination : 4 pages sur 28 | `.tableau`, `templates/pagination.html` |
 | Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
 | Badges, menus contextuels, panneaux latéraux, mode sombre | non faits | |
@@ -139,9 +139,25 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - **Vérification** : `tests/test_soumission.py` garde la structure ; le comportement se vérifie dans un navigateur avec `docs/ux/verification/soumission_banc_d_essai.html` (ouvrir le fichier, ou en ligne de commande : Chrome `--headless=new --virtual-time-budget=15000 --dump-dom <fichier>`). Résultat attendu dans le `<pre id="resultats">` : formulaire A `["parti","bloqué","parti"]`, bouton non désactivé, `aria-busy` posé puis retiré après 9 s ; B (opt-out), C (GET) et D (autre onglet) `["parti","parti"]` ; E (validation refusée) `["bloqué","bloqué"]` sans verrou posé.
 - Limite : les tests automatiques ne lancent pas de navigateur (le CI distant n'a jamais démarré, D-GOV-5) ; la vérification du comportement reste manuelle.
 
+### Lot C2 : formulaire et état vide en composants uniques
+- **`composants/etat_vide.html`** : `titre` ; facultatifs `conseil`, `action_url` + `action_libelle`, `action2_url` + `action2_libelle` (bouton secondaire). Sans action : carte d'information seule. 20 copies converties (15 avec action, 5 informatives).
+- **`composants/formulaire.html`** : `form`, `bouton` ; facultatifs `retour_url` (lien « Annuler »), `action`, `multipart`, `legende`, `corps_gabarit`. Il porte le bandeau d'erreurs, le CSRF, `novalidate`, la section par défaut (étiquettes reliées, deux colonnes) et les actions. `corps_gabarit` remplace la section par défaut quand un formulaire a plusieurs sections (le prêt : `md_finance/_corps_pret.html`). 21 formulaires convertis, 5 partiels supprimés.
+- **Zéro changement visuel, prouvé** : `docs/ux/verification/rendu_pages.py` rend 56 pages (15 listes vides, une liste d'échéances vide et 40 pages de formulaire : ajout, modification, ajout refusé, modification refusée) en HTML normalisé. Lancé avant et après : `diff -r avant apres` est **vide**. Procédure : lancer le script sur un `git worktree` du commit de base, puis sur le commit à vérifier.
+- **Régression attrapée par cette preuve** : mon premier commentaire d'en-tête du composant tenait sur plusieurs lignes ; Django ne reconnaît `{# … #}` que sur une seule ligne, le texte s'affichait donc dans les pages. Corrigé par `{% comment %}` et gardé par un test qui parcourt tous les gabarits.
+- Limite : la preuve compare le HTML, pas le rendu dans un navigateur ; le CSS n'a pas changé.
+
+### Lot C3 : fil d'Ariane et navigation locale
+- **`{% fil_ariane %}`** (`{% load composants %}`) : le fil commence toujours par « Accueil » ; au plus **deux étapes** (`etape1`/`url1`/`arg1`, `etape2`/`url2`/`arg2`) ; le **corps** de la balise est la page courante (n'importe quel contenu, variables échappées). `urlN` est un nom d'URL (littéral ou variable), `argN` son argument unique facultatif. Un appel mal formé est refusé à la compilation du gabarit.
+
+      {% fil_ariane etape1="Prêts" url1="list_prets" etape2="Échéances" url2="list_echeances" arg2=pret.pk %}Ajouter{% endfil_ariane %}
+
+- **`{% navigation_locale "comptabilite" ecran="classes" %}`** : les écrans d'un module sont une **donnée** (`NAVIGATIONS_LOCALES` dans `core/navigation.py`, comme la navigation principale) ; des tests vérifient que chaque entrée pointe vers une route existante et que les clés sont distinctes. 2 partiels supprimés, 10 pages converties.
+- **Preuve en deux temps** :
+  1. *Zéro changement* : pour chacun des 66 fils, l'ancien bloc et le nouvel appel ont été rendus par Django avec le même contexte factice et comparés avant toute écriture (66/66 identiques) ; puis `docs/ux/verification/rendu_pages.py` (étendu à 79 pages : accueils de module, aide, graphe, confirmations de suppression, formulaires) donne un `diff -r` **vide** entre le commit de base et le commit converti.
+  2. *Amélioration isolée* : `aria-current="page"` sur la page courante, ajouté en un seul endroit (le gabarit du composant) ; l'écart de rendu sur les 79 pages est **exactement** cet attribut (0 autre écart).
+- Limites : au plus deux étapes intermédiaires (aucun fil existant n'en a davantage) ; un libellé mêlant texte et variable s'écrit `etape1="Texte "|add:variable` (3 cas) ; la navigation principale (`core/navigation.py`, `{% menu_principal %}`) est inchangée.
+
 ### Lots suivants (proposés)
-- **C2** : formulaire et état vide en composants uniques (zéro changement visuel, prouvé par l'égalité du HTML rendu avant et après).
-- **C3** : fil d'Ariane en composant (avec `aria-current` sur la page courante) et navigation locale unique.
 - **C4** : tableaux (pagination partout, tri, filtres) ; chaque ajout touche les vues et demande leurs propres tests.
 - **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.
 

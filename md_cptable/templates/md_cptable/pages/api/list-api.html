@@ -1,9 +1,10 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}APIs de paiement bancaire{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>APIs de paiement bancaire</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" %}APIs de paiement bancaire{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>APIs de paiement bancaire</h1>
-{% include "md_cptable/_navigation_comptabilite.html" with ecran="api" %}
+{% navigation_locale "comptabilite" ecran="api" %}
 <div class="actions"><a class="bouton" href="{% url 'add_APIs' %}">Ajouter une API de paiement bancaire</a></div>
 {% if api_bancs %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : apis de paiement bancaire">
@@ -23,7 +24,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune API de paiement bancaire pour le moment.</strong></p><p>Ajoutez la première clé pour commencer. La clé privée n'est jamais affichée.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_APIs' %}">Ajouter ma première API</a></div></div>
+{% url 'add_APIs' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune API de paiement bancaire pour le moment." conseil="Ajoutez la première clé pour commencer. La clé privée n'est jamais affichée." action_url=etat_vide_url action_libelle="Ajouter ma première API" %}
 {% endif %}
 {% endblock %}

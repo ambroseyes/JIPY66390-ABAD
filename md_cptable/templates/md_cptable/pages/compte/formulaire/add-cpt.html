@@ -1,8 +1,9 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Ajouter un compte comptable{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li><a class="lien-seul" href="{% url 'list_cpt_comptable' %}">Comptes comptables</a></li><li>Ajouter</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" etape2="Comptes comptables" url2="list_cpt_comptable" %}Ajouter{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Ajouter un compte comptable</h1>
 {% url 'add_cpt_comptable' as action_formulaire %}
-{% include "md_cptable/_formulaire_cptable.html" with action=action_formulaire bouton="Enregistrer" retour="list_cpt_comptable" legende="Nouvelle fiche" %}
+{% url 'list_cpt_comptable' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_formulaire bouton="Enregistrer" retour_url=retour_formulaire legende="Nouvelle fiche" %}
 {% endblock %}

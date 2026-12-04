@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}{{ titre }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li><a class="lien-seul" href="{% url type.liste %}">{{ type.pluriel }}</a></li><li>{{ titre }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" etape2=type.pluriel url2=type.liste %}{{ titre }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ titre }}</h1>
 

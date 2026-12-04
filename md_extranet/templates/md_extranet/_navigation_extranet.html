@@ -1,5 +1,0 @@
-{# Navigation locale de l'espace propriétaires : les deux écrans du module, l'écran courant repéré par `ecran` (« extranets » ou « inscriptions »). #}
-<nav class="nav-locale" aria-label="Espace propriétaires : écrans"><ul>
-  <li><a{% if ecran == "extranets" %} aria-current="page"{% endif %} href="{% url 'list_extranet' %}">Extranets</a></li>
-  <li><a{% if ecran == "inscriptions" %} aria-current="page"{% endif %} href="{% url 'inscription_extranet' %}">Inscriptions des propriétaires</a></li>
-</ul></nav>

@@ -1,8 +1,9 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Créer l'extranet{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_EXTRANET' %}">Espace propriétaires</a></li><li><a class="lien-seul" href="{% url 'list_extranet' %}">Extranets</a></li><li>Créer</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Espace propriétaires" url1="index_EXTRANET" etape2="Extranets" url2="list_extranet" %}Créer{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Créer l'extranet</h1>
 {% url 'add_extranet' as action_formulaire %}
-{% include "md_extranet/_formulaire_extranet.html" with action=action_formulaire bouton="Enregistrer" %}
+{% url 'list_extranet' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_formulaire bouton="Enregistrer" retour_url=retour_formulaire legende="L'extranet" multipart=True %}
 {% endblock %}

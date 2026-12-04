@@ -1,8 +1,9 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Modifier la classe comptable{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li><a class="lien-seul" href="{% url 'list_classe_comptable' %}">Classes comptables</a></li><li>Modifier</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" etape2="Classes comptables" url2="list_classe_comptable" %}Modifier{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Modifier la classe comptable</h1>
 {% url 'update_classe_comptable' classe.id as action_formulaire %}
-{% include "md_cptable/_formulaire_cptable.html" with action=action_formulaire bouton="Enregistrer les modifications" retour="list_classe_comptable" legende="La fiche" %}
+{% url 'list_classe_comptable' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_formulaire bouton="Enregistrer les modifications" retour_url=retour_formulaire legende="La fiche" %}
 {% endblock %}

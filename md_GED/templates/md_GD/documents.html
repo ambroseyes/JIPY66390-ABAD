@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Documents{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li>Liste</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" %}Liste{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Documents</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter un document</a></div>
@@ -26,7 +27,6 @@
 </div>
 {% include "pagination.html" with page=documents %}
 {% else %}
-<div class="carte"><p><strong>Aucun document enregistré pour le moment.</strong></p><p>Commençons simplement : vous pourrez les classer ensuite.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter mon premier document</a></div></div>
+{% url 'add_docGD' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun document enregistré pour le moment." conseil="Commençons simplement : vous pourrez les classer ensuite." action_url=etat_vide_url action_libelle="Ajouter mon premier document" %}
 {% endif %}
 {% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Dossiers de travaux{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_TRAVAUX' %}">Travaux</a></li><li>Dossiers de travaux</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Travaux" url1="index_TRAVAUX" %}Dossiers de travaux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Dossiers de travaux</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a></div>
@@ -25,7 +26,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun dossier de travaux pour le moment.</strong></p><p>Ajoutez le premier : une référence et une désignation suffisent pour commencer.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter mon premier dossier</a></div></div>
+{% url 'add_dossier_travaux' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun dossier de travaux pour le moment." conseil="Ajoutez le premier : une référence et une désignation suffisent pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier dossier" %}
 {% endif %}
 {% endblock %}

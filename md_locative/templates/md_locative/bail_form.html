@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}{% if bail %}Modifier le bail {{ bail.designation }}{% else %}Nouveau bail{% endif %}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li>{% if bail %}Modifier{% else %}Nouveau{% endif %}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}{% if bail %}Modifier{% else %}Nouveau{% endif %}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{% if bail %}Modifier le bail{% else %}Nouveau bail{% endif %}</h1>
 {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}

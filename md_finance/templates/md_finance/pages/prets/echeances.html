@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Échéances de {{ pret.code }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'list_prets' %}">Prêts</a></li><li>Échéances de {{ pret.code }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Prêts" url1="list_prets" %}Échéances de {{ pret.code }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Échéances du prêt {{ pret.code }}</h1>
 <p>{{ pret.designation }} · {{ pret.montant }} €</p>
@@ -28,7 +29,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune échéance enregistrée pour ce prêt.</strong></p>
-<div class="actions"><a class="bouton" href="{% url 'ajouter_echeance' pret.pk %}">Ajouter la première échéance</a></div></div>
+{% url 'ajouter_echeance' pret.pk as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune échéance enregistrée pour ce prêt." action_url=etat_vide_url action_libelle="Ajouter la première échéance" %}
 {% endif %}
 {% endblock %}

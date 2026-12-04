@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Loyers du bail {{ bail.designation }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li>Loyers de {{ bail.designation }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}Loyers de {{ bail.designation }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Loyers du bail {{ bail.designation }}</h1>
 <p>{{ bail.locataire.name|default:"—" }} · {{ bail.adresse_du_bien|default:"—" }}</p>
@@ -34,6 +35,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune échéance de loyer pour ce bail.</strong></p><p>Elles sont créées avec le bail à partir de sa date de début ; « Ajouter les mois manquants » les génère si la date de début a été renseignée après coup.</p></div>
+{% include "composants/etat_vide.html" with titre="Aucune échéance de loyer pour ce bail." conseil="Elles sont créées avec le bail à partir de sa date de début ; « Ajouter les mois manquants » les génère si la date de début a été renseignée après coup." %}
 {% endif %}
 {% endblock %}
