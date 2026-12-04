@@ -1,4 +1,5 @@
 {% extends 'base_accounts.html' %}
+{% load static %}
 
 {% block title %}Création de compte{% endblock %}
 
@@ -31,3 +32,14 @@
     </div>
 </div>
 {% endblock %}
+
+{% block dialogues %}
+{# Fenêtre native (<dialog>) : Échap et le bouton « Fermer » la ferment. Son texte est un PLACEHOLDER repris de l'ancienne version : à remplacer par les vraies conditions générales avant la mise en production. #}
+<dialog id="modal-footer" class="xi-dialogue" aria-labelledby="titre-dialogue">
+    <h2 id="titre-dialogue">Conditions générales d’utilisation : inscription</h2>
+    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Senectus feugiat dolor in nibh sed rhoncus. Adipiscing odio in lacus, mauris risus. Mauris urna a enim lobortis tincidunt turpis. Nulla mi tristique aliquet habitant nunc, quam dictumst. Non in dictumst in lobortis. Quisque amet laoreet tellus, amet, aliquet. Pharetra sollicitudin sagittis id et tortor id sagittis, sit blandit.</p><p>Elit, morbi arcu convallis cras. Amet diam elementum facilisis ut tortor. Adipiscing etiam sit euismod nulla at cursus cursus nisl. Viverra neque, nunc et, leo dolor varius leo ullamcorper morbi. Tortor sed venenatis sagittis, in odio justo est id cursus. Ornare diam et in semper quis. Faucibus amet tempus, egestas mattis vitae lacus. Rutrum donec mi felis nulla enim vitae lacus, quam enim. Augue nisl fames nibh libero lectus vel nam.</p><p>Eget velit lorem vestibulum arcu lectus pellentesque. Convallis imperdiet auctor pellentesque malesuada sollicitudin. Id neque gravida integer mollis netus ullamcorper dolor. Mattis velit id sem bibendum quis urna nunc at. Ante mi molestie amet mauris ultricies imperdiet platea. Posuere molestie sed donec volutpat ultricies sem commodo mollis enim. Sed enim feugiat sagittis risus at sed sit. Morbi a adipiscing ultricies pellentesque ultrices netus enim. Fermentum quam in hac velit morbi malesuada velit dolor.</p>
+    <button type="button" class="xi-bouton-suite" data-fermer>Fermer</button>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/accounts.js' %}"></script>{% endblock %}
