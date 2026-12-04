@@ -1,12 +1,16 @@
 """Souscrire un essai, changer de statut (exploitant), calculer l'accès, vérifier un quota. Lecture et écriture atomiques, refus lisibles.
 
-Politique d'accès : actif et impayé (délai de grâce à définir) = complet ; essai en cours = complet ; essai expiré et suspendu = lecture seule ;
-résilié = bloqué. Les données ne sont JAMAIS modifiées par ce changement d'accès. Sans abonnement : accès complet (agences existantes).
+Politique d'accès (décision du 2026-12-02, D-SAAS-2) : essai par défaut de 45 jours pour TOUTES les agences ; essai en cours, actif et impayé (délai de grâce à
+définir) = complet ; suspendu = lecture seule ; essai terminé et résilié = FERMÉ (402). Les données ne sont JAMAIS modifiées ni supprimées par ce changement d'accès :
+une réactivation par l'exploitant rend tout. Sans abonnement : essai implicite de 45 jours, compté depuis la date la plus récente entre la création de l'agence et le début
+de la politique (`ABONNEMENTS_ESSAI_DEPUIS`), pour qu'aucune agence existante ne soit fermée le jour du déploiement.
 """
 import datetime
 import logging
 
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from abonnements.compteurs import compteur_de
 from abonnements.models import Abonnement, AbonnementRefuseError, EvenementAbonnement, Plan, QuotaPlan
@@ -19,6 +23,8 @@ __all__ = ["AbonnementRefuseError", "QuotaDepasseError", "souscrire_essai", "cha
 journal = logging.getLogger(__name__)
 panne_de_base = traduire_panne_de_base(AbonnementRefuseError, journal)
 
+ESSAI_JOURS_PAR_DEFAUT = 45
+DELAI_GRACE_IMPAYE_JOURS = 15       # proposition adoptée (D-SAAS-1) : après un impayé, 15 jours d'accès complet, puis lecture seule
 COMPLET, LECTURE, BLOQUE = "complet", "lecture", "bloque"
 TRANSITIONS = {
     Abonnement.ESSAI: {Abonnement.ACTIF, Abonnement.SUSPENDU, Abonnement.RESILIE},
@@ -68,21 +74,42 @@ def _abonnement(organisation):
     return Abonnement.objects.select_related("plan").filter(organisation=organisation).first()
 
 
-def niveau_d_acces(abonnement, aujourd_hui: datetime.date) -> str:
-    if abonnement is None:
+def _niveau_essai_implicite(cree_le, aujourd_hui: datetime.date) -> str:
+    """Agence sans abonnement : essai de 45 jours depuis la date la plus récente entre sa création et le début de la politique. Date inconnue : on ne ferme rien."""
+    if cree_le is None:
         return COMPLET
+    creation = timezone.localtime(cree_le).date() if isinstance(cree_le, datetime.datetime) else cree_le
+    debut = max(creation, settings.ABONNEMENTS_ESSAI_DEPUIS)
+    return COMPLET if aujourd_hui <= debut + datetime.timedelta(days=ESSAI_JOURS_PAR_DEFAUT) else BLOQUE
+
+
+def niveau_d_acces(abonnement, aujourd_hui: datetime.date, cree_le=None, impaye_depuis: datetime.date | None = None) -> str:
+    if abonnement is None:
+        return _niveau_essai_implicite(cree_le, aujourd_hui)
     if abonnement.statut == Abonnement.RESILIE:
         return BLOQUE
     if abonnement.statut == Abonnement.SUSPENDU:
         return LECTURE
     if abonnement.statut == Abonnement.ESSAI and abonnement.essai_fin is not None and aujourd_hui > abonnement.essai_fin:
+        return BLOQUE
+    if (abonnement.statut == Abonnement.IMPAYE and impaye_depuis is not None
+            and aujourd_hui > impaye_depuis + datetime.timedelta(days=DELAI_GRACE_IMPAYE_JOURS)):
         return LECTURE
     return COMPLET
 
 
+def impaye_depuis(abonnement):
+    """Date du passage à « impayé » (le dernier événement), ou None si elle n'est pas connue : sans preuve, on ne restreint rien."""
+    if abonnement is None or abonnement.statut != Abonnement.IMPAYE:
+        return None
+    evenement = EvenementAbonnement.objects.filter(abonnement=abonnement, vers_statut=Abonnement.IMPAYE).order_by("-pk").first()
+    return timezone.localtime(evenement.cree_le).date() if evenement else None
+
+
 @panne_de_base
 def acces(organisation, aujourd_hui: datetime.date) -> str:
-    return niveau_d_acces(_abonnement(organisation), aujourd_hui)
+    abonnement = _abonnement(organisation)
+    return niveau_d_acces(abonnement, aujourd_hui, cree_le=organisation.cree_le, impaye_depuis=impaye_depuis(abonnement))
 
 
 @panne_de_base

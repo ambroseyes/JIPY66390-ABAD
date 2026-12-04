@@ -5,6 +5,7 @@ import itertools
 
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
+from django.core.paginator import Page
 from django.db import models
 from django.db.models.query import QuerySet
 
@@ -72,7 +73,7 @@ def objects_in(context):
     def walk(value):
         if isinstance(value, models.Model):
             found.append(value)
-        elif isinstance(value, QuerySet) or isinstance(value, (list, tuple, set)):
+        elif isinstance(value, (QuerySet, Page, list, tuple, set)):
             for item in value:
                 walk(item)
         elif isinstance(value, dict):

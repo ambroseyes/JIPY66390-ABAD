@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.conf import settings
-from django.http import Http404
+from django.db import DatabaseError
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -17,6 +18,8 @@ from audit.services import record
 from core import invitations, members
 from core.forms import AcceptationForm, InvitationForm, RoleForm
 from core.http import forbidden
+from core.pannes import MESSAGE_INDISPONIBLE
+from core.politiques import InvitationRefuseeError
 from core.models import Invitation, Membre, Role, VALIDITE_INVITATION
 from core.permissions import gerant_requis
 from core.services import organisation_de
@@ -60,9 +63,17 @@ def equipe_inviter(request):
     if not form.is_valid():
         return _page_equipe(request, form)
     organisation = organisation_de(request.user)
-    invitation, jeton = invitations.inviter(
-        organisation=organisation, email=form.cleaned_data["email"], role=form.cleaned_data["role"],
-        invite_par=request.user)
+    try:
+        invitation, jeton = invitations.inviter(
+            organisation=organisation, email=form.cleaned_data["email"], role=form.cleaned_data["role"],
+            invite_par=request.user)
+    except InvitationRefuseeError as refus:
+        form.add_error(None, str(refus))
+        return _page_equipe(request, form)
+    except DatabaseError:
+        logger.exception("invitation : base de données indisponible")
+        # Réponse minimale : la page d'équipe interroge elle aussi la base, qui est justement indisponible.
+        return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
     try:
         _envoyer(request, invitation, jeton)
     except (SMTPException, OSError):

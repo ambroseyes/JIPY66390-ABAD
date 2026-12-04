@@ -1,7 +1,5 @@
 {% extends 'base_accounts.html' %}
 
-{% load widget_tweaks %}
-
 {% block title %}Connectez vous{% endblock %}
 
 {% block content %}
@@ -10,22 +8,14 @@
     <h1 class="xi-titre">Connexion</h1>
     <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
 
-    <div class="message-error-login">{% include 'messages.html' %}</div>
-
-    {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required' %}
-    <form class="form-login" action="{% url 'accounts_login' %}" method="POST">
+    {% include "messages_app.html" %}
+    <form action="{% url 'accounts_login' %}" method="post" novalidate>
         {% csrf_token %}
-        {% for field in form %}
-        <div class="xi-champ {% if field.errors %}has-error{% endif %}">
-            <label for="{{ field.id_for_label }}">{{ field.label }}<span class="xi-requis" aria-hidden="true">*</span></label>
-            {% include "champ_compte_saisie.html" with classe="form-control" %}
-        </div>
-        {% endfor %}
+        {% for field in form %}{% include "accounts/_champ_xi.html" %}{% endfor %}
 
         <a class="xi-oubli" href="{% url 'password_reset' %}">Mot de passe oublié ?</a>
         <button class="xi-bouton-plein" type="submit">Se connecter</button>
         {% if public_signup %}<a class="xi-sans-compte" href="{% url 'accounts_register_index' %}">Pas encore de compte ?</a>{% endif %}
     </form>
-    {% endwith %}
 </div>
 {% endblock %}

@@ -33,6 +33,7 @@ creer_env() {
     [ "${1:-}" = "--sans-demo" ] && demo="false"
     proprietaire="$(secret 28)"
     execution="$(secret 28)"
+    cache="$(secret 28)"
     umask 077
     cat > "$ENV_FILE" <<EOF
 # Généré par scripts/local.sh le $(date -u +%Y-%m-%dT%H:%M:%SZ). Secrets aléatoires : ne pas partager, ne pas suivre avec Git.
@@ -53,9 +54,25 @@ POSTGRES_RUNTIME_PASSWORD=$execution
 # sslmode=disable : le trafic reste sur le réseau privé de Docker, et le conteneur PostgreSQL n'a pas de TLS (en production, TLS est exigé).
 DJANGO_DATABASE_URL=postgresql://abad_app:$execution@db:5432/abad?sslmode=disable
 DJANGO_DATABASE_URL_OWNER=postgresql://abad_owner:$proprietaire@db:5432/abad?sslmode=disable
+# Sessions et cache : Redis sur le réseau privé de Docker seulement (aucun port publié).
+REDIS_PASSWORD=$cache
+DJANGO_REDIS_URL=redis://:$cache@cache:6379/0
 EOF
     chmod 600 "$ENV_FILE"
     echo "Configuration créée : $ENV_FILE (mode démo : $demo)"
+}
+
+# Installation créée avant l'ajout du cache : on complète le fichier existant sans toucher aux secrets déjà générés.
+completer_env() {
+    grep -q "^DJANGO_REDIS_URL=" "$ENV_FILE" && return 0
+    cache="$(secret 28)"
+    umask 077
+    {
+        echo "REDIS_PASSWORD=$cache"
+        echo "DJANGO_REDIS_URL=redis://:$cache@cache:6379/0"
+    } >> "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+    echo "Cache de sessions ajouté à $ENV_FILE."
 }
 
 attendre() {
@@ -82,6 +99,7 @@ case "$commande" in
         verifier_docker
         mkdir -p "$DOSSIER"
         creer_env "${1:-}"
+        completer_env
         compose up -d --build
         attendre
         echo ""

@@ -17,7 +17,7 @@ class Plan(models.Model):
     code = models.SlugField("Code", max_length=40, unique=True)
     nom = models.CharField("Nom", max_length=100)
     prix_mensuel = models.DecimalField("Prix mensuel (€)", max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
-    essai_jours = models.PositiveIntegerField("Durée de l'essai (jours)", default=14)
+    essai_jours = models.PositiveIntegerField("Durée de l'essai (jours)", default=45)
     actif = models.BooleanField("Proposé à la souscription", default=True)
 
     def __str__(self):
@@ -79,3 +79,19 @@ class EvenementAbonnement(ModeleImmuable):
 
     class Meta:
         ordering = ["pk"]
+
+
+class PaiementRecu(models.Model):
+    """Un paiement confirmé par un fournisseur. Unique par (fournisseur, référence) : recevoir deux fois la même notification n'en compte qu'une.
+
+    Le montant est enregistré tel que reçu ; il n'est PAS comparé au prix du plan tant que les prix ne sont pas décidés (D-SAAS-1).
+    """
+    fournisseur = models.SlugField("Fournisseur", max_length=40)
+    reference = models.CharField("Référence du paiement", max_length=120)
+    abonnement = models.ForeignKey(Abonnement, on_delete=models.PROTECT, related_name="paiements")
+    montant = models.DecimalField("Montant", max_digits=10, decimal_places=2)
+    devise = models.CharField("Devise", max_length=3)
+    recu_le = models.DateTimeField("Reçu le", auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["fournisseur", "reference"], name="paiement_unique_par_fournisseur_et_reference")]

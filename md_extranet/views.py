@@ -24,6 +24,8 @@ from django.http import Http404, HttpResponse
 
 logger = logging.getLogger(__name__)
 
+NAV_EXTRANET = "proprietaires"
+
 
 def _enregistrer_avec_logo(enregistrer, form):
     """Écrit la fiche (et son logo sur le disque). Renvoie False, avec une erreur sur le formulaire, si le fichier n'a pas pu être écrit.
@@ -43,7 +45,7 @@ def _enregistrer_avec_logo(enregistrer, form):
 
 @login_required(login_url="accounts_login")
 def index_extranet(request):
-    return render(request, "md_extranet/index.html")
+    return render(request, "md_extranet/index.html", {"nav_actif": NAV_EXTRANET})
 
 
 #========================================================================================
@@ -55,6 +57,7 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         extranets = FICHE_EXTRANET.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        self.context['nav_actif'] = NAV_EXTRANET
         self.context['extranets'] = extranets
         return render(request, self.template_name, self.context)
 
@@ -67,6 +70,7 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
+        self.context['nav_actif'] = NAV_EXTRANET
         self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
@@ -81,6 +85,7 @@ class CreateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
                 messages.success(request, "Extranet crée avec success")
                 return redirect("list_extranet")
 
+        self.context['nav_actif'] = NAV_EXTRANET
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
@@ -105,6 +110,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, extra_id, *args, **kwargs):
         self.extranet = self.get_model(request, extra_id)
 
+        self.context['nav_actif'] = NAV_EXTRANET
         self.context['form'] = self.form(instance=self.extranet, user=request.user)
         self.context['extranet'] = self.extranet
         return render(request, self.template_name, self.context)
@@ -119,6 +125,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
                 messages.success(request, "Extranet modifier avec success")
                 return redirect("list_extranet")
 
+        self.context['nav_actif'] = NAV_EXTRANET
         self.context['extranet'] = self.extranet
 
         self.context['form'] = form
@@ -179,6 +186,7 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
         proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user__in=utilisateurs_du_perimetre(request.user))
+        self.context['nav_actif'] = NAV_EXTRANET
         self.context['proprios'] = proprios
         return render(request, self.template_name, self.context)
     

@@ -1,80 +1,35 @@
-{% extends 'base_cptable.html' %}
-
-
-{% block title %}
-      LISTE DES JOURNAUX COMPTABLES   
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}Opérations diverses{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>Opérations diverses</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-
-    <h1 class="text-center">
-        LISTE DES OPÉRATION DIVERSES COMPTABLES
-    </h1>
-
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        <a class="btn btn-primary btn-sm" 
-            href="{% url 'add_ODCpt_comptable' %}">
-            Ajouter
-        </a>
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Compte</th>
-                <th scope="col">Propriétaire</th>
-                <th scope="col">Journal</th>
-                <th scope="col">Réf piece</th>
-                <th scope="col">Libellé</th>
-                <th scope="col">Débit</th>
-                <th scope="col">Crédit</th>
-                <th scope="col">Date opération</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for od in ods %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ od.compte_cptable }}</td>
-                    <td>{{ od.proprio }}</td>
-                    <td>{{ od.journal }}</td>
-                    <td>{{ od.ref_piece }}</td>
-                    <td>{{ od.libelle }}</td>
-                    <td>{{ od.debit }}</td>
-                    <td>{{ od.credit }}</td>
-                    <td>{{ od.date_op }}</td>
-                    <td>
-                        <a href="{% url 'update_ODCpt_comptable' od.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_ODCpt_comptable' od.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="10">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>Opérations diverses</h1>
+{% include "md_cptable/_navigation_comptabilite.html" with ecran="od" %}
+<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter une opération diverse</a></div>
+{% if ods %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : opérations diverses">
+  <table class="tableau">
+    <caption class="visuellement-cache">Opérations diverses de l'agence</caption>
+    <thead><tr><th scope="col">Compte</th><th scope="col">Propriétaire</th><th scope="col">Journal</th><th scope="col">Réf. pièce</th><th scope="col">Libellé</th><th scope="col">Débit</th><th scope="col">Crédit</th><th scope="col">Date</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for od in ods %}
+      <tr>
+        <td>{{ od.compte_cptable }}</td>
+        <td>{{ od.proprio|default_if_none:"—" }}</td>
+        <td>{{ od.journal|default_if_none:"—" }}</td>
+        <td>{{ od.ref_piece|default_if_none:"—" }}</td>
+        <td>{{ od.libelle }}</td>
+        <td>{{ od.debit|default_if_none:"—" }}</td>
+        <td>{{ od.credit|default_if_none:"—" }}</td>
+        <td>{{ od.date_op|date:"d/m/Y"|default:"—" }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_ODCpt_comptable' od.id %}" aria-label="Détail : {{ od }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_ODCpt_comptable' od.id %}" aria-label="Supprimer : {{ od }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucune opération diverse pour le moment.</strong></p><p>Saisissez la première opération : un compte, un libellé et un montant suffisent.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter ma première opération</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-
-
-
-
-

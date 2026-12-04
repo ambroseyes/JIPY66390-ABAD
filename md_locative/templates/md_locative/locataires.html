@@ -24,6 +24,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=locataires %}
 {% else %}
 <div class="carte"><p><strong>Aucun locataire enregistré pour le moment.</strong></p><p>Ajoutez le premier : seul son nom est obligatoire.</p>
 <div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter mon premier locataire</a></div></div>

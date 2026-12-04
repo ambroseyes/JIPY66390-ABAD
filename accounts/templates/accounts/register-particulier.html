@@ -1,9 +1,6 @@
 {% extends 'base_accounts.html' %}
 
-{% load static %}
-{% load widget_tweaks %}
-
-{% block title %} Créer un compte pour particulier {% endblock %}
+{% block title %}Créer un compte particulier{% endblock %}
 
 {% block content %}
 <div class="xi-carte xi-carte--formulaire">
@@ -12,97 +9,27 @@
     <p class="xi-intro">Veuillez remplir correctement les champs suivants</p>
     <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
 
-    {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required' %}
-    <form class="form-register" action="{% url 'accounts_register_particulier' %}" method="POST">
+    <form action="{% url 'accounts_register_particulier' %}" method="post" novalidate>
         {% csrf_token %}
-        <div class="xi-alerte">
-            {% include 'messages.html' %}
-            
-                {% if form.errors %}
-                    <div class="alert alert-danger" role="alert" style="margin-top: 25px;line-height: 25px;">
-                        <ul>
-                            {% for erreur in form.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
-                            {% for field in form %}
-                            
-                                {% if field.errors %}
-                                    <li>
-                                        <b>{{ field.label }} : </b> 
-                                        {{ field.errors|first }}
-                                    </li>
-                                {% endif %}
-                                
-                            {% endfor %}
-                        </ul>
-                    </div>
-                {% endif %}
-        </div>
+        {% include "accounts/_erreurs_xi.html" %}
 
-                <details class="xi-section" open>
-                    <summary>Identifiants de connexion</summary>
-                    <div class="xi-section-corps">
-                        {% include 'accounts/_identifiants_xi.html' with avec_nom=True %}
-                    </div>
-                </details>
-
-                <details class="xi-section" {% if form.errors %}open{% endif %}>
-                    <summary>Informations supplémentaires</summary>
-                    <div class="xi-section-corps">
-                        <div class="xi-bloc">
-<div class="wrapper-field-group">
-                        
-                        <div class="form-group {% if form.numero_tel1.errors %}has-error{% endif %}">
-                            <label for="{{ form.numero_tel1.id_for_label }}">{{form.numero_tel1.label}}</label> 
-                            <div class="wrapper-phone-field">
-                                {% render_field form.numero_tel1 class="form-control field" placeholder=form.numero_tel1.help_text %}
-                            </div>
-                            <div class="invalid-feedback">{{ form.numero_tel1.errors|first }}</div>
-                        </div>
-                        <div class="form-group {% if form.numero_tel2.errors %}has-error{% endif %}">
-                            <label for="{{ form.numero_tel2.id_for_label }}">{{form.numero_tel2.label}}</label> 
-                            <div class="wrapper-phone-field">
-                                {% render_field form.numero_tel2 class="form-control field" placeholder=form.numero_tel2.help_text %}
-                            </div>
-                            <div class="invalid-feedback">{{ form.numero_tel2.errors|first }}</div>
-                        </div>
-                    </div>
-                        </div>
-                        <div class="xi-bloc">
-<div class="wrapper-field-inline">
-                        <div class="form-group mrigth {% if form.code_postal.errors %}has-error{% endif %}">
-                            <label for="{{ form.code_postal.id_for_label }}">{{form.code_postal.label}}</label> 
-                            {% render_field form.code_postal class="form-control field" placeholder=form.code_postal.help_text %}
-                            <div class="invalid-feedback">{{ form.code_postal.errors|first }}</div>
-                        </div>
-                        <div class="form-group mleft {% if form.adresse.errors %}has-error{% endif %}">
-                            <label for="{{ form.adresse.id_for_label }}">{{form.adresse.label}}</label> 
-                            {% render_field form.adresse class="form-control field" placeholder=form.adresse.help_text %}
-                            <div class="invalid-feedback">{{ form.adresse.errors|first }}</div>
-                        </div>
-                    </div>
-                    <div class="wrapper-field-inline">
-                        <div class="form-group {% if form.cplt_adresse.errors %}has-error{% endif %}">
-                            <label for="{{ form.cplt_adresse.id_for_label }}">{{form.cplt_adresse.label}}</label> 
-                            {% render_field form.cplt_adresse class="form-control field" placeholder=form.cplt_adresse.help_text %}
-                            <div class="invalid-feedback">{{ form.cplt_adresse.errors|first }}</div>
-                        </div>
-                    </div>
-                        </div>
-                        <div class="xi-bloc">
-<div class="wrapper-field-line">
-                        <div class="form-group {% if form.actived.errors %}has-error{% endif %}">
-                            <div class="cu">
-                                {% render_field form.actived class="form-control field" %}
-                                <label for="{{ form.actived.id_for_label }}">{{form.actived.label}}</label> 
-                            </div>
-                            <div class="invalid-feedback">{{ form.actived.errors|first }}</div>
-                        </div>
-                    </div>
-                        </div>
-                    </div>
-                </details>
+        <details class="xi-section" open>
+            <summary>Identifiants de connexion</summary>
+            <div class="xi-section-corps">
+                {% include "accounts/_identifiants_xi.html" with avec_nom=True %}
+            </div>
+        </details>
+        <details class="xi-section" {% if form.errors %}open{% endif %}>
+            <summary>Informations supplémentaires</summary>
+            <div class="xi-section-corps">
+                <div class="xi-deux">{% include "accounts/_champ_xi.html" with field=form.numero_tel1 %}{% include "accounts/_champ_xi.html" with field=form.numero_tel2 %}</div>
+                <div class="xi-deux">{% include "accounts/_champ_xi.html" with field=form.code_postal %}{% include "accounts/_champ_xi.html" with field=form.adresse %}</div>
+                {% include "accounts/_champ_xi.html" with field=form.cplt_adresse %}
+                {% include "accounts/_case_xi.html" with field=form.actived %}
+            </div>
+        </details>
 
         <button type="submit" class="xi-bouton-suite">Terminer</button>
     </form>
-    {% endwith %}
 </div>
 {% endblock %}

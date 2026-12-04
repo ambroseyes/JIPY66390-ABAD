@@ -88,7 +88,7 @@ class AccesEtFonctionnalitesTests(Base):
     def test_access_degrades_with_the_status_and_the_end_of_the_trial(self):
         abonnement = souscrire_essai(self.agence, self.plan, AUJOURDHUI)
         fin = abonnement.essai_fin
-        cas = [(AUJOURDHUI, "complet"), (fin, "complet"), (fin + datetime.timedelta(days=1), "lecture")]
+        cas = [(AUJOURDHUI, "complet"), (fin, "complet"), (fin + datetime.timedelta(days=1), "bloque")]    # D-SAAS-2 : essai terminé = fermé, plus lecture seule
         for jour, attendu in cas:
             with self.subTest(jour=jour):
                 self.assertEqual(acces(self.agence, jour), attendu)
@@ -157,10 +157,10 @@ class CycleDeVieDansLesRequetesTests(Base):
         self.assertEqual(self.client.get(reverse("accounts_mon_compte")).status_code, 200)
         self.assertEqual(self.client.get(reverse("healthz")).status_code, 200)
 
-    def test_an_expired_trial_is_read_only_and_a_paid_plan_is_not(self):
+    def test_an_expired_trial_is_closed_and_a_paid_plan_is_not(self):
         abonnement = souscrire_essai(self.agence, self.plan, datetime.date(2020, 1, 1))
         self.client.force_login(self.gerant)
-        self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (200, 402))
+        self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (402, 402))     # D-SAAS-2 : fermé, y compris en lecture
         changer_statut(abonnement.pk, Abonnement.ACTIF, self.exploitant, "payé")
         self.assertNotEqual(self.ecrire().status_code, 402)
 
@@ -213,3 +213,63 @@ class InvitationVerrouEtRevocationTests(Base):
         with mock.patch("core.invitations.verrouiller_agence") as verrou:
             inviter(organisation=self.agence, email="c@x.fr", role="collaborateur", invite_par=self.gerant)
         verrou.assert_called_once_with(self.agence)
+
+
+class PanneDuControleDAbonnementTests(Base):
+    """Si la base ne répond pas pendant le contrôle d'abonnement : 503 lisible, JAMAIS un accès ouvert faute de savoir."""
+
+    def test_a_database_error_during_the_check_is_a_503_with_the_readable_message_and_no_technical_detail(self):
+        from unittest import mock
+
+        from django.db import OperationalError
+        self.client.force_login(self.gerant)
+        with mock.patch("abonnements.middleware.Abonnement.objects") as objets, self.assertLogs("abonnements.middleware", level="ERROR"):
+            objets.filter.side_effect = OperationalError("detail-secret-de-base")
+            reponse = self.client.get(reverse("index_annones"))
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
+
+
+    def test_a_failure_while_loading_the_signed_in_user_is_the_same_503_not_a_500(self):
+        """Sessions en cache (D-QA-2) : la session se lit sans la base, mais l'utilisateur, lui, vient de la base."""
+        from unittest import mock
+
+        from django.db import OperationalError
+        self.client.force_login(self.gerant)
+        with mock.patch("django.contrib.auth.get_user", side_effect=OperationalError("detail-secret-de-base")), \
+                self.assertLogs("abonnements.middleware", level="ERROR"):
+            reponse = self.client.get(reverse("index_annones"))
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
+
+
+    def test_a_failure_of_the_unpaid_start_lookup_alone_is_the_same_503_with_the_user_loaded_normally(self):
+        """La branche propre à l'impayé : l'utilisateur et l'abonnement se chargent, seule la recherche de la date d'impayé échoue."""
+        from unittest import mock
+
+        from django.db import OperationalError
+        Abonnement.objects.create(organisation=self.agence, plan=self.plan, statut=Abonnement.IMPAYE, debut=AUJOURDHUI)
+        self.client.force_login(self.gerant)
+        with mock.patch("abonnements.middleware.impaye_depuis", side_effect=OperationalError("detail-secret-de-base")), \
+                self.assertLogs("abonnements.middleware", level="ERROR"):
+            reponse = self.client.get(reverse("index_annones"))
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotIn("detail-secret-de-base", reponse.content.decode())
+        self.assertEqual(reponse["Retry-After"], "30")
+
+
+class CommandeAttribuerTests(Base):
+    def test_a_database_error_during_the_lookup_is_a_clear_command_error_without_technical_detail(self):
+        from io import StringIO
+        from unittest import mock
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.db import OperationalError
+        with mock.patch("abonnements.management.commands.attribuer_abonnement.Organisation.objects") as objets, \
+                self.assertLogs("abonnements.management.commands.attribuer_abonnement", level="ERROR"):
+            objets.get.side_effect = OperationalError("detail-secret-de-base")
+            with self.assertRaises(CommandError) as contexte:
+                call_command("attribuer_abonnement", self.agence.pk, self.plan.code, stdout=StringIO())
+        self.assertIn("indisponible", str(contexte.exception))
+        self.assertNotIn("detail-secret-de-base", str(contexte.exception))

@@ -30,6 +30,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=page %}
 {% else %}
 <div class="carte"><p><strong>Aucun loyer en retard pour le moment.</strong></p><p>Quand un loyer échu n'est pas réglé en totalité, il apparaît ici avec la possibilité de préparer une relance.</p></div>
 {% endif %}

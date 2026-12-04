@@ -203,7 +203,7 @@ class FeuilleDeStyleTests(TestCase):
 
     def test_every_clickable_component_keeps_the_minimum_touch_target(self):
         css = (Path(settings.BASE_DIR) / "static" / "css" / "serenity.css").read_text(encoding="utf-8")
-        for composant in (".sous-navigation a", ".indicateur a", ".recherche-globale input"):
+        for composant in (".sous-navigation a, .nav-locale a", ".indicateur a", ".recherche-globale input"):
             with self.subTest(composant=composant):
                 bloc = css.split(composant + " {", 1)[1].split("}", 1)[0]
                 self.assertIn("var(--cible-min)", bloc)

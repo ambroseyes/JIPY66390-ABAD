@@ -5,11 +5,14 @@ import logging
 import time
 
 from django.conf import settings
+from django.core.cache import caches
 from django.db import Error, connection
 from django.db.migrations.executor import MigrationExecutor
 from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
+
+from redis.exceptions import RedisError
 
 from core.metriques import rendre_prometheus
 
@@ -20,6 +23,12 @@ def _base_joignable() -> None:
     connection.ensure_connection()
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
+
+
+def _cache_de_session_joignable() -> None:
+    """Seulement si les sessions sont dans un cache serveur : s'il est injoignable, plus personne ne peut ouvrir ni lire une session."""
+    if settings.SESSION_ENGINE.endswith(("core.session_cache", "backends.cache", "backends.cached_db")):
+        caches["default"].set("readyz", "1", 5)
 
 
 DUREE_CACHE_PRET = 10.0          # secondes : une sonde toutes les secondes ne recalcule pas le plan de migrations à chaque appel (D-SAAS-11)
@@ -66,9 +75,13 @@ def readyz(request):
     """200 seulement si la base répond ET qu'aucune migration n'est en attente (un déploiement à moitié fait ne reçoit pas de trafic)."""
     try:
         _base_joignable()
+        _cache_de_session_joignable()
         en_attente = not migrations_appliquees_en_cache()
     except Error:
         logger.exception("contrôle de disponibilité : base de données injoignable")
+        return JsonResponse({"status": "unavailable"}, status=503)
+    except (RedisError, OSError):
+        logger.exception("contrôle de disponibilité : cache de session injoignable")
         return JsonResponse({"status": "unavailable"}, status=503)
     if en_attente:
         logger.error("contrôle de disponibilité : des migrations ne sont pas appliquées")

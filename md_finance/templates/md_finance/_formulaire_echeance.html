@@ -1,0 +1,13 @@
+{# Formulaire d'une échéance, commun à l'ajout et à la modification. Le serveur valide et signale chaque erreur (novalidate). #}
+{% if form_echeance.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" action="{{ action }}" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>L'échéance</legend>
+    <div class="deux-colonnes">{% for field in form_echeance %}{% include "champ_formulaire.html" with field=field %}{% endfor %}</div>
+  </fieldset>
+  <div class="actions">
+    <button class="bouton" type="submit">{{ bouton }}</button>
+    <a class="bouton bouton--secondaire" href="{% url 'list_echeances' pret.pk %}">Annuler</a>
+  </div>
+</form>

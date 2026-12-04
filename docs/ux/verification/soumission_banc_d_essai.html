@@ -1,0 +1,34 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../../static/css/serenity.css">
+<script src="../../../static/js/soumission.js" defer></script></head><body>
+<form id="a" method="post" action="#"><button id="a-bouton" class="bouton" type="submit" name="action" value="enregistrer">Enregistrer</button></form>
+<form id="b" method="post" action="#" data-sans-verrou><button id="b-bouton" class="bouton" type="submit">Sans verrou</button></form>
+<form id="c" method="get" action="#"><button id="c-bouton" class="bouton" type="submit">Recherche</button></form>
+<form id="d" method="post" action="#" target="_blank"><button id="d-bouton" class="bouton" type="submit">Autre onglet</button></form>
+<form id="e" method="post" action="#"><button id="e-bouton" class="bouton" type="submit">Validation refusée</button></form>
+<pre id="resultats"></pre>
+<script>
+var journal = {};
+function note(cle, valeur) { journal[cle] = valeur; }
+// écouteur en phase de bouillonnement, après celui du document : on lit defaultPrevented puis on bloque la vraie navigation
+window.addEventListener("submit", function (ev) {
+    var id = ev.target.id;
+    (journal[id + "-envois"] = journal[id + "-envois"] || []).push(ev.defaultPrevented ? "bloqué" : "parti");
+    ev.preventDefault();
+});
+document.getElementById("e").addEventListener("submit", function (ev) { ev.preventDefault(); });   // simule un refus de validation avant le verrou
+window.addEventListener("load", function () {
+    function envoyer(idForm) { var f = document.getElementById(idForm); f.requestSubmit(document.getElementById(idForm + "-bouton")); }
+    envoyer("a"); envoyer("a");
+    var b = document.getElementById("a-bouton"), zone = document.querySelector("#a [data-etat-envoi]");
+    note("a-aria-busy", b.getAttribute("aria-busy")); note("a-desactive", b.disabled); note("a-etat", zone ? zone.textContent : null);
+    envoyer("b"); envoyer("b"); envoyer("c"); envoyer("c"); envoyer("d"); envoyer("d"); envoyer("e"); envoyer("e");
+    note("e-verrou-pose", document.getElementById("e").dataset.envoye || null);
+    window.setTimeout(function () {
+        note("a-apres-delai-aria-busy", b.getAttribute("aria-busy"));
+        note("a-apres-delai-etat", document.querySelector("#a [data-etat-envoi]").textContent);
+        envoyer("a");
+        document.getElementById("resultats").textContent = JSON.stringify(journal);
+    }, 9000);
+});
+</script></body></html>

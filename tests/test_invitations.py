@@ -5,6 +5,7 @@ Jamais de mot de passe par e-mail (cohérent avec D5). Le jeton n'est stocké qu
 import datetime
 import re
 import secrets
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -301,3 +302,24 @@ class NamingConventionTests(TestCase):
         self.assertTrue(names, "le module doit définir ses exceptions")
         self.assertEqual([n for n in names if not n.endswith("Error")], [])
 
+
+
+class RefusEtPanneTests(Base):
+    """Un quota dépassé ou une panne de base pendant l'invitation donnent un message lisible sur la page, jamais une page 500."""
+
+    def test_a_quota_refusal_is_a_readable_message_and_creates_nothing(self):
+        from core.politiques import InvitationRefuseeError
+        with mock.patch("core.views.invitations.inviter", side_effect=InvitationRefuseeError("Le quota de utilisateurs de votre plan (2) serait dépassé.")):
+            reponse = self.invite()
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "quota")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_a_real_database_error_is_a_readable_message_without_technical_detail(self):
+        from django.db import OperationalError
+        with mock.patch("core.invitations.verrouiller_agence", side_effect=OperationalError("detail-secret-de-base")), \
+                self.assertLogs("core.views", level="ERROR"):
+            reponse = self.invite()
+        self.assertContains(reponse, "momentanément indisponible", status_code=503)
+        self.assertNotContains(reponse, "detail-secret-de-base", status_code=503)
+        self.assertEqual(len(mail.outbox), 0)

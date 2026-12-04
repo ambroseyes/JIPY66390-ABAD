@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from core.pagination import paginer
 from core.scope import utilisateurs_du_perimetre
 from audit.models import Action
 from audit.services import record
@@ -118,7 +119,7 @@ def supprimer_classeur(request, ged_id):
 @login_required(login_url=LOGIN)
 def liste_documents(request):
     return render(request, "md_GD/documents.html", {
-        "nav_actif": "documents", "documents": _mes_documents(request).order_by("-id")})
+        "nav_actif": "documents", "documents": paginer(request, _mes_documents(request).order_by("-id"))})
 
 
 def _formulaire_document(request, instance):
