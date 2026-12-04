@@ -26,6 +26,7 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 from md_finance.models import FICHE_PRET_IMMOBILIER
+from core.pagination import paginer
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +93,7 @@ class ListClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/classe-compte/list-classe.html"
 
     def get(self, request, *args, **kwoargs):
-        classe_cptables = FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        classe_cptables = paginer(request, FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
         self.context['classe_cptables'] = classe_cptables
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -215,8 +216,8 @@ class ListCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
         cptables = (FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(request.user))
-                    .select_related("classe_comptable"))
-        self.context['cptables'] = cptables
+                    .select_related("classe_comptable").order_by("pk"))
+        self.context['cptables'] = paginer(request, cptables)
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
@@ -340,7 +341,7 @@ class ListTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/type-comptable/list-typCpt.html"
 
     def get(self, request, *args, **kwoargs):
-        typcptables = FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        typcptables = paginer(request, FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
         self.context['typCptables'] = typcptables
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -453,7 +454,7 @@ class ListJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/journal/list-journal.html"
 
     def get(self, request, *args, **kwoargs):
-        journals = FICHE_JOURNAL_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        journals = paginer(request, FICHE_JOURNAL_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
         self.context['journals'] = journals
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -579,8 +580,8 @@ class ListOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
         ods = (OPERATION_DIVERSE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
-               .select_related("compte_cptable", "proprio", "journal"))
-        self.context['ods'] = ods
+               .select_related("compte_cptable", "proprio", "journal").order_by("pk"))
+        self.context['ods'] = paginer(request, ods)
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
@@ -691,7 +692,7 @@ class ListAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/api/list-api.html"
 
     def get(self, request, *args, **kwoargs):
-        api_bancs = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        api_bancs = paginer(request, FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
         self.context['api_bancs'] = api_bancs
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)

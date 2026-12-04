@@ -22,6 +22,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=typCptables %}
 {% else %}
 {% url 'add_typCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun type de comptabilité pour le moment." conseil="Créez le premier type pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier type" %}
 {% endif %}

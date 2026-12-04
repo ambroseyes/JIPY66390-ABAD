@@ -50,7 +50,7 @@ def index_ged(request):
 # -- classeurs ---------------------------------------------------------------
 @login_required(login_url=LOGIN)
 def liste_classeurs(request):
-    classeurs = list(_mes_classeurs(request).annotate(nombre_de_documents=Count("documents")).order_by("name"))  # un seul comptage SQL
+    classeurs = paginer(request, _mes_classeurs(request).annotate(nombre_de_documents=Count("documents")).order_by("name", "pk"))  # un seul comptage SQL
     return render(request, "md_GD/classeurs.html", {
         "nav_actif": "documents", "classeurs": classeurs,
         "lignes": [(c, c.nombre_de_documents) for c in classeurs],

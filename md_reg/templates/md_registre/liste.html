@@ -32,6 +32,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=objets %}
 {% else %}
 <div class="carte">
   <p><strong>{{ type.vide }}</strong></p>

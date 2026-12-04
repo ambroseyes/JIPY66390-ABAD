@@ -30,6 +30,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=prets %}
 {% else %}
 {% url 'ajouter_pret_md_finance' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun prêt enregistré pour le moment." action_url=etat_vide_url action_libelle="Ajouter mon premier prêt" %}
 {% endif %}

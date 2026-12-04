@@ -19,6 +19,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=classeurs %}
 {% else %}
 {% url 'add_classGD' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun classeur pour le moment." conseil="Commençons simplement : un classeur sert à regrouper des documents." action_url=etat_vide_url action_libelle="Créer mon premier classeur" %}
 {% endif %}

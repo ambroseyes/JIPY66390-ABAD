@@ -24,6 +24,7 @@ from md_conformite.forms import EcheanceConformiteForm, LienRegleForm, PieceEche
 from md_conformite.models import EcheanceConformite
 from md_conformite.moteur import Etat, evaluer, regles_proposables
 from md_conformite.suite import annoncer_suite, creer_suivante
+from core.pagination import paginer
 
 logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
@@ -60,7 +61,7 @@ def liste_echeances_conformite(request):
     ouvertes = sorted((e for e in toutes if e.statut == EcheanceConformite.A_FAIRE), key=lambda e: (e.date_echeance, e.pk))
     faites = sorted((e for e in toutes if e.statut == EcheanceConformite.FAIT), key=lambda e: (e.date_realisation, e.pk),
                     reverse=True)
-    lignes = [(e, e.statut_affiche(aujourd_hui)) for e in (*ouvertes, *faites)]
+    lignes = paginer(request, [(e, e.statut_affiche(aujourd_hui)) for e in (*ouvertes, *faites)])
     return render(request, "md_conformite/echeances.html", {
         "nav_actif": NAV, "lignes": lignes, "EN_RETARD": EcheanceConformite.EN_RETARD, "aujourd_hui": aujourd_hui})
 
