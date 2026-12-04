@@ -19,3 +19,19 @@ def peut(user: AbstractBaseUser | None, permission: str, organisation=None) -> b
     if organisation is not None and getattr(organisation, "pk", organisation) != organisation_id:
         return False
     return RoleDefini.objects.filter(organisation__isnull=True, code=role, permissions__code=permission).exists()
+
+
+def role_et_permissions(user: AbstractBaseUser | None) -> tuple[str | None, frozenset[str]]:
+    """(rôle, permissions) de `user` en une seule lecture (`user.membre`, puis les permissions du rôle) ; même refus par défaut que `peut` : `(None, frozenset())` pour un utilisateur
+    anonyme, inactif ou sans agence. Sert à décider d'un affichage entier sans refaire `peut` pour chaque permission ; `peut` reste la référence."""
+    if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
+        return None, frozenset()
+    # Relation déjà chargée par la requête (processeur de contexte, navigation) : pas de nouvelle recherche. Absente (RelatedObjectDoesNotExist
+    # est un AttributeError) : pas de rôle. Un objet `user` réutilisé après un changement de rôle doit être rechargé par l'appelant.
+    membre = getattr(user, "membre", None)
+    role = membre.role if membre is not None else None
+    if role is None:
+        return None, frozenset()
+    codes = RoleDefini.objects.filter(organisation__isnull=True, code=role).values_list("permissions__code", flat=True)
+    return role, frozenset(code for code in codes if code)
+

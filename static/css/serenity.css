@@ -146,6 +146,9 @@ img { max-width: 100%; height: auto; }
 .liste-simple.carte { padding: var(--espace-2) var(--espace-5); }
 /* Lien seul sur sa ligne : zone cliquable d'au moins 44 px */
 .lien-seul { display: inline-flex; align-items: center; min-height: var(--cible-min); }
+/* Bouton d'un formulaire (POST) présenté comme un lien, parmi d'autres actions de ligne */
+button.lien-seul { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--couleur-primaire); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+button.lien-seul:hover { color: var(--couleur-primaire-survol); }
 .marque { display: inline-flex; align-items: center; min-height: var(--cible-min); }
 .etape { margin: 0 0 var(--espace-3); }
 .message { border: 1px solid var(--couleur-bordure); border-left-width: 6px; border-radius: var(--rayon); background: var(--couleur-surface); padding: var(--espace-3) var(--espace-4); margin-bottom: var(--espace-3); }
@@ -185,12 +188,25 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .tableau thead th { font-size: 0.9375rem; color: var(--couleur-texte-secondaire); }
 .tableau tbody tr:last-child th, .tableau tbody tr:last-child td { border-bottom: 0; }
 .tableau__actions { display: flex; flex-wrap: wrap; gap: var(--espace-1) var(--espace-4); }
-.etat--expire { color: var(--couleur-danger); }
+/* Badge d'état (core/etats.py) : le texte dit l'état, la forme (bordure) et la couleur le renforcent ; couleurs = jetons dont le contraste sur la surface est testé */
+.badge {
+  display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 var(--espace-2); border: 1px solid currentColor; border-radius: 999px;
+  background: var(--couleur-surface); font-size: 0.875rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
+.badge--succes { color: var(--couleur-succes); }
+.badge--attention { color: var(--couleur-alerte); }
+.badge--danger { color: var(--couleur-danger); }
+.badge--info { color: var(--couleur-info); }
+.badge--neutre { color: var(--couleur-texte-secondaire); }
 
 /* Tableau de bord d'un module, confirmations */
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--espace-4); }
 .chiffre { font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 0; }
 .carte--danger { border-left: 6px solid var(--couleur-danger); }
+/* Bouton désactivé : bouton `disabled` ou lien `aria-disabled="true"` ; pas d'opacité, le texte garde son contraste (grisé par les jetons) */
+.bouton:disabled, .bouton[aria-disabled="true"] {
+  background: var(--couleur-fond); border-color: var(--couleur-bordure); color: var(--couleur-texte-secondaire); cursor: not-allowed; pointer-events: none;
+}
 .bouton--danger { background: var(--couleur-danger); border-color: var(--couleur-danger); }
 .bouton--danger:hover { background: var(--couleur-danger); border-color: var(--couleur-danger); filter: brightness(0.9); }
 .resume { display: grid; grid-template-columns: max-content 1fr; gap: var(--espace-1) var(--espace-4); margin: 0 0 var(--espace-3); }

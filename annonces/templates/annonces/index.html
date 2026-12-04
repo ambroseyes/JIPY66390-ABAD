@@ -4,14 +4,19 @@
 {% block content %}
 {% with a=accueil %}
 <h1>Bonjour{% if a.prenom %} {{ a.prenom }}{% endif %}</h1>
+{% if a.profil.lecture_seule %}<p class="intro" role="note">Vous avez un accès en lecture seule : vous pouvez tout consulter, mais ni créer ni modifier.</p>{% endif %}
 
 {% if a.etat == "vide" %}
+  {% if a.profil.peut_ecrire %}
   <p class="intro">Vous n'avez pas encore enregistré de mandat. Commençons simplement : vous pourrez compléter les informations progressivement.</p>
   <div class="actions">
     <a class="bouton" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>
     <a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>
     <a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter des documents</a>
   </div>
+  {% else %}
+  <p class="intro">Votre agence n'a encore rien enregistré. Les mandats, dossiers de travaux et documents apparaîtront ici dès qu'un membre de l'équipe les aura créés.</p>
+  {% endif %}
   <p><a class="lien-seul" href="{% url 'aide' %}">Besoin d'aide pour démarrer ?</a></p>
 
 {% else %}
@@ -29,20 +34,6 @@
   <p class="intro" role="status">Les indicateurs sont momentanément indisponibles. Le reste de la page est à jour.</p>
   {% endif %}
 
-  {% if a.indicateurs %}
-  <section class="section" aria-labelledby="titre-indicateurs">
-    <h2 class="section__titre" id="titre-indicateurs">Vue d'ensemble</h2>
-    <ul class="indicateurs">
-      {% for indicateur in a.indicateurs %}
-      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a href="{{ indicateur.url }}">
-        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }} €{% else %}{{ indicateur.valeur }}{% endif %}</span>
-        <span class="indicateur__libelle">{{ indicateur.libelle }}</span>
-        <span class="indicateur__detail">{{ indicateur.detail }}</span>
-      </a></li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
 
   {% if a.urgentes %}
   <section class="section section--urgente" aria-labelledby="titre-urgent">
@@ -68,6 +59,21 @@
   </section>
   {% endif %}
 
+  {% if a.indicateurs %}
+  <section class="section" aria-labelledby="titre-indicateurs">
+    <h2 class="section__titre" id="titre-indicateurs">Vue d'ensemble</h2>
+    <ul class="indicateurs">
+      {% for indicateur in a.indicateurs %}
+      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a href="{{ indicateur.url }}">
+        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }} €{% else %}{{ indicateur.valeur }}{% endif %}</span>
+        <span class="indicateur__libelle">{{ indicateur.libelle }}</span>
+        <span class="indicateur__detail">{{ indicateur.detail }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   {% if a.etat == "calme" %}
   <section class="section section--ordre" aria-labelledby="titre-ordre">
     <h2 class="section__titre" id="titre-ordre">Tout est en ordre</h2>
@@ -85,6 +91,20 @@
       {% for nom in a.documents_recents %}<li>{{ nom }}</li>{% endfor %}
     </ul>
     <p style="margin-top: var(--espace-3)"><a class="lien-seul" href="{% url 'list_docGD' %}">Voir tous les documents</a></p>
+  </section>
+  {% endif %}
+
+  {% if a.profil.peut_ecrire %}
+  <section class="section" aria-labelledby="titre-raccourcis">
+    <h2 class="section__titre" id="titre-raccourcis">Accès rapides</h2>
+    <div class="actions">
+      <a class="bouton bouton--secondaire" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>
+      <a class="bouton bouton--secondaire" href="{% url 'add_locataire' %}">Ajouter un locataire</a>
+      <a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter un document</a>
+      <a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>
+      <a class="bouton bouton--secondaire" href="{% url 'add_echeance_conformite' %}">Ajouter une échéance de conformité</a>
+      {% if a.profil.peut_gerer_equipe %}<a class="bouton bouton--secondaire" href="{% url 'equipe_membres' %}">Gérer l'équipe</a>{% endif %}
+    </div>
   </section>
   {% endif %}
 

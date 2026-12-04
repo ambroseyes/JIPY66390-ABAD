@@ -6,7 +6,7 @@
 <h1>{{ echeance.intitule }}</h1>
 <dl class="resume">
   <dt>Échéance</dt><dd>{{ echeance.date_echeance|date:"d/m/Y" }}</dd>
-  <dt>Statut</dt><dd>{{ statut }}{% if echeance.date_realisation %} le {{ echeance.date_realisation|date:"d/m/Y" }}{% endif %}</dd>
+  <dt>Statut</dt><dd>{% badge_etat statut %}{% if echeance.date_realisation %} le {{ echeance.date_realisation|date:"d/m/Y" }}{% endif %}</dd>
   {% if echeance.notes %}<dt>Notes</dt><dd>{{ echeance.notes|linebreaksbr }}</dd>{% endif %}
 </dl>
 {% if precedente or suivante %}

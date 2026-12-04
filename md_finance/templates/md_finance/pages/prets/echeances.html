@@ -19,7 +19,7 @@
         <th scope="row">Échéance n°{{ e.numero_echeance }}</th>
         <td>{{ e.date_echeance|date:"d/m/Y" }}</td>
         <td>{{ e.capital }}</td><td>{{ e.interet }}</td><td>{{ e.assurance }}</td><td>{{ e.echeance }}</td><td>{{ e.capital_restant }}</td>
-        <td>{{ ligne.statut }}</td>
+        <td>{% badge_etat ligne.statut %}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'update_echeance_immo' pret.pk e.pk %}" aria-label="Modifier l'échéance n°{{ e.numero_echeance }}">Modifier</a>
           {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_echeance_immo' e.pk %}" aria-label="Supprimer l'échéance n°{{ e.numero_echeance }}">Supprimer</a>{% endif %}
