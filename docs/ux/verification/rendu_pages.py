@@ -48,47 +48,55 @@ def normaliser(html: str) -> str:
 
 
 def main(sortie: Path) -> int:
-    sortie.mkdir(parents=True, exist_ok=True)
+    try:
+        sortie.mkdir(parents=True, exist_ok=True)
+    except OSError as erreur:
+        raise SystemExit(f"Dossier de sortie inutilisable ({sortie}) : {erreur}") from erreur
     setup_test_environment()
     settings.ALLOWED_HOSTS = ["*"]
     connection.creation.create_test_db(verbosity=0)
-    user = User.objects.create_user("rendu", "rendu@example.com", "x")
-    Membre.objects.filter(user=user).update(role=Role.GERANT)
-    client = Client(raise_request_exception=False)
-    client.force_login(user)
-    ecrites = []
+    try:
+        user = User.objects.create_user("rendu", "rendu@example.com", "x")
+        Membre.objects.filter(user=user).update(role=Role.GERANT)
+        client = Client(raise_request_exception=False)
+        client.force_login(user)
+        ecrites = []
 
-    def ecrire(nom: str, reponse) -> None:
-        (sortie / f"{nom}.html").write_text(f"{reponse.status_code}\n" + normaliser(reponse.content.decode()), encoding="utf-8")
-        ecrites.append(nom)
+        def ecrire(nom: str, reponse) -> None:
+            try:
+                (sortie / f"{nom}.html").write_text(f"{reponse.status_code}\n" + normaliser(reponse.content.decode()), encoding="utf-8")
+            except OSError as erreur:
+                raise SystemExit(f"Écriture impossible dans {sortie} ({nom}) : {erreur}") from erreur
+            ecrites.append(nom)
 
-    for nom in LISTES_VIDES:
-        ecrire(f"vide-{nom}", client.get(reverse(nom)))
-    pret = make(FICHE_PRET_IMMOBILIER, user)
-    ecrire("vide-list_echeances", client.get(reverse("list_echeances", args=[pret.pk])))
-    echeance = make(FICHE_ECHEANCE, user, pret_immo=pret)
+        for nom in LISTES_VIDES:
+            ecrire(f"vide-{nom}", client.get(reverse(nom)))
+        pret = make(FICHE_PRET_IMMOBILIER, user)
+        ecrire("vide-list_echeances", client.get(reverse("list_echeances", args=[pret.pk])))
+        echeance = make(FICHE_ECHEANCE, user, pret_immo=pret)
 
-    formulaires = {
-        "travaux": (reverse("add_dossier_travaux"), reverse("update_dossier_travaux", args=[make(FICHE_DOSSIER_TRAVAUX, user).pk])),
-        "extranet": (reverse("add_extranet"), reverse("update_extranet", args=[make(FICHE_EXTRANET, user).pk])),
-        "pret": (reverse("ajouter_pret_md_finance"), reverse("update_pret_immo", args=[pret.pk])),
-        "echeance": (reverse("ajouter_echeance", args=[pret.pk]), reverse("update_echeance_immo", args=[pret.pk, echeance.pk])),
-    }
-    for cle, (modele, ajout, modif) in {
-        "classe": (FICHE_CLASSE_COMPTABLE, "add_classe_comptable", "update_classe_comptable"),
-        "compte": (FICHE_COMPTE_COMPTABLE, "add_cpt_comptable", "update_cpt_comptable"),
-        "journal": (FICHE_JOURNAL_COMPTABLE, "add_journalCpt_comptable", "update_journalCpt_comptable"),
-        "type": (FICHE_TYPE_COMPTABILITE, "add_typCpt_comptable", "update_typCpt_comptable"),
-        "od": (OPERATION_DIVERSE, "add_ODCpt_comptable", "update_ODCpt_comptable"),
-        "api": (FICHE_PAIEMENT_CARTE_BANCAIRE, "add_APIs", "update_APIs"),
-    }.items():
-        formulaires[cle] = (reverse(ajout), reverse(modif, args=[make(modele, user).pk]))
-    for cle, (ajout, modif) in formulaires.items():
-        ecrire(f"formulaire-{cle}-ajout", client.get(ajout))
-        ecrire(f"formulaire-{cle}-modification", client.get(modif))
-        ecrire(f"formulaire-{cle}-ajout-refuse", client.post(ajout, {}))
-        ecrire(f"formulaire-{cle}-modification-refuse", client.post(modif, {}))
-    connection.creation.destroy_test_db(":memory:", verbosity=0)
+        formulaires = {
+            "travaux": (reverse("add_dossier_travaux"), reverse("update_dossier_travaux", args=[make(FICHE_DOSSIER_TRAVAUX, user).pk])),
+            "extranet": (reverse("add_extranet"), reverse("update_extranet", args=[make(FICHE_EXTRANET, user).pk])),
+            "pret": (reverse("ajouter_pret_md_finance"), reverse("update_pret_immo", args=[pret.pk])),
+            "echeance": (reverse("ajouter_echeance", args=[pret.pk]), reverse("update_echeance_immo", args=[pret.pk, echeance.pk])),
+        }
+        for cle, (modele, ajout, modif) in {
+            "classe": (FICHE_CLASSE_COMPTABLE, "add_classe_comptable", "update_classe_comptable"),
+            "compte": (FICHE_COMPTE_COMPTABLE, "add_cpt_comptable", "update_cpt_comptable"),
+            "journal": (FICHE_JOURNAL_COMPTABLE, "add_journalCpt_comptable", "update_journalCpt_comptable"),
+            "type": (FICHE_TYPE_COMPTABILITE, "add_typCpt_comptable", "update_typCpt_comptable"),
+            "od": (OPERATION_DIVERSE, "add_ODCpt_comptable", "update_ODCpt_comptable"),
+            "api": (FICHE_PAIEMENT_CARTE_BANCAIRE, "add_APIs", "update_APIs"),
+        }.items():
+            formulaires[cle] = (reverse(ajout), reverse(modif, args=[make(modele, user).pk]))
+        for cle, (ajout, modif) in formulaires.items():
+            ecrire(f"formulaire-{cle}-ajout", client.get(ajout))
+            ecrire(f"formulaire-{cle}-modification", client.get(modif))
+            ecrire(f"formulaire-{cle}-ajout-refuse", client.post(ajout, {}))
+            ecrire(f"formulaire-{cle}-modification-refuse", client.post(modif, {}))
+    finally:
+        connection.creation.destroy_test_db(":memory:", verbosity=0)
     print(f"{len(ecrites)} pages écrites dans {sortie}")
     return 0
 
