@@ -1,8 +1,9 @@
-"""Balises des composants d'interface de la phase C : fil d'Ariane, navigation locale, tri et recherche des listes.
+"""Balises des composants d'interface de la phase C : fil d'Ariane, navigation locale, tri et recherche des listes, badge d'état.
 
     {% fil_ariane etape1="Prêts" url1="list_prets" etape2="Échéances" url2="list_echeances" arg2=pret.pk %}Ajouter{% endfil_ariane %}
     {% navigation_locale "comptabilite" ecran="classes" %}
     {% recherche_liste "Rechercher un compte" %}  {% en_tete_triable "code" "Code" %}  {% lien_page 2 %}
+    {% badge_etat statut %}  {% badge_etat "3 en retard" niveau="danger" %}
 
 Le fil commence toujours par « Accueil » ; au plus deux étapes intermédiaires ; le corps de la balise est la page courante (n'importe quel contenu).
 `urlN` est un nom d'URL (littéral ou variable), `argN` son argument unique facultatif. Un appel mal formé est refusé à la compilation du gabarit.
@@ -11,8 +12,10 @@ from django import template
 from django.template.base import token_kwargs
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+from core.etats import NIVEAUX, niveau_de
 from core.navigation import NAVIGATIONS_LOCALES
 
 register = template.Library()
@@ -109,3 +112,15 @@ def recherche_liste(context, libelle: str) -> dict:
 @register.simple_tag(takes_context=True)
 def lien_page(context, numero: int) -> str:
     return _adresse(context["request"], page=str(numero))
+
+
+# --- badge d'état (core/etats.py) ----------------------------------------------------------------------------------------------------------------
+@register.simple_tag
+def badge_etat(libelle, niveau: str | None = None):
+    """L'état en badge : le texte reste affiché, le niveau (déclaré dans core/etats.py, ou imposé par `niveau`) choisit le style. Vide : un tiret."""
+    if not libelle:
+        return "—"
+    if niveau is not None and niveau not in NIVEAUX:
+        raise ValueError(f"badge_etat : niveau inconnu {niveau!r} (attendus : {', '.join(NIVEAUX)})")
+    return format_html('<span class="badge badge--{}">{}</span>', niveau or niveau_de(str(libelle)), libelle)
+

@@ -119,7 +119,7 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 
 | Composant | État | Où |
 |---|---|---|
-| Boutons (`.bouton`, `--secondaire`, `--danger`) | existant ; **chargement ajouté** (lot C1) ; état désactivé : non fait | `static/css/serenity.css` |
+| Boutons (`.bouton`, `--secondaire`, `--danger`) | existant ; **chargement** (lot C1) ; **désactivé** (lot C5 : style prêt, aucun bouton désactivé n'existe encore dans l'application) ; bouton POST en forme de lien (`button.lien-seul`) | `static/css/serenity.css` |
 | Verrou d'envoi et état de chargement | **VERIFIED** (lot C1) | `static/js/soumission.js`, chargé par `base_app.html` et `base_accounts.html` |
 | Messages (`.message`) | existant | `templates/messages_app.html` |
 | Navigation locale (`.nav-locale`) | **VERIFIED** (lot C3) : une balise et une donnée testable | `{% navigation_locale %}`, `core/navigation.py` (`NAVIGATIONS_LOCALES`) |
@@ -129,7 +129,8 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 | Fil d'Ariane | **VERIFIED** (lot C3) : une balise, 66 copies converties, `aria-current` sur la page courante | `{% fil_ariane %}`, `core/templatetags/composants.py` |
 | Tableau | existant (défilant, légendé) ; **pagination : 17 listes sur 28** (lot C4a) ; **tri par colonne et recherche : 12 listes** (lot C4b) | `.tableau`, `core/pagination.py`, `core/listes.py`, `{% en_tete_triable %}`, `{% recherche_liste %}` |
 | Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
-| Badges, menus contextuels, panneaux latéraux, mode sombre | non faits | |
+| Badge d'état | **VERIFIED** (lot C5) : une balise, un dictionnaire central, 8 affichages convertis | `{% badge_etat %}`, `core/etats.py` |
+| Menus contextuels, panneaux latéraux, mode sombre | non faits | |
 
 ### Lot C1 : verrou d'envoi et état de chargement
 - Tout formulaire `method="post"` ne part qu'**une fois à la fois** : un second envoi (double clic, réseau lent) est annulé. Le bouton reste **actif** (une éventuelle valeur est envoyée) et porte `aria-busy="true"` ; un message « Envoi en cours… » est annoncé aux lecteurs d'écran (`role="status"`).
@@ -171,6 +172,15 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - **Preuve** : `tests/test_listes.py` (le mécanisme et les balises) et `tests/test_tri_recherche_listes.py` (une classe par liste : tri dans les deux sens, en-tête annoncé, clé ou sens inconnus ignorés, recherche, aucun résultat, aucune ligne d'une autre agence, formulaire seulement si utile, liens de pagination conservant les paramètres, terme de 5 000 caractères sans erreur). Le rendu de 94 pages ne diffère de la base que par le formulaire de recherche et les liens d'en-tête (0 autre écart). Les captures ont montré deux défauts que les tests ne voyaient pas (deux boutons « Effacer la recherche », en-têtes triables indiscernables) : corrigés.
 - Limites : une seule colonne de tri à la fois ; la recherche porte sur une sous-chaîne (pas de mots séparés ni de tolérance aux fautes) ; les colonnes calculées (« État » des mandats) ne sont pas triables.
 
+### Lot C5 : badge d'état, bouton désactivé
+- **`{% badge_etat libelle %}`** (`{% load composants %}`) : le texte de l'état est **toujours** affiché ; le niveau (succès, attention, danger, info, neutre) ne choisit que le style : une pastille avec bordure, couleur par jeton. Niveau déclaré dans `core/etats.py` (`NIVEAU_DES_ETATS`, par libellé) ou imposé par `niveau="danger"` (ex. « 3 en retard ») ; un état inconnu est **neutre** (jamais deviné) ; un état vide affiche un tiret.
+- **8 affichages convertis** (ils étaient en texte brut ou en gras) : échéances d'un prêt, nombre d'échéances en retard d'un prêt, baux, loyers, échéances de conformité (liste et détail), mandats (Expiré / En cours), dossiers de travaux (le **libellé** « En attente » remplace le code brut `en_attente`).
+- **Garde-fous** : un test échoue si un état affichable par un modèle (loyers, baux, conformité, travaux) n'a pas de niveau déclaré ; un autre si un gabarit affiche de nouveau un état en texte brut ou en gras ; le contraste des cinq couleurs sur la surface est celui déjà testé par `test_design_tokens` (aucune couleur littérale).
+- **Bouton désactivé** : `.bouton:disabled` et `.bouton[aria-disabled="true"]` (fond et bordure atténués par les jetons, `cursor: not-allowed`, pas d'opacité pour ne pas dégrader le contraste du texte). Aucun bouton désactivé n'existe aujourd'hui dans l'application : le style est prêt pour le premier besoin.
+- **Bouton en forme de lien** : 4 boutons d'action de ligne (« Marquer comme faite », « Rouvrir », relances) s'affichaient en boutons natifs gris au milieu de liens ; `button.lien-seul` les aligne sur les autres actions (défaut vu sur capture, pas par les tests).
+- **Fenêtre de dialogue : volontairement non faite.** Aucun besoin dans l'application : les confirmations de suppression sont des pages qui fonctionnent sans JavaScript et sont testées ; la seule fenêtre existante (pages d'accès, conditions générales) est un `<dialog>` natif déjà en place. Un composant générique sans usage serait spéculatif : à créer au premier vrai besoin.
+- Limites : le dictionnaire est par **libellé** (un même libellé a le même niveau partout : « En retard » est toujours en danger) ; les relances (« Relance 1 : envoyée le … ») restent en texte ; les menus contextuels, panneaux latéraux et le mode sombre ne sont pas faits.
+
 ### Lots suivants (proposés)
-- **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.
+- **C6** : à décider selon les besoins (mode sombre, panneau latéral de détail, extension de la recherche aux échéances de conformité).
 

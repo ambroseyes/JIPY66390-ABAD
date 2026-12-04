@@ -15,7 +15,7 @@
       <tr>
         <th scope="row"><a class="lien-seul" href="{% url 'detail_echeance_conformite' e.pk %}">{{ e.intitule }}</a></th>
         <td>{{ e.date_echeance|date:"d/m/Y" }}</td>
-        <td>{% if statut == EN_RETARD %}<strong>{{ statut }}</strong>{% else %}{{ statut }}{% endif %}</td>
+        <td>{% badge_etat statut %}</td>
         <td>{{ e.date_realisation|date:"d/m/Y"|default:"—" }}</td>
         <td>{% if e.nb_pieces %}{{ e.nb_pieces }} pièce{{ e.nb_pieces|pluralize }}{% else %}—{% endif %}</td>
         <td>{{ e.notes|truncatechars:80|default:"—" }}</td>

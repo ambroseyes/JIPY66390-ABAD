@@ -20,7 +20,7 @@
         <td>{{ p.designation }}</td>
         <td>{{ p.proprio.name|default:"—" }}</td>
         <td>{{ p.montant }} €</td>
-        <td>{{ p.nb_reglees }} / {{ p.nb_echeances }}{% if p.nb_en_retard %} <strong>{{ p.nb_en_retard }} en retard</strong>{% endif %}</td>
+        <td>{{ p.nb_reglees }} / {{ p.nb_echeances }}{% if p.nb_en_retard %} {% badge_etat p.nb_en_retard|stringformat:"d"|add:" en retard" niveau="danger" %}{% endif %}</td>
         <td>{{ p.prochaine|date:"d/m/Y"|default:"—" }}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'list_echeances' p.pk %}" aria-label="Voir les échéances du prêt {{ p.code }}">Échéances</a>

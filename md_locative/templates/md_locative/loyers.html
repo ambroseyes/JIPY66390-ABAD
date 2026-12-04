@@ -24,7 +24,7 @@
         <td>{{ e.montant }} €</td>
         <td>{{ e.montant_regle }} €{% if e.date_dernier_reglement %}<br><small>le {{ e.date_dernier_reglement|date:"d/m/Y" }}</small>{% endif %}</td>
         <td>{{ e.reste_a_payer }} €</td>
-        <td>{{ ligne.statut }}</td>
+        <td>{% badge_etat ligne.statut %}</td>
         <td><div class="tableau__actions">
           {% if ligne.statut != 'Réglé' %}<a class="lien-seul" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">Enregistrer un règlement</a>{% endif %}
           {% if ligne.statut == 'Réglé' %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Quittance (PDF) de l'échéance n°{{ e.numero }}">Quittance (PDF)</a>{% endif %}

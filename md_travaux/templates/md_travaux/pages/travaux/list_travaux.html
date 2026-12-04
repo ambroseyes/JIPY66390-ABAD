@@ -17,7 +17,7 @@
         <td>{{ travo.designation }}</td>
         <td>{{ travo.date_deb|date:"d/m/Y"|default:"—" }}</td>
         <td>{{ travo.date_fin|date:"d/m/Y"|default:"—" }}</td>
-        <td>{{ travo.statut|default:"—" }}</td>
+        <td>{% badge_etat travo.get_statut_display %}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'update_dossier_travaux' travo.id %}" aria-label="Détail du dossier {{ travo.reference_travaux }}">Détail</a>
           {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_dossier_travaux' travo.id %}" aria-label="Supprimer le dossier {{ travo.reference_travaux }}">Supprimer</a>{% endif %}
