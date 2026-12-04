@@ -1,4 +1,6 @@
 """Phase B, module travaux : un seul univers visuel (Sérénité), sans Bootstrap, jQuery ni Font Awesome, sans perte de fonction."""
+import re
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -100,7 +102,6 @@ class PagesTravauxTests(TestCase):
         self.assertContains(page, 'aria-invalid="true"')
 
     def test_every_input_carries_the_design_system_class(self):
-        import re
         corps = self.client.get(reverse("add_dossier_travaux")).content.decode()
         formulaire = re.search(r'<form method="post".*?</form>', corps, re.S).group(0)
         balises = re.findall(r'<(?:input|select|textarea)\b[^>]*>', formulaire)
@@ -112,11 +113,10 @@ class PagesTravauxTests(TestCase):
 
     def test_every_form_field_has_a_label(self):
         corps = self.client.get(reverse("add_dossier_travaux")).content.decode()
-        for champ in page_fields(self, corps):
+        for champ in identifiants_des_champs(corps):
             self.assertIn(f'for="{champ}"', corps)
 
 
-def page_fields(testcase, corps):
-    """Identifiants des champs de saisie visibles du formulaire (hors jeton CSRF)."""
-    import re
-    return [i for i in re.findall(r'<(?:input|select|textarea)[^>]*\sid="([^"]+)"', corps)]
+def identifiants_des_champs(corps: str) -> list[str]:
+    """Identifiants des champs de saisie du gabarit rendu (jeton CSRF exclu : il n'a pas d'id)."""
+    return re.findall(r'<(?:input|select|textarea)[^>]*\sid="([^"]+)"', corps)
