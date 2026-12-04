@@ -267,9 +267,16 @@ Mesuré avant de corriger, dans un vrai navigateur, sur 95 motifs de page (une p
 - **Styles en ligne** : les trois derniers `style=` des pages de l'application (marges, retours à la ligne conservés) deviennent des classes utilitaires par jetons (`.marge-haut-3`, `.marge-haut-4`, `.texte-preserve`) ; un test interdit tout `style=` dans un gabarit qui étend `base_app.html`.
 
 ### Constats laissés tels quels (décisions à prendre, rien de supprimé)
-- **`templates/pages/landing-page.html`** n'est rendue par aucune route et charge 17 feuilles héritées (déjà signalée orpheline dans `docs/FEATURE_INVENTORY.md`). Tant qu'elle existe, ses feuilles restent « référencées ». La supprimer, avec ses feuilles, est un choix produit : page d'accueil publique prévue ou abandonnée ?
+- **`templates/pages/landing-page.html`** (aucune route, dernière modification en 2022) : supprimée au lot F2, voir ci-dessous.
 - **Collisions de noms** : `css/globals.css` et `css/styleguide.css` existent en trois exemplaires (comptes, annonces, registre), `css/mobile.css` en deux. Django ne sert que le premier trouvé selon l'ordre des applications ; les autres sont masqués. Non vérifié : si les copies sont identiques.
 - **Images et polices** : 447 des 479 fichiers statiques (images, polices) ne sont référencés nulle part dans le dépôt (~8,5 Mo). Je n'y ai pas touché : un fichier peut être appelé par une adresse absolue (e-mails, contenu externe) que ce balayage ne voit pas.
 - **Pages d'accès et comptes** : `base_accounts.html` (feuille `xxl-ancien.css`) et la réinitialisation du mot de passe gardent leurs feuilles héritées avec leurs couleurs en dur : ces pages gardent volontairement leur identité et restent claires (décision de la phase B).
 - **Gabarits `code-messages/*`** : `style=` en ligne et classes Bootstrap, utilisés par les pages d'accès uniquement.
+
+### Lot F2 : page d'accueil publique abandonnée
+- **Supprimé** : `templates/pages/landing-page.html` (rendue par aucune route, citée seulement dans la documentation et en commentaire de deux feuilles ; dernière modification en 2022) et les **10 feuilles de style que seule elle chargeait** (607 Ko : connexion, création de compte, pop-ups des conditions générales, mot de passe oublié, `mobile.css` des comptes et des annonces). Les 7 autres feuilles qu'elle chargeait restent : un autre gabarit les référence (réinitialisation du mot de passe, e-mail de connexion).
+- **Méthode** : le gabarit est supprimé d'abord ; le test des feuilles orphelines devient rouge et désigne exactement les 10 feuilles à retirer, puis redevient vert.
+- **Preuve** : HTML rendu de 94 pages **identique** à celui du commit F1 (référence reconstruite dans un `git worktree` du commit précédent) ; `collectstatic` passe ; suite complète verte.
+- **Réversible** : tout est dans l'historique git (dernier commit avant suppression : voir `git log -- templates/pages/landing-page.html`).
+- **Restes signalés, non supprimés** : 6 scripts sans aucune référence (`md_reg/static/js/{dialog,script,reg}.js`, `annonces/static/js/script.js`, deux copies de `slick.js`) et 447 images et polices (~8,5 Mo) ; les noms de feuilles en double masqués entre applications (`globals`, `styleguide`) ne sont plus que ceux de la page de réinitialisation du mot de passe.
 
