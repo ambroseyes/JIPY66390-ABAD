@@ -23,6 +23,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=journals %}
 {% else %}
 {% url 'add_journalCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun journal comptable pour le moment." conseil="Créez le premier journal pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier journal" %}
 {% endif %}

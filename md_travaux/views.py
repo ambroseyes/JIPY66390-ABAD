@@ -10,6 +10,7 @@ from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
+from core.pagination import paginer
 
 NAV_TRAVAUX = "travaux"
 
@@ -29,7 +30,7 @@ class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
         self.context['nav_actif'] = NAV_TRAVAUX
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        self.context['travaux'] = paginer(request, FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
         return render(request, self.template_name, self.context)
 
 
@@ -139,7 +140,7 @@ class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
         self.context['nav_actif'] = NAV_TRAVAUX
-        self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        self.context['travaux'] = paginer(request, FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
         return render(request, self.template_name, self.context)
 
 

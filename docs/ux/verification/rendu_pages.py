@@ -99,6 +99,8 @@ def main(sortie: Path) -> int:
             formulaires[cle] = (reverse(ajout), reverse(modif, args=[make(modele, user).pk]))
         for cle in ("travaux", "extranet", "classe"):
             ecrire(f"confirmation-{cle}", client.get(formulaires[cle][1].replace("modifier", "supprimer")))
+        for nom in LISTES_VIDES:                      # les mêmes listes, maintenant qu'elles contiennent des lignes
+            ecrire(f"pleine-{nom}", client.get(reverse(nom)))
         for cle, (ajout, modif) in formulaires.items():
             ecrire(f"formulaire-{cle}-ajout", client.get(ajout))
             ecrire(f"formulaire-{cle}-modification", client.get(modif))

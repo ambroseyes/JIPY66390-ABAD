@@ -4,9 +4,9 @@ from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 LIGNES_PAR_PAGE = 50
 
 
-def paginer(request, elements, par_page=LIGNES_PAR_PAGE):
+def paginer(request, elements, par_page=None):
     """La page demandée par `?page=N`. Illisible, négatif ou nul : première page. Au-delà de la fin : dernière page. Liste vide : une page vide."""
-    paginateur = Paginator(elements, par_page)
+    paginateur = Paginator(elements, par_page or LIGNES_PAR_PAGE)
     try:
         return paginateur.page(request.GET.get("page") or 1)
     except PageNotAnInteger:

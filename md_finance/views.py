@@ -13,6 +13,7 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 from django.utils import timezone
+from core.pagination import paginer
 
 
 STATUT_REGLEE, STATUT_EN_RETARD, STATUT_A_VENIR = "Réglée", "En retard", "À venir"
@@ -40,8 +41,8 @@ def list_prets(request):
                        nb_reglees=Count("echeances", filter=Q(echeances__is_regle=True)),
                        nb_en_retard=Count("echeances", filter=impayee & Q(echeances__date_echeance__lt=aujourd_hui)),
                        prochaine=Min("echeances__date_echeance", filter=impayee))
-             .order_by("code"))
-    return render(request, "md_finance/pages/prets/liste.html", {"nav_actif": "prets", "prets": prets})
+             .order_by("code", "pk"))
+    return render(request, "md_finance/pages/prets/liste.html", {"nav_actif": "prets", "prets": paginer(request, prets)})
 
 
 @login_required(login_url="accounts_login")

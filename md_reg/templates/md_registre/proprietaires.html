@@ -13,6 +13,7 @@
     <tbody>{% for p in proprietaires %}<tr><th scope="row">{{ p.name }}</th><td>{{ p.email }}</td><td>{{ p.adress|default:"—" }}</td></tr>{% endfor %}</tbody>
   </table>
 </div>
+{% include "pagination.html" with page=proprietaires %}
 {% else %}
 {% include "composants/etat_vide.html" with titre="Aucun propriétaire enregistré pour le moment." conseil="Il en faut au moins un pour créer un mandat." %}
 {% endif %}

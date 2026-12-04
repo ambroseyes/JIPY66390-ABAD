@@ -26,6 +26,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=extranets %}
 {% else %}
 {% url 'add_extranet' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun extranet pour le moment." conseil="Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer." action_url=etat_vide_url action_libelle="Créer mon extranet" %}
 {% endif %}

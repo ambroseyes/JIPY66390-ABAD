@@ -127,7 +127,7 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 | Formulaire (enveloppe, erreurs, actions) | **VERIFIED** (lot C2) : 1 composant, 5 partiels supprimés ; les formulaires multi-sections des modules locatif, GED, conformité et registre n'utilisent pas encore le composant | `templates/composants/formulaire.html` |
 | État vide | **VERIFIED** (lot C2) : 1 composant, 20 copies converties | `templates/composants/etat_vide.html` |
 | Fil d'Ariane | **VERIFIED** (lot C3) : une balise, 66 copies converties, `aria-current` sur la page courante | `{% fil_ariane %}`, `core/templatetags/composants.py` |
-| Tableau | existant (défilant, légendé) ; tri et filtres : non fait ; pagination : 4 pages sur 28 | `.tableau`, `templates/pagination.html` |
+| Tableau | existant (défilant, légendé) ; **pagination : 17 listes sur 28** (lot C4a) ; tri et filtres : non fait | `.tableau`, `core/pagination.py`, `templates/pagination.html` |
 | Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
 | Badges, menus contextuels, panneaux latéraux, mode sombre | non faits | |
 
@@ -157,7 +157,14 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
   2. *Amélioration isolée* : `aria-current="page"` sur la page courante, ajouté en un seul endroit (le gabarit du composant) ; l'écart de rendu sur les 79 pages est **exactement** cet attribut (0 autre écart).
 - Limites : au plus deux étapes intermédiaires (aucun fil existant n'en a davantage) ; un libellé mêlant texte et variable s'écrit `etape1="Texte "|add:variable` (3 cas) ; la navigation principale (`core/navigation.py`, `{% menu_principal %}`) est inchangée.
 
+### Lot C4a : pagination des listes d'entités
+- **13 listes** ne bornaient pas le nombre de lignes affichées : travaux, extranets, prêts, 6 listes comptables (classes, comptes, types, journaux, opérations diverses, APIs), classeurs, échéances de conformité, mandats et projets de mandat, propriétaires. Elles utilisent maintenant `core.pagination.paginer` (50 lignes par page, un numéro de page erroné n'est jamais une erreur) et le bloc `pagination.html` (affiché seulement au-delà d'une page).
+- **Ordre explicite** : une pagination exige un ordre stable. Les listes sans ordre déclaré sont triées par `pk` (l'ordre d'insertion, donc celui que voyaient les utilisateurs) ; les listes déjà triées gardent leur tri avec `pk` en départage (`code`, `date_fin`, `name`).
+- **Preuve** : `tests/test_pagination_listes.py` génère une classe de test par liste (chacune sur sa propre base) : une page de lignes puis le reste, aucune erreur sur `abc`/`0`/`-3`/`999`/vide, aucune ligne d'une autre agence affichée ni comptée, état vide conservé. Une liste de moins de 51 lignes est **identique à avant** : `docs/ux/verification/rendu_pages.py` (94 pages dont 15 listes remplies) donne un `diff -r` vide entre le commit de base et le commit modifié.
+- `paginer` lit maintenant la taille de page à l'appel (et non à la définition), ce qui permet de la régler dans les tests.
+- **Restent non paginées** : l'échéancier d'un prêt et les loyers d'un bail (une seule feuille par nature), les relevés, le rapprochement et le grand livre (bornés par une période), les résultats de la recherche transversale, les inscriptions de l'extranet. Le tri et les filtres restent à faire : parcourir une liste se fait pour l'instant avec « Page précédente / suivante ».
+
 ### Lots suivants (proposés)
-- **C4** : tableaux (pagination partout, tri, filtres) ; chaque ajout touche les vues et demande leurs propres tests.
+- **C4b** : tri par colonne et filtre de recherche sur les listes paginées (les liens de pagination devront conserver les autres paramètres de l'adresse) ; chaque ajout touche les vues et demande ses propres tests.
 - **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.
 

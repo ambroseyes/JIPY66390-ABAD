@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_reg.forms import AutreInfosForm, MandatForm, ProjetMandatForm, ProprietaireForm
 from md_reg.models import FICHE_PROJET_MANDAT
+from core.pagination import paginer
 
 LOGIN = "accounts_login"
 
@@ -64,7 +65,7 @@ def index_md_reg(request):
 def _liste(request, est_mandat):
     return render(request, "md_registre/liste.html", {
         "nav_actif": "mandats", "type": TYPES[est_mandat], "est_mandat": est_mandat,
-        "objets": _registre(request, est_mandat).order_by("date_fin"), "today": date.today(),
+        "objets": paginer(request, _registre(request, est_mandat).order_by("date_fin", "pk")), "today": date.today(),
     })
 
 
@@ -204,7 +205,7 @@ def transform_projet_mandat_en_mandat(request, pk):
 def liste_proprietaires(request):
     return render(request, "md_registre/proprietaires.html", {
         "nav_actif": "mandats",
-        "proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("name"),
+        "proprietaires": paginer(request, FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("name", "pk")),
     })
 
 

@@ -22,6 +22,7 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=classe_cptables %}
 {% else %}
 {% url 'add_classe_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune classe comptable pour le moment." conseil="Créez la première : une désignation suffit pour commencer." action_url=etat_vide_url action_libelle="Ajouter ma première classe" %}
 {% endif %}
