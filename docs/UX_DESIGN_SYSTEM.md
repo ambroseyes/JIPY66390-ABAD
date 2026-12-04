@@ -61,7 +61,7 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 | Module | Gabarits | Statut |
 |---|---|---|
 | Travaux | 4 + 1 partiel | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : ni lecteur d'écran réel, ni navigation clavier de bout en bout, ni vérification sur appareil. |
-| Extranet | 5 | READY |
+| Extranet | 5 + 2 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Finance | 4 | READY (onglets `data-toggle="pill"` à remplacer par un composant accessible) |
 | Comptabilité | 19 | BLOCKED : aucun test dédié, à écrire avant de migrer |
 | Comptes | 11 | READY en dernier (pages d'avant connexion, ~4 200 lignes de CSS en 9 feuilles) |
@@ -73,8 +73,15 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 - Coque : à 320 px le bouton de recherche sortait de l'écran ; `min-width: 0` sur `.recherche-globale` dans la règle des écrans étroits.
 - `list_ordre_serv.html` et `list_devis.html` (vides depuis 2022, jamais référencés) sont laissés en place : leur suppression n'est pas liée à la migration.
 
+### Extranet : ce qui a changé
+- `base_extranet.html` supprimée ; 5 gabarits migrés (accueil, liste, ajout, modification, inscriptions) ; la rubrique « Espace propriétaires » est repérée.
+- Nouveau composant **navigation locale** (`.nav-locale`, partagé avec la seconde barre) : « Extranets » / « Inscriptions des propriétaires », libellée (`aria-label`) et l'écran courant repéré (`aria-current`). Elle remplace les liens « Home / Extranet / Inscrire une personne ».
+- Formulaire commun `_formulaire_extranet.html` (logo : `multipart` conservé), classes du design system sur les champs, états vides explicatifs, bouton « Se désinscrire » nommé par le propriétaire (`aria-label`).
+- Comportement conservé : le bouton « Ajouter » de la liste n'est proposé que lorsque l'agence n'a aucun extranet (comportement d'origine ; non imposé côté serveur : à confirmer). L'inscription reste indisponible (décision D5).
+- Changement assumé : le formulaire passe en `novalidate` comme les autres formulaires Sérénité ; le serveur valide et signale chaque erreur (la validation du navigateur n'est plus utilisée).
+
 ### Garde-fous
-`tests/ui_migration.py` (classes Bootstrap, styles en ligne) et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
+`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
 
 ### Limites connues, non traitées
 - Les URL « demandes de devis » (`/demandes-devis/…`) réutilisent les vues des dossiers de travaux : mêmes écrans sous deux adresses. Décision métier à prendre.
