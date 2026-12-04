@@ -63,7 +63,8 @@ class EtatVideTests(SimpleTestCase):
 class FormulaireTests(SimpleTestCase):
     def formulaire(self, donnees=None, **extra):
         form = FormulaireExemple(donnees) if donnees is not None else FormulaireExemple()
-        return rendre("composants/formulaire.html", form=form, bouton="Enregistrer", retour_url="/retour", legende="La fiche", **extra)
+        return rendre("composants/formulaire.html", form=form, bouton="Enregistrer", retour_url="/retour", legende="La fiche",
+                      **{"peut_ecrire": True, **extra})
 
     def test_the_envelope_has_csrf_validation_off_and_the_form_class(self):
         html = self.formulaire()
@@ -96,8 +97,19 @@ class FormulaireTests(SimpleTestCase):
         self.assertIn('<button class="bouton" type="submit">Enregistrer</button>', html)
         self.assertIn('<a class="bouton bouton--secondaire" href="/retour">Annuler</a>', html)
 
+    def test_without_the_write_right_there_is_a_note_and_no_save_button_but_the_way_back_stays(self):
+        for droit in ({"peut_ecrire": False}, {"peut_ecrire": None}):
+            with self.subTest(droit):
+                html = self.formulaire(**droit)
+                self.assertNotIn('type="submit"', html)
+                self.assertIn("lecture seule", html)
+                self.assertIn('href="/retour"', html)
+
+    def test_a_writer_sees_no_read_only_note(self):
+        self.assertNotIn("lecture seule", self.formulaire())
+
     def test_the_way_back_is_optional(self):
-        html = rendre("composants/formulaire.html", form=FormulaireExemple(), bouton="Calculer", legende="Le calcul")
+        html = rendre("composants/formulaire.html", form=FormulaireExemple(), bouton="Calculer", legende="Le calcul", peut_ecrire=True)
         self.assertIn('<button class="bouton" type="submit">Calculer</button>', html)
         self.assertNotIn("Annuler", html)
 

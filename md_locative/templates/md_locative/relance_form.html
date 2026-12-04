@@ -10,7 +10,8 @@
 {% endif %}
 {% if form %}
   {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés.</div>{% endif %}
-  <form method="post" novalidate class="formulaire">
+  {% include "composants/lecture_seule.html" %}
+<form method="post" novalidate class="formulaire">
     {% csrf_token %}
     <fieldset class="carte">
       <legend>Texte</legend>
@@ -18,14 +19,14 @@
       {% include "champ_formulaire.html" with field=form.corps %}
     </fieldset>
     <div class="actions">
-      <button class="bouton" type="submit">Enregistrer le texte</button>
+      {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le texte</button>{% endif %}
       <a class="bouton bouton--secondaire" href="{% url 'liste_relances' %}">Retour</a>
     </div>
   </form>
   <div class="actions">
     <a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">Télécharger en PDF</a>
-    <form method="post" action="{% url 'marquer_relance_envoyee' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Marquer comme envoyée (à la main)</button></form>
-    {% if email_actif %}<form method="post" action="{% url 'envoyer_relance_email' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton" type="submit">Envoyer par e-mail au locataire</button></form>{% endif %}
+    {% if peut_ecrire %}<form method="post" action="{% url 'marquer_relance_envoyee' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Marquer comme envoyée (à la main)</button></form>{% endif %}
+    {% if email_actif %}{% if peut_ecrire %}<form method="post" action="{% url 'envoyer_relance_email' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton" type="submit">Envoyer par e-mail au locataire</button></form>{% endif %}{% endif %}
     {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_relance' relance.pk %}">Supprimer ce brouillon</a>{% endif %}
   </div>
 {% else %}

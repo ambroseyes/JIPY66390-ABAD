@@ -16,9 +16,9 @@
         <th scope="row">{{ proprio.name }}</th>
         <td>{{ proprio.email }}</td>
         <td>{% if proprio.extranet_infos.iscription %}
-          <form method="post" action="{% url 'desinscrireExtranet' proprio.id %}">{% csrf_token %}
+          {% if peut_ecrire %}<form method="post" action="{% url 'desinscrireExtranet' proprio.id %}">{% csrf_token %}
             <button class="bouton bouton--secondaire" type="submit" aria-label="Se désinscrire : {{ proprio.name }}">Se désinscrire</button>
-          </form>
+          </form>{% endif %}
         {% else %}Inscription indisponible pour le moment{% endif %}</td>
       </tr>{% endfor %}
     </tbody>
