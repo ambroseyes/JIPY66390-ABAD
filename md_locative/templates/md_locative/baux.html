@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Baux{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Baux</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Baux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Baux</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>

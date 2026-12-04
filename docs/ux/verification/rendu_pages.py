@@ -38,6 +38,11 @@ LISTES_VIDES = ("liste_echeances_conformite", "list_classGD", "list_docGD", "lis
                 "list_journalCpt_comptable", "list_ODCpt_comptable", "list_typCpt_comptable", "list_extranet", "list_prets",
                 "liste_baux", "liste_locataires", "liste_dossier_travaux", "liste_relances")
 
+# Pages sans donnée à préparer : accueils de module, navigation locale, fil d'Ariane et confirmations (ajouts en tête de liste).
+PAGES_SIMPLES = ("index_EXTRANET", "inscription_extranet", "index_md_comptable", "index_TRAVAUX", "index_md_finance", "index_GED", "index_reg",
+                 "liste_mandat", "liste_proprietaires", "add_proprietaire", "add_mandat_reg", "aide", "accounts_mon_compte", "graphe_recherche", "graphe_qualite", "graphe_contexte",
+                 "equipe_membres", "list_prets", "add_locataire", "add_echeance_conformite")
+
 
 def normaliser(html: str) -> str:
     html = re.sub(r"<!--.*?-->", "", html, flags=re.S)
@@ -71,6 +76,8 @@ def main(sortie: Path) -> int:
 
         for nom in LISTES_VIDES:
             ecrire(f"vide-{nom}", client.get(reverse(nom)))
+        for nom in PAGES_SIMPLES:
+            ecrire(f"page-{nom}", client.get(reverse(nom)))
         pret = make(FICHE_PRET_IMMOBILIER, user)
         ecrire("vide-list_echeances", client.get(reverse("list_echeances", args=[pret.pk])))
         echeance = make(FICHE_ECHEANCE, user, pret_immo=pret)
@@ -90,6 +97,8 @@ def main(sortie: Path) -> int:
             "api": (FICHE_PAIEMENT_CARTE_BANCAIRE, "add_APIs", "update_APIs"),
         }.items():
             formulaires[cle] = (reverse(ajout), reverse(modif, args=[make(modele, user).pk]))
+        for cle in ("travaux", "extranet", "classe"):
+            ecrire(f"confirmation-{cle}", client.get(formulaires[cle][1].replace("modifier", "supprimer")))
         for cle, (ajout, modif) in formulaires.items():
             ecrire(f"formulaire-{cle}-ajout", client.get(ajout))
             ecrire(f"formulaire-{cle}-modification", client.get(modif))

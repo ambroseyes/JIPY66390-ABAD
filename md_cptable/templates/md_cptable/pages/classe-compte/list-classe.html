@@ -1,9 +1,10 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Classes comptables{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>Classes comptables</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" %}Classes comptables{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Classes comptables</h1>
-{% include "md_cptable/_navigation_comptabilite.html" with ecran="classes" %}
+{% navigation_locale "comptabilite" ecran="classes" %}
 <div class="actions"><a class="bouton" href="{% url 'add_classe_comptable' %}">Ajouter une classe comptable</a></div>
 {% if classe_cptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : classes comptables">

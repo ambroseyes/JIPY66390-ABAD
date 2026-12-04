@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}{{ echeance.intitule }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_echeances_conformite' %}">Échéances de conformité</a></li><li>{{ echeance.intitule }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Échéances de conformité" url1="liste_echeances_conformite" %}{{ echeance.intitule }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ echeance.intitule }}</h1>
 <dl class="resume">

@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}{% if echeance %}Modifier l'échéance{% else %}Nouvelle échéance{% endif %}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_echeances_conformite' %}">Échéances de conformité</a></li><li>{% if echeance %}Modifier{% else %}Nouvelle{% endif %}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Échéances de conformité" url1="liste_echeances_conformite" %}{% if echeance %}Modifier{% else %}Nouvelle{% endif %}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{% if echeance %}Modifier l'échéance{% else %}Nouvelle échéance{% endif %}</h1>
 {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}

@@ -1,9 +1,0 @@
-{# Navigation locale de la comptabilité : les six sections. `ecran` repère la section courante (classes, comptes, types, journaux, od, api). #}
-<nav class="nav-locale" aria-label="Comptabilité : écrans"><ul>
-  <li><a{% if ecran == "classes" %} aria-current="page"{% endif %} href="{% url 'list_classe_comptable' %}">Classes comptables</a></li>
-  <li><a{% if ecran == "comptes" %} aria-current="page"{% endif %} href="{% url 'list_cpt_comptable' %}">Comptes comptables</a></li>
-  <li><a{% if ecran == "types" %} aria-current="page"{% endif %} href="{% url 'list_typCpt_comptable' %}">Types de comptabilité</a></li>
-  <li><a{% if ecran == "journaux" %} aria-current="page"{% endif %} href="{% url 'list_journalCpt_comptable' %}">Journaux comptables</a></li>
-  <li><a{% if ecran == "od" %} aria-current="page"{% endif %} href="{% url 'list_ODCpt_comptable' %}">Opérations diverses</a></li>
-  <li><a{% if ecran == "api" %} aria-current="page"{% endif %} href="{% url 'list_APIs' %}">APIs de paiement bancaire</a></li>
-</ul></nav>

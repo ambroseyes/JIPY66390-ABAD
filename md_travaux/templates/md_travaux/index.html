@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Travaux{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Travaux</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Travaux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Travaux</h1>
 <p class="intro">Les dossiers de travaux de votre agence : consultez-les ou ouvrez-en un nouveau.</p>

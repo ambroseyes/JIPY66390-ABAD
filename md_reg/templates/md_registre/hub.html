@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Mandats{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Mandats</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Mandats{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Mandats</h1>
 <p class="intro">Le registre de vos mandats de gestion, de vos projets de mandat et de leurs propriétaires.</p>

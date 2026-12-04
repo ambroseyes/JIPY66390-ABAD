@@ -1,9 +1,10 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Extranets{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_EXTRANET' %}">Espace propriétaires</a></li><li>Extranets</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Espace propriétaires" url1="index_EXTRANET" %}Extranets{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Extranets</h1>
-{% include "md_extranet/_navigation_extranet.html" with ecran="extranets" %}
+{% navigation_locale "extranet" ecran="extranets" %}
 {% if extranets %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des extranets">
   <table class="tableau">

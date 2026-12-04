@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Ajouter un dossier de travaux{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_TRAVAUX' %}">Travaux</a></li><li><a class="lien-seul" href="{% url 'liste_dossier_travaux' %}">Dossiers de travaux</a></li><li>Ajouter</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Travaux" url1="index_TRAVAUX" etape2="Dossiers de travaux" url2="liste_dossier_travaux" %}Ajouter{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Ajouter un dossier de travaux</h1>
 {% url 'add_dossier_travaux' as action_ajout %}

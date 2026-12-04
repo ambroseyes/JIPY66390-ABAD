@@ -66,3 +66,22 @@ def construire_navigation(user, nav_actif):
     secondaire = tuple((entree, entree == entree_active) for entree in groupe_actif.entrees) if groupe_actif and len(groupe_actif.entrees) > 1 else ()
     return Navigation(groupes=tuple((groupe, groupe == groupe_actif) for groupe in GROUPES), utilitaires=utilitaires, secondaire=secondaire,
                       groupe_actif=groupe_actif, entree_active=entree_active)
+
+
+@dataclass(frozen=True)
+class NavigationLocale:
+    """Barre de navigation d'un module, affichée dans la page (balise `{% navigation_locale %}`). Donnée : elle se teste comme la navigation principale."""
+    cle: str
+    libelle: str            # nom accessible de la barre (aria-label)
+    entrees: tuple          # Entree(cle de l'écran, libellé, nom de l'URL sans argument)
+
+
+NAVIGATIONS_LOCALES = {
+    "comptabilite": NavigationLocale("comptabilite", "Comptabilité : écrans", (
+        Entree("classes", "Classes comptables", "list_classe_comptable"), Entree("comptes", "Comptes comptables", "list_cpt_comptable"),
+        Entree("types", "Types de comptabilité", "list_typCpt_comptable"), Entree("journaux", "Journaux comptables", "list_journalCpt_comptable"),
+        Entree("od", "Opérations diverses", "list_ODCpt_comptable"), Entree("api", "APIs de paiement bancaire", "list_APIs"))),
+    "extranet": NavigationLocale("extranet", "Espace propriétaires : écrans", (
+        Entree("extranets", "Extranets", "list_extranet"), Entree("inscriptions", "Inscriptions des propriétaires", "inscription_extranet"))),
+}
+

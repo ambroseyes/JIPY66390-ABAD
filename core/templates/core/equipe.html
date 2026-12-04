@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Équipe{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Équipe</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Équipe{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Équipe de {{ organisation.nom }}</h1>
 

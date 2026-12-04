@@ -1,9 +1,10 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Comptabilité{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Comptabilité</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Comptabilité{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Comptabilité</h1>
-{% include "md_cptable/_navigation_comptabilite.html" %}
+{% navigation_locale "comptabilite" %}
 <h2>États et suivi</h2>
 <ul class="liste-simple carte">
   <li><a class="lien-seul" href="{% url 'grand_livre' %}">Balance du grand livre</a></li>

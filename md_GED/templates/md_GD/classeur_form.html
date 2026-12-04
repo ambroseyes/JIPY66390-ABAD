@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}{{ titre }}{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li><a class="lien-seul" href="{% url 'list_classGD' %}">Classeurs</a></li><li>{{ titre }}</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" etape2="Classeurs" url2="list_classGD" %}{{ titre }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ titre }}</h1>
 {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}

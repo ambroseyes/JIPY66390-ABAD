@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Qualité des données{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'graphe_recherche' %}">Recherche</a></li><li>Qualité des données</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Recherche" url1="graphe_recherche" %}Qualité des données{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Qualité des données</h1>
 <p>Chaque anomalie est un fait lu dans les fiches de votre agence, pas une supposition. Les doublons sont signalés, jamais fusionnés : une personne décide.</p>

@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Ajouter un prêt{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'list_prets' %}">Prêts</a></li><li>Ajouter un prêt</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Prêts" url1="list_prets" %}Ajouter un prêt{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Ajouter un prêt</h1>
 {% url 'list_prets' as retour_formulaire %}{% include "composants/formulaire.html" with form=form_pret bouton="Enregistrer" retour_url=retour_formulaire corps_gabarit="md_finance/_corps_pret.html" %}

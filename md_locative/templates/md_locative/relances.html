@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Relances de loyers{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li>Relances</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}Relances{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Relances de loyers</h1>
 <p>Les textes sont des <strong>brouillons à relire</strong> : leur contenu n'a pas été validé juridiquement.</p>
