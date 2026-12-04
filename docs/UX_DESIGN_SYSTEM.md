@@ -240,3 +240,21 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - **Vérification visuelle** : accueil, liste, formulaire et liste de prêts, en clair et en sombre, à 375 et 1 024 px. L'émulation de la préférence par Chrome en ligne de commande n'ayant pas fonctionné, les captures « sombres » utilisent une copie du CSS où le bloc sombre s'applique sans condition : même cascade, mais ce n'est pas la préférence réelle d'un appareil. À confirmer sur un appareil en mode sombre.
 - **Non vérifié** : le contraste de pixels réellement rendus (seuls les jetons sont mesurés), le lecteur d'écran, et les pages d'impression.
 
+### Lot E2 : petits écrans
+Mesuré avant de corriger, dans un vrai navigateur, sur 95 motifs de page (une page par motif d'adresse, gérant, base de démonstration) à 320, 375 et 768 px : `docs/ux/verification/mesure_mobile.py` (code de sortie 1 si une page défile horizontalement).
+
+| | avant | après |
+|---|---|---|
+| Pages qui défilent horizontalement, 320 px | 14 | 0 |
+| idem, 375 px | 9 | 0 |
+| idem, 768 px | 1 | 0 |
+| Cibles tactiles de moins de 44 px, 375 px | 5 pages touchées | 0 |
+| Hauteur de l'en-tête à 375 px | 5 lignes (~310 px) | 2 lignes (~110 px) |
+
+- **Cause principale du défilement horizontal** : le texte caché des en-têtes triables (`.visuellement-cache`, `position: absolute`) n'est pas rogné par `overflow-x: auto` du tableau, car son bloc conteneur est la page. Il élargissait la page de la largeur du tableau (777 px de contenu à 375 px). Correctif : `.tableau-defilant` est positionné (`position: relative`), il devient le bloc conteneur et rogne ce texte. Ce défaut ne se voyait pas dans mes premières mesures, qui ignoraient les éléments situés dans un conteneur à défilement.
+- **Pages de confirmation de suppression** : la liste `.resume` (`max-content 1fr`) débordait avec un libellé long ; une colonne `minmax(0, 1fr)`, retour à la ligne des mots longs et une seule colonne sur petit écran.
+- **En-tête compact** : marque et navigation sur une seule ligne défilante, recherche pleine largeur dessous ; même défilement pour la seconde barre et la navigation locale. `static/js/navigation.js` amène l'entrée courante (`aria-current`) dans la vue ; sans lui la navigation défile à la main. Aucune lecture ni écriture hors de la page.
+- **Cibles tactiles** : liens de tri (18 px de haut), lien d'évitement (41 px), sélecteur de rôle et champ d'invitation de la page équipe, champs de période du grand livre et du relevé des règlements, champ de recherche du graphe : tous à 44 px.
+- **Gardes dans la suite de tests** (`tests/test_mobile.py`) : elles vérifient la présence des règles qui corrigent ces causes ; elles ne remplacent pas la mesure en navigateur.
+- **Limites** : mesure faite dans une iframe de la largeur voulue avec Chrome, pas sur un appareil ; la navigation défilante masque les entrées éloignées tant qu'on ne défile pas (la première ligne en montre environ deux) ; le fil d'Ariane passe à la ligne sur deux rangées de 44 px ; le défilement horizontal propre à un tableau large reste (c'est le comportement voulu, signalé par la coupe de la colonne) ; pas d'essai au clavier ni au lecteur d'écran du défilement de la navigation.
+

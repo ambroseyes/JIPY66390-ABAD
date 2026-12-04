@@ -3,8 +3,8 @@
 {% block content %}
 <h1>Relevé des règlements</h1>
 <form method="get" class="actions">
-  <label>Du <input type="date" name="debut" value="{{ debut|date:'Y-m-d' }}"></label>
-  <label>au <input type="date" name="fin" value="{{ fin|date:'Y-m-d' }}"></label>
+  <label>Du <input class="champ champ--auto" type="date" name="debut" value="{{ debut|date:'Y-m-d' }}"></label>
+  <label>au <input class="champ champ--auto" type="date" name="fin" value="{{ fin|date:'Y-m-d' }}"></label>
   <button class="bouton bouton--secondaire" type="submit">Afficher</button>
 </form>
 {% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
