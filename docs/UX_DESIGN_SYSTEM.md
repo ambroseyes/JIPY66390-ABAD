@@ -215,8 +215,14 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 
 ### Ce que D2 laisse volontairement
 - Les liens **« Détail » / « Modifier »** des lignes restent visibles en lecture seule : le formulaire sert aussi de fiche de consultation, et il n'existe pas d'écran de détail distinct. L'enregistrement y reste refusé par le serveur. Les masquer retirerait la consultation. Une vraie vue de lecture est un chantier à part.
-- Les pages de formulaire atteintes par ces liens affichent encore leur bouton « Enregistrer » à un profil lecture seule (non traité).
+- Les pages de formulaire atteintes par ces liens affichaient encore leur bouton « Enregistrer » à un profil lecture seule : traité au lot D3.
 - Les liens « Détail de l'échéance » (conformité), relances et propriétaires n'ont pas été revus un à un au-delà du parcours.
+
+### Lot D3 : formulaires et actions de ligne en lecture seule
+- **Pages de saisie** (composant `composants/formulaire.html` et 8 gabarits directs : échéance de conformité, document, classeur, bail, locataire, règlement, propriétaire, mandat/projet) : sans `peut_ecrire`, le bouton « Enregistrer » disparaît, une note « Vous consultez cette fiche en lecture seule : l'enregistrement est désactivé » (`composants/lecture_seule.html`) s'affiche, et le lien de retour reste. Les champs restent lisibles : le formulaire continue de servir de fiche de consultation.
+- **Actions de ligne et de page** masquées : « Marquer comme faite » / « Rouvrir » (échéances), « Préparer » / « J'ai relu » (relances), « Enregistrer le texte », « Marquer comme envoyée », « Envoyer par e-mail », « Détacher la règle », « Calculer avec cette règle », « Ajouter une pièce », « Se désinscrire » (extranet).
+- **Preuve par parcours** (`FormulairesSelonLeDroitTests`) : un compte lecture seule suit tous les liens depuis l'accueil ; aucune page ne lui propose un formulaire POST soumettable hors compte personnel (déconnexion, mot de passe, profil) ; chaque page de saisie qu'il atteint porte la note. Le même parcours en trouve plus de 20 pour gérant et collaborateur. Le jeu de démonstration ne contenant pas d'échéance de conformité, le test en sème une (avec sa pièce) : sans elle, une contre-épreuve sur ces pages passait inaperçue.
+- **Limites** : le parcours ignore les pages qui ne répondent pas 200 (couvertes par `test_liens_sans_refus`). Les confirmations de suppression ne sont atteintes que par les liens du gérant. La page « Mon compte » (profil, mot de passe) est volontairement exclue : elle est personnelle, pas un droit sur les données de l'agence.
 
 ### Limites
 - Pas de tendances ni de graphiques : les indicateurs sont calculés à la demande sur l'état courant (`annonces/indicateurs.py`) et leur historique n'est pas conservé ; une évolution dans le temps n'aurait donc pas de source (aucun indicateur n'est ajouté sans source, méthode de calcul, périmètre et utilité métier). Non vérifié : si l'historique des événements d'audit pourrait en tenir lieu.

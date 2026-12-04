@@ -1,0 +1,2 @@
+{% comment %}Note affichée sur une page de saisie à qui ne peut pas enregistrer (`peut_ecrire` absent ou faux : refus par défaut). Le serveur refuse de toute façon l'écriture ; la note évite un formulaire qui ne mène nulle part.{% endcomment %}
+{% if not peut_ecrire %}<p class="message" role="note">Vous consultez cette fiche en lecture seule : l'enregistrement est désactivé.</p>{% endif %}

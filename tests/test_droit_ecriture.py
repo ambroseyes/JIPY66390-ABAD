@@ -1,11 +1,21 @@
-"""Phase D, lot D2 : `peut_ecrire`, l'indicateur de droit partagé par tous les gabarits (comme `peut_supprimer`)."""
+"""Phases D2 et D3 : `peut_ecrire`, l'indicateur de droit partagé par tous les gabarits (comme `peut_supprimer`), et ce que chaque rôle se voit proposer."""
+import re
+import secrets
+from collections import deque
+from datetime import date
+
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser, User
-from django.test import RequestFactory, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 
 from core.catalogue import DONNEES_ECRIRE, ROLES_SYSTEME, permissions_du_role_systeme
 from core.context_processors import droits_d_ecriture
+from core.demo import graine
 from core.models import Membre, Organisation, Role, RoleDefini
+from md_conformite.models import EcheanceConformite
+from md_GED.models import FICHE_DOCUMENT
 
 
 def utilisateur(nom: str, role) -> User:
@@ -59,20 +69,22 @@ class IndicateurPeutEcrireTests(TestCase):
 
 
 # --- parcours : ce que chaque rôle se voit proposer -------------------------------------------------------------------------------
-import re
-import secrets
-from collections import deque
-
-from django.contrib.auth import get_user_model
-from django.test import Client
-
-from core.demo import graine
 
 IGNORES = ("/logout", "/deconnexion", "/static/", "/media/", "/admin/")
 LIEN = re.compile(r'href="(/[^"#]*)"')
 LIEN_D_ECRITURE = re.compile(r"/(ajouter|ajout|add)(?![a-z])|/transforme-mandat|/reglement(?![a-z])")
 PAGE_DE_FORMULAIRE = re.compile(r"/(ajouter|ajout|add|modifier|reglement|transforme-mandat)")
 MOT_DE_PASSE_DE_TEST = f"Essai-{secrets.token_hex(8)}-Xq9"     # tiré à chaque exécution : aucune valeur de mot de passe dans le dépôt
+
+
+def semer_le_parcours():
+    """Données de démonstration, plus une échéance de conformité avec sa pièce : la démonstration n'en a pas, et sans elles le parcours
+    n'atteindrait pas ces pages (lignes d'échéances, détail, ajout de pièce)."""
+    graine.semer(ecrire=lambda *_a, **_k: None, choisi=MOT_DE_PASSE_DE_TEST)
+    gerant = get_user_model().objects.filter(membre__role=Role.GERANT).order_by("pk").first()
+    echeance = EcheanceConformite.objects.create(user=gerant, intitule="Échéance d'essai", date_echeance=date.today())
+    FICHE_DOCUMENT.objects.create(user=gerant, name="Pièce d'essai", echeance_conformite=echeance,
+                                  fichier=SimpleUploadedFile("piece.pdf", b"%PDF-1.4 essai", content_type="application/pdf"))
 
 
 def pages_visitees(utilisateur, limite=400):
@@ -108,7 +120,7 @@ def liens_d_ecriture(pages):
 class ParcoursSelonLeDroitTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        graine.semer(ecrire=lambda *_a, **_k: None, choisi=MOT_DE_PASSE_DE_TEST)
+        semer_le_parcours()
 
     def pages(self, role):
         return pages_visitees(get_user_model().objects.filter(membre__role=role).order_by("pk").first())
@@ -124,3 +136,48 @@ class ParcoursSelonLeDroitTests(TestCase):
             with self.subTest(role.value):
                 trouves = liens_d_ecriture(self.pages(role))
                 self.assertGreater(len(trouves), 20, "les listes et les accueils de module proposent des ajouts")
+
+
+FORMULAIRE_POST = re.compile(r'(<form\b[^>]*method="post"[^>]*>)(.*?)</form>', re.I | re.S)
+COMPTE_PERSONNEL = ("logout", "deconnexion", "/accounts/", "mon-compte", "mon_compte", "password")
+
+
+def formulaires_d_ecriture(pages):
+    """{page: nb} des formulaires POST qu'on peut soumettre (ils contiennent un bouton) ; hors compte personnel (déconnexion, mot de passe, profil).
+
+    Un formulaire sans bouton (page de saisie ouverte en lecture seule) ne peut pas être envoyé : il n'est pas compté."""
+    trouves = {}
+    for url, html in pages.items():
+        if any(m in url for m in COMPTE_PERSONNEL):
+            continue
+        nb = sum(1 for balise, corps in FORMULAIRE_POST.findall(html)
+                 if 'type="submit"' in corps and not any(m in balise for m in COMPTE_PERSONNEL))
+        if nb:
+            trouves[url] = nb
+    return trouves
+
+
+class FormulairesSelonLeDroitTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        semer_le_parcours()
+
+    def pages(self, role):
+        return pages_visitees(get_user_model().objects.filter(membre__role=role).order_by("pk").first())
+
+    def test_a_read_only_member_is_offered_no_form_that_saves_or_acts(self):
+        pages = self.pages(Role.LECTURE_SEULE)
+        self.assertGreater(len(pages), 100)
+        self.assertEqual(formulaires_d_ecriture(pages), {})
+
+    def test_the_same_crawl_finds_such_forms_for_a_writer(self):
+        for role in (Role.GERANT, Role.COLLABORATEUR):
+            with self.subTest(role.value):
+                self.assertGreater(len(formulaires_d_ecriture(self.pages(role))), 20)
+
+    def test_a_read_only_member_who_opens_an_edit_page_is_told_it_is_read_only(self):
+        pages = self.pages(Role.LECTURE_SEULE)
+        saisies = [url for url in pages if re.search(r"/(modifier|ajouter|ajout)\b|/modifier-", url) and "<form" in pages[url]]
+        self.assertGreater(len(saisies), 10, "le parcours atteint des pages de saisie par les liens « Modifier »")
+        sans_note = [url for url in saisies if "lecture seule" not in pages[url]]
+        self.assertEqual(sans_note, [])
