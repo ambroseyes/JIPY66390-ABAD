@@ -5,11 +5,12 @@
 {% block content %}
 <h1>Dossiers de travaux</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a></div>
+{% if travaux or etat_liste.terme %}{% recherche_liste "Rechercher un dossier de travaux" %}{% endif %}
 {% if travaux %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des dossiers de travaux">
   <table class="tableau">
     <caption class="visuellement-cache">Dossiers de travaux de l'agence</caption>
-    <thead><tr><th scope="col">Référence</th><th scope="col">Désignation</th><th scope="col">Début</th><th scope="col">Fin</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "reference" "Référence" %}{% en_tete_triable "designation" "Désignation" %}{% en_tete_triable "debut" "Début" %}{% en_tete_triable "fin" "Fin" %}{% en_tete_triable "statut" "Statut" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for travo in travaux %}
       <tr>
         <th scope="row">{{ travo.reference_travaux }}</th>
@@ -25,6 +26,9 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=travaux %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_dossier_travaux' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun dossier de travaux pour le moment." conseil="Ajoutez le premier : une référence et une désignation suffisent pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier dossier" %}
 {% endif %}

@@ -6,11 +6,12 @@
 <h1>Opérations diverses</h1>
 {% navigation_locale "comptabilite" ecran="od" %}
 <div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter une opération diverse</a></div>
+{% if ods or etat_liste.terme %}{% recherche_liste "Rechercher une opération diverse" %}{% endif %}
 {% if ods %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : opérations diverses">
   <table class="tableau">
     <caption class="visuellement-cache">Opérations diverses de l'agence</caption>
-    <thead><tr><th scope="col">Compte</th><th scope="col">Propriétaire</th><th scope="col">Journal</th><th scope="col">Réf. pièce</th><th scope="col">Libellé</th><th scope="col">Débit</th><th scope="col">Crédit</th><th scope="col">Date</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "compte" "Compte" %}{% en_tete_triable "proprietaire" "Propriétaire" %}{% en_tete_triable "journal" "Journal" %}{% en_tete_triable "reference" "Réf. pièce" %}{% en_tete_triable "libelle" "Libellé" %}{% en_tete_triable "debit" "Débit" %}{% en_tete_triable "credit" "Crédit" %}{% en_tete_triable "date" "Date" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for od in ods %}
       <tr>
         <td>{{ od.compte_cptable }}</td>
@@ -29,6 +30,9 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=ods %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_ODCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune opération diverse pour le moment." conseil="Saisissez la première opération : un compte, un libellé et un montant suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première opération" %}
 {% endif %}

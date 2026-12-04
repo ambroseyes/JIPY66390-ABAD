@@ -1,0 +1,7 @@
+<form class="recherche-liste" role="search" method="get">
+  <label for="recherche-liste">{{ libelle }}</label>
+  <input class="champ" id="recherche-liste" type="search" name="q" value="{{ terme }}" maxlength="100" autocomplete="off">
+  {% if tri %}<input type="hidden" name="tri" value="{{ tri }}"><input type="hidden" name="sens" value="{{ sens }}">{% endif %}
+  <button class="bouton" type="submit">Rechercher</button>
+  {% if terme %}<a class="bouton bouton--secondaire" href="{{ effacer_url }}">Effacer la recherche</a>{% endif %}
+</form>

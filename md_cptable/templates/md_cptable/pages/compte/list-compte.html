@@ -6,11 +6,12 @@
 <h1>Comptes comptables</h1>
 {% navigation_locale "comptabilite" ecran="comptes" %}
 <div class="actions"><a class="bouton" href="{% url 'add_cpt_comptable' %}">Ajouter un compte comptable</a></div>
+{% if cptables or etat_liste.terme %}{% recherche_liste "Rechercher un compte comptable" %}{% endif %}
 {% if cptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : comptes comptables">
   <table class="tableau">
     <caption class="visuellement-cache">Comptes comptables de l'agence</caption>
-    <thead><tr><th scope="col">Classe</th><th scope="col">Code</th><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "classe" "Classe" %}{% en_tete_triable "code" "Code" %}{% en_tete_triable "designation" "Désignation" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for cpt in cptables %}
       <tr>
         <td>{{ cpt.classe_comptable.designation|default_if_none:"—" }}</td>
@@ -24,6 +25,9 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=cptables %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_cpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun compte comptable pour le moment." conseil="Créez le premier compte pour commencer à saisir des opérations." action_url=etat_vide_url action_libelle="Ajouter mon premier compte" %}
 {% endif %}

@@ -6,12 +6,13 @@
 <h1>{{ type.pluriel }}</h1>
 <div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter un mandat{% else %}Ajouter un projet de mandat{% endif %}</a></div>
 
+{% if objets or etat_liste.terme %}{% recherche_liste "Rechercher par numéro ou propriétaire" %}{% endif %}
 {% if objets %}
 <div class="tableau-defilant">
   <table class="tableau">
     <caption class="visuellement-cache">{{ type.pluriel }}</caption>
     <thead><tr>
-      <th scope="col">Numéro</th><th scope="col">Propriétaire</th><th scope="col">Début</th><th scope="col">Fin</th>
+      {% en_tete_triable "numero" "Numéro" %}{% en_tete_triable "proprietaire" "Propriétaire" %}{% en_tete_triable "debut" "Début" %}{% en_tete_triable "fin" "Fin" %}
       {% if est_mandat %}<th scope="col">État</th>{% endif %}<th scope="col">Actions</th>
     </tr></thead>
     <tbody>
@@ -32,6 +33,9 @@
     </tbody>
   </table>
 </div>
+{% include "pagination.html" with page=objets %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 <div class="carte">
   <p><strong>{{ type.vide }}</strong></p>
