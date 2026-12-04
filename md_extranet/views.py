@@ -22,10 +22,14 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404, HttpResponse
 from core.pagination import paginer
+from core.listes import ConfigurationListe, appliquer, lire_etat
 
 logger = logging.getLogger(__name__)
 
 NAV_EXTRANET = "proprietaires"
+LISTE_EXTRANET = ConfigurationListe(
+    colonnes={"enseigne": "nom_enseigne", "adresse": "adresse", "code_postal": "code_postal", "ville": "ville", "pays": "pays", "telephone": "tel"},
+    recherche=("nom_enseigne", "adresse", "code_postal", "ville", "pays", "tel"))
 
 
 def _enregistrer_avec_logo(enregistrer, form):
@@ -57,7 +61,9 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_extranet/pages/extranet/list_extranet.html"
 
     def get(self, request, *args, **kwargs):
-        extranets = paginer(request, FICHE_EXTRANET.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
+        etat = lire_etat(request, LISTE_EXTRANET)
+        extranets = paginer(request, appliquer(FICHE_EXTRANET.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_EXTRANET, etat))
+        self.context['etat_liste'] = etat
         self.context['nav_actif'] = NAV_EXTRANET
         self.context['extranets'] = extranets
         return render(request, self.template_name, self.context)

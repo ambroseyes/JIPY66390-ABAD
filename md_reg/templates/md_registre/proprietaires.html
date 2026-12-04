@@ -5,15 +5,18 @@
 {% block content %}
 <h1>Propriétaires</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>
+{% if proprietaires or etat_liste.terme %}{% recherche_liste "Rechercher un propriétaire" %}{% endif %}
 {% if proprietaires %}
 <div class="tableau-defilant">
   <table class="tableau">
     <caption class="visuellement-cache">Propriétaires</caption>
-    <thead><tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Adresse</th></tr></thead>
+    <thead><tr>{% en_tete_triable "nom" "Nom" %}{% en_tete_triable "email" "Adresse e-mail" %}{% en_tete_triable "adresse" "Adresse" %}</tr></thead>
     <tbody>{% for p in proprietaires %}<tr><th scope="row">{{ p.name }}</th><td>{{ p.email }}</td><td>{{ p.adress|default:"—" }}</td></tr>{% endfor %}</tbody>
   </table>
 </div>
 {% include "pagination.html" with page=proprietaires %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% include "composants/etat_vide.html" with titre="Aucun propriétaire enregistré pour le moment." conseil="Il en faut au moins un pour créer un mandat." %}
 {% endif %}

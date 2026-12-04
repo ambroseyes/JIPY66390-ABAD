@@ -5,11 +5,12 @@
 {% block content %}
 <h1>Classeurs</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>
+{% if lignes or etat_liste.terme %}{% recherche_liste "Rechercher un classeur" %}{% endif %}
 {% if lignes %}
 <div class="tableau-defilant">
   <table class="tableau">
     <caption class="visuellement-cache">Classeurs</caption>
-    <thead><tr><th scope="col">Nom</th><th scope="col">Documents</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "nom" "Nom" %}{% en_tete_triable "documents" "Documents" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for c, nb in lignes %}
       <tr><th scope="row">{{ c.name }}</th><td>{{ nb }}</td>
         <td><div class="tableau__actions">
@@ -20,6 +21,8 @@
   </table>
 </div>
 {% include "pagination.html" with page=classeurs %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_classGD' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun classeur pour le moment." conseil="Commençons simplement : un classeur sert à regrouper des documents." action_url=etat_vide_url action_libelle="Créer mon premier classeur" %}
 {% endif %}

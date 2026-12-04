@@ -221,6 +221,15 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 }
 @keyframes rotation-attente { to { transform: rotate(360deg); } }
 
+/* Listes : recherche et en-têtes triables (core/listes.py) */
+.recherche-liste { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espace-2) var(--espace-3); margin: 0 0 var(--espace-4); }
+.recherche-liste label { flex: 1 1 100%; font-weight: 600; }
+.recherche-liste .champ { flex: 1 1 16rem; width: auto; max-width: 28rem; }
+.lien-tri { color: inherit; font-weight: inherit; text-decoration: underline dotted; text-underline-offset: 0.25em; }
+.lien-tri:hover { text-decoration-style: solid; color: var(--couleur-primaire); }
+th[aria-sort="ascending"] .lien-tri::after { content: " \25B2"; }
+th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
+
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
   .recherche-globale { flex: 1 1 100%; min-width: 0; } /* sans cela le bouton sort de l'écran à 320 px */

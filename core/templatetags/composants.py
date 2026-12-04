@@ -1,7 +1,8 @@
-"""Balises des composants d'interface de la phase C : fil d'Ariane et navigation locale.
+"""Balises des composants d'interface de la phase C : fil d'Ariane, navigation locale, tri et recherche des listes.
 
     {% fil_ariane etape1="Prêts" url1="list_prets" etape2="Échéances" url2="list_echeances" arg2=pret.pk %}Ajouter{% endfil_ariane %}
     {% navigation_locale "comptabilite" ecran="classes" %}
+    {% recherche_liste "Rechercher un compte" %}  {% en_tete_triable "code" "Code" %}  {% lien_page 2 %}
 
 Le fil commence toujours par « Accueil » ; au plus deux étapes intermédiaires ; le corps de la balise est la page courante (n'importe quel contenu).
 `urlN` est un nom d'URL (littéral ou variable), `argN` son argument unique facultatif. Un appel mal formé est refusé à la compilation du gabarit.
@@ -73,3 +74,38 @@ def navigation_locale(cle: str, ecran: str | None = None) -> dict:
     navigation = NAVIGATIONS_LOCALES[cle]
     return {"libelle": navigation.libelle,
             "entrees": [{"libelle": entree.libelle, "url": reverse(entree.url_name), "actif": entree.cle == ecran} for entree in navigation.entrees]}
+
+
+# --- tri et recherche des listes (core/listes.py) -------------------------------------------------------------------------------------------------
+def _adresse(requete, **modifications) -> str:
+    """L'adresse de la page courante avec ses paramètres, modifiés (valeur) ou retirés (None) ; toujours sans `page` sauf indication."""
+    parametres = requete.GET.copy()
+    for nom, valeur in modifications.items():
+        if valeur is None:
+            parametres.pop(nom, None)
+        else:
+            parametres[nom] = valeur
+    texte = parametres.urlencode()
+    return f"?{texte}" if texte else "?"
+
+
+@register.inclusion_tag("composants/en_tete_triable.html", takes_context=True)
+def en_tete_triable(context, cle: str, libelle: str) -> dict:
+    etat = context["etat_liste"]
+    actif = etat.tri == cle
+    sens_suivant = "desc" if actif and etat.sens == "asc" else "asc"
+    return {"libelle": libelle, "url": _adresse(context["request"], tri=cle, sens=sens_suivant, page=None),
+            "aria_sort": ("ascending" if etat.sens == "asc" else "descending") if actif else None,
+            "consigne": "tri décroissant" if sens_suivant == "desc" else "tri croissant"}
+
+
+@register.inclusion_tag("composants/recherche_liste.html", takes_context=True)
+def recherche_liste(context, libelle: str) -> dict:
+    etat = context["etat_liste"]
+    return {"libelle": libelle, "terme": etat.terme, "tri": etat.tri, "sens": etat.sens if etat.tri else None,
+            "effacer_url": _adresse(context["request"], q=None, page=None)}
+
+
+@register.simple_tag(takes_context=True)
+def lien_page(context, numero: int) -> str:
+    return _adresse(context["request"], page=str(numero))

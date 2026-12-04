@@ -165,7 +165,7 @@ class PagesComptabiliteTests(Base):
 
     def test_the_bank_api_columns_are_labelled_correctly(self):
         page = self.client.get(self.urls("api")["liste"])
-        self.assertContains(page, ">Clé publique</th>")
+        self.assertRegex(page.content.decode(), r'<th scope="col"><a class="lien-tri" href="[^"]*">Clé publique<')   # colonne triable depuis le lot C4b
         self.assertContains(page, ">Clé privée</th>")
         self.assertNotContains(page, "Clé privé<")
         self.assertContains(page, self.objets["api"].cle_public)

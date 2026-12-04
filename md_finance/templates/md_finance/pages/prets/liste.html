@@ -8,11 +8,12 @@
   <a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt</a>
   <a class="bouton bouton--secondaire" href="{% url 'index_md_finance' %}">Simuler un prêt</a>
 </div>
+{% if prets or etat_liste.terme %}{% recherche_liste "Rechercher un prêt" %}{% endif %}
 {% if prets %}
 <div class="tableau-defilant">
   <table class="tableau">
     <caption class="visuellement-cache">Prêts de l'agence</caption>
-    <thead><tr><th scope="col">Code</th><th scope="col">Désignation</th><th scope="col">Propriétaire</th><th scope="col">Montant</th><th scope="col">Échéances réglées</th><th scope="col">Prochaine échéance</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "code" "Code" %}{% en_tete_triable "designation" "Désignation" %}{% en_tete_triable "proprietaire" "Propriétaire" %}{% en_tete_triable "montant" "Montant" %}{% en_tete_triable "reglees" "Échéances réglées" %}{% en_tete_triable "prochaine" "Prochaine échéance" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for p in prets %}
       <tr>
         <th scope="row">{{ p.code }}</th>
@@ -31,6 +32,8 @@
   </table>
 </div>
 {% include "pagination.html" with page=prets %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'ajouter_pret_md_finance' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun prêt enregistré pour le moment." action_url=etat_vide_url action_libelle="Ajouter mon premier prêt" %}
 {% endif %}

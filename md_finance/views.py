@@ -14,12 +14,16 @@ from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 from django.utils import timezone
 from core.pagination import paginer
+from core.listes import ConfigurationListe, appliquer, lire_etat
 
 
 STATUT_REGLEE, STATUT_EN_RETARD, STATUT_A_VENIR = "Réglée", "En retard", "À venir"
 
 
 NAV_PRETS = "prets"
+LISTE_PRETS = ConfigurationListe(
+    colonnes={"code": "code", "designation": "designation", "proprietaire": "proprio__name", "montant": "montant", "reglees": "nb_reglees", "prochaine": "prochaine"},
+    recherche=("code", "designation", "proprio__name"), ordre_par_defaut=("code", "pk"))
 
 def _prets_de_l_agence(request):
     return FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
@@ -41,8 +45,10 @@ def list_prets(request):
                        nb_reglees=Count("echeances", filter=Q(echeances__is_regle=True)),
                        nb_en_retard=Count("echeances", filter=impayee & Q(echeances__date_echeance__lt=aujourd_hui)),
                        prochaine=Min("echeances__date_echeance", filter=impayee))
-             .order_by("code", "pk"))
-    return render(request, "md_finance/pages/prets/liste.html", {"nav_actif": "prets", "prets": paginer(request, prets)})
+             )
+    etat = lire_etat(request, LISTE_PRETS)
+    return render(request, "md_finance/pages/prets/liste.html", {
+        "nav_actif": "prets", "prets": paginer(request, appliquer(prets, LISTE_PRETS, etat)), "etat_liste": etat})
 
 
 @login_required(login_url="accounts_login")

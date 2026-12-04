@@ -5,11 +5,12 @@
 {% block content %}
 <h1>Extranets</h1>
 {% navigation_locale "extranet" ecran="extranets" %}
+{% if extranets or etat_liste.terme %}{% recherche_liste "Rechercher un extranet" %}{% endif %}
 {% if extranets %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des extranets">
   <table class="tableau">
     <caption class="visuellement-cache">Extranets de l'agence</caption>
-    <thead><tr><th scope="col">Enseigne</th><th scope="col">Adresse</th><th scope="col">Code postal</th><th scope="col">Ville</th><th scope="col">Pays</th><th scope="col">Téléphone</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "enseigne" "Enseigne" %}{% en_tete_triable "adresse" "Adresse" %}{% en_tete_triable "code_postal" "Code postal" %}{% en_tete_triable "ville" "Ville" %}{% en_tete_triable "pays" "Pays" %}{% en_tete_triable "telephone" "Téléphone" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for extra in extranets %}
       <tr>
         <th scope="row">{{ extra.nom_enseigne }}</th>
@@ -27,6 +28,8 @@
   </table>
 </div>
 {% include "pagination.html" with page=extranets %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_extranet' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun extranet pour le moment." conseil="Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer." action_url=etat_vide_url action_libelle="Créer mon extranet" %}
 {% endif %}

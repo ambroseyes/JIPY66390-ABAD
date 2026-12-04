@@ -11,8 +11,12 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 from core.pagination import paginer
+from core.listes import ConfigurationListe, appliquer, lire_etat
 
 NAV_TRAVAUX = "travaux"
+LISTE_TRAVAUX = ConfigurationListe(
+    colonnes={"reference": "reference_travaux", "designation": "designation", "debut": "date_deb", "fin": "date_fin", "statut": "statut"},
+    recherche=("reference_travaux", "designation"))
 
 
 
@@ -30,7 +34,10 @@ class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
         self.context['nav_actif'] = NAV_TRAVAUX
-        self.context['travaux'] = paginer(request, FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
+        etat = lire_etat(request, LISTE_TRAVAUX)
+        self.context['etat_liste'] = etat
+        self.context['travaux'] = paginer(request, appliquer(
+            FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_TRAVAUX, etat))
         return render(request, self.template_name, self.context)
 
 
@@ -140,7 +147,10 @@ class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwoargs):
         self.context['nav_actif'] = NAV_TRAVAUX
-        self.context['travaux'] = paginer(request, FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("pk"))
+        etat = lire_etat(request, LISTE_TRAVAUX)
+        self.context['etat_liste'] = etat
+        self.context['travaux'] = paginer(request, appliquer(
+            FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_TRAVAUX, etat))
         return render(request, self.template_name, self.context)
 
 
