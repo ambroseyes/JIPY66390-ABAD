@@ -53,4 +53,4 @@ class NavigationLocaleDeLaComptabiliteTests(TestCase):
         user = User.objects.create_user("compta", "compta@x.fr", "x")
         Membre.objects.filter(user=user).update(role=Role.GERANT)
         self.client.force_login(user)
-        self.assertContains(self.client.get(reverse("index_md_comptable")), '<nav class="row" aria-label="Comptabilité"')
+        self.assertContains(self.client.get(reverse("index_md_comptable")), '<nav class="nav-locale" aria-label="Comptabilité : écrans"')

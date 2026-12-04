@@ -63,7 +63,7 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 | Travaux | 4 + 1 partiel | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : ni lecteur d'écran réel, ni navigation clavier de bout en bout, ni vérification sur appareil. |
 | Extranet | 5 + 2 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Finance | 4 + 1 page vide | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
-| Comptabilité | 19 | BLOCKED : aucun test dédié, à écrire avant de migrer |
+| Comptabilité | 19 + 2 partiels | **VERIFIED** (2026-12-04) : tests de caractérisation écrits d'abord, puis migration ; captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Comptes | 11 | READY en dernier (pages d'avant connexion, ~4 200 lignes de CSS en 9 feuilles) |
 
 ### Travaux : ce qui a changé
@@ -87,8 +87,16 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 - Retiré : le « Hello landry » en dur (UX-11). Formulaires en `novalidate` (le serveur valide), classes du design system sur tous les champs.
 - **Limite connue, non traitée** : la calculette (`Simuler un prêt`) affiche un formulaire dont le bouton « Calculer » ne calcule rien (la vue n'a aucun traitement de POST). Décision produit : l'implémenter ou retirer le bouton.
 
+### Comptabilité : ce qui a changé
+- `base_cptable.html` et le script `md_cptable.js` supprimés (fichier vide, référencé avec un mauvais chemin : une erreur 404 à chaque page). 19 gabarits (accueil, 6 listes, 12 formulaires) étendent `base_app.html` ; la rubrique « Comptabilité » est repérée.
+- **Navigation locale** (`.nav-locale`) : les 6 sections (classes, comptes, types, journaux, opérations diverses, APIs de paiement bancaire), libellée « Comptabilité : écrans », section courante repérée. Elle remplace la rangée de 7 liens Bootstrap (dont « Home »).
+- Un formulaire partagé `_formulaire_cptable.html` pour les 6 ajouts et modifications ; classes du design system sur tous les champs ; états vides explicatifs.
+- **Corrections de contenu** : en-têtes décalés des listes comptes et journaux (4 en-têtes pour 5 cellules) ; colonnes de la liste des APIs inversées (« Clé privé » affichait la clé publique) ; « None » affichés dans les opérations diverses remplacés par « — » ; le champ compte de l'opération diverse s'intitulait « Opération diverse ».
+- La clé privée d'une API reste en écriture seule : jamais affichée (testé sur la liste, l'ajout et la modification).
+- Les pages du grand livre (déjà sur Sérénité) n'affichent pas encore la navigation locale : à harmoniser.
+
 ### Garde-fous
-`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
+`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_cptable.py`, `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
 
 ### Limites connues, non traitées
 - Les URL « demandes de devis » (`/demandes-devis/…`) réutilisent les vues des dossiers de travaux : mêmes écrans sous deux adresses. Décision métier à prendre.
