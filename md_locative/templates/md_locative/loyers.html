@@ -8,10 +8,10 @@
 <div class="carte" role="group" aria-label="Totaux">
   <p><strong>Dû :</strong> {{ totaux.du }} € · <strong>Réglé :</strong> {{ totaux.regle }} € · <strong>Reste à payer :</strong> {{ totaux.reste }} €{% if totaux.en_retard %} · <strong>{{ totaux.en_retard }} échéance(s) en retard</strong>{% endif %}</p>
 </div>
-<form method="post" action="{% url 'completer_echeancier' bail.pk %}" class="actions">
+{% if peut_ecrire %}<form method="post" action="{% url 'completer_echeancier' bail.pk %}" class="actions">
   {% csrf_token %}
   <button class="bouton bouton--secondaire" type="submit">Ajouter les mois manquants</button>
-</form>
+</form>{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Échéancier de loyers du bail {{ bail.designation }}">
   <table class="tableau">
@@ -24,9 +24,9 @@
         <td>{{ e.montant }} €</td>
         <td>{{ e.montant_regle }} €{% if e.date_dernier_reglement %}<br><small>le {{ e.date_dernier_reglement|date:"d/m/Y" }}</small>{% endif %}</td>
         <td>{{ e.reste_a_payer }} €</td>
-        <td>{{ ligne.statut }}</td>
+        <td>{% badge_etat ligne.statut %}</td>
         <td><div class="tableau__actions">
-          {% if ligne.statut != 'Réglé' %}<a class="lien-seul" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">Enregistrer un règlement</a>{% endif %}
+          {% if peut_ecrire and ligne.statut != 'Réglé' %}<a class="lien-seul" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">Enregistrer un règlement</a>{% endif %}
           {% if ligne.statut == 'Réglé' %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Quittance (PDF) de l'échéance n°{{ e.numero }}">Quittance (PDF)</a>{% endif %}
           {% if e.montant_regle %}{% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_reglement' e.pk %}" aria-label="Annuler le règlement de l'échéance n°{{ e.numero }}">Annuler le règlement</a>{% endif %}{% endif %}
         </div></td>

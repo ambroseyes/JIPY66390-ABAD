@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane %}Baux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Baux</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des baux">
   <table class="tableau">
@@ -17,7 +17,7 @@
         <td>{{ b.adresse_du_bien|default:"—" }}</td>
         <td>{{ b.date_debut|date:"d/m/Y"|default:"—" }} → {{ b.date_fin|date:"d/m/Y"|default:"indéterminée" }}</td>
         <td>{{ b.loyer_mensuel }} €{% if b.charges_mensuelles %} + {{ b.charges_mensuelles }} € de charges{% endif %}</td>
-        <td>{{ ligne.statut }}</td>
+        <td>{% badge_etat ligne.statut %}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'liste_loyers' b.pk %}" aria-label="Voir les loyers du bail {{ b.designation }}">Loyers</a>
           <a class="lien-seul" href="{% url 'modifier_bail' b.pk %}" aria-label="Modifier le bail {{ b.designation }}">Modifier</a>

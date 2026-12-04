@@ -37,6 +37,13 @@ ROLES_SYSTEME = {
 }
 
 
+def permissions_du_role_systeme(code) -> frozenset[str]:
+    """Permissions d'un rôle système, lues dans le catalogue (sans requête) ; un code inconnu n'accorde rien (refus par défaut).
+
+    Sert aux gabarits, où l'on ne fait qu'afficher ou masquer une action ; l'autorité reste `core.autorisation.peut`, côté serveur."""
+    return frozenset(ROLES_SYSTEME.get(code, ()))
+
+
 def _tables_presentes(using):
     existantes = set(connections[using].introspection.table_names())
     return {Permission._meta.db_table, RoleDefini._meta.db_table} <= existantes

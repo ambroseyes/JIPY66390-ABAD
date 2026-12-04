@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" %}Classeurs{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Classeurs</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>{% endif %}
 {% if lignes or etat_liste.terme %}{% recherche_liste "Rechercher un classeur" %}{% endif %}
 {% if lignes %}
 <div class="tableau-defilant">

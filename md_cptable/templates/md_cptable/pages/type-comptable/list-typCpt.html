@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Types de comptabilité</h1>
 {% navigation_locale "comptabilite" ecran="types" %}
-<div class="actions"><a class="bouton" href="{% url 'add_typCpt_comptable' %}">Ajouter un type de comptabilité</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_typCpt_comptable' %}">Ajouter un type de comptabilité</a></div>{% endif %}
 {% if typCptables or etat_liste.terme %}{% recherche_liste "Rechercher un type de comptabilité" %}{% endif %}
 {% if typCptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : types de comptabilité">

@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane etape1="Travaux" url1="index_TRAVAUX" %}Dossiers de travaux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Dossiers de travaux</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a></div>{% endif %}
 {% if travaux or etat_liste.terme %}{% recherche_liste "Rechercher un dossier de travaux" %}{% endif %}
 {% if travaux %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des dossiers de travaux">
@@ -17,7 +17,7 @@
         <td>{{ travo.designation }}</td>
         <td>{{ travo.date_deb|date:"d/m/Y"|default:"—" }}</td>
         <td>{{ travo.date_fin|date:"d/m/Y"|default:"—" }}</td>
-        <td>{{ travo.statut|default:"—" }}</td>
+        <td>{% badge_etat travo.get_statut_display %}</td>
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'update_dossier_travaux' travo.id %}" aria-label="Détail du dossier {{ travo.reference_travaux }}">Détail</a>
           {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_dossier_travaux' travo.id %}" aria-label="Supprimer le dossier {{ travo.reference_travaux }}">Supprimer</a>{% endif %}

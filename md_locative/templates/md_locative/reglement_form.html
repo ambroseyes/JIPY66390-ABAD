@@ -6,6 +6,7 @@
 <h1>Enregistrer un règlement</h1>
 <p>Échéance n°{{ echeance.numero }} du {{ echeance.date_echeance|date:"d/m/Y" }} · dû {{ echeance.montant }} € · déjà réglé {{ echeance.montant_regle }} € · <strong>reste à payer {{ echeance.reste_a_payer }} €</strong></p>
 {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés.</div>{% endif %}
+{% include "composants/lecture_seule.html" %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
   {{ form.cle_idempotence }}
@@ -16,7 +17,7 @@
     {% include "champ_formulaire.html" with field=form.date_reglement %}
   </fieldset>
   <div class="actions">
-    <button class="bouton" type="submit">Enregistrer le règlement</button>
+    {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le règlement</button>{% endif %}
     <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' echeance.bail_id %}">Annuler</a>
   </div>
 </form>

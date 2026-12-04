@@ -119,7 +119,7 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 
 | Composant | État | Où |
 |---|---|---|
-| Boutons (`.bouton`, `--secondaire`, `--danger`) | existant ; **chargement ajouté** (lot C1) ; état désactivé : non fait | `static/css/serenity.css` |
+| Boutons (`.bouton`, `--secondaire`, `--danger`) | existant ; **chargement** (lot C1) ; **désactivé** (lot C5 : style prêt, aucun bouton désactivé n'existe encore dans l'application) ; bouton POST en forme de lien (`button.lien-seul`) | `static/css/serenity.css` |
 | Verrou d'envoi et état de chargement | **VERIFIED** (lot C1) | `static/js/soumission.js`, chargé par `base_app.html` et `base_accounts.html` |
 | Messages (`.message`) | existant | `templates/messages_app.html` |
 | Navigation locale (`.nav-locale`) | **VERIFIED** (lot C3) : une balise et une donnée testable | `{% navigation_locale %}`, `core/navigation.py` (`NAVIGATIONS_LOCALES`) |
@@ -129,7 +129,8 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 | Fil d'Ariane | **VERIFIED** (lot C3) : une balise, 66 copies converties, `aria-current` sur la page courante | `{% fil_ariane %}`, `core/templatetags/composants.py` |
 | Tableau | existant (défilant, légendé) ; **pagination : 17 listes sur 28** (lot C4a) ; **tri par colonne et recherche : 12 listes** (lot C4b) | `.tableau`, `core/pagination.py`, `core/listes.py`, `{% en_tete_triable %}`, `{% recherche_liste %}` |
 | Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
-| Badges, menus contextuels, panneaux latéraux, mode sombre | non faits | |
+| Badge d'état | **VERIFIED** (lot C5) : une balise, un dictionnaire central, 8 affichages convertis | `{% badge_etat %}`, `core/etats.py` |
+| Menus contextuels, panneaux latéraux, mode sombre | non faits | |
 
 ### Lot C1 : verrou d'envoi et état de chargement
 - Tout formulaire `method="post"` ne part qu'**une fois à la fois** : un second envoi (double clic, réseau lent) est annulé. Le bouton reste **actif** (une éventuelle valeur est envoyée) et porte `aria-busy="true"` ; un message « Envoi en cours… » est annoncé aux lecteurs d'écran (`role="status"`).
@@ -171,6 +172,60 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - **Preuve** : `tests/test_listes.py` (le mécanisme et les balises) et `tests/test_tri_recherche_listes.py` (une classe par liste : tri dans les deux sens, en-tête annoncé, clé ou sens inconnus ignorés, recherche, aucun résultat, aucune ligne d'une autre agence, formulaire seulement si utile, liens de pagination conservant les paramètres, terme de 5 000 caractères sans erreur). Le rendu de 94 pages ne diffère de la base que par le formulaire de recherche et les liens d'en-tête (0 autre écart). Les captures ont montré deux défauts que les tests ne voyaient pas (deux boutons « Effacer la recherche », en-têtes triables indiscernables) : corrigés.
 - Limites : une seule colonne de tri à la fois ; la recherche porte sur une sous-chaîne (pas de mots séparés ni de tolérance aux fautes) ; les colonnes calculées (« État » des mandats) ne sont pas triables.
 
+### Lot C5 : badge d'état, bouton désactivé
+- **`{% badge_etat libelle %}`** (`{% load composants %}`) : le texte de l'état est **toujours** affiché ; le niveau (succès, attention, danger, info, neutre) ne choisit que le style : une pastille avec bordure, couleur par jeton. Niveau déclaré dans `core/etats.py` (`NIVEAU_DES_ETATS`, par libellé) ou imposé par `niveau="danger"` (ex. « 3 en retard ») ; un état inconnu est **neutre** (jamais deviné) ; un état vide affiche un tiret.
+- **8 affichages convertis** (ils étaient en texte brut ou en gras) : échéances d'un prêt, nombre d'échéances en retard d'un prêt, baux, loyers, échéances de conformité (liste et détail), mandats (Expiré / En cours), dossiers de travaux (le **libellé** « En attente » remplace le code brut `en_attente`).
+- **Garde-fous** : un test échoue si un état affichable par un modèle (loyers, baux, conformité, travaux) n'a pas de niveau déclaré ; un autre si un gabarit affiche de nouveau un état en texte brut ou en gras ; le contraste des cinq couleurs sur la surface est celui déjà testé par `test_design_tokens` (aucune couleur littérale).
+- **Bouton désactivé** : `.bouton:disabled` et `.bouton[aria-disabled="true"]` (fond et bordure atténués par les jetons, `cursor: not-allowed`, pas d'opacité pour ne pas dégrader le contraste du texte). Aucun bouton désactivé n'existe aujourd'hui dans l'application : le style est prêt pour le premier besoin.
+- **Bouton en forme de lien** : 4 boutons d'action de ligne (« Marquer comme faite », « Rouvrir », relances) s'affichaient en boutons natifs gris au milieu de liens ; `button.lien-seul` les aligne sur les autres actions (défaut vu sur capture, pas par les tests).
+- **Fenêtre de dialogue : volontairement non faite.** Aucun besoin dans l'application : les confirmations de suppression sont des pages qui fonctionnent sans JavaScript et sont testées ; la seule fenêtre existante (pages d'accès, conditions générales) est un `<dialog>` natif déjà en place. Un composant générique sans usage serait spéculatif : à créer au premier vrai besoin.
+- Limites : le dictionnaire est par **libellé** (un même libellé a le même niveau partout : « En retard » est toujours en danger) ; les relances (« Relance 1 : envoyée le … ») restent en texte ; les menus contextuels, panneaux latéraux et le mode sombre ne sont pas faits.
+
 ### Lots suivants (proposés)
-- **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.
+- **C6** : à décider selon les besoins (mode sombre, panneau latéral de détail, extension de la recherche aux échéances de conformité).
+
+## 7. Phase D : tableau de bord par rôle
+
+### Audit (2026-12-05)
+- Le tableau de bord (`annonces/home.py`, `annonces/templates/annonces/index.html`) repose déjà sur des données réelles et ne change pas de logique métier. Mais il **ignorait le rôle** : gérant, collaborateur et lecture seule voyaient la même page.
+- À l'état vide, il proposait « Ajouter un mandat », « Créer un dossier de travaux », « Ajouter des documents » **y compris à un profil lecture seule**, dont le serveur refuserait l'enregistrement.
+- À l'état rempli, il n'y avait **aucun accès rapide**.
+- Sur mobile, la phrase « Voici ce qui nécessite votre attention » était suivie de 9 cartes d'indicateurs : « Action requise » n'apparaissait qu'après ~1 450 px de défilement.
+
+### Les trois profils (permissions réelles, `core/catalogue.py`)
+| | Gérant | Collaborateur | Lecture seule |
+|---|---|---|---|
+| Lire les données de l'agence | oui | oui | oui |
+| Créer et modifier | oui | oui | **non** |
+| Supprimer, gérer l'équipe, régler l'autonomie, clôturer | oui | non | non |
+
+### Lot D1 : ce qui a changé
+- **Profil calculé sur les permissions, pas sur le nom du rôle** : `core.autorisation.role_et_permissions(user)` lit le rôle et ses permissions en une fois (même refus par défaut que `peut`, qui reste la référence ; un test vérifie qu'elles répondent pareil pour chaque rôle et chaque permission du catalogue). Elle réutilise la relation `user.membre` déjà chargée pendant la requête : la page d'accueil reste à 3 recherches d'appartenance, limite fixée par `test_the_home_page_does_not_repeat_the_membership_lookup`.
+- **Lecture seule** : une note explicite (« Vous avez un accès en lecture seule : vous pouvez tout consulter, mais ni créer ni modifier ») ; aucune invitation à créer ; à l'état vide, un texte honnête (« Votre agence n'a encore rien enregistré… ») au lieu de boutons qui mèneraient à un refus.
+- **Gérant et collaborateur** : une section **« Accès rapides »** (ajouter un mandat, un locataire, un document ; créer un dossier de travaux ; ajouter une échéance de conformité) ; le **gérant seul** y trouve « Gérer l'équipe ».
+- **Hiérarchie** : « Action requise » et « À préparer » viennent **avant** « Vue d'ensemble », de sorte que les priorités ne soient jamais sous la ligne de flottaison (ordre : priorités, vue d'ensemble, documents récents, accès rapides).
+- **Inchangé** : les alertes et les indicateurs sont identiques pour les trois rôles (le rôle ne cache aucune donnée consultable) ; aucun nouvel indicateur n'a été ajouté.
+- **Choix assumé** : les accès rapides sont un ensemble **fixe** (les mêmes actions que l'état vide propose). Aucune donnée d'usage ne permet de dire quelles actions sont « fréquentes » ; je ne l'invente pas.
+
+### Lot D2 : « Ajouter » seulement pour qui peut enregistrer
+- **Indicateur `peut_ecrire`** (`core.context_processors.droits_d_ecriture`, déclaré dans `src/settings.py`) disponible dans tous les gabarits, comme `peut_supprimer`. Il lit `user.membre`, déjà chargé par la requête : aucune recherche de plus. Compte inactif, anonyme ou sans agence : faux. Il lit le catalogue (`core.catalogue.permissions_du_role_systeme`) et non la base ; un test vérifie que le catalogue et les rôles stockés disent la même chose. **Présentation seulement** : le serveur refuse l'écriture quoi qu'affiche la page (`core.autorisation.peut`).
+- **Masqué pour la lecture seule** : les boutons « Ajouter … » de 17 pages de liste (mandats, propriétaires, baux, locataires, loyers, prêts, échéances, documents, classeurs, comptabilité, travaux) et des accueils de module (documents, registre, travaux), « Modifier le prêt », « Ajouter les mois manquants », « Enregistrer un règlement », « Transformer en mandat » et les liens d'écriture de la page d'aide.
+- **État vide** (`composants/etat_vide.html`) : sans `peut_ecrire`, le conseil et les actions disparaissent au profit d'un constat neutre (« Rien n'a encore été enregistré ici par l'équipe. »). Refus par défaut : un gabarit qui n'a pas le droit dans son contexte n'affiche aucune action.
+- **Preuve par parcours** (`ParcoursSelonLeDroitTests`) : un compte lecture seule suit tous les liens du site à partir de l'accueil ; aucune page autre qu'un formulaire ne lui propose un lien d'ajout, d'inscription de règlement ou de transformation. Un second test vérifie que le même parcours en voit bien plus de 20 pour un gérant et un collaborateur (sinon « aucun lien » ne prouverait rien). Ce parcours a trouvé deux oublis de ma première passe (page d'aide, « Transformer en mandat »).
+
+### Ce que D2 laisse volontairement
+- Les liens **« Détail » / « Modifier »** des lignes restent visibles en lecture seule : le formulaire sert aussi de fiche de consultation, et il n'existe pas d'écran de détail distinct. L'enregistrement y reste refusé par le serveur. Les masquer retirerait la consultation. Une vraie vue de lecture est un chantier à part.
+- Les pages de formulaire atteintes par ces liens affichaient encore leur bouton « Enregistrer » à un profil lecture seule : traité au lot D3.
+- Les liens « Détail de l'échéance » (conformité), relances et propriétaires n'ont pas été revus un à un au-delà du parcours.
+
+### Lot D3 : formulaires et actions de ligne en lecture seule
+- **Pages de saisie** (composant `composants/formulaire.html` et 8 gabarits directs : échéance de conformité, document, classeur, bail, locataire, règlement, propriétaire, mandat/projet) : sans `peut_ecrire`, le bouton « Enregistrer » disparaît, une note « Vous consultez cette fiche en lecture seule : l'enregistrement est désactivé » (`composants/lecture_seule.html`) s'affiche, et le lien de retour reste. Les champs restent lisibles : le formulaire continue de servir de fiche de consultation.
+- **Actions de ligne et de page** masquées : « Marquer comme faite » / « Rouvrir » (échéances), « Préparer » / « J'ai relu » (relances), « Enregistrer le texte », « Marquer comme envoyée », « Envoyer par e-mail », « Détacher la règle », « Calculer avec cette règle », « Ajouter une pièce », « Se désinscrire » (extranet).
+- **Preuve par parcours** (`FormulairesSelonLeDroitTests`) : un compte lecture seule suit tous les liens depuis l'accueil ; aucune page ne lui propose un formulaire POST soumettable hors compte personnel (déconnexion, mot de passe, profil) ; chaque page de saisie qu'il atteint porte la note. Le même parcours en trouve plus de 20 pour gérant et collaborateur. Le jeu de démonstration ne contenant pas d'échéance de conformité, le test en sème une (avec sa pièce) : sans elle, une contre-épreuve sur ces pages passait inaperçue.
+- **Limites** : le parcours ignore les pages qui ne répondent pas 200 (couvertes par `test_liens_sans_refus`). Les confirmations de suppression ne sont atteintes que par les liens du gérant. La page « Mon compte » (profil, mot de passe) est volontairement exclue : elle est personnelle, pas un droit sur les données de l'agence.
+
+### Limites
+- Pas de tendances ni de graphiques : les indicateurs sont calculés à la demande sur l'état courant (`annonces/indicateurs.py`) et leur historique n'est pas conservé ; une évolution dans le temps n'aurait donc pas de source (aucun indicateur n'est ajouté sans source, méthode de calcul, périmètre et utilité métier). Non vérifié : si l'historique des événements d'audit pourrait en tenir lieu.
+- Les tâches du moteur d'autonomie et les alertes de maintenance restent absentes (aucun écran pour agir dessus).
+- Le tableau de bord n'est pas encore personnalisé par **responsabilité** (par exemple « mes dossiers ») : les fiches portent leur créateur (`user`), pas un responsable assigné, et le périmètre de lecture est celui de toute l'agence ; filtrer sur « mes fiches » serait possible mais n'a pas été demandé ni défini.
 

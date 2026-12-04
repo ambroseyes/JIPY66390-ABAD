@@ -23,19 +23,31 @@ def rendre(gabarit: str, **contexte) -> str:
 class EtatVideTests(SimpleTestCase):
     def test_it_shows_the_title_the_advice_and_the_main_action(self):
         html = rendre("composants/etat_vide.html", titre="Aucun bail pour le moment.", conseil="Ajoutez le premier.",
-                      action_url="/baux/ajouter", action_libelle="Ajouter mon premier bail")
+                      action_url="/baux/ajouter", action_libelle="Ajouter mon premier bail", peut_ecrire=True)
         self.assertIn('<div class="carte"><p><strong>Aucun bail pour le moment.</strong></p>', html)
         self.assertIn("<p>Ajoutez le premier.</p>", html)
         self.assertIn('<a class="bouton" href="/baux/ajouter">Ajouter mon premier bail</a>', html)
 
+    def test_without_the_write_right_it_shows_a_neutral_statement_and_no_action(self):
+        for droit in ({"peut_ecrire": False}, {}):            # refus par défaut : un droit absent vaut un droit refusé
+            with self.subTest(droit):
+                html = rendre("composants/etat_vide.html", titre="Aucun bail pour le moment.", conseil="Ajoutez le premier.",
+                              action_url="/baux/ajouter", action_libelle="Ajouter mon premier bail", action2_url="/y",
+                              action2_libelle="Voir", **droit)
+                self.assertIn("Aucun bail pour le moment.", html)
+                self.assertNotIn("Ajoutez le premier.", html)
+                self.assertNotIn("/baux/ajouter", html)
+                self.assertNotIn('class="bouton', html)
+                self.assertIn("Rien n'a encore été enregistré ici", html)
+
     def test_the_advice_and_the_second_action_are_optional(self):
-        html = rendre("composants/etat_vide.html", titre="Rien.", action_url="/x", action_libelle="Créer")
+        html = rendre("composants/etat_vide.html", titre="Rien.", action_url="/x", action_libelle="Créer", peut_ecrire=True)
         self.assertEqual(html.count("<p>"), 1)
         self.assertNotIn("bouton--secondaire", html)
 
     def test_a_second_action_is_a_secondary_button(self):
         html = rendre("composants/etat_vide.html", titre="Rien.", action_url="/x", action_libelle="Créer",
-                      action2_url="/y", action2_libelle="Voir les locataires")
+                      action2_url="/y", action2_libelle="Voir les locataires", peut_ecrire=True)
         self.assertIn('<a class="bouton bouton--secondaire" href="/y">Voir les locataires</a>', html)
 
     def test_without_an_action_it_is_an_information_card_only(self):
@@ -51,7 +63,8 @@ class EtatVideTests(SimpleTestCase):
 class FormulaireTests(SimpleTestCase):
     def formulaire(self, donnees=None, **extra):
         form = FormulaireExemple(donnees) if donnees is not None else FormulaireExemple()
-        return rendre("composants/formulaire.html", form=form, bouton="Enregistrer", retour_url="/retour", legende="La fiche", **extra)
+        return rendre("composants/formulaire.html", form=form, bouton="Enregistrer", retour_url="/retour", legende="La fiche",
+                      **{"peut_ecrire": True, **extra})
 
     def test_the_envelope_has_csrf_validation_off_and_the_form_class(self):
         html = self.formulaire()
@@ -84,8 +97,19 @@ class FormulaireTests(SimpleTestCase):
         self.assertIn('<button class="bouton" type="submit">Enregistrer</button>', html)
         self.assertIn('<a class="bouton bouton--secondaire" href="/retour">Annuler</a>', html)
 
+    def test_without_the_write_right_there_is_a_note_and_no_save_button_but_the_way_back_stays(self):
+        for droit in ({"peut_ecrire": False}, {"peut_ecrire": None}):
+            with self.subTest(droit):
+                html = self.formulaire(**droit)
+                self.assertNotIn('type="submit"', html)
+                self.assertIn("lecture seule", html)
+                self.assertIn('href="/retour"', html)
+
+    def test_a_writer_sees_no_read_only_note(self):
+        self.assertNotIn("lecture seule", self.formulaire())
+
     def test_the_way_back_is_optional(self):
-        html = rendre("composants/formulaire.html", form=FormulaireExemple(), bouton="Calculer", legende="Le calcul")
+        html = rendre("composants/formulaire.html", form=FormulaireExemple(), bouton="Calculer", legende="Le calcul", peut_ecrire=True)
         self.assertIn('<button class="bouton" type="submit">Calculer</button>', html)
         self.assertNotIn("Annuler", html)
 

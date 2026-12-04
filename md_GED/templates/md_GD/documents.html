@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" %}Liste{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Documents</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter un document</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter un document</a></div>{% endif %}
 {% if documents %}
 <div class="tableau-defilant">
   <table class="tableau">

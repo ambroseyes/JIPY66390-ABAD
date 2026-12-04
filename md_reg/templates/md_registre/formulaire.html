@@ -9,6 +9,7 @@
   <div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>
 {% endif %}
 
+{% include "composants/lecture_seule.html" %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
   {{ form.non_field_errors }}
@@ -48,7 +49,7 @@
   </fieldset>
 
   <div class="actions">
-    <button class="bouton" type="submit">{% if instance %}Enregistrer les modifications{% else %}Enregistrer le {{ type.nom }}{% endif %}</button>
+    {% if peut_ecrire %}<button class="bouton" type="submit">{% if instance %}Enregistrer les modifications{% else %}Enregistrer le {{ type.nom }}{% endif %}</button>{% endif %}
     <a class="bouton bouton--secondaire" href="{% url type.liste %}">Annuler</a>
   </div>
 </form>

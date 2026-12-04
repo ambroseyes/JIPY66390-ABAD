@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Classes comptables</h1>
 {% navigation_locale "comptabilite" ecran="classes" %}
-<div class="actions"><a class="bouton" href="{% url 'add_classe_comptable' %}">Ajouter une classe comptable</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_classe_comptable' %}">Ajouter une classe comptable</a></div>{% endif %}
 {% if classe_cptables or etat_liste.terme %}{% recherche_liste "Rechercher une classe comptable" %}{% endif %}
 {% if classe_cptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : classes comptables">

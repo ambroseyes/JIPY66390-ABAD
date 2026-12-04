@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Journaux comptables</h1>
 {% navigation_locale "comptabilite" ecran="journaux" %}
-<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter un journal comptable</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter un journal comptable</a></div>{% endif %}
 {% if journals or etat_liste.terme %}{% recherche_liste "Rechercher un journal comptable" %}{% endif %}
 {% if journals %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : journaux comptables">

@@ -12,6 +12,9 @@ from django.db import DatabaseError
 from django.db.models import F, Min
 from django.urls import reverse
 
+from core.autorisation import role_et_permissions
+from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE, EQUIPE_GERER
+from core.models import Role
 from core.scope import utilisateurs_du_perimetre
 from md_conformite.models import EcheanceConformite
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
@@ -40,6 +43,22 @@ class Ligne:
 
 
 @dataclass(frozen=True)
+class Profil:
+    """Ce que le rôle du compte connecté lui permet réellement (calculé par `peut`, jamais déduit du nom du rôle)."""
+    role_libelle: str
+    peut_lire: bool
+    peut_ecrire: bool
+    peut_gerer_equipe: bool
+
+    @property
+    def lecture_seule(self):
+        return self.peut_lire and not self.peut_ecrire
+
+
+PROFIL_SANS_DROIT = Profil("", False, False, False)
+
+
+@dataclass(frozen=True)
 class Accueil:
     prenom: str
     urgentes: tuple
@@ -49,6 +68,7 @@ class Accueil:
     a_des_donnees: bool
     indicateurs: tuple = ()
     indicateurs_disponibles: bool = True
+    profil: Profil = PROFIL_SANS_DROIT
 
     @property
     def etat(self):
@@ -212,6 +232,12 @@ def _indicateurs_ou_rien(user, today):
         return (), False
 
 
+def _profil(user):
+    role, permissions = role_et_permissions(user)
+    return Profil(role_libelle=Role(role).label if role in Role.values else "", peut_lire=DONNEES_LIRE in permissions,
+                  peut_ecrire=DONNEES_ECRIRE in permissions, peut_gerer_equipe=EQUIPE_GERER in permissions)
+
+
 def construire_accueil(user, today=None):
     """Assemble l'accueil du compte `user` ; `today` permet de tester à une date donnée."""
     today = today or date.today()
@@ -242,4 +268,5 @@ def construire_accueil(user, today=None):
         a_des_donnees=a_des_donnees,
         indicateurs=indicateurs,
         indicateurs_disponibles=indicateurs_disponibles,
+        profil=_profil(user),
     )
