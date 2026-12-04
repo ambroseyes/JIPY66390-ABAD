@@ -163,6 +163,7 @@ TEMPLATES = [
                 'core.context_processors.demo',
                 'core.context_processors.public_signup',
                 'core.context_processors.droit_de_suppression',
+                'core.context_processors.droits_d_ecriture',
             ],
         },
     },

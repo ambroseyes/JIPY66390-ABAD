@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Comptes comptables</h1>
 {% navigation_locale "comptabilite" ecran="comptes" %}
-<div class="actions"><a class="bouton" href="{% url 'add_cpt_comptable' %}">Ajouter un compte comptable</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_cpt_comptable' %}">Ajouter un compte comptable</a></div>{% endif %}
 {% if cptables or etat_liste.terme %}{% recherche_liste "Rechercher un compte comptable" %}{% endif %}
 {% if cptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : comptes comptables">

@@ -11,21 +11,21 @@
     <h2 id="t-mandats">Mandats de gestion</h2>
     <p class="chiffre">{{ nb_mandats }}</p>
     <p class="ligne__detail">{% if nb_expires %}Dont {{ nb_expires }} expiré{{ nb_expires|pluralize }}.{% elif nb_mandats %}Aucun n'est expiré.{% else %}Aucun mandat enregistré pour le moment.{% endif %}</p>
-    <div class="actions"><a class="bouton" href="{% url 'liste_mandat' %}">Voir les mandats</a><a class="bouton bouton--secondaire" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a></div>
+    <div class="actions"><a class="bouton" href="{% url 'liste_mandat' %}">Voir les mandats</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>{% endif %}</div>
   </section>
 
   <section class="carte" aria-labelledby="t-projets">
     <h2 id="t-projets">Projets de mandat</h2>
     <p class="chiffre">{{ nb_projets }}</p>
     <p class="ligne__detail">À transformer en mandat quand ils sont validés.</p>
-    <div class="actions"><a class="bouton" href="{% url 'liste_projet_mandat' %}">Voir les projets</a><a class="bouton bouton--secondaire" href="{% url 'add_proj_mandat_reg' %}">Ajouter un projet</a></div>
+    <div class="actions"><a class="bouton" href="{% url 'liste_projet_mandat' %}">Voir les projets</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_proj_mandat_reg' %}">Ajouter un projet</a>{% endif %}</div>
   </section>
 
   <section class="carte" aria-labelledby="t-proprio">
     <h2 id="t-proprio">Propriétaires</h2>
     <p class="chiffre">{{ nb_proprietaires }}</p>
     <p class="ligne__detail">{% if nb_proprietaires %}Les propriétaires que vous pouvez choisir dans un mandat.{% else %}Ajoutez un propriétaire avant de créer votre premier mandat.{% endif %}</p>
-    <div class="actions"><a class="bouton" href="{% url 'liste_proprietaires' %}">Voir les propriétaires</a><a class="bouton bouton--secondaire" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>
+    <div class="actions"><a class="bouton" href="{% url 'liste_proprietaires' %}">Voir les propriétaires</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a>{% endif %}</div>
   </section>
 </div>
 {% endblock %}

@@ -20,3 +20,18 @@ def droit_de_suppression(request):
     # Visiteur anonyme, requête sans utilisateur ou compte sans agence (RelatedObjectDoesNotExist est un AttributeError) : pas de membre.
     membre = getattr(getattr(request, "user", None), "membre", None)
     return {"peut_supprimer": membre is not None and membre.role == Role.GERANT}
+
+
+def droits_d_ecriture(request):
+    """Rend `peut_ecrire` disponible dans les gabarits : les listes ne proposent « Ajouter … » qu'à qui peut enregistrer.
+
+    Présentation seulement : le serveur refuse de toute façon l'écriture (`core.autorisation.peut`). Compte inactif, visiteur anonyme ou
+    sans agence : faux. Lit `user.membre`, déjà chargé par la requête : aucune recherche supplémentaire.
+    """
+    from core.catalogue import DONNEES_ECRIRE, permissions_du_role_systeme
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
+        return {"peut_ecrire": False}
+    membre = getattr(user, "membre", None)          # RelatedObjectDoesNotExist est un AttributeError : pas de membre
+    return {"peut_ecrire": membre is not None and DONNEES_ECRIRE in permissions_du_role_systeme(membre.role)}
+

@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane %}Baux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Baux</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_bail' %}">Ajouter un bail</a></div>{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des baux">
   <table class="tableau">

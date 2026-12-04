@@ -7,6 +7,6 @@
 <p class="intro">Les dossiers de travaux de votre agence : consultez-les ou ouvrez-en un nouveau.</p>
 <div class="actions">
   <a class="bouton" href="{% url 'liste_dossier_travaux' %}">Voir les dossiers de travaux</a>
-  <a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a>
+  {% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a>{% endif %}
 </div>
 {% endblock %}

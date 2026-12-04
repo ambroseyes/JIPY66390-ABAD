@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane %}Locataires{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Locataires</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter un locataire</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter un locataire</a></div>{% endif %}
 {% if locataires %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des locataires">
   <table class="tableau">

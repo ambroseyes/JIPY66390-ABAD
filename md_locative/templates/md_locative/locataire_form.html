@@ -5,6 +5,7 @@
 {% block content %}
 <h1>{% if locataire %}Modifier le locataire{% else %}Nouveau locataire{% endif %}</h1>
 {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+{% include "composants/lecture_seule.html" %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
   <fieldset class="carte">
@@ -15,7 +16,7 @@
     {% include "champ_formulaire.html" with field=form.adress %}
   </fieldset>
   <div class="actions">
-    <button class="bouton" type="submit">Enregistrer le locataire</button>
+    {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le locataire</button>{% endif %}
     <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">Annuler</a>
   </div>
 </form>

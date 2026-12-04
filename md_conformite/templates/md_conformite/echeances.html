@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Échéances de conformité</h1>
 <p>Ces échéances sont <strong>saisies à la main</strong> par votre équipe. L'outil les suit mais <strong>ne vérifie aucune règle légale</strong> et n'affirme jamais qu'une obligation est remplie : « Fait » veut seulement dire que quelqu'un a marqué cette échéance comme faite.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_echeance_conformite' %}">Ajouter une échéance</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_echeance_conformite' %}">Ajouter une échéance</a></div>{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des échéances de conformité">
   <table class="tableau">
@@ -22,9 +22,9 @@
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url 'modifier_echeance_conformite' e.pk %}" aria-label="Modifier l'échéance {{ e.intitule }}">Modifier</a>
           {% if e.statut == "a_faire" %}
-          <form method="post" action="{% url 'marquer_echeance_faite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Marquer comme faite l'échéance {{ e.intitule }}">Marquer comme faite</button></form>
+          {% if peut_ecrire %}<form method="post" action="{% url 'marquer_echeance_faite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Marquer comme faite l'échéance {{ e.intitule }}">Marquer comme faite</button></form>{% endif %}
           {% else %}
-          <form method="post" action="{% url 'rouvrir_echeance_conformite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Rouvrir l'échéance {{ e.intitule }}">Rouvrir</button></form>
+          {% if peut_ecrire %}<form method="post" action="{% url 'rouvrir_echeance_conformite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Rouvrir l'échéance {{ e.intitule }}">Rouvrir</button></form>{% endif %}
           {% endif %}
           {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_echeance_conformite' e.pk %}" aria-label="Supprimer l'échéance {{ e.intitule }}">Supprimer</a>{% endif %}
         </div></td>

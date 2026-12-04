@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" %}{{ type.pluriel }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ type.pluriel }}</h1>
-<div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter un mandat{% else %}Ajouter un projet de mandat{% endif %}</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter un mandat{% else %}Ajouter un projet de mandat{% endif %}</a></div>{% endif %}
 
 {% if objets or etat_liste.terme %}{% recherche_liste "Rechercher par numéro ou propriétaire" %}{% endif %}
 {% if objets %}
@@ -25,7 +25,7 @@
         {% if est_mandat %}<td>{% if d.date_fin < today %}{% badge_etat "Expiré" %}{% else %}{% badge_etat "En cours" %}{% endif %}</td>{% endif %}
         <td><div class="tableau__actions">
           <a class="lien-seul" href="{% url type.modifier d.pk %}" aria-label="Modifier le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Modifier</a>
-          {% if not est_mandat %}<a class="lien-seul" href="{% url 'transform_projet_mandat_en_mandat' d.pk %}" aria-label="Transformer en mandat (projet N° {{ d.numero_projet_mandat }})">Transformer en mandat</a>{% endif %}
+          {% if peut_ecrire and not est_mandat %}<a class="lien-seul" href="{% url 'transform_projet_mandat_en_mandat' d.pk %}" aria-label="Transformer en mandat (projet N° {{ d.numero_projet_mandat }})">Transformer en mandat</a>{% endif %}
           {% if peut_supprimer %}<a class="lien-seul" href="{% url type.supprimer d.pk %}" aria-label="Supprimer le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>
@@ -39,8 +39,8 @@
 {% else %}
 <div class="carte">
   <p><strong>{{ type.vide }}</strong></p>
-  <p>Commençons simplement : vous pourrez compléter les informations progressivement.</p>
-  <div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter mon premier mandat{% else %}Ajouter mon premier projet{% endif %}</a></div>
+  {% if peut_ecrire %}<p>Commençons simplement : vous pourrez compléter les informations progressivement.</p>
+  <div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter mon premier mandat{% else %}Ajouter mon premier projet{% endif %}</a></div>{% else %}<p>Rien n'a encore été enregistré ici par l'équipe.</p>{% endif %}
 </div>
 {% endif %}
 {% endblock %}
