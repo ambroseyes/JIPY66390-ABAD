@@ -22,7 +22,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun type de comptabilité pour le moment.</strong></p><p>Créez le premier type pour commencer.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_typCpt_comptable' %}">Ajouter mon premier type</a></div></div>
+{% url 'add_typCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun type de comptabilité pour le moment." conseil="Créez le premier type pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier type" %}
 {% endif %}
 {% endblock %}

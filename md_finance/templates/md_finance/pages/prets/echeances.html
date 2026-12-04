@@ -28,7 +28,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune échéance enregistrée pour ce prêt.</strong></p>
-<div class="actions"><a class="bouton" href="{% url 'ajouter_echeance' pret.pk %}">Ajouter la première échéance</a></div></div>
+{% url 'ajouter_echeance' pret.pk as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune échéance enregistrée pour ce prêt." action_url=etat_vide_url action_libelle="Ajouter la première échéance" %}
 {% endif %}
 {% endblock %}

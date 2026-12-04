@@ -32,6 +32,6 @@
 </div>
 {% include "pagination.html" with page=page %}
 {% else %}
-<div class="carte"><p><strong>Aucun loyer en retard pour le moment.</strong></p><p>Quand un loyer échu n'est pas réglé en totalité, il apparaît ici avec la possibilité de préparer une relance.</p></div>
+{% include "composants/etat_vide.html" with titre="Aucun loyer en retard pour le moment." conseil="Quand un loyer échu n'est pas réglé en totalité, il apparaît ici avec la possibilité de préparer une relance." %}
 {% endif %}
 {% endblock %}

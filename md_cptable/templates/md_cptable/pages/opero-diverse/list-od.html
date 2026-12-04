@@ -29,7 +29,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune opération diverse pour le moment.</strong></p><p>Saisissez la première opération : un compte, un libellé et un montant suffisent.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter ma première opération</a></div></div>
+{% url 'add_ODCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune opération diverse pour le moment." conseil="Saisissez la première opération : un compte, un libellé et un montant suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première opération" %}
 {% endif %}
 {% endblock %}

@@ -26,7 +26,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun extranet pour le moment.</strong></p><p>Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_extranet' %}">Créer mon extranet</a></div></div>
+{% url 'add_extranet' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun extranet pour le moment." conseil="Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer." action_url=etat_vide_url action_libelle="Créer mon extranet" %}
 {% endif %}
 {% endblock %}

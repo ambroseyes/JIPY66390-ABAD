@@ -124,8 +124,8 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 | Messages (`.message`) | existant | `templates/messages_app.html` |
 | Navigation locale (`.nav-locale`) | existant (phase B) | `md_extranet/`, `md_cptable/` : partiels à unifier |
 | Champ de formulaire | existant | `templates/champ_formulaire.html`, `champ_compte_saisie.html` |
-| Formulaire (enveloppe, erreurs, actions) | **à unifier** : 5 partiels | `md_*/templates/md_*/_formulaire_*.html` |
-| État vide | **à unifier** : 22 copies | dans les listes |
+| Formulaire (enveloppe, erreurs, actions) | **VERIFIED** (lot C2) : 1 composant, 5 partiels supprimés ; les formulaires multi-sections des modules locatif, GED, conformité et registre n'utilisent pas encore le composant | `templates/composants/formulaire.html` |
+| État vide | **VERIFIED** (lot C2) : 1 composant, 20 copies converties | `templates/composants/etat_vide.html` |
 | Fil d'Ariane | **à unifier** : 66 copies | dans chaque page |
 | Tableau | existant (défilant, légendé) ; tri et filtres : non fait ; pagination : 4 pages sur 28 | `.tableau`, `templates/pagination.html` |
 | Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
@@ -139,8 +139,14 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - **Vérification** : `tests/test_soumission.py` garde la structure ; le comportement se vérifie dans un navigateur avec `docs/ux/verification/soumission_banc_d_essai.html` (ouvrir le fichier, ou en ligne de commande : Chrome `--headless=new --virtual-time-budget=15000 --dump-dom <fichier>`). Résultat attendu dans le `<pre id="resultats">` : formulaire A `["parti","bloqué","parti"]`, bouton non désactivé, `aria-busy` posé puis retiré après 9 s ; B (opt-out), C (GET) et D (autre onglet) `["parti","parti"]` ; E (validation refusée) `["bloqué","bloqué"]` sans verrou posé.
 - Limite : les tests automatiques ne lancent pas de navigateur (le CI distant n'a jamais démarré, D-GOV-5) ; la vérification du comportement reste manuelle.
 
+### Lot C2 : formulaire et état vide en composants uniques
+- **`composants/etat_vide.html`** : `titre` ; facultatifs `conseil`, `action_url` + `action_libelle`, `action2_url` + `action2_libelle` (bouton secondaire). Sans action : carte d'information seule. 20 copies converties (15 avec action, 5 informatives).
+- **`composants/formulaire.html`** : `form`, `bouton` ; facultatifs `retour_url` (lien « Annuler »), `action`, `multipart`, `legende`, `corps_gabarit`. Il porte le bandeau d'erreurs, le CSRF, `novalidate`, la section par défaut (étiquettes reliées, deux colonnes) et les actions. `corps_gabarit` remplace la section par défaut quand un formulaire a plusieurs sections (le prêt : `md_finance/_corps_pret.html`). 21 formulaires convertis, 5 partiels supprimés.
+- **Zéro changement visuel, prouvé** : `docs/ux/verification/rendu_pages.py` rend 56 pages (15 listes vides, une liste d'échéances vide et 40 pages de formulaire : ajout, modification, ajout refusé, modification refusée) en HTML normalisé. Lancé avant et après : `diff -r avant apres` est **vide**. Procédure : lancer le script sur un `git worktree` du commit de base, puis sur le commit à vérifier.
+- **Régression attrapée par cette preuve** : mon premier commentaire d'en-tête du composant tenait sur plusieurs lignes ; Django ne reconnaît `{# … #}` que sur une seule ligne, le texte s'affichait donc dans les pages. Corrigé par `{% comment %}` et gardé par un test qui parcourt tous les gabarits.
+- Limite : la preuve compare le HTML, pas le rendu dans un navigateur ; le CSS n'a pas changé.
+
 ### Lots suivants (proposés)
-- **C2** : formulaire et état vide en composants uniques (zéro changement visuel, prouvé par l'égalité du HTML rendu avant et après).
 - **C3** : fil d'Ariane en composant (avec `aria-current` sur la page courante) et navigation locale unique.
 - **C4** : tableaux (pagination partout, tri, filtres) ; chaque ajout touche les vues et demande leurs propres tests.
 - **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.

@@ -24,6 +24,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun propriétaire n'est rattaché à l'extranet pour le moment.</strong></p></div>
+{% include "composants/etat_vide.html" with titre="Aucun propriétaire n'est rattaché à l'extranet pour le moment." %}
 {% endif %}
 {% endblock %}

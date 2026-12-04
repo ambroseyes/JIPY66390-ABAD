@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Modifier l'extranet</h1>
 {% url 'update_extranet' extranet.id as action_formulaire %}
-{% include "md_extranet/_formulaire_extranet.html" with action=action_formulaire bouton="Enregistrer les modifications" %}
+{% url 'list_extranet' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_formulaire bouton="Enregistrer les modifications" retour_url=retour_formulaire legende="L'extranet" multipart=True %}
 {% endblock %}

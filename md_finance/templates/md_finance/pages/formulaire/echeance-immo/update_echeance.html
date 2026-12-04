@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Modifier l'échéance n°{{ echeance.numero_echeance }} du prêt {{ echeance.pret_immo.code }}</h1>
 {% url 'update_echeance_immo' echeance.pret_immo_id echeance.pk as action_echeance %}
-{% include "md_finance/_formulaire_echeance.html" with action=action_echeance bouton="Enregistrer les modifications" pret=echeance.pret_immo %}
+{% url 'list_echeances' echeance.pret_immo_id as retour_formulaire %}{% include "composants/formulaire.html" with form=form_echeance action=action_echeance bouton="Enregistrer les modifications" retour_url=retour_formulaire legende="L'échéance" %}
 {% endblock %}

@@ -3,12 +3,5 @@
 {% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'list_prets' %}">Prêts</a></li><li>Simuler un prêt</li></ol></nav>{% endblock %}
 {% block content %}
 <h1>Simuler un prêt</h1>
-<form method="post" action="{% url 'index_md_finance' %}" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte">
-    <legend>Le prêt à simuler</legend>
-    <div class="deux-colonnes">{% for field in form %}{% include "champ_formulaire.html" with field=field %}{% endfor %}</div>
-  </fieldset>
-  <div class="actions"><button class="bouton" type="submit">Calculer</button></div>
-</form>
+{% url 'index_md_finance' as action_calculette %}{% include "composants/formulaire.html" with form=form action=action_calculette bouton="Calculer" legende="Le prêt à simuler" %}
 {% endblock %}

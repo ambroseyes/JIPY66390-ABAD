@@ -30,7 +30,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun prêt enregistré pour le moment.</strong></p>
-<div class="actions"><a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter mon premier prêt</a></div></div>
+{% url 'ajouter_pret_md_finance' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun prêt enregistré pour le moment." action_url=etat_vide_url action_libelle="Ajouter mon premier prêt" %}
 {% endif %}
 {% endblock %}

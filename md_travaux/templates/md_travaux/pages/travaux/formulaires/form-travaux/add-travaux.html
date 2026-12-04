@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Ajouter un dossier de travaux</h1>
 {% url 'add_dossier_travaux' as action_ajout %}
-{% include "md_travaux/_formulaire_travaux.html" with action=action_ajout bouton="Enregistrer" %}
+{% url 'liste_dossier_travaux' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_ajout bouton="Enregistrer" retour_url=retour_formulaire legende="Le dossier" multipart=True %}
 {% endblock %}

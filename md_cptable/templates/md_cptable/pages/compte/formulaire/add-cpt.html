@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Ajouter un compte comptable</h1>
 {% url 'add_cpt_comptable' as action_formulaire %}
-{% include "md_cptable/_formulaire_cptable.html" with action=action_formulaire bouton="Enregistrer" retour="list_cpt_comptable" legende="Nouvelle fiche" %}
+{% url 'list_cpt_comptable' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_formulaire bouton="Enregistrer" retour_url=retour_formulaire legende="Nouvelle fiche" %}
 {% endblock %}
