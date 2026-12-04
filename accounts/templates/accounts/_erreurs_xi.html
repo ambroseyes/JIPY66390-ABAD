@@ -1,0 +1,10 @@
+{# Messages du serveur et récapitulatif des erreurs d'un formulaire d'inscription. #}
+<div class="xi-alerte">
+    {% include "messages_app.html" %}
+    {% if form.errors %}<div class="message message--error" role="alert">
+        <ul>
+            {% for erreur in form.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
+            {% for field in form %}{% if field.errors %}<li><b>{{ field.label }} :</b> {{ field.errors|first }}</li>{% endif %}{% endfor %}
+        </ul>
+    </div>{% endif %}
+</div>

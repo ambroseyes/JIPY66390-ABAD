@@ -91,13 +91,15 @@ img { max-width: 100%; height: auto; }
 /* Seconde barre : les écrans du groupe d'activité courant */
 .sous-navigation { background: var(--couleur-surface); border-bottom: 1px solid var(--couleur-bordure); }
 .sous-navigation__interieur { max-width: var(--largeur-contenu); margin: 0 auto; padding: 0 var(--espace-4); }
-.sous-navigation ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-1); }
-.sous-navigation a {
+.sous-navigation ul, .nav-locale ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-1); }
+.sous-navigation a, .nav-locale a {
   display: inline-flex; align-items: center; min-height: var(--cible-min); padding: 0 var(--espace-3); color: var(--couleur-primaire);
   text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent;
 }
-.sous-navigation a:hover { color: var(--couleur-primaire-survol); background: var(--couleur-fond); }
-.sous-navigation a[aria-current="page"] { font-weight: 700; border-bottom-color: var(--couleur-primaire); }
+.sous-navigation a:hover, .nav-locale a:hover { color: var(--couleur-primaire-survol); background: var(--couleur-fond); }
+.sous-navigation a[aria-current="page"], .nav-locale a[aria-current="page"] { font-weight: 700; border-bottom-color: var(--couleur-primaire); }
+/* Navigation locale d'un module : les écrans du module, dans le contenu (même style que la seconde barre) */
+.nav-locale { margin: 0 0 var(--espace-4); border-bottom: 1px solid var(--couleur-bordure); }
 
 /* Contenu */
 .contenu { max-width: var(--largeur-contenu); margin: 0 auto; padding: var(--espace-5) var(--espace-4) var(--espace-6); }
@@ -211,9 +213,17 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .indicateur__libelle { font-weight: 600; }
 .indicateur__detail { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
 
+/* Envoi en cours (soumission.js) : le bouton reste actif mais indique l'attente ; la rotation est coupée par prefers-reduced-motion */
+[aria-busy="true"] { cursor: progress; }
+.bouton[aria-busy="true"]::after {
+  content: ""; width: 0.9em; height: 0.9em; margin-left: var(--espace-2); border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: rotation-attente 0.8s linear infinite;
+}
+@keyframes rotation-attente { to { transform: rotate(360deg); } }
+
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
-  .recherche-globale { flex: 1 1 100%; }
+  .recherche-globale { flex: 1 1 100%; min-width: 0; } /* sans cela le bouton sort de l'écran à 320 px */
   .indicateurs { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
   .contenu { padding: var(--espace-4) var(--espace-3) var(--espace-5); }
   .ligne .bouton { width: 100%; }

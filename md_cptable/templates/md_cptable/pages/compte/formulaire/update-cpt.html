@@ -1,40 +1,8 @@
-{% extends 'base_cptable.html' %}
-{% load widget_tweaks %}
-
-
-{% block title %}
-      MODIFIER DES COMPTES COMPTABLES
-{% endblock %}
-
-
+{% extends "base_app.html" %}
+{% block titre %}Modifier le compte comptable{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li><a class="lien-seul" href="{% url 'list_cpt_comptable' %}">Comptes comptables</a></li><li>Modifier</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    <h1 class="text-center">MODIFIER DES COMPTES COMPTABLES</h1>
-    <div class="col-md-4"></div>
-    <div class="col-md-4">
-        {% include 'messages.html' %}
-        
-        {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
-            <form action="{% url 'update_cpt_comptable' cpt.id %}" method="POST">
-                {% csrf_token %}
-                {% for field in form %}
-                <div class="form-group {% if field.errors %}has-error{% endif %}">
-                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
-                    {% render_field field class="form-control" %}
-                    <div class="invalid-feedback">{{ field.errors|first }}</div>
-                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
-                </div>
-                {% endfor %}
-                <div class="wrapper-login-btn">
-                    <button type="submit" class="btn btn-success btn-sm">Modifier</button>
-                    <a href="{% url 'list_cpt_comptable' %}" class="btn btn-link">Annuler</a>
-                </div>
-            </form>
-        {% endwith %}
-    </div>
-    <div class="col-md-4"></div>
-</div>
+<h1>Modifier le compte comptable</h1>
+{% url 'update_cpt_comptable' cpt.id as action_formulaire %}
+{% include "md_cptable/_formulaire_cptable.html" with action=action_formulaire bouton="Enregistrer les modifications" retour="list_cpt_comptable" legende="La fiche" %}
 {% endblock %}
-
-
-

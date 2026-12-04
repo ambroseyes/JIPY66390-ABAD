@@ -2,6 +2,7 @@ from django import forms
 from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_reg.forms import appliquer_les_styles
 from md_cptable.controle_montants import lire_montant_strictement_positif
 from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE
 
@@ -15,6 +16,10 @@ class ClasseComptableForm(PerAccountUniqueMixin, forms.ModelForm):
     class Meta:
         model = FICHE_CLASSE_COMPTABLE
         fields = ['designation',]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        appliquer_les_styles(self)
 
 
 class CompteComptableForm(PerAccountUniqueMixin, forms.ModelForm):
@@ -31,6 +36,7 @@ class CompteComptableForm(PerAccountUniqueMixin, forms.ModelForm):
             FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(user)) if user is not None
             else FICHE_CLASSE_COMPTABLE.objects.none()
         )
+        appliquer_les_styles(self)
 
 
 class TypeComptableForm(PerAccountUniqueMixin, forms.ModelForm):
@@ -41,6 +47,10 @@ class TypeComptableForm(PerAccountUniqueMixin, forms.ModelForm):
         model = FICHE_TYPE_COMPTABILITE
         fields = ['designation',]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        appliquer_les_styles(self)
+
 
 class JournalComptableForm(PerAccountUniqueMixin, forms.ModelForm):
     per_account_unique = ('code', 'designation')
@@ -49,6 +59,10 @@ class JournalComptableForm(PerAccountUniqueMixin, forms.ModelForm):
     class Meta:
         model = FICHE_JOURNAL_COMPTABLE
         fields = ['code', 'designation',]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        appliquer_les_styles(self)
 
 
 class PaiementBancaireAPIForm(forms.ModelForm):
@@ -68,6 +82,7 @@ class PaiementBancaireAPIForm(forms.ModelForm):
             field = self.fields['cle_privee']
             field.required = False
             field.help_text = "Une clé est enregistrée. Laissez vide pour la conserver, ou saisissez-en une nouvelle."
+        appliquer_les_styles(self)
 
     def clean_cle_privee(self):
         valeur = self.cleaned_data.get('cle_privee', '')
@@ -98,6 +113,7 @@ class OperationDiverseForm(forms.ModelForm):
 
     class Meta:
         model = OPERATION_DIVERSE
+        labels = {'compte_cptable': 'Compte comptable'}
         fields = [
                     'compte_cptable', 'proprio', 'module',
                     'journal', 'ref_piece', 'libelle', 'debit',
@@ -130,6 +146,7 @@ class OperationDiverseForm(forms.ModelForm):
         }
         for name, queryset in mine.items():
             self.fields[name].queryset = queryset if user is not None else queryset.none()
+        appliquer_les_styles(self)
 
 
 

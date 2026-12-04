@@ -1,58 +1,28 @@
-{% extends 'base_cptable.html' %}
-
-
-{% block title %}
-      LISTE DES TYPES DE COMPTABILITÉ    
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}Types de comptabilité{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>Types de comptabilité</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    <h1 class="text-center">LISTE DES TYPES DE COMPTABILITÉ</h1>
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        <a class="btn btn-primary btn-sm" 
-            href="{% url 'add_typCpt_comptable' %}">
-            Ajouter
-        </a>
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Désignation</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for typCptable in typCptables %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ typCptable.designation }}</td>
-                    <td>
-                        <a href="{% url 'update_typCpt_comptable' typCptable.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_typCpt_comptable' typCptable.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="2">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>Types de comptabilité</h1>
+{% include "md_cptable/_navigation_comptabilite.html" with ecran="types" %}
+<div class="actions"><a class="bouton" href="{% url 'add_typCpt_comptable' %}">Ajouter un type de comptabilité</a></div>
+{% if typCptables %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : types de comptabilité">
+  <table class="tableau">
+    <caption class="visuellement-cache">Types de comptabilité de l'agence</caption>
+    <thead><tr><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for typCptable in typCptables %}
+      <tr>
+        <th scope="row">{{ typCptable.designation }}</th>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_typCpt_comptable' typCptable.id %}" aria-label="Détail : {{ typCptable }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_typCpt_comptable' typCptable.id %}" aria-label="Supprimer : {{ typCptable }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucun type de comptabilité pour le moment.</strong></p><p>Créez le premier type pour commencer.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_typCpt_comptable' %}">Ajouter mon premier type</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-

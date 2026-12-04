@@ -18,6 +18,8 @@ from django.utils import timezone
 STATUT_REGLEE, STATUT_EN_RETARD, STATUT_A_VENIR = "Réglée", "En retard", "À venir"
 
 
+NAV_PRETS = "prets"
+
 def _prets_de_l_agence(request):
     return FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
 
@@ -56,6 +58,7 @@ def list_echeances(request, pret_id):
 def index_md_finance(request):
     context = {}
     context['form'] = CalculPretForm()
+    context['nav_actif'] = NAV_PRETS
     return render(request, 'md_finance/pages/index.html', context)
 
 class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
@@ -65,6 +68,7 @@ class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
         self.context['form_pret'] = self.form_pret(user=request.user)
         
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -80,6 +84,7 @@ class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
             return redirect('list_prets')
 
         self.context['form_pret'] = form_pret
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -105,6 +110,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['form_pret'] = self.form_pret(instance=self.pret, user=request.user)
         self.context['pret'] = self.pret
         
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -121,6 +127,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['pret'] = self.pret
 
         self.context['form_pret'] = form_pret
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -178,6 +185,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['form_echeance'] = self.form_echeance(pret=self.pret)
         self.context['pret'] = self.pret
         
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -195,6 +203,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
         self.context['pret'] = self.pret  # le gabarit construit l'action du formulaire avec le prêt
         self.context['form_echeance'] = form_echeance
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -222,6 +231,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['form_echeance'] = self.form_echeance(instance=self.echeance, user=request.user)
         self.context['echeance'] = self.echeance
         
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 
@@ -238,6 +248,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['echeance'] = self.echeance
 
         self.context['form_echeance'] = form_echeance
+        self.context['nav_actif'] = NAV_PRETS
         return render(request, self.template_name, self.context)
 
 

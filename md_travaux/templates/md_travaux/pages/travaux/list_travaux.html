@@ -1,73 +1,31 @@
-{% extends 'base_travaux.html' %}
-
-
-{% block title %}
-      LISTE DES DOSSIERS TRAVAUX 
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}Dossiers de travaux{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_TRAVAUX' %}">Travaux</a></li><li>Dossiers de travaux</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    <h1 class="text-center">LISTE DES DOSSIERS TRAVAUX </h1>
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        
-        {% if extranets %}
-            
-        {% else %}
-            <a class="btn btn-primary btn-sm" 
-                href="{% url 'add_dossier_travaux' %}">
-                Ajouter
-            </a>
-        {% endif %}
-            
-        
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Réference travaux</th>
-                <th scope="col">Désignation</th>
-                <th scope="col">Date de début</th>
-                <th scope="col">Date de fin</th>
-                <th scope="col">Statut</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for travo in travaux %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ travo.reference_travaux }}</td>
-                    <td>{{ travo.designation }}</td>
-                    <td>{{ travo.date_deb }}</td>
-                    <td>{{ travo.date_fin }}</td>
-                    <td>{{ travo.statut }}</td>
-                    <td>
-                        <a href="{% url 'update_dossier_travaux' travo.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_dossier_travaux' travo.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="7">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>Dossiers de travaux</h1>
+<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a></div>
+{% if travaux %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des dossiers de travaux">
+  <table class="tableau">
+    <caption class="visuellement-cache">Dossiers de travaux de l'agence</caption>
+    <thead><tr><th scope="col">Référence</th><th scope="col">Désignation</th><th scope="col">Début</th><th scope="col">Fin</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for travo in travaux %}
+      <tr>
+        <th scope="row">{{ travo.reference_travaux }}</th>
+        <td>{{ travo.designation }}</td>
+        <td>{{ travo.date_deb|date:"d/m/Y"|default:"—" }}</td>
+        <td>{{ travo.date_fin|date:"d/m/Y"|default:"—" }}</td>
+        <td>{{ travo.statut|default:"—" }}</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_dossier_travaux' travo.id %}" aria-label="Détail du dossier {{ travo.reference_travaux }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_dossier_travaux' travo.id %}" aria-label="Supprimer le dossier {{ travo.reference_travaux }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucun dossier de travaux pour le moment.</strong></p><p>Ajoutez le premier : une référence et une désignation suffisent pour commencer.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter mon premier dossier</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-

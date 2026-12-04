@@ -11,11 +11,13 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.scope import utilisateurs_du_perimetre
 from django.http import Http404
 
+NAV_TRAVAUX = "travaux"
+
 
 
 @login_required(login_url="accounts_login")
 def index_travaux(request):
-    return render(request, "md_travaux/index.html")
+    return render(request, "md_travaux/index.html", {"nav_actif": NAV_TRAVAUX})
 
 
 #========================================================================================
@@ -26,6 +28,7 @@ class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         return render(request, self.template_name, self.context)
 
@@ -38,6 +41,7 @@ class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
@@ -53,6 +57,7 @@ class CreateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Dossier travaux crée avec success")
             return redirect("liste_dossier_travaux")
 
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
@@ -77,6 +82,7 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
 
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = self.form(instance=self.d_travo, user=request.user)
         return render(request, self.template_name, self.context)
     
@@ -90,6 +96,7 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Dossier travaux modifier avec success")
             return redirect("liste_dossier_travaux")
 
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
@@ -131,6 +138,7 @@ class ListDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_travaux/pages/travaux/list_travaux.html"
 
     def get(self, request, *args, **kwoargs):
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['travaux'] = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         return render(request, self.template_name, self.context)
 
@@ -143,6 +151,7 @@ class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
 
 
     def get(self, request, *args, **kwargs):
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = self.form(user=request.user)
         return render(request, self.template_name, self.context)
 
@@ -158,6 +167,7 @@ class CreateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Dossier travaux crée avec success")
             return redirect("liste_dossier_travaux")
 
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
@@ -182,6 +192,7 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, id, *args, **kwargs):
         self.d_travo = self.get_model(request, id)
 
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = self.form(instance=self.d_travo, user=request.user)
         return render(request, self.template_name, self.context)
     
@@ -195,6 +206,7 @@ class UpdateDemandeDevis(TemplateResponseMixin, LoginRequiredMixin, View):
             messages.success(request, "Dossier travaux modifier avec success")
             return redirect("liste_dossier_travaux")
 
+        self.context['nav_actif'] = NAV_TRAVAUX
         self.context['form'] = form
         return render(request, self.template_name, self.context)
 
