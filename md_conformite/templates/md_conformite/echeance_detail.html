@@ -67,7 +67,7 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune pièce jointe pour le moment.</strong></p></div>
+{% include "composants/etat_vide.html" with titre="Aucune pièce jointe pour le moment." %}
 {% endif %}
 
 <h3>Ajouter une pièce</h3>

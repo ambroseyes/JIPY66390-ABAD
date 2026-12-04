@@ -22,7 +22,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucune classe comptable pour le moment.</strong></p><p>Créez la première : une désignation suffit pour commencer.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_classe_comptable' %}">Ajouter ma première classe</a></div></div>
+{% url 'add_classe_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune classe comptable pour le moment." conseil="Créez la première : une désignation suffit pour commencer." action_url=etat_vide_url action_libelle="Ajouter ma première classe" %}
 {% endif %}
 {% endblock %}

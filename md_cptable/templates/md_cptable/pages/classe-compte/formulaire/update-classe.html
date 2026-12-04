@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Modifier la classe comptable</h1>
 {% url 'update_classe_comptable' classe.id as action_formulaire %}
-{% include "md_cptable/_formulaire_cptable.html" with action=action_formulaire bouton="Enregistrer les modifications" retour="list_classe_comptable" legende="La fiche" %}
+{% url 'list_classe_comptable' as retour_formulaire %}{% include "composants/formulaire.html" with form=form action=action_formulaire bouton="Enregistrer les modifications" retour_url=retour_formulaire legende="La fiche" %}
 {% endblock %}

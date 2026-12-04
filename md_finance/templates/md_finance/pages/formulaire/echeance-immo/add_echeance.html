@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Ajouter une échéance au prêt {{ pret.designation }}</h1>
 {% url 'ajouter_echeance' pret.pk as action_echeance %}
-{% include "md_finance/_formulaire_echeance.html" with action=action_echeance bouton="Enregistrer" %}
+{% url 'list_echeances' pret.pk as retour_formulaire %}{% include "composants/formulaire.html" with form=form_echeance action=action_echeance bouton="Enregistrer" retour_url=retour_formulaire legende="L'échéance" %}
 {% endblock %}

@@ -1,0 +1,22 @@
+{# Corps du formulaire d'un prêt : deux sections visibles (les onglets d'origine cachaient les erreurs). Passé au composant formulaire par `corps_gabarit`. #}
+  <fieldset class="carte">
+    <legend>Le prêt</legend>
+    <div class="deux-colonnes">
+      {% include "champ_formulaire.html" with field=form.proprio %}
+      {% include "champ_formulaire.html" with field=form.code %}
+      {% include "champ_formulaire.html" with field=form.designation %}
+      {% include "champ_formulaire.html" with field=form.montant %}
+      {% include "champ_formulaire.html" with field=form.date_pret %}
+      {% include "champ_formulaire.html" with field=form.taux_interet %}
+      {% include "champ_formulaire.html" with field=form.duree_pret %}
+    </div>
+  </fieldset>
+  <fieldset class="carte">
+    <legend>Comptabilisation</legend>
+    <div class="deux-colonnes">
+      {% include "champ_formulaire.html" with field=form.cpt_comptable_capital %}
+      {% include "champ_formulaire.html" with field=form.cpt_comptable_interet %}
+      {% include "champ_formulaire.html" with field=form.cpt_comptable_frais %}
+      {% include "champ_formulaire.html" with field=form.cpt_comptable_assur_empr %}
+    </div>
+  </fieldset>

@@ -1,0 +1,3 @@
+{# État vide d'une liste : ce que l'utilisateur peut faire pour commencer. `titre` ; facultatifs : `conseil`, `action_url` + `action_libelle` (bouton principal), `action2_url` + `action2_libelle` (bouton secondaire). Sans action : carte d'information seule. #}
+<div class="carte"><p><strong>{{ titre }}</strong></p>{% if conseil %}<p>{{ conseil }}</p>{% endif %}
+{% if action_url %}<div class="actions"><a class="bouton" href="{{ action_url }}">{{ action_libelle }}</a>{% if action2_url %} <a class="bouton bouton--secondaire" href="{{ action2_url }}">{{ action2_libelle }}</a>{% endif %}</div>{% endif %}</div>

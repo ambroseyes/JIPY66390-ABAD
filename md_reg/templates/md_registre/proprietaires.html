@@ -13,6 +13,6 @@
   </table>
 </div>
 {% else %}
-<div class="carte"><p><strong>Aucun propriétaire enregistré pour le moment.</strong></p><p>Il en faut au moins un pour créer un mandat.</p></div>
+{% include "composants/etat_vide.html" with titre="Aucun propriétaire enregistré pour le moment." conseil="Il en faut au moins un pour créer un mandat." %}
 {% endif %}
 {% endblock %}

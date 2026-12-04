@@ -26,7 +26,6 @@
 </div>
 {% include "pagination.html" with page=documents %}
 {% else %}
-<div class="carte"><p><strong>Aucun document enregistré pour le moment.</strong></p><p>Commençons simplement : vous pourrez les classer ensuite.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter mon premier document</a></div></div>
+{% url 'add_docGD' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun document enregistré pour le moment." conseil="Commençons simplement : vous pourrez les classer ensuite." action_url=etat_vide_url action_libelle="Ajouter mon premier document" %}
 {% endif %}
 {% endblock %}

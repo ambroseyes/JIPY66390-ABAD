@@ -26,7 +26,6 @@
 </div>
 {% include "pagination.html" with page=locataires %}
 {% else %}
-<div class="carte"><p><strong>Aucun locataire enregistré pour le moment.</strong></p><p>Ajoutez le premier : seul son nom est obligatoire.</p>
-<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter mon premier locataire</a></div></div>
+{% url 'add_locataire' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun locataire enregistré pour le moment." conseil="Ajoutez le premier : seul son nom est obligatoire." action_url=etat_vide_url action_libelle="Ajouter mon premier locataire" %}
 {% endif %}
 {% endblock %}
