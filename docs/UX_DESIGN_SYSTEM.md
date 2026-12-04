@@ -64,7 +64,7 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 | Extranet | 5 + 2 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Finance | 4 + 1 page vide | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Comptabilité | 19 + 2 partiels | **VERIFIED** (2026-12-04) : tests de caractérisation écrits d'abord, puis migration ; captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
-| Comptes | 11 | READY en dernier (pages d'avant connexion, ~4 200 lignes de CSS en 9 feuilles) |
+| Comptes (pages d'accès) | 9 + 4 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px (client anonyme). Identité « xi » conservée (décision du 2026-12-04). Pas DONE : mêmes limites que travaux. **Bloquant de mise en production : voir ci-dessous.** |
 
 ### Travaux : ce qui a changé
 - `base_travaux.html` supprimée ; les 4 gabarits étendent `base_app.html` et la rubrique « Travaux » est repérée (`nav_actif`).
@@ -95,8 +95,19 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 - La clé privée d'une API reste en écriture seule : jamais affichée (testé sur la liste, l'ajout et la modification).
 - Les pages du grand livre (déjà sur Sérénité) n'affichent pas encore la navigation locale : à harmoniser.
 
+### Comptes (pages d'accès) : ce qui a changé
+- **Identité conservée** : bandeau vert, fond menthe, carte blanche, boutons verts et rouges (feuille `xxl-ancien.css`, tests de contraste inchangés). Seule la structure change.
+- La base `base_accounts.html` ne charge plus qu'**une feuille** (au lieu d'environ 20), ni Bootstrap, ni jQuery, ni Font Awesome, ni ressource externe (plus de polices Google, de CDN ni de `@import` distant) ; elle a maintenant un `doctype`. Les icônes des réseaux sont des liens texte.
+- Les **4 pages de mot de passe oublié** (exports Figma, autre identité) adoptent la carte de la connexion. Retirés : le faux numéro de support « 06 65 65 45 » et une faute de frappe (« exellence »).
+- Un composant de champ partagé (`_champ_xi.html`, `_case_xi.html`) remplace des dizaines de blocs répétés : les 3 inscriptions passent de 408 à 121 lignes. L'astérisque « obligatoire » vient du CSS ; les étiquettes restent du texte simple.
+- La fenêtre « Détails » du choix de compte est un `<dialog>` natif (Échap et bouton « Fermer »), avec un script sans bibliothèque.
+- Messages et erreurs réutilisent le composant `message` de l'application.
+- **Bloquant de mise en production** : le texte de la fenêtre « Détails » est un **« Lorem ipsum »** présenté comme « Conditions générales d'utilisation », identique pour les trois types de compte. Il a été repris tel quel (rien n'est inventé) : il faut fournir les vraies conditions générales.
+- À décider : les 4 liens du pied de page pointent vers les pages d'accueil de Facebook, Twitter, LinkedIn et Instagram (pas vers les comptes de l'entreprise).
+- Non traité (phase F) : les feuilles `accounts/static/css/*.css` (~11 600 lignes) ne sont plus chargées par ces pages mais restent sur le disque ; `reinitialisation-du-mot-de-passe.html`, `send-login.html` et la page d'atterrissage les utilisent peut-être encore.
+
 ### Garde-fous
-`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_cptable.py`, `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
+`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_comptes.py`, `tests/test_migration_cptable.py`, `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
 
 ### Limites connues, non traitées
 - Les URL « demandes de devis » (`/demandes-devis/…`) réutilisent les vues des dossiers de travaux : mêmes écrans sous deux adresses. Décision métier à prendre.
