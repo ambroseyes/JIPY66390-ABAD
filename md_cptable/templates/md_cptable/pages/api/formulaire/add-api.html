@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Ajouter une API de paiement bancaire{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li><a class="lien-seul" href="{% url 'list_APIs' %}">APIs de paiement bancaire</a></li><li>Ajouter</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" etape2="APIs de paiement bancaire" url2="list_APIs" %}Ajouter{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Ajouter une API de paiement bancaire</h1>
 {% url 'add_APIs' as action_formulaire %}

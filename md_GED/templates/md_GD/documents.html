@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Documents{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li>Liste</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" %}Liste{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Documents</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">Ajouter un document</a></div>

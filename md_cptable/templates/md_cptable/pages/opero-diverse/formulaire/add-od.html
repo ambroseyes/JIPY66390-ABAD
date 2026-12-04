@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Ajouter une opération diverse{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li><a class="lien-seul" href="{% url 'list_ODCpt_comptable' %}">Opérations diverses</a></li><li>Ajouter</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" etape2="Opérations diverses" url2="list_ODCpt_comptable" %}Ajouter{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Ajouter une opération diverse</h1>
 {% url 'add_ODCpt_comptable' as action_formulaire %}

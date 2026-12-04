@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Échéances de conformité{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Échéances de conformité</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane %}Échéances de conformité{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Échéances de conformité</h1>
 <p>Ces échéances sont <strong>saisies à la main</strong> par votre équipe. L'outil les suit mais <strong>ne vérifie aucune règle légale</strong> et n'affirme jamais qu'une obligation est remplie : « Fait » veut seulement dire que quelqu'un a marqué cette échéance comme faite.</p>

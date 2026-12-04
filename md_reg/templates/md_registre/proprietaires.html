@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Propriétaires{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_reg' %}">Mandats</a></li><li>Propriétaires</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" %}Propriétaires{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Propriétaires</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>

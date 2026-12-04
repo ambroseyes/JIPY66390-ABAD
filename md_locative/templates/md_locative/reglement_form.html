@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Enregistrer un règlement{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'liste_baux' %}">Baux</a></li><li><a class="lien-seul" href="{% url 'liste_loyers' echeance.bail_id %}">Loyers de {{ echeance.bail.designation }}</a></li><li>Règlement</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" etape2="Loyers de "|add:echeance.bail.designation url2="liste_loyers" arg2=echeance.bail_id %}Règlement{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Enregistrer un règlement</h1>
 <p>Échéance n°{{ echeance.numero }} du {{ echeance.date_echeance|date:"d/m/Y" }} · dû {{ echeance.montant }} € · déjà réglé {{ echeance.montant_regle }} € · <strong>reste à payer {{ echeance.reste_a_payer }} €</strong></p>

@@ -1,0 +1,3 @@
+<nav class="nav-locale" aria-label="{{ libelle }}"><ul>
+{% for entree in entrees %}  <li><a{% if entree.actif %} aria-current="page"{% endif %} href="{{ entree.url }}">{{ entree.libelle }}</a></li>
+{% endfor %}</ul></nav>

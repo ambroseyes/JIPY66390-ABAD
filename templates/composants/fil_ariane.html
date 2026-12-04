@@ -1,0 +1,1 @@
+<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{{ accueil_url }}">Accueil</a></li>{% for libelle, url in etapes %}<li><a class="lien-seul" href="{{ url }}">{{ libelle }}</a></li>{% endfor %}<li aria-current="page">{{ courant }}</li></ol></nav>

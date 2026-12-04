@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Modifier l'échéance{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'list_prets' %}">Prêts</a></li><li><a class="lien-seul" href="{% url 'list_echeances' echeance.pret_immo_id %}">Échéances du prêt {{ echeance.pret_immo.code }}</a></li><li>Modifier</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Prêts" url1="list_prets" etape2="Échéances du prêt "|add:echeance.pret_immo.code url2="list_echeances" arg2=echeance.pret_immo_id %}Modifier{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Modifier l'échéance n°{{ echeance.numero_echeance }} du prêt {{ echeance.pret_immo.code }}</h1>
 {% url 'update_echeance_immo' echeance.pret_immo_id echeance.pk as action_echeance %}

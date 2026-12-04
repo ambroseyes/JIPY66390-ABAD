@@ -1,6 +1,7 @@
 {% extends "base_app.html" %}
+{% load composants %}
 {% block titre %}Classeurs{% endblock %}
-{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_GED' %}">Documents</a></li><li>Classeurs</li></ol></nav>{% endblock %}
+{% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" %}Classeurs{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Classeurs</h1>
 <div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>
