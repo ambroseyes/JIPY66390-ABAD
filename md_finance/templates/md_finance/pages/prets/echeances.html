@@ -6,8 +6,8 @@
 <h1>Échéances du prêt {{ pret.code }}</h1>
 <p>{{ pret.designation }} · {{ pret.montant }} €</p>
 <div class="actions">
-  <a class="bouton" href="{% url 'ajouter_echeance' pret.pk %}">Ajouter une échéance</a>
-  <a class="bouton bouton--secondaire" href="{% url 'update_pret_immo' pret.pk %}">Modifier le prêt</a>
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'ajouter_echeance' pret.pk %}">Ajouter une échéance</a>
+  <a class="bouton bouton--secondaire" href="{% url 'update_pret_immo' pret.pk %}">Modifier le prêt</a>{% endif %}
 </div>
 {% if lignes %}
 <div class="tableau-defilant">

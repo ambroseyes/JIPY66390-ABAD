@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Opérations diverses</h1>
 {% navigation_locale "comptabilite" ecran="od" %}
-<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter une opération diverse</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter une opération diverse</a></div>{% endif %}
 {% if ods or etat_liste.terme %}{% recherche_liste "Rechercher une opération diverse" %}{% endif %}
 {% if ods %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : opérations diverses">

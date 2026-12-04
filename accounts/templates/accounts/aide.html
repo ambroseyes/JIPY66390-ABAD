@@ -8,10 +8,10 @@
 
 <div class="carte">
   <h2>Pour commencer</h2>
-  <p class="etape"><strong>1. Enregistrer un mandat.</strong> <a class="lien-seul" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a></p>
-  <p class="etape"><strong>2. Suivre des travaux.</strong> <a class="lien-seul" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a></p>
-  <p class="etape"><strong>3. Classer vos documents.</strong> <a class="lien-seul" href="{% url 'add_docGD' %}">Ajouter un document</a></p>
-  <p class="etape"><strong>4. Suivre un prêt.</strong> <a class="lien-seul" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt immobilier</a></p>
+  <p class="etape"><strong>1. Enregistrer un mandat.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>{% endif %}</p>
+  <p class="etape"><strong>2. Suivre des travaux.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>{% endif %}</p>
+  <p class="etape"><strong>3. Classer vos documents.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_docGD' %}">Ajouter un document</a>{% endif %}</p>
+  <p class="etape"><strong>4. Suivre un prêt.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt immobilier</a>{% endif %}</p>
 </div>
 
 <div class="carte" style="margin-top: var(--espace-4)">

@@ -4,7 +4,7 @@
 {% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" %}Propriétaires{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Propriétaires</h1>
-<div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>{% endif %}
 {% if proprietaires or etat_liste.terme %}{% recherche_liste "Rechercher un propriétaire" %}{% endif %}
 {% if proprietaires %}
 <div class="tableau-defilant">

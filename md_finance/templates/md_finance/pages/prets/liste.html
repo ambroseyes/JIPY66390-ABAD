@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Prêts</h1>
 <div class="actions">
-  <a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt</a>
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt</a>{% endif %}
   <a class="bouton bouton--secondaire" href="{% url 'index_md_finance' %}">Simuler un prêt</a>
 </div>
 {% if prets or etat_liste.terme %}{% recherche_liste "Rechercher un prêt" %}{% endif %}

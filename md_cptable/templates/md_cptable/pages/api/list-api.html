@@ -5,7 +5,7 @@
 {% block content %}
 <h1>APIs de paiement bancaire</h1>
 {% navigation_locale "comptabilite" ecran="api" %}
-<div class="actions"><a class="bouton" href="{% url 'add_APIs' %}">Ajouter une API de paiement bancaire</a></div>
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_APIs' %}">Ajouter une API de paiement bancaire</a></div>{% endif %}
 {% if api_bancs or etat_liste.terme %}{% recherche_liste "Rechercher une clé publique" %}{% endif %}
 {% if api_bancs %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : apis de paiement bancaire">

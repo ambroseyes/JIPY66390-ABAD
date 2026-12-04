@@ -23,19 +23,31 @@ def rendre(gabarit: str, **contexte) -> str:
 class EtatVideTests(SimpleTestCase):
     def test_it_shows_the_title_the_advice_and_the_main_action(self):
         html = rendre("composants/etat_vide.html", titre="Aucun bail pour le moment.", conseil="Ajoutez le premier.",
-                      action_url="/baux/ajouter", action_libelle="Ajouter mon premier bail")
+                      action_url="/baux/ajouter", action_libelle="Ajouter mon premier bail", peut_ecrire=True)
         self.assertIn('<div class="carte"><p><strong>Aucun bail pour le moment.</strong></p>', html)
         self.assertIn("<p>Ajoutez le premier.</p>", html)
         self.assertIn('<a class="bouton" href="/baux/ajouter">Ajouter mon premier bail</a>', html)
 
+    def test_without_the_write_right_it_shows_a_neutral_statement_and_no_action(self):
+        for droit in ({"peut_ecrire": False}, {}):            # refus par défaut : un droit absent vaut un droit refusé
+            with self.subTest(droit):
+                html = rendre("composants/etat_vide.html", titre="Aucun bail pour le moment.", conseil="Ajoutez le premier.",
+                              action_url="/baux/ajouter", action_libelle="Ajouter mon premier bail", action2_url="/y",
+                              action2_libelle="Voir", **droit)
+                self.assertIn("Aucun bail pour le moment.", html)
+                self.assertNotIn("Ajoutez le premier.", html)
+                self.assertNotIn("/baux/ajouter", html)
+                self.assertNotIn('class="bouton', html)
+                self.assertIn("Rien n'a encore été enregistré ici", html)
+
     def test_the_advice_and_the_second_action_are_optional(self):
-        html = rendre("composants/etat_vide.html", titre="Rien.", action_url="/x", action_libelle="Créer")
+        html = rendre("composants/etat_vide.html", titre="Rien.", action_url="/x", action_libelle="Créer", peut_ecrire=True)
         self.assertEqual(html.count("<p>"), 1)
         self.assertNotIn("bouton--secondaire", html)
 
     def test_a_second_action_is_a_secondary_button(self):
         html = rendre("composants/etat_vide.html", titre="Rien.", action_url="/x", action_libelle="Créer",
-                      action2_url="/y", action2_libelle="Voir les locataires")
+                      action2_url="/y", action2_libelle="Voir les locataires", peut_ecrire=True)
         self.assertIn('<a class="bouton bouton--secondaire" href="/y">Voir les locataires</a>', html)
 
     def test_without_an_action_it_is_an_information_card_only(self):
