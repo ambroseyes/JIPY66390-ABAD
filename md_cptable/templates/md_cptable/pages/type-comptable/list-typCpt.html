@@ -6,11 +6,12 @@
 <h1>Types de comptabilité</h1>
 {% navigation_locale "comptabilite" ecran="types" %}
 <div class="actions"><a class="bouton" href="{% url 'add_typCpt_comptable' %}">Ajouter un type de comptabilité</a></div>
+{% if typCptables or etat_liste.terme %}{% recherche_liste "Rechercher un type de comptabilité" %}{% endif %}
 {% if typCptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : types de comptabilité">
   <table class="tableau">
     <caption class="visuellement-cache">Types de comptabilité de l'agence</caption>
-    <thead><tr><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "designation" "Désignation" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for typCptable in typCptables %}
       <tr>
         <th scope="row">{{ typCptable.designation }}</th>
@@ -23,6 +24,8 @@
   </table>
 </div>
 {% include "pagination.html" with page=typCptables %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_typCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun type de comptabilité pour le moment." conseil="Créez le premier type pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier type" %}
 {% endif %}

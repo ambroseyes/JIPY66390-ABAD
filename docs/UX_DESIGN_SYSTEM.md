@@ -127,7 +127,7 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 | Formulaire (enveloppe, erreurs, actions) | **VERIFIED** (lot C2) : 1 composant, 5 partiels supprimés ; les formulaires multi-sections des modules locatif, GED, conformité et registre n'utilisent pas encore le composant | `templates/composants/formulaire.html` |
 | État vide | **VERIFIED** (lot C2) : 1 composant, 20 copies converties | `templates/composants/etat_vide.html` |
 | Fil d'Ariane | **VERIFIED** (lot C3) : une balise, 66 copies converties, `aria-current` sur la page courante | `{% fil_ariane %}`, `core/templatetags/composants.py` |
-| Tableau | existant (défilant, légendé) ; **pagination : 17 listes sur 28** (lot C4a) ; tri et filtres : non fait | `.tableau`, `core/pagination.py`, `templates/pagination.html` |
+| Tableau | existant (défilant, légendé) ; **pagination : 17 listes sur 28** (lot C4a) ; **tri par colonne et recherche : 12 listes** (lot C4b) | `.tableau`, `core/pagination.py`, `core/listes.py`, `{% en_tete_triable %}`, `{% recherche_liste %}` |
 | Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
 | Badges, menus contextuels, panneaux latéraux, mode sombre | non faits | |
 
@@ -164,7 +164,13 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - `paginer` lit maintenant la taille de page à l'appel (et non à la définition), ce qui permet de la régler dans les tests.
 - **Restent non paginées** : l'échéancier d'un prêt et les loyers d'un bail (une seule feuille par nature), les relevés, le rapprochement et le grand livre (bornés par une période), les résultats de la recherche transversale, les inscriptions de l'extranet. Le tri et les filtres restent à faire : parcourir une liste se fait pour l'instant avec « Page précédente / suivante ».
 
+### Lot C4b : tri par colonne et recherche
+- **Mécanisme commun** (`core/listes.py`) : une liste déclare une `ConfigurationListe` (colonnes triables : clé d'adresse → champ ; champs texte cherchés ; ordre par défaut). Adresse : `?tri=<clé>&sens=asc|desc&q=<texte>` (avec `?page=N`). **12 listes** : travaux, extranets, prêts, 6 listes comptables, mandats et projets, propriétaires, classeurs. Non fait : les échéances de conformité (liste Python triée selon un statut calculé) et les listes bornées par une période.
+- **Balises** : `{% en_tete_triable "cle" "Libellé" %}` (en-tête `aria-sort` sur la colonne active, lien vers le sens opposé, indication « tri croissant/décroissant » pour les lecteurs d'écran, souligné en pointillé), `{% recherche_liste "Rechercher …" %}` (formulaire `role="search"` étiqueté, conserve le tri, bouton « Effacer la recherche » seulement pendant une recherche), `{% lien_page n %}` (les liens de pagination conservent la recherche et le tri). Le formulaire n'apparaît que s'il y a quelque chose à chercher ; une recherche sans résultat affiche « Aucun résultat pour … » et non l'état vide de première utilisation.
+- **Sûreté** : seule une clé **déclarée** choisit le champ trié (jamais un nom venu de l'adresse : `tri=password` est ignoré) ; un sens autre que `desc` vaut `asc` ; le terme est borné à 100 caractères et cherché en `icontains` (Django échappe `%` et `_`) ; la recherche ne voit que les fiches de l'agence. **La clé privée bancaire n'est ni triable ni cherchable** (sa recherche permettrait de la deviner) : un test dédié le garantit, et une contre-épreuve qui l'ajoute aux champs cherchés fait échouer ce test. L'ordre se termine toujours par `pk` (pagination stable).
+- **Preuve** : `tests/test_listes.py` (le mécanisme et les balises) et `tests/test_tri_recherche_listes.py` (une classe par liste : tri dans les deux sens, en-tête annoncé, clé ou sens inconnus ignorés, recherche, aucun résultat, aucune ligne d'une autre agence, formulaire seulement si utile, liens de pagination conservant les paramètres, terme de 5 000 caractères sans erreur). Le rendu de 94 pages ne diffère de la base que par le formulaire de recherche et les liens d'en-tête (0 autre écart). Les captures ont montré deux défauts que les tests ne voyaient pas (deux boutons « Effacer la recherche », en-têtes triables indiscernables) : corrigés.
+- Limites : une seule colonne de tri à la fois ; la recherche porte sur une sous-chaîne (pas de mots séparés ni de tolérance aux fautes) ; les colonnes calculées (« État » des mandats) ne sont pas triables.
+
 ### Lots suivants (proposés)
-- **C4b** : tri par colonne et filtre de recherche sur les listes paginées (les liens de pagination devront conserver les autres paramètres de l'adresse) ; chaque ajout touche les vues et demande ses propres tests.
 - **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.
 

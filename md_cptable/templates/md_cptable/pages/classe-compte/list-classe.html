@@ -6,11 +6,12 @@
 <h1>Classes comptables</h1>
 {% navigation_locale "comptabilite" ecran="classes" %}
 <div class="actions"><a class="bouton" href="{% url 'add_classe_comptable' %}">Ajouter une classe comptable</a></div>
+{% if classe_cptables or etat_liste.terme %}{% recherche_liste "Rechercher une classe comptable" %}{% endif %}
 {% if classe_cptables %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : classes comptables">
   <table class="tableau">
     <caption class="visuellement-cache">Classes comptables de l'agence</caption>
-    <thead><tr><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "designation" "Désignation" %}<th scope="col">Actions</th></tr></thead>
     <tbody>{% for classe in classe_cptables %}
       <tr>
         <th scope="row">{{ classe.designation }}</th>
@@ -23,6 +24,8 @@
   </table>
 </div>
 {% include "pagination.html" with page=classe_cptables %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_classe_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune classe comptable pour le moment." conseil="Créez la première : une désignation suffit pour commencer." action_url=etat_vide_url action_libelle="Ajouter ma première classe" %}
 {% endif %}

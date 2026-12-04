@@ -15,6 +15,7 @@ from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_reg.forms import AutreInfosForm, MandatForm, ProjetMandatForm, ProprietaireForm
 from md_reg.models import FICHE_PROJET_MANDAT
 from core.pagination import paginer
+from core.listes import ConfigurationListe, appliquer, lire_etat
 
 LOGIN = "accounts_login"
 
@@ -35,6 +36,12 @@ TYPES = {
 }
 SUITES_AUTORISEES = {"mandat": "add_mandat_reg", "projet": "add_proj_mandat_reg"}
 
+
+LISTE_MANDATS = ConfigurationListe(
+    colonnes={"numero": "numero_projet_mandat", "proprietaire": "proprio_mandat__name", "debut": "date_deb", "fin": "date_fin"},
+    recherche=("numero_projet_mandat", "proprio_mandat__name"), ordre_par_defaut=("date_fin", "pk"))
+LISTE_PROPRIETAIRES = ConfigurationListe(
+    colonnes={"nom": "name", "email": "email", "adresse": "adress"}, recherche=("name", "email", "adress"), ordre_par_defaut=("name", "pk"))
 
 def _registre(request, est_mandat):
     """Les mandats (ou les projets) du compte connecté, et seulement les siens."""
@@ -63,9 +70,10 @@ def index_md_reg(request):
 
 # -- listes -----------------------------------------------------------------
 def _liste(request, est_mandat):
+    etat = lire_etat(request, LISTE_MANDATS)
     return render(request, "md_registre/liste.html", {
-        "nav_actif": "mandats", "type": TYPES[est_mandat], "est_mandat": est_mandat,
-        "objets": paginer(request, _registre(request, est_mandat).order_by("date_fin", "pk")), "today": date.today(),
+        "nav_actif": "mandats", "type": TYPES[est_mandat], "est_mandat": est_mandat, "etat_liste": etat,
+        "objets": paginer(request, appliquer(_registre(request, est_mandat), LISTE_MANDATS, etat)), "today": date.today(),
     })
 
 
@@ -203,9 +211,10 @@ def transform_projet_mandat_en_mandat(request, pk):
 # -- propriétaires ------------------------------------------------------------
 @login_required(login_url=LOGIN)
 def liste_proprietaires(request):
+    etat = lire_etat(request, LISTE_PROPRIETAIRES)
     return render(request, "md_registre/proprietaires.html", {
-        "nav_actif": "mandats",
-        "proprietaires": paginer(request, FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).order_by("name", "pk")),
+        "nav_actif": "mandats", "etat_liste": etat,
+        "proprietaires": paginer(request, appliquer(FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_PROPRIETAIRES, etat)),
     })
 
 

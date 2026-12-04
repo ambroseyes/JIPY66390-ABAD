@@ -17,10 +17,13 @@ from django.views.decorators.http import require_http_methods
 
 from md_GED.forms import ClasseGDForm, DocumentGDForm
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
+from core.listes import ConfigurationListe, appliquer, lire_etat
 
 logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
 
+
+LISTE_CLASSEURS = ConfigurationListe(colonnes={"nom": "name", "documents": "nombre_de_documents"}, recherche=("name",), ordre_par_defaut=("name", "pk"))
 
 def _mes_classeurs(request):
     return FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
@@ -50,9 +53,10 @@ def index_ged(request):
 # -- classeurs ---------------------------------------------------------------
 @login_required(login_url=LOGIN)
 def liste_classeurs(request):
-    classeurs = paginer(request, _mes_classeurs(request).annotate(nombre_de_documents=Count("documents")).order_by("name", "pk"))  # un seul comptage SQL
+    etat = lire_etat(request, LISTE_CLASSEURS)
+    classeurs = paginer(request, appliquer(_mes_classeurs(request).annotate(nombre_de_documents=Count("documents")), LISTE_CLASSEURS, etat))  # un seul comptage SQL
     return render(request, "md_GD/classeurs.html", {
-        "nav_actif": "documents", "classeurs": classeurs,
+        "nav_actif": "documents", "classeurs": classeurs, "etat_liste": etat,
         "lignes": [(c, c.nombre_de_documents) for c in classeurs],
     })
 
