@@ -1,35 +1,8 @@
-{% extends 'base_finance.html' %}
-{% load widget_tweaks %}
-
-
+{% extends "base_app.html" %}
+{% block titre %}Ajouter une échéance{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'list_prets' %}">Prêts</a></li><li><a class="lien-seul" href="{% url 'list_echeances' pret.pk %}">Échéances du prêt {{ pret.code }}</a></li><li>Ajouter</li></ol></nav>{% endblock %}
 {% block content %}
-    
-    <h1>Ajout d'une échéance dans le pret : {{ pret.designation }}</h1>
-    {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
-        <div class=col-md-6>
-            {% include 'messages.html' %}
-            <form style="padding:75px" action="{% url 'ajouter_echeance' pret.id %}" method="POST">
-
-                {% csrf_token %}
-    
-                {% for field in form_echeance %}
-                <div class="form-group {% if field.errors %}has-error{% endif %}">
-                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
-                    {% render_field field class="form-control" %}
-                    <div class="invalid-feedback">{{ field.errors|first }}</div>
-                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
-                </div>
-                {% endfor %}
-    
-                <div class="wrapper-login-btn">
-                    <button type="submit" class="btn btn-success btn-sm">Enregistrer</button>
-                </div>
-            
-            </form>
-        </div>
-    {% endwith %}
-
+<h1>Ajouter une échéance au prêt {{ pret.designation }}</h1>
+{% url 'ajouter_echeance' pret.pk as action_echeance %}
+{% include "md_finance/_formulaire_echeance.html" with action=action_echeance bouton="Enregistrer" %}
 {% endblock %}
-
-
-

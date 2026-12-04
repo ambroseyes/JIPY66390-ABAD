@@ -62,7 +62,7 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 |---|---|---|
 | Travaux | 4 + 1 partiel | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : ni lecteur d'écran réel, ni navigation clavier de bout en bout, ni vérification sur appareil. |
 | Extranet | 5 + 2 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
-| Finance | 4 | READY (onglets `data-toggle="pill"` à remplacer par un composant accessible) |
+| Finance | 4 + 1 page vide | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Comptabilité | 19 | BLOCKED : aucun test dédié, à écrire avant de migrer |
 | Comptes | 11 | READY en dernier (pages d'avant connexion, ~4 200 lignes de CSS en 9 feuilles) |
 
@@ -80,8 +80,15 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 - Comportement conservé : le bouton « Ajouter » de la liste n'est proposé que lorsque l'agence n'a aucun extranet (comportement d'origine ; non imposé côté serveur : à confirmer). L'inscription reste indisponible (décision D5).
 - Changement assumé : le formulaire passe en `novalidate` comme les autres formulaires Sérénité ; le serveur valide et signale chaque erreur (la validation du navigateur n'est plus utilisée).
 
+### Finance : ce qui a changé
+- `base_finance.html` et `md_finance.js` supprimés (le script ne servait que des éléments absents des pages finance). Les 5 pages (calculette, ajout/modification d'un prêt, ajout/modification d'une échéance) étendent `base_app.html` ; la rubrique « Prêts » est repérée.
+- **Onglets du formulaire de prêt** (jQuery, `data-toggle="pill"`) remplacés par **deux sections visibles** : « Le prêt » et « Comptabilisation ». Une erreur de saisie n'est plus cachée dans un onglet inactif.
+- **Page « Modifier une échéance »** : elle n'affichait qu'un titre, sans coque ni formulaire, alors que la vue l'enregistrait déjà et que la liste y renvoie par « Modifier ». C'est maintenant un vrai formulaire (même gabarit que l'ajout).
+- Retiré : le « Hello landry » en dur (UX-11). Formulaires en `novalidate` (le serveur valide), classes du design system sur tous les champs.
+- **Limite connue, non traitée** : la calculette (`Simuler un prêt`) affiche un formulaire dont le bouton « Calculer » ne calcule rien (la vue n'a aucun traitement de POST). Décision produit : l'implémenter ou retirer le bouton.
+
 ### Garde-fous
-`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
+`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
 
 ### Limites connues, non traitées
 - Les URL « demandes de devis » (`/demandes-devis/…`) réutilisent les vues des dossiers de travaux : mêmes écrans sous deux adresses. Décision métier à prendre.

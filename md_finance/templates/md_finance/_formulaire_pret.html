@@ -1,0 +1,30 @@
+{# Formulaire d'un prêt, commun à l'ajout et à la modification. Les deux onglets d'origine (jQuery) deviennent deux sections visibles : une erreur n'est plus cachée dans un onglet inactif. Le serveur valide (novalidate). #}
+{% if form_pret.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
+<form method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  <fieldset class="carte">
+    <legend>Le prêt</legend>
+    <div class="deux-colonnes">
+      {% include "champ_formulaire.html" with field=form_pret.proprio %}
+      {% include "champ_formulaire.html" with field=form_pret.code %}
+      {% include "champ_formulaire.html" with field=form_pret.designation %}
+      {% include "champ_formulaire.html" with field=form_pret.montant %}
+      {% include "champ_formulaire.html" with field=form_pret.date_pret %}
+      {% include "champ_formulaire.html" with field=form_pret.taux_interet %}
+      {% include "champ_formulaire.html" with field=form_pret.duree_pret %}
+    </div>
+  </fieldset>
+  <fieldset class="carte">
+    <legend>Comptabilisation</legend>
+    <div class="deux-colonnes">
+      {% include "champ_formulaire.html" with field=form_pret.cpt_comptable_capital %}
+      {% include "champ_formulaire.html" with field=form_pret.cpt_comptable_interet %}
+      {% include "champ_formulaire.html" with field=form_pret.cpt_comptable_frais %}
+      {% include "champ_formulaire.html" with field=form_pret.cpt_comptable_assur_empr %}
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button class="bouton" type="submit">{{ bouton }}</button>
+    <a class="bouton bouton--secondaire" href="{% url 'list_prets' %}">Annuler</a>
+  </div>
+</form>
