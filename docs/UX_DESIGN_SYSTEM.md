@@ -184,3 +184,34 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 ### Lots suivants (proposés)
 - **C6** : à décider selon les besoins (mode sombre, panneau latéral de détail, extension de la recherche aux échéances de conformité).
 
+## 7. Phase D : tableau de bord par rôle
+
+### Audit (2026-12-05)
+- Le tableau de bord (`annonces/home.py`, `annonces/templates/annonces/index.html`) repose déjà sur des données réelles et ne change pas de logique métier. Mais il **ignorait le rôle** : gérant, collaborateur et lecture seule voyaient la même page.
+- À l'état vide, il proposait « Ajouter un mandat », « Créer un dossier de travaux », « Ajouter des documents » **y compris à un profil lecture seule**, dont le serveur refuserait l'enregistrement.
+- À l'état rempli, il n'y avait **aucun accès rapide**.
+- Sur mobile, la phrase « Voici ce qui nécessite votre attention » était suivie de 9 cartes d'indicateurs : « Action requise » n'apparaissait qu'après ~1 450 px de défilement.
+
+### Les trois profils (permissions réelles, `core/catalogue.py`)
+| | Gérant | Collaborateur | Lecture seule |
+|---|---|---|---|
+| Lire les données de l'agence | oui | oui | oui |
+| Créer et modifier | oui | oui | **non** |
+| Supprimer, gérer l'équipe, régler l'autonomie, clôturer | oui | non | non |
+
+### Lot D1 : ce qui a changé
+- **Profil calculé sur les permissions, pas sur le nom du rôle** : `core.autorisation.role_et_permissions(user)` lit le rôle et ses permissions en une fois (même refus par défaut que `peut`, qui reste la référence ; un test vérifie qu'elles répondent pareil pour chaque rôle et chaque permission du catalogue). Elle réutilise la relation `user.membre` déjà chargée pendant la requête : la page d'accueil reste à 3 recherches d'appartenance, limite fixée par `test_the_home_page_does_not_repeat_the_membership_lookup`.
+- **Lecture seule** : une note explicite (« Vous avez un accès en lecture seule : vous pouvez tout consulter, mais ni créer ni modifier ») ; aucune invitation à créer ; à l'état vide, un texte honnête (« Votre agence n'a encore rien enregistré… ») au lieu de boutons qui mèneraient à un refus.
+- **Gérant et collaborateur** : une section **« Accès rapides »** (ajouter un mandat, un locataire, un document ; créer un dossier de travaux ; ajouter une échéance de conformité) ; le **gérant seul** y trouve « Gérer l'équipe ».
+- **Hiérarchie** : « Action requise » et « À préparer » viennent **avant** « Vue d'ensemble », de sorte que les priorités ne soient jamais sous la ligne de flottaison (ordre : priorités, vue d'ensemble, documents récents, accès rapides).
+- **Inchangé** : les alertes et les indicateurs sont identiques pour les trois rôles (le rôle ne cache aucune donnée consultable) ; aucun nouvel indicateur n'a été ajouté.
+- **Choix assumé** : les accès rapides sont un ensemble **fixe** (les mêmes actions que l'état vide propose). Aucune donnée d'usage ne permet de dire quelles actions sont « fréquentes » ; je ne l'invente pas.
+
+### Constat hors périmètre, à traiter
+Les **listes** proposent « Ajouter … » à tous les rôles, y compris lecture seule : la page de formulaire s'ouvre (le GET est autorisé) mais l'enregistrement sera refusé. Le test qui suit les liens de chaque rôle (`test_liens_sans_refus.py`) ne le voit pas, car il ne signale que les réponses 403 en GET. Corriger cela partout demande un indicateur de droit dans tous les gabarits (le processeur de contexte actuel ne fournit que `peut_supprimer`).
+
+### Limites
+- Pas de tendances ni de graphiques : les indicateurs sont calculés à la demande sur l'état courant (`annonces/indicateurs.py`) et leur historique n'est pas conservé ; une évolution dans le temps n'aurait donc pas de source (aucun indicateur n'est ajouté sans source, méthode de calcul, périmètre et utilité métier). Non vérifié : si l'historique des événements d'audit pourrait en tenir lieu.
+- Les tâches du moteur d'autonomie et les alertes de maintenance restent absentes (aucun écran pour agir dessus).
+- Le tableau de bord n'est pas encore personnalisé par **responsabilité** (par exemple « mes dossiers ») : les fiches portent leur créateur (`user`), pas un responsable assigné, et le périmètre de lecture est celui de toute l'agence ; filtrer sur « mes fiches » serait possible mais n'a pas été demandé ni défini.
+
