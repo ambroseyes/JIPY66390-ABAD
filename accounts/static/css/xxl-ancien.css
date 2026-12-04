@@ -170,3 +170,11 @@ dialog.xi-dialogue::backdrop { background: rgba(0, 0, 0, .5); }
 .xi-barre { flex-wrap: wrap; }
 .xi-marque { white-space: nowrap; }
 .xi-reseaux { flex-wrap: wrap; }
+
+/* Envoi en cours (soumission.js) */
+[aria-busy="true"] { cursor: progress; }
+.xi-bouton-plein[aria-busy="true"]::after, .xi-bouton-suite[aria-busy="true"]::after {
+    content: ""; display: inline-block; width: .9em; height: .9em; margin-left: 8px; vertical-align: -.1em; border: 2px solid currentColor;
+    border-right-color: transparent; border-radius: 50%; animation: xi-rotation-attente .8s linear infinite; }
+@keyframes xi-rotation-attente { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [aria-busy="true"]::after { animation: none !important; } }
