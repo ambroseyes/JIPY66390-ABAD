@@ -1,68 +1,29 @@
-{% extends 'base_cptable.html' %}
-
-
-{% block title %}
-    LISTE DES CLÉS DES APIs 
-{% endblock %}
-
+{% extends "base_app.html" %}
+{% block titre %}APIs de paiement bancaire{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li>APIs de paiement bancaire</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-
-    <h1 class="text-center">
-        LISTE DES CLÉS DES APIs BANCAIRES
-    </h1>
-
-    <div class="col-md-12 mb-2">
-        {% include 'messages.html' %}
-    </div>
-
-    <div class="col-md-12 mb-2" 
-        style="display:flex; justify-content:flex-end;">
-        <a class="btn btn-primary btn-sm" 
-            href="{% url 'add_APIs' %}">
-            Ajouter
-        </a>
-    </div>
-
-    <div class="col-md-12">
-        <table class="table table-hover table-bordered">
-            <thead class="table-success">
-              <tr>
-                <th scope="col">N°</th>
-                <th scope="col">Clé privé</th>
-                <th scope="col">Clé publique</th>
-                <th scope="col">Détails</th>
-              </tr>
-            </thead>
-        
-            <tbody>
-                {% for cle in api_bancs %}
-                <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
-                    <td>{{ cle.cle_public }}</td>
-                    <td>Enregistrée</td>
-                    <td>
-                        <a href="{% url 'update_APIs' cle.id %}">Détail</a>
-                        {% if peut_supprimer %}<a href="{% url 'supprimer_APIs' cle.id %}">Supprimer</a>{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="10">
-                        <p style="color:red; text-align:center">Pas de données</p>
-                    </td>
-                </tr>
-                {% endfor %}
-              
-            </tbody>
-        </table>
-    </div>
+<h1>APIs de paiement bancaire</h1>
+{% include "md_cptable/_navigation_comptabilite.html" with ecran="api" %}
+<div class="actions"><a class="bouton" href="{% url 'add_APIs' %}">Ajouter une API de paiement bancaire</a></div>
+{% if api_bancs %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : apis de paiement bancaire">
+  <table class="tableau">
+    <caption class="visuellement-cache">APIs de paiement bancaire de l'agence</caption>
+    <thead><tr><th scope="col">Clé publique</th><th scope="col">Clé privée</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for cle in api_bancs %}
+      <tr>
+        <td>{{ cle.cle_public }}</td>
+        <td>Enregistrée</td>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url 'update_APIs' cle.id %}" aria-label="Détail : {{ cle }}">Détail</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_APIs' cle.id %}" aria-label="Supprimer : {{ cle }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="carte"><p><strong>Aucune API de paiement bancaire pour le moment.</strong></p><p>Ajoutez la première clé pour commencer. La clé privée n'est jamais affichée.</p>
+<div class="actions"><a class="bouton" href="{% url 'add_APIs' %}">Ajouter ma première API</a></div></div>
+{% endif %}
 {% endblock %}
-
-
-
-
-
-
-
