@@ -213,7 +213,7 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
-  .recherche-globale { flex: 1 1 100%; }
+  .recherche-globale { flex: 1 1 100%; min-width: 0; } /* sans cela le bouton sort de l'écran à 320 px */
   .indicateurs { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
   .contenu { padding: var(--espace-4) var(--espace-3) var(--espace-5); }
   .ligne .bouton { width: 100%; }

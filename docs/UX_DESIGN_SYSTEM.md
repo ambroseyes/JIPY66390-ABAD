@@ -55,3 +55,27 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 | Refonte écran par écran (mandats, baux, travaux…) | **non faite** : seuls l'en-tête, la navigation et l'accueil changent |
 | Pages d'entrée par groupe | **non faites** |
 | Écran des tâches et tableau des alertes de maintenance (pour les ajouter au tableau de bord) | **non faits** (AUTO-2, MAINT-2) |
+
+## 5. Phase B : migration des modules historiques vers `base_app.html`
+
+| Module | Gabarits | Statut |
+|---|---|---|
+| Travaux | 4 + 1 partiel | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : ni lecteur d'écran réel, ni navigation clavier de bout en bout, ni vérification sur appareil. |
+| Extranet | 5 | READY |
+| Finance | 4 | READY (onglets `data-toggle="pill"` à remplacer par un composant accessible) |
+| Comptabilité | 19 | BLOCKED : aucun test dédié, à écrire avant de migrer |
+| Comptes | 11 | READY en dernier (pages d'avant connexion, ~4 200 lignes de CSS en 9 feuilles) |
+
+### Travaux : ce qui a changé
+- `base_travaux.html` supprimée ; les 4 gabarits étendent `base_app.html` et la rubrique « Travaux » est repérée (`nav_actif`).
+- Retirés : 3 liens trompeurs vers l'inscription Extranet (FN-2, UX-02), le « Welcome » anglais (UX-11), la colonne « N° » de la liste, `script.js` (il enlevait `required` avec jQuery : remplacé par `novalidate` sur le formulaire, comportement identique) et `style-travaux.css`.
+- Ajoutés : fil d'Ariane, état vide explicatif, formulaire partagé `_formulaire_travaux.html` (ajout et modification), classes du design system sur les champs (`appliquer_les_styles`).
+- Coque : à 320 px le bouton de recherche sortait de l'écran ; `min-width: 0` sur `.recherche-globale` dans la règle des écrans étroits.
+- `list_ordre_serv.html` et `list_devis.html` (vides depuis 2022, jamais référencés) sont laissés en place : leur suppression n'est pas liée à la migration.
+
+### Garde-fous
+`tests/ui_migration.py` (classes Bootstrap, styles en ligne) et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
+
+### Limites connues, non traitées
+- Les URL « demandes de devis » (`/demandes-devis/…`) réutilisent les vues des dossiers de travaux : mêmes écrans sous deux adresses. Décision métier à prendre.
+- Le tableau garde 6 colonnes et défile horizontalement sur mobile ; une présentation en cartes relève de la phase E.
