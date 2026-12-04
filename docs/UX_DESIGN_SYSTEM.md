@@ -258,3 +258,18 @@ Mesuré avant de corriger, dans un vrai navigateur, sur 95 motifs de page (une p
 - **Gardes dans la suite de tests** (`tests/test_mobile.py`) : elles vérifient la présence des règles qui corrigent ces causes ; elles ne remplacent pas la mesure en navigateur.
 - **Limites** : mesure faite dans une iframe de la largeur voulue avec Chrome, pas sur un appareil ; la navigation défilante masque les entrées éloignées tant qu'on ne défile pas (la première ligne en montre environ deux) ; le fil d'Ariane passe à la ligne sur deux rangées de 44 px ; le défilement horizontal propre à un tableau large reste (c'est le comportement voulu, signalé par la coupe de la colonne) ; pas d'essai au clavier ni au lecteur d'écran du défilement de la navigation.
 
+## 9. Phase F : nettoyage
+
+### Lot F1 : feuilles de style orphelines et styles en ligne
+- **Inventaire** : 62 feuilles CSS ; **37 n'étaient référencées par rien** (ni gabarit, ni script, ni autre feuille, ni test) : 447 Ko, toutes suivies par git, essentiellement des exports de maquettes (« creation-de-compte-entreprise », « registre-de-mandat », « wrapper-mandat-list-filter », bibliothèque `slick` dupliquée…). Elles sont supprimées.
+- **Preuve de non-régression** : `docs/ux/verification/rendu_pages.py` avant et après sur 94 pages : **HTML rendu identique** ; `collectstatic` passe ; suite complète verte.
+- **Garde** (`tests/test_feuilles_de_style.py`) : un test échoue dès qu'une feuille de style n'est plus référencée (vérifié en en créant une). Le balayage lui-même est contrôlé (il doit voir `serenity.css`, référencée par les deux gabarits de base).
+- **Styles en ligne** : les trois derniers `style=` des pages de l'application (marges, retours à la ligne conservés) deviennent des classes utilitaires par jetons (`.marge-haut-3`, `.marge-haut-4`, `.texte-preserve`) ; un test interdit tout `style=` dans un gabarit qui étend `base_app.html`.
+
+### Constats laissés tels quels (décisions à prendre, rien de supprimé)
+- **`templates/pages/landing-page.html`** n'est rendue par aucune route et charge 17 feuilles héritées (déjà signalée orpheline dans `docs/FEATURE_INVENTORY.md`). Tant qu'elle existe, ses feuilles restent « référencées ». La supprimer, avec ses feuilles, est un choix produit : page d'accueil publique prévue ou abandonnée ?
+- **Collisions de noms** : `css/globals.css` et `css/styleguide.css` existent en trois exemplaires (comptes, annonces, registre), `css/mobile.css` en deux. Django ne sert que le premier trouvé selon l'ordre des applications ; les autres sont masqués. Non vérifié : si les copies sont identiques.
+- **Images et polices** : 447 des 479 fichiers statiques (images, polices) ne sont référencés nulle part dans le dépôt (~8,5 Mo). Je n'y ai pas touché : un fichier peut être appelé par une adresse absolue (e-mails, contenu externe) que ce balayage ne voit pas.
+- **Pages d'accès et comptes** : `base_accounts.html` (feuille `xxl-ancien.css`) et la réinitialisation du mot de passe gardent leurs feuilles héritées avec leurs couleurs en dur : ces pages gardent volontairement leur identité et restent claires (décision de la phase B).
+- **Gabarits `code-messages/*`** : `style=` en ligne et classes Bootstrap, utilisés par les pages d'accès uniquement.
+
