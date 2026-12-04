@@ -29,6 +29,8 @@ from md_finance.models import FICHE_PRET_IMMOBILIER
 
 logger = logging.getLogger(__name__)
 
+NAV_COMPTABILITE = "comptabilite"
+
 MENTION_BLOQUANT = "suppression impossible"
 LIBRE = None
 
@@ -78,7 +80,7 @@ def _supprimer_si_libre(request, modele, pk, motif_de_refus, succes, route):
 
 @login_required(login_url="accounts_login")
 def index_md_comptable(request):
-    context = {}
+    context = {'nav_actif': NAV_COMPTABILITE}
     return render(request, 'md_cptable/index.html', context)
 
 
@@ -92,6 +94,7 @@ class ListClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         classe_cptables = FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['classe_cptables'] = classe_cptables
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -104,6 +107,7 @@ class CreateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
 
         self.context['form'] = self.form(user=request.user)
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -118,6 +122,7 @@ class CreateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             return redirect("list_classe_comptable")
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -143,6 +148,7 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
         self.context['form'] = self.form(instance=self.classe, user=request.user)
         self.context['classe'] = self.classe
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -158,6 +164,7 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['classe'] = self.classe
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -210,6 +217,7 @@ class ListCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         cptables = (FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(request.user))
                     .select_related("classe_comptable"))
         self.context['cptables'] = cptables
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -222,6 +230,7 @@ class CreateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
 
         self.context['form'] = self.form(user=request.user)
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -234,6 +243,7 @@ class CreateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             return redirect("list_cpt_comptable")
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -259,6 +269,7 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
         self.context['form'] = self.form(instance=self.cpt, user=request.user)
         self.context['cpt'] = self.cpt
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -274,6 +285,7 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['cpt'] = self.cpt
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -330,6 +342,7 @@ class ListTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         typcptables = FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['typCptables'] = typcptables
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -342,6 +355,7 @@ class CreateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
 
         self.context['form'] = self.form(user=request.user)
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -357,6 +371,7 @@ class CreateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             return redirect("list_typCpt_comptable")
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -382,6 +397,7 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
         self.context['form'] = self.form(instance=self.typcpt, user=request.user)
         self.context['typCpt'] = self.typcpt
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -397,6 +413,7 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['typCpt'] = self.typcpt
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -438,6 +455,7 @@ class ListJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         journals = FICHE_JOURNAL_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['journals'] = journals
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -450,6 +468,7 @@ class CreateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
     def get(self, request, *args, **kwargs):
 
         self.context['form'] = self.form(user=request.user)
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -465,6 +484,7 @@ class CreateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
             return redirect("list_journalCpt_comptable")
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -490,6 +510,7 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
 
         self.context['form'] = self.form(instance=self.journal, user=request.user)
         self.context['journal'] = self.journal
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -505,6 +526,7 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
         self.context['journal'] = self.journal
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -559,6 +581,7 @@ class ListOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         ods = (OPERATION_DIVERSE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
                .select_related("compte_cptable", "proprio", "journal"))
         self.context['ods'] = ods
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -571,6 +594,7 @@ class CreateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
 
         self.context['form'] = self.form(user=request.user)
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -586,6 +610,7 @@ class CreateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
             return redirect("list_ODCpt_comptable")
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -611,6 +636,7 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
         self.context['form'] = self.form(instance=self.od, user=request.user)
         self.context['od'] = self.od
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -626,6 +652,7 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['od'] = self.od
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -666,6 +693,7 @@ class ListAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         api_bancs = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
         self.context['api_bancs'] = api_bancs
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -678,6 +706,7 @@ class CreateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
 
         self.context['form'] = self.form()
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -693,6 +722,7 @@ class CreateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
             return redirect("list_APIs")
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 
@@ -718,6 +748,7 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
 
         self.context['form'] = self.form(instance=self.api)
         self.context['api'] = self.api
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
     
 
@@ -736,6 +767,7 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
         self.context['api'] = self.api
 
         self.context['form'] = form
+        self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
 
 

@@ -63,8 +63,8 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 | Travaux | 4 + 1 partiel | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : ni lecteur d'écran réel, ni navigation clavier de bout en bout, ni vérification sur appareil. |
 | Extranet | 5 + 2 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
 | Finance | 4 + 1 page vide | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
-| Comptabilité | 19 | BLOCKED : aucun test dédié, à écrire avant de migrer |
-| Comptes | 11 | READY en dernier (pages d'avant connexion, ~4 200 lignes de CSS en 9 feuilles) |
+| Comptabilité | 19 + 2 partiels | **VERIFIED** (2026-12-04) : tests de caractérisation écrits d'abord, puis migration ; captures 320 / 375 / 768 / 1024 / 1440 px. Pas DONE : mêmes limites que travaux. |
+| Comptes (pages d'accès) | 9 + 4 partiels | **VERIFIED** (2026-12-04) : tests, captures 320 / 375 / 768 / 1024 / 1440 px (client anonyme). Identité « xi » conservée (décision du 2026-12-04). Pas DONE : mêmes limites que travaux. **Bloquant de mise en production : voir ci-dessous.** |
 
 ### Travaux : ce qui a changé
 - `base_travaux.html` supprimée ; les 4 gabarits étendent `base_app.html` et la rubrique « Travaux » est repérée (`nav_actif`).
@@ -87,9 +87,61 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 - Retiré : le « Hello landry » en dur (UX-11). Formulaires en `novalidate` (le serveur valide), classes du design system sur tous les champs.
 - **Limite connue, non traitée** : la calculette (`Simuler un prêt`) affiche un formulaire dont le bouton « Calculer » ne calcule rien (la vue n'a aucun traitement de POST). Décision produit : l'implémenter ou retirer le bouton.
 
+### Comptabilité : ce qui a changé
+- `base_cptable.html` et le script `md_cptable.js` supprimés (fichier vide, référencé avec un mauvais chemin : une erreur 404 à chaque page). 19 gabarits (accueil, 6 listes, 12 formulaires) étendent `base_app.html` ; la rubrique « Comptabilité » est repérée.
+- **Navigation locale** (`.nav-locale`) : les 6 sections (classes, comptes, types, journaux, opérations diverses, APIs de paiement bancaire), libellée « Comptabilité : écrans », section courante repérée. Elle remplace la rangée de 7 liens Bootstrap (dont « Home »).
+- Un formulaire partagé `_formulaire_cptable.html` pour les 6 ajouts et modifications ; classes du design system sur tous les champs ; états vides explicatifs.
+- **Corrections de contenu** : en-têtes décalés des listes comptes et journaux (4 en-têtes pour 5 cellules) ; colonnes de la liste des APIs inversées (« Clé privé » affichait la clé publique) ; « None » affichés dans les opérations diverses remplacés par « — » ; le champ compte de l'opération diverse s'intitulait « Opération diverse ».
+- La clé privée d'une API reste en écriture seule : jamais affichée (testé sur la liste, l'ajout et la modification).
+- Les pages du grand livre (déjà sur Sérénité) n'affichent pas encore la navigation locale : à harmoniser.
+
+### Comptes (pages d'accès) : ce qui a changé
+- **Identité conservée** : bandeau vert, fond menthe, carte blanche, boutons verts et rouges (feuille `xxl-ancien.css`, tests de contraste inchangés). Seule la structure change.
+- La base `base_accounts.html` ne charge plus qu'**une feuille** (au lieu d'environ 20), ni Bootstrap, ni jQuery, ni Font Awesome, ni ressource externe (plus de polices Google, de CDN ni de `@import` distant) ; elle a maintenant un `doctype`. Les icônes des réseaux sont des liens texte.
+- Les **4 pages de mot de passe oublié** (exports Figma, autre identité) adoptent la carte de la connexion. Retirés : le faux numéro de support « 06 65 65 45 » et une faute de frappe (« exellence »).
+- Un composant de champ partagé (`_champ_xi.html`, `_case_xi.html`) remplace des dizaines de blocs répétés : les 3 inscriptions passent de 408 à 121 lignes. L'astérisque « obligatoire » vient du CSS ; les étiquettes restent du texte simple.
+- La fenêtre « Détails » du choix de compte est un `<dialog>` natif (Échap et bouton « Fermer »), avec un script sans bibliothèque.
+- Messages et erreurs réutilisent le composant `message` de l'application.
+- **Bloquant de mise en production** : le texte de la fenêtre « Détails » est un **« Lorem ipsum »** présenté comme « Conditions générales d'utilisation », identique pour les trois types de compte. Il a été repris tel quel (rien n'est inventé) : il faut fournir les vraies conditions générales.
+- À décider : les 4 liens du pied de page pointent vers les pages d'accueil de Facebook, Twitter, LinkedIn et Instagram (pas vers les comptes de l'entreprise).
+- Non traité (phase F) : les feuilles `accounts/static/css/*.css` (~11 600 lignes) ne sont plus chargées par ces pages mais restent sur le disque ; `reinitialisation-du-mot-de-passe.html`, `send-login.html` et la page d'atterrissage les utilisent peut-être encore.
+
 ### Garde-fous
-`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
+`tests/ui_migration.py` (classes Bootstrap, styles en ligne), `tests/test_migration_comptes.py`, `tests/test_migration_cptable.py`, `tests/test_migration_finance.py`, `tests/test_migration_extranet.py` et `tests/test_migration_travaux.py` (aucune ressource historique chargée, un seul `main` et un seul `h1`, champs étiquetés et stylés, erreurs accessibles, suppression réservée au gérant).
 
 ### Limites connues, non traitées
 - Les URL « demandes de devis » (`/demandes-devis/…`) réutilisent les vues des dossiers de travaux : mêmes écrans sous deux adresses. Décision métier à prendre.
 - Le tableau garde 6 colonnes et défile horizontalement sur mobile ; une présentation en cartes relève de la phase E.
+
+## 6. Phase C : bibliothèque de composants
+
+Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque identiques, 22 états vides copiés à la main, 66 fils d'Ariane écrits à la main, 28 tableaux dont 4 paginés, 46 boutons de soumission sans aucune protection.
+
+| Composant | État | Où |
+|---|---|---|
+| Boutons (`.bouton`, `--secondaire`, `--danger`) | existant ; **chargement ajouté** (lot C1) ; état désactivé : non fait | `static/css/serenity.css` |
+| Verrou d'envoi et état de chargement | **VERIFIED** (lot C1) | `static/js/soumission.js`, chargé par `base_app.html` et `base_accounts.html` |
+| Messages (`.message`) | existant | `templates/messages_app.html` |
+| Navigation locale (`.nav-locale`) | existant (phase B) | `md_extranet/`, `md_cptable/` : partiels à unifier |
+| Champ de formulaire | existant | `templates/champ_formulaire.html`, `champ_compte_saisie.html` |
+| Formulaire (enveloppe, erreurs, actions) | **à unifier** : 5 partiels | `md_*/templates/md_*/_formulaire_*.html` |
+| État vide | **à unifier** : 22 copies | dans les listes |
+| Fil d'Ariane | **à unifier** : 66 copies | dans chaque page |
+| Tableau | existant (défilant, légendé) ; tri et filtres : non fait ; pagination : 4 pages sur 28 | `.tableau`, `templates/pagination.html` |
+| Fenêtre de dialogue | élément natif `<dialog>` seulement sur les pages d'accès ; aucun dans l'application | `accounts/` |
+| Badges, menus contextuels, panneaux latéraux, mode sombre | non faits | |
+
+### Lot C1 : verrou d'envoi et état de chargement
+- Tout formulaire `method="post"` ne part qu'**une fois à la fois** : un second envoi (double clic, réseau lent) est annulé. Le bouton reste **actif** (une éventuelle valeur est envoyée) et porte `aria-busy="true"` ; un message « Envoi en cours… » est annoncé aux lecteurs d'écran (`role="status"`).
+- Désactivation par formulaire : attribut `data-sans-verrou`. Non verrouillés d'office : formulaires GET, `target` autre que `_self`, envoi déjà annulé par une validation.
+- Le verrou est levé après 8 secondes (téléchargement, erreur réseau : la page ne change pas) et au retour dans la page (`pageshow`).
+- L'indicateur est un cercle tournant, coupé par `prefers-reduced-motion`. Pas de baisse d'opacité : le contraste du texte du bouton ne change pas.
+- **Vérification** : `tests/test_soumission.py` garde la structure ; le comportement se vérifie dans un navigateur avec `docs/ux/verification/soumission_banc_d_essai.html` (ouvrir le fichier, ou en ligne de commande : Chrome `--headless=new --virtual-time-budget=15000 --dump-dom <fichier>`). Résultat attendu dans le `<pre id="resultats">` : formulaire A `["parti","bloqué","parti"]`, bouton non désactivé, `aria-busy` posé puis retiré après 9 s ; B (opt-out), C (GET) et D (autre onglet) `["parti","parti"]` ; E (validation refusée) `["bloqué","bloqué"]` sans verrou posé.
+- Limite : les tests automatiques ne lancent pas de navigateur (le CI distant n'a jamais démarré, D-GOV-5) ; la vérification du comportement reste manuelle.
+
+### Lots suivants (proposés)
+- **C2** : formulaire et état vide en composants uniques (zéro changement visuel, prouvé par l'égalité du HTML rendu avant et après).
+- **C3** : fil d'Ariane en composant (avec `aria-current` sur la page courante) et navigation locale unique.
+- **C4** : tableaux (pagination partout, tri, filtres) ; chaque ajout touche les vues et demande leurs propres tests.
+- **C5** : fenêtre de dialogue, badges d'état, bouton désactivé.
+

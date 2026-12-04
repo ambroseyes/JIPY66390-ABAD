@@ -1,0 +1,5 @@
+{# Un champ des pages d'accès : étiquette, aide, saisie et erreur reliées (même partiel que le reste de l'application). `field` : le champ. #}
+<div class="xi-champ{% if field.field.required %} xi-requis{% endif %}{% if field.errors %} xi-champ--erreur{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% include "champ_compte_saisie.html" with classe="" %}
+</div>

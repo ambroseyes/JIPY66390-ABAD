@@ -1,19 +1,13 @@
-{% extends 'base_cptable.html' %}
-{% load widget_tweaks %}
-
-{% block title %}
-    ACCUEIL          
-{% endblock %}
-
-
-
+{% extends "base_app.html" %}
+{% block titre %}Comptabilité{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li>Comptabilité</li></ol></nav>{% endblock %}
 {% block content %}
-    <div class="row">
-        <h1 class="col-md-12">Home Comptabilité</h1>
-    </div>
-    <ul>
-        <li><a href="{% url 'grand_livre' %}">Balance du grand livre</a></li>
-        <li><a href="{% url 'releve_reglements' %}">Relevé des règlements</a></li>
-        <li><a href="{% url 'rapprochement_reglements' %}">Rapprochement des règlements</a></li>
-    </ul>
+<h1>Comptabilité</h1>
+{% include "md_cptable/_navigation_comptabilite.html" %}
+<h2>États et suivi</h2>
+<ul class="liste-simple carte">
+  <li><a class="lien-seul" href="{% url 'grand_livre' %}">Balance du grand livre</a></li>
+  <li><a class="lien-seul" href="{% url 'releve_reglements' %}">Relevé des règlements</a></li>
+  <li><a class="lien-seul" href="{% url 'rapprochement_reglements' %}">Rapprochement des règlements</a></li>
+</ul>
 {% endblock %}

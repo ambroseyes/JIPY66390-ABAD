@@ -1,44 +1,8 @@
-{% extends 'base_cptable.html' %}
-{% load widget_tweaks %}
-
-
-{% block title %}
-      AJOUTER DES JOURNAUX COMPTABLES 
-{% endblock %}
-
-
+{% extends "base_app.html" %}
+{% block titre %}Ajouter un journal comptable{% endblock %}
+{% block fil %}<nav class="fil" aria-label="Fil d'Ariane"><ol><li><a class="lien-seul" href="{% url 'index_annones' %}">Accueil</a></li><li><a class="lien-seul" href="{% url 'index_md_comptable' %}">Comptabilité</a></li><li><a class="lien-seul" href="{% url 'list_journalCpt_comptable' %}">Journaux comptables</a></li><li>Ajouter</li></ol></nav>{% endblock %}
 {% block content %}
-<div class="row">
-    
-    <div class="col-md-12 mb-2">
-        <h1>AJOUTER DES JOURNAUX COMPTABLES</h1>
-    </div>
-
-    <div class="col-md-4"></div>
-    <div class="col-md-4">
-        {% include 'messages.html' %}
-        
-        {% with WIDGET_ERROR_CLASS='is-invalid' WIDGET_REQUIRED_CLASS='my_required'  %}
-            <form action="{% url 'add_journalCpt_comptable' %}" method="POST">
-                {% csrf_token %}
-                {% for field in form %}
-                <div class="form-group {% if field.errors %}has-error{% endif %}">
-                    <label for="{{ field.id_for_label }}">{{field.label}}</label>
-                    {% render_field field class="form-control" %}
-                    <div class="invalid-feedback">{{ field.errors|first }}</div>
-                    <small class="form-text text-muted">{{ field.help_text|safe }}</small>
-                </div>
-                {% endfor %}
-                <div class="wrapper-login-btn">
-                    <button type="submit" class="btn btn-success btn-sm">Enregitrer</button>
-                    <a href="{% url 'list_journalCpt_comptable' %}" class="btn btn-link">Annuler</a>
-                </div>
-            </form>
-        {% endwith %}
-    </div>
-    <div class="col-md-4"></div>
-</div>
+<h1>Ajouter un journal comptable</h1>
+{% url 'add_journalCpt_comptable' as action_formulaire %}
+{% include "md_cptable/_formulaire_cptable.html" with action=action_formulaire bouton="Enregistrer" retour="list_journalCpt_comptable" legende="Nouvelle fiche" %}
 {% endblock %}
-
-
-
