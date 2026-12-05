@@ -112,7 +112,9 @@ class PageSimulationTests(TestCase):
 
     def erreurs(self, page):
         import re
-        return re.findall(r'class="erreur"[^>]*>(.*?)</', page.content.decode(), re.S)
+        html = page.content.decode()
+        resume = re.search(r"data-resume-erreurs.*?</div>", html, re.S)          # les erreurs globales ne sont plus répétées en ligne : le résumé les porte
+        return re.findall(r'class="erreur"[^>]*>(.*?)</', html, re.S) + (re.findall(r"<li>(.*?)</li>", resume.group(0), re.S) if resume else [])
 
     def test_the_page_opens_on_an_empty_form_without_any_result(self):
         page = self.client.get(self.url)

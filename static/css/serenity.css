@@ -275,6 +275,35 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .champ--auto { width: auto; }
 /* Fieldset englobant sans cadre (un formulaire désactivé en lecture seule) et champs désactivés lisibles : texte et contraste conservés, fond de page, pas de curseur de saisie */
 .sans-cadre { border: 0; margin: 0; padding: 0; min-width: 0; }
+/* Résumé d'erreurs : une alerte visible, avec icône et texte (jamais la couleur seule), qui liste chaque champ à corriger */
+.resume-erreurs { margin: 0 0 var(--espace-5); padding: var(--espace-4) var(--espace-5); background: var(--couleur-surface); border: 1px solid var(--couleur-danger); border-left-width: 6px; border-radius: var(--rayon); }
+.resume-erreurs:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
+.resume-erreurs__titre { margin: 0 0 var(--espace-2); font-size: 1.0625rem; color: var(--couleur-danger); }
+.resume-erreurs__titre::before { content: "\26A0\FE0E"; margin-right: var(--espace-2); }
+.resume-erreurs p { margin: 0 0 var(--espace-2); color: var(--couleur-texte-secondaire); }
+.resume-erreurs ul { margin: 0; padding-left: var(--espace-5); }
+.resume-erreurs li { margin: var(--espace-1) 0; }
+.resume-erreurs a { font-weight: 600; }
+/* Section de formulaire : un groupe nommé (titre, aide, champs) ; la variante « scindée » place le titre à côté des champs sur grand écran */
+.section-form { padding: var(--espace-5) 0; border-bottom: 1px solid var(--couleur-bordure); }
+.section-form:first-child { padding-top: 0; }
+.section-form:last-of-type { border-bottom: 0; }
+.section-form__titre { margin: 0 0 var(--espace-1); font-size: 1.0625rem; }
+.section-form__aide { margin: 0 0 var(--espace-3); color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
+.section-form__champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--espace-4); }
+@media (min-width: 56rem) {
+  .section-form--scindee { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--espace-5); }
+  .section-form--scindee .section-form__aide { margin-bottom: 0; }
+}
+/* Actions : principale, secondaire, puis destructrice à l'écart */
+.actions-formulaire { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-3); margin: var(--espace-5) 0 var(--espace-4); }
+.bouton--danger-discret { background: transparent; color: var(--couleur-danger); border-color: transparent; margin-inline-start: auto; }
+.bouton--danger-discret:hover { background: var(--couleur-surface-douce); color: var(--couleur-danger); border-color: var(--couleur-danger); }
+/* Champ mot de passe : bascule afficher / masquer (cachée tant que le script ne l'a pas activée) */
+.champ-mdp { position: relative; display: flex; flex-direction: column; gap: var(--espace-1); }
+.champ-mdp__bascule { align-self: flex-start; appearance: none; background: none; border: 0; padding: 0; min-height: var(--cible-min); display: inline-flex; align-items: center; font: inherit; font-size: 0.9375rem; color: var(--couleur-primaire); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.champ-mdp__bascule:hover { color: var(--couleur-primaire-survol); }
+.champ-mdp__bascule[hidden] { display: none; }
 fieldset[disabled] .champ, fieldset[disabled] .case-label { color: var(--couleur-texte-secondaire); cursor: default; }
 fieldset[disabled] .champ { background: var(--couleur-surface-douce); border-color: var(--couleur-bordure); opacity: 1; -webkit-text-fill-color: var(--couleur-texte-secondaire); }
 fieldset[disabled] .case { cursor: default; }

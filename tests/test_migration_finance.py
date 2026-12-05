@@ -85,7 +85,7 @@ class PagesFinanceTests(TestCase):
     def test_an_error_in_the_accounting_section_is_visible_not_hidden_in_an_inactive_tab(self):
         page = self.client.post(reverse("ajouter_pret_md_finance"), {})
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'class="message message--error"')
+        self.assertContains(page, 'data-resume-erreurs')
         self.assertContains(page, 'class="erreur"')
         self.assertNotContains(page, "tab-pane")
 

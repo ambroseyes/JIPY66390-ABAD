@@ -1,0 +1,7 @@
+<div class="section-form{% if scindee %} section-form--scindee{% endif %}" role="group" aria-labelledby="titre-{{ identifiant }}">
+  <div class="section-form__intro">
+    <h2 class="section-form__titre" id="titre-{{ identifiant }}">{{ titre }}{% if facultatif %} <span class="requis">(facultatif)</span>{% endif %}</h2>
+    {% if aide %}<p class="section-form__aide">{{ aide }}</p>{% endif %}
+  </div>
+  <div class="section-form__champs">{{ corps }}</div>
+</div>
