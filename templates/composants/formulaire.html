@@ -1,18 +1,21 @@
 {% comment %}
 Enveloppe d'un formulaire : bandeau d'erreurs, CSRF, section, actions. Le serveur valide et signale chaque erreur (novalidate).
    `form`, `bouton` ; facultatifs : `retour_url` (lien « Annuler »), `action` (sinon l'adresse courante), `multipart` (envoi de fichier), `legende` (section par défaut),
-   `corps_gabarit` (gabarit qui remplace la section par défaut quand le formulaire a plusieurs sections).
+   `corps_gabarit` (gabarit qui remplace la section par défaut quand le formulaire a plusieurs sections),
+   `methode` (« get » pour un formulaire qui ne modifie rien, comme une simulation : pas de jeton CSRF, bouton toujours visible, pas de note de lecture seule ; « post » par défaut).
+   Un formulaire POST n'offre son bouton qu'à qui peut enregistrer (`peut_ecrire`, refus par défaut).
 {% endcomment %}
-{% include "composants/lecture_seule.html" %}
+{% if methode != "get" %}{% include "composants/lecture_seule.html" %}{% endif %}
 {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-<form method="post"{% if action %} action="{{ action }}"{% endif %}{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate class="formulaire">
-  {% csrf_token %}
+<form method="{% if methode == "get" %}get{% else %}post{% endif %}"{% if action %} action="{{ action }}"{% endif %}{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate class="formulaire">
+  {% if methode != "get" %}{% csrf_token %}{% endif %}
   {% if corps_gabarit %}{% include corps_gabarit %}{% else %}<fieldset class="carte">
     <legend>{{ legende }}</legend>
+    {% if form.non_field_errors %}<p class="erreur" role="alert">{{ form.non_field_errors|first }}</p>{% endif %}
     <div class="deux-colonnes">{% for field in form %}{% include "champ_formulaire.html" with field=field %}{% endfor %}</div>
   </fieldset>{% endif %}
   <div class="actions">
-    {% if peut_ecrire %}<button class="bouton" type="submit">{{ bouton }}</button>{% endif %}
+    {% if peut_ecrire or methode == "get" %}<button class="bouton" type="submit">{{ bouton }}</button>{% endif %}
     {% if retour_url %}<a class="bouton bouton--secondaire" href="{{ retour_url }}">Annuler</a>{% endif %}
   </div>
 </form>
