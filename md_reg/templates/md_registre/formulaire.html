@@ -14,13 +14,13 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Informations principales</legend>
     {% include "champ_formulaire.html" with field=form.numero_projet_mandat %}
     {% include "champ_formulaire.html" with field=form.proprio_mandat %}
     <p class="aide-champ">
       {% if nb_proprietaires %}Le propriétaire n'est pas dans la liste ?{% else %}Vous n'avez pas encore de propriétaire.{% endif %}
-      <a class="lien-seul" href="{% url 'add_proprietaire' %}?suite={{ type.suite }}">Ajouter un propriétaire</a>
+      {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_proprietaire' %}?suite={{ type.suite }}">Ajouter un propriétaire</a>{% endif %}
     </p>
     <div class="deux-colonnes">
       {% include "champ_formulaire.html" with field=form.date_deb %}
@@ -29,7 +29,7 @@
     {% include "champ_formulaire.html" with field=form.observations %}
   </fieldset>
 
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Conditions et honoraires <span class="aide-champ">(facultatif)</span></legend>
     <div class="cases">
       {% include "champ_formulaire.html" with field=autres_form.depot_garantie_conserv %}

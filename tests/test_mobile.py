@@ -83,3 +83,20 @@ class ChampsSansStyleTests(SimpleTestCase):
                 champs = re.findall(r"<input\b[^>]*>", (Path(settings.BASE_DIR) / chemin).read_text())
                 self.assertTrue(champs)
                 self.assertEqual([c for c in champs if 'type="hidden"' not in c and 'class="champ' not in c], [])
+
+
+class CiblesTactilesPagesAccesTests(SimpleTestCase):
+    """Les pages d'accès (identité « xi ») ont leur propre feuille : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
+
+    FEUILLE = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
+    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".lien-evitement")
+
+    def test_every_small_interactive_element_of_the_access_pages_has_a_minimum_height(self):
+        trouve = None
+        sans_commentaires = re.sub(r"/\*.*?\*/", "", self.FEUILLE, flags=re.S)
+        for corps in re.finditer(r"([^{}]+)\{([^}]*)\}", sans_commentaires):
+            if "min-height: 2.75rem" in corps.group(2):
+                selecteurs = {s.strip() for s in corps.group(1).split(",")}
+                trouve = selecteurs if trouve is None else trouve | selecteurs
+        self.assertIsNotNone(trouve, "une règle de hauteur minimale de 44 px est attendue")
+        self.assertEqual([e for e in self.ELEMENTS if e not in trouve], [])

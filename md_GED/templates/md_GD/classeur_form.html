@@ -8,7 +8,7 @@
 {% include "composants/lecture_seule.html" %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
-  <fieldset class="carte"><legend>Classeur</legend>{% include "champ_formulaire.html" with field=form.name %}</fieldset>
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}><legend>Classeur</legend>{% include "champ_formulaire.html" with field=form.name %}</fieldset>
   <div class="actions">{% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le classeur</button>{% endif %}<a class="bouton bouton--secondaire" href="{% url 'list_classGD' %}">Annuler</a></div>
 </form>
 {% endblock %}

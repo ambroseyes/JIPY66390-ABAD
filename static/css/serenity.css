@@ -218,6 +218,11 @@ details[open] > summary.lien-seul::before { content: "\25BE"; }
 }
 textarea.champ { min-height: 6rem; resize: vertical; }
 .champ--auto { width: auto; }
+/* Fieldset englobant sans cadre (un formulaire désactivé en lecture seule) et champs désactivés lisibles : texte et contraste conservés, fond de page, pas de curseur de saisie */
+.sans-cadre { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset[disabled] .champ, fieldset[disabled] .case-label { color: var(--couleur-texte); cursor: default; }
+fieldset[disabled] .champ { background: var(--couleur-fond); border-color: var(--couleur-bordure); }
+fieldset[disabled] .case { cursor: default; }
 .champ--erreur { border-color: var(--couleur-danger); }
 .erreur { color: var(--couleur-danger); font-weight: 600; margin: var(--espace-1) 0 0; }
 .erreur::before { content: "Erreur : "; }

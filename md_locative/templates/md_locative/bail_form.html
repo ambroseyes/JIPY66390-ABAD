@@ -8,19 +8,19 @@
 {% include "composants/lecture_seule.html" %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Le bail</legend>
     {% include "champ_formulaire.html" with field=form.designation %}
     {% include "champ_formulaire.html" with field=form.nature %}
     {% include "champ_formulaire.html" with field=form.adresse_du_bien %}
     {% include "champ_formulaire.html" with field=form.proprietaire %}
   </fieldset>
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Locataires</legend>
     {% include "champ_formulaire.html" with field=form.locataire %}
     {% include "champ_formulaire.html" with field=form.colocataires %}
   </fieldset>
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Période et montants</legend>
     {% include "champ_formulaire.html" with field=form.date_debut %}
     {% include "champ_formulaire.html" with field=form.date_fin %}

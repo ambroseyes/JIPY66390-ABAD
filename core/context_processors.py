@@ -35,3 +35,8 @@ def droits_d_ecriture(request):
     membre = getattr(user, "membre", None)          # RelatedObjectDoesNotExist est un AttributeError : pas de membre
     return {"peut_ecrire": membre is not None and DONNEES_ECRIRE in permissions_du_role_systeme(membre.role)}
 
+
+def reseaux_sociaux(request):
+    """Rend `reseaux_sociaux` disponible dans les gabarits : les profils configurés ((libellé, adresse), …), vide par défaut."""
+    return {"reseaux_sociaux": settings.RESEAUX_SOCIAUX}
+
