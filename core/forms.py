@@ -11,6 +11,11 @@ class InvitationForm(forms.Form):
     email = forms.EmailField(label="Adresse e-mail de la personne invitée", max_length=254)
     role = forms.ChoiceField(label="Rôle", choices=[(r.value, r.label) for r in INVITABLE_ROLES])
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "champ"        # style de la charte : hauteur de 44 px, lisible en mode sombre
+
     def clean_email(self):
         email = normaliser(self.cleaned_data["email"])
         if adresse_deja_utilisee(email):

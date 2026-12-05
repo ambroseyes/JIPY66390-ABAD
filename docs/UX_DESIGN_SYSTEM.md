@@ -229,3 +229,63 @@ Mesure du 2026-12-04 (après la phase B) : 5 partiels de formulaire presque iden
 - Les tâches du moteur d'autonomie et les alertes de maintenance restent absentes (aucun écran pour agir dessus).
 - Le tableau de bord n'est pas encore personnalisé par **responsabilité** (par exemple « mes dossiers ») : les fiches portent leur créateur (`user`), pas un responsable assigné, et le périmètre de lecture est celui de toute l'agence ; filtrer sur « mes fiches » serait possible mais n'a pas été demandé ni défini.
 
+## 8. Phase E : mobile et mode sombre
+
+### Lot E1 : mode sombre
+- **Mécanisme** : la charte est déjà pilotée par des jetons ; le mode sombre redéfinit ces jetons dans un bloc `@media (prefers-color-scheme: dark)` de `static/css/serenity.css`, sans aucune règle ailleurs. Il suit la préférence de l'appareil (aucun interrupteur manuel ni stockage). `color-scheme: light dark` et `<meta name="color-scheme">` font suivre les contrôles natifs (champs, cases, sélecteurs de date, barres de défilement) et évitent un flash blanc au chargement.
+- **Nouveaux jetons** : texte posé sur un fond de marque (`sur-primaire`, `sur-danger`, `sur-entete`), fond d'en-tête (`entete`, `entete-survol`) et bandeau de démonstration (`bandeau-fond`, `bandeau-texte`). Le texte blanc sur les boutons ne convient plus quand la couleur de marque s'éclaircit : en mode sombre, le bouton plein est vert clair avec texte foncé. `--couleur-blanc`, devenu inutile, est supprimé.
+- **Mode clair inchangé** : les jetons clairs gardent leurs valeurs (un test le vérifie pour les boutons et l'en-tête). Deux écarts assumés : le bandeau de démonstration passe d'un style en ligne à une classe (mêmes couleurs), et le survol du bouton de recherche de l'en-tête s'assombrit de 8 % au lieu de passer à la couleur de surface.
+- **Contrastes testés dans les deux palettes** (`tests/test_design_tokens.py`) : texte, texte secondaire, liens, statuts, boutons, en-tête, bandeau (4,5:1) ; anneau de focus sur fond, surface et en-tête, contour des champs (3:1).
+- **Périmètre** : toutes les pages de l'application (`base_app.html`, `base_erreur.html`). Les pages d'accès (connexion, inscription, mot de passe) gardent leur identité « xi » et leurs propres feuilles de style : elles restent claires. Les feuilles héritées (`annonces/static/css/*.css`, `accounts/static/css/*.css`) contiennent des centaines de couleurs en dur : leur nettoyage est la phase F.
+- **Vérification visuelle** : accueil, liste, formulaire et liste de prêts, en clair et en sombre, à 375 et 1 024 px. L'émulation de la préférence par Chrome en ligne de commande n'ayant pas fonctionné, les captures « sombres » utilisent une copie du CSS où le bloc sombre s'applique sans condition : même cascade, mais ce n'est pas la préférence réelle d'un appareil. À confirmer sur un appareil en mode sombre.
+- **Non vérifié** : le contraste de pixels réellement rendus (seuls les jetons sont mesurés), le lecteur d'écran, et les pages d'impression.
+
+### Lot E2 : petits écrans
+Mesuré avant de corriger, dans un vrai navigateur, sur 95 motifs de page (une page par motif d'adresse, gérant, base de démonstration) à 320, 375 et 768 px : `docs/ux/verification/mesure_mobile.py` (code de sortie 1 si une page défile horizontalement).
+
+| | avant | après |
+|---|---|---|
+| Pages qui défilent horizontalement, 320 px | 14 | 0 |
+| idem, 375 px | 9 | 0 |
+| idem, 768 px | 1 | 0 |
+| Cibles tactiles de moins de 44 px, 375 px | 5 pages touchées | 0 |
+| Hauteur de l'en-tête à 375 px | 5 lignes (~310 px) | 2 lignes (~110 px) |
+
+- **Cause principale du défilement horizontal** : le texte caché des en-têtes triables (`.visuellement-cache`, `position: absolute`) n'est pas rogné par `overflow-x: auto` du tableau, car son bloc conteneur est la page. Il élargissait la page de la largeur du tableau (777 px de contenu à 375 px). Correctif : `.tableau-defilant` est positionné (`position: relative`), il devient le bloc conteneur et rogne ce texte. Ce défaut ne se voyait pas dans mes premières mesures, qui ignoraient les éléments situés dans un conteneur à défilement.
+- **Pages de confirmation de suppression** : la liste `.resume` (`max-content 1fr`) débordait avec un libellé long ; une colonne `minmax(0, 1fr)`, retour à la ligne des mots longs et une seule colonne sur petit écran.
+- **En-tête compact** : marque et navigation sur une seule ligne défilante, recherche pleine largeur dessous ; même défilement pour la seconde barre et la navigation locale. `static/js/navigation.js` amène l'entrée courante (`aria-current`) dans la vue ; sans lui la navigation défile à la main. Aucune lecture ni écriture hors de la page.
+- **Cibles tactiles** : liens de tri (18 px de haut), lien d'évitement (41 px), sélecteur de rôle et champ d'invitation de la page équipe, champs de période du grand livre et du relevé des règlements, champ de recherche du graphe : tous à 44 px.
+- **Gardes dans la suite de tests** (`tests/test_mobile.py`) : elles vérifient la présence des règles qui corrigent ces causes ; elles ne remplacent pas la mesure en navigateur.
+- **Limites** : mesure faite dans une iframe de la largeur voulue avec Chrome, pas sur un appareil ; la navigation défilante masque les entrées éloignées tant qu'on ne défile pas (la première ligne en montre environ deux) ; le fil d'Ariane passe à la ligne sur deux rangées de 44 px ; le défilement horizontal propre à un tableau large reste (c'est le comportement voulu, signalé par la coupe de la colonne) ; pas d'essai au clavier ni au lecteur d'écran du défilement de la navigation.
+
+## 9. Phase F : nettoyage
+
+### Lot F1 : feuilles de style orphelines et styles en ligne
+- **Inventaire** : 62 feuilles CSS ; **37 n'étaient référencées par rien** (ni gabarit, ni script, ni autre feuille, ni test) : 447 Ko, toutes suivies par git, essentiellement des exports de maquettes (« creation-de-compte-entreprise », « registre-de-mandat », « wrapper-mandat-list-filter », bibliothèque `slick` dupliquée…). Elles sont supprimées.
+- **Preuve de non-régression** : `docs/ux/verification/rendu_pages.py` avant et après sur 94 pages : **HTML rendu identique** ; `collectstatic` passe ; suite complète verte.
+- **Garde** (`tests/test_feuilles_de_style.py`) : un test échoue dès qu'une feuille de style n'est plus référencée (vérifié en en créant une). Le balayage lui-même est contrôlé (il doit voir `serenity.css`, référencée par les deux gabarits de base).
+- **Styles en ligne** : les trois derniers `style=` des pages de l'application (marges, retours à la ligne conservés) deviennent des classes utilitaires par jetons (`.marge-haut-3`, `.marge-haut-4`, `.texte-preserve`) ; un test interdit tout `style=` dans un gabarit qui étend `base_app.html`.
+
+### Constats laissés tels quels (décisions à prendre, rien de supprimé)
+- **`templates/pages/landing-page.html`** (aucune route, dernière modification en 2022) : supprimée au lot F2, voir ci-dessous.
+- **Collisions de noms** : `css/globals.css` et `css/styleguide.css` existent en trois exemplaires (comptes, annonces, registre), `css/mobile.css` en deux. Django ne sert que le premier trouvé selon l'ordre des applications ; les autres sont masqués. Non vérifié : si les copies sont identiques.
+- **Images et polices** : 447 des 479 fichiers statiques (images, polices) ne sont référencés nulle part dans le dépôt (~8,5 Mo). Je n'y ai pas touché : un fichier peut être appelé par une adresse absolue (e-mails, contenu externe) que ce balayage ne voit pas.
+- **Pages d'accès et comptes** : `base_accounts.html` (feuille `xxl-ancien.css`) et la réinitialisation du mot de passe gardent leurs feuilles héritées avec leurs couleurs en dur : ces pages gardent volontairement leur identité et restent claires (décision de la phase B).
+- **Gabarits `code-messages/*`** : `style=` en ligne et classes Bootstrap, utilisés par les pages d'accès uniquement.
+
+### Lot F2 : page d'accueil publique abandonnée
+- **Supprimé** : `templates/pages/landing-page.html` (rendue par aucune route, citée seulement dans la documentation et en commentaire de deux feuilles ; dernière modification en 2022) et les **10 feuilles de style que seule elle chargeait** (607 Ko : connexion, création de compte, pop-ups des conditions générales, mot de passe oublié, `mobile.css` des comptes et des annonces). Les 7 autres feuilles qu'elle chargeait restent : un autre gabarit les référence (réinitialisation du mot de passe, e-mail de connexion).
+- **Méthode** : le gabarit est supprimé d'abord ; le test des feuilles orphelines devient rouge et désigne exactement les 10 feuilles à retirer, puis redevient vert.
+- **Preuve** : HTML rendu de 94 pages **identique** à celui du commit F1 (référence reconstruite dans un `git worktree` du commit précédent) ; `collectstatic` passe ; suite complète verte.
+- **Réversible** : tout est dans l'historique git (dernier commit avant suppression : voir `git log -- templates/pages/landing-page.html`).
+- **Restes signalés** : traités au lot F3.
+
+### Lot F3 : fichiers statiques morts
+Avant : 511 fichiers statiques (CSS, scripts, images, polices), 14,4 Mo dans les dossiers `static`. Après : environ 50 fichiers, 3,6 Mo. 469 fichiers supprimés, tous suivis par git donc récupérables.
+- **212 copies masquées (4,5 Mo)** : quand deux applications portent le même chemin (`css/globals.css`, `css/styleguide.css`, `img/…`), Django ne sert que la première (ordre : `static/`, comptes, annonces, registre) ; `collectstatic` aussi. Les autres n'étaient jamais servies. 207 étaient identiques à la copie servie ; 5 différaient (`globals.css` et `styleguide.css` du registre et des annonces, `script.js`), sans conséquence puisqu'elles ne sont pas servies.
+- **251 images et polices (4,35 Mo) et 7 scripts sans référence** : ni gabarit, ni script, ni feuille ne les cite (au nom pour les images, au chemin servi pour les scripts : `js/jquery.min.js` n'est pas `js_root/jquery.min.js`). Recherche de références construites dynamiquement (`{% static %}` avec variable, chemins `img/` concaténés) : aucune.
+- **Une référence cassée trouvée par le garde** : le gabarit d'e-mail de connexion déclarait une image `og:image` (`favicon2.ico`) qui n'existe nulle part ; la balise est retirée (sans effet utile dans un e-mail).
+- **Gardes** (`tests/test_feuilles_de_style.py`) : aucune copie masquée ; aucun script, image ni police sans référence ; tout `{% static 'x' %}` littéral des gabarits et tout `url()` local des feuilles servies pointent vers un fichier existant. Chacun est vérifié par mutation (image orpheline, copie masquée, référence cassée). La détection d'une référence exige une frontière de mot (`e.style.css` dans jQuery n'est pas `style.css`), ce qui a révélé une dernière feuille morte (`md_reg/static/css/style.css`).
+- **Preuves** : HTML rendu de 94 pages identique à F2 ; `collectstatic` passe ; mesure mobile inchangée (0 page qui défile, 0 cible trop petite) ; suite complète verte.
+- **Limites** : un fichier appelé par une adresse absolue hors dépôt (e-mail déjà envoyé, site tiers, contenu en base) ne se voit pas ; le recours est l'historique git. Les sources de la bibliothèque `slick` (`.less`, `.scss`, `config.rb`) ne sont pas des extensions contrôlées et restent. Une image référencée seulement par un nom très courant dans un autre fichier peut échapper à la détection (faux négatif prudent, jamais une suppression à tort).
+
