@@ -19,6 +19,7 @@ import secrets
 import subprocess
 import sys
 import urllib.parse
+from io import StringIO
 from collections import deque
 from datetime import date
 from pathlib import Path
@@ -34,6 +35,7 @@ django.setup()
 from django.conf import settings  # noqa: E402
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.contrib.staticfiles import finders  # noqa: E402
+from django.core.management import call_command  # noqa: E402
 from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
 from django.db import connection  # noqa: E402
 from django.test import Client  # noqa: E402
@@ -80,6 +82,7 @@ def parcourir(client, file, motifs, anonyme=False):
 def semer_et_parcourir():
     """Base de démonstration + une échéance de conformité (absente de la démonstration) ; renvoie {motif d'adresse: (adresse, html)}."""
     graine.semer(ecrire=lambda *_a, **_k: None, choisi=f"Essai-{secrets.token_hex(8)}-Xq9")
+    call_command("charger_documents_juridiques", stdout=StringIO())      # la page des conditions générales n'a un texte long à mesurer qu'avec le brouillon chargé
     gerant = get_user_model().objects.filter(membre__role=Role.GERANT).order_by("pk").first()
     echeance = EcheanceConformite.objects.create(user=gerant, intitule="Échéance d'essai", date_echeance=date.today())
     FICHE_DOCUMENT.objects.create(user=gerant, name="Pièce d'essai", echeance_conformite=echeance,

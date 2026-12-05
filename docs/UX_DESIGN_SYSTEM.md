@@ -350,3 +350,6 @@ La page « Simuler un prêt » affichait un formulaire dont la vue ne traitait a
 - **Effet de la police sur la mise en page** : Poppins est plus large que la police du système ; sur la page de connexion à 640 px, l'émoji de la phrase d'essai gratuit passe seul à la ligne. Non corrigé (cosmétique).
 - **Non traité** : le texte des conditions générales (faux texte) attend le texte réel ; je n'ai pas inventé de texte juridique.
 
+### Lot H2 : conditions générales d'utilisation versionnées
+Le faux texte (lorem ipsum) de la fenêtre « Détails » de la création de compte est remplacé par un lien vers une page publique alimentée par un **document juridique versionné** : brouillon puis version publiée figée, avec empreinte SHA-256, dates de publication et d'entrée en vigueur, publication refusée tant que le texte porte une marque de brouillon. Le texte fourni des CGU est chargé comme **brouillon** (« Projet soumis à validation ») et affiché comme tel. Détail, cycle de vie et reste à faire : `docs/DOCUMENTS_JURIDIQUES.md`. Mesure mobile : la nouvelle page (texte long de 17 articles) ne défile pas horizontalement et n'a aucune cible de moins de 44 px.
+

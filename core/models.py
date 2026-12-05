@@ -4,6 +4,7 @@ Une agence par utilisateur, trois rôles. L'organisation est la frontière de te
 aux modules métier se fait par incréments (R2.2), pas ici.
 """
 import datetime
+import hashlib
 import uuid
 
 from django.conf import settings
@@ -226,3 +227,108 @@ class Tache(models.Model):
 
     def __str__(self):
         return f"{self.code_action} [{self.statut}]"
+
+
+class DocumentJuridiqueError(ValueError):
+    """Une opération refusée sur un document juridique (modification d'une version publiée, publication d'un texte encore marqué brouillon…)."""
+
+
+# Un texte qui porte encore l'une de ces marques n'est pas un texte définitif : il ne se publie pas.
+MARQUES_DE_BROUILLON = ("Projet soumis à validation", "Lorem ipsum", "À COMPLÉTER")
+CHAMPS_FIGES_APRES_PUBLICATION = ("type", "version", "langue", "titre", "contenu", "statut", "publie_le", "en_vigueur_le")
+
+
+class DocumentJuridiqueQuerySet(models.QuerySet):
+    """Une version publiée ne se modifie ni ne se supprime, y compris en masse (sinon `queryset.update()` contournerait `save()`)."""
+
+    def update(self, **champs):
+        if self.filter(statut=DocumentJuridique.PUBLIE).exists():
+            raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se modifie pas : publier une nouvelle version.")
+        return super().update(**champs)
+
+    def delete(self):
+        if self.filter(statut=DocumentJuridique.PUBLIE).exists():
+            raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se supprime pas.")
+        return super().delete()
+
+
+class DocumentJuridique(models.Model):
+    """Un document juridique (conditions générales…) : une version, dans une langue, d'abord brouillon, puis publiée et figée.
+
+    Une version publiée est la preuve de ce qui a été présenté : ni son texte, ni son titre, ni ses dates ne changent ; une évolution est une nouvelle
+    version. L'empreinte (SHA-256 du texte) permet de prouver, plus tard, quel texte une personne a accepté. Rien ne publie automatiquement : la
+    publication est un acte explicite (`publier`), refusé tant que le texte porte une marque de brouillon.
+    """
+    BROUILLON, PUBLIE = "brouillon", "publie"
+    TYPES = (("cgu", "Conditions générales d'utilisation"), ("cgv", "Conditions générales de vente"),
+             ("confidentialite", "Politique de confidentialité"), ("mentions_legales", "Mentions légales"),
+             ("cookies", "Politique relative aux cookies"), ("dpa", "Accord de traitement des données personnelles"))
+    STATUTS = ((BROUILLON, "Brouillon"), (PUBLIE, "Publié"))
+
+    type = models.CharField("Type", max_length=30, choices=TYPES)
+    version = models.CharField("Version", max_length=20)
+    langue = models.CharField("Langue", max_length=10, default="fr")
+    titre = models.CharField("Titre", max_length=255)
+    contenu = models.TextField("Texte")
+    empreinte = models.CharField("Empreinte SHA-256 du texte", max_length=64, editable=False)
+    statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=BROUILLON)
+    publie_le = models.DateTimeField("Publié le", null=True, blank=True)
+    en_vigueur_le = models.DateTimeField("En vigueur le", null=True, blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    objects = DocumentJuridiqueQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "document juridique"
+        verbose_name_plural = "documents juridiques"
+        ordering = ["type", "langue", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["type", "version", "langue"], name="document_juridique_une_version_par_langue"),
+            models.CheckConstraint(condition=models.Q(statut="brouillon") | (models.Q(publie_le__isnull=False) & models.Q(en_vigueur_le__isnull=False)),
+                                   name="document_juridique_publie_avec_dates"),
+            models.CheckConstraint(condition=models.Q(statut__in=["brouillon", "publie"]), name="document_juridique_statut_connu"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_type_display()} {self.version} ({self.langue}, {self.get_statut_display().lower()})"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            enregistre = type(self).objects.get(pk=self.pk)
+            if enregistre.statut == self.PUBLIE and any(getattr(enregistre, c) != getattr(self, c) for c in CHAMPS_FIGES_APRES_PUBLICATION):
+                raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se modifie pas : publier une nouvelle version.")
+        self.empreinte = hashlib.sha256(self.contenu.encode("utf-8")).hexdigest()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.statut == self.PUBLIE:
+            raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se supprime pas.")
+        return super().delete(*args, **kwargs)
+
+    @property
+    def est_publie(self):
+        return self.statut == self.PUBLIE
+
+    def marques_de_brouillon(self):
+        return [m for m in MARQUES_DE_BROUILLON if m.lower() in self.contenu.lower()]
+
+    def publier(self, en_vigueur_le=None):
+        """Publie cette version : elle devient figée. Refuse un texte qui porte encore une marque de brouillon, ou déjà publié."""
+        if self.est_publie:
+            raise DocumentJuridiqueError("Cette version est déjà publiée.")
+        marques = self.marques_de_brouillon()
+        if marques:
+            raise DocumentJuridiqueError(f"Le texte porte encore une marque de brouillon ({', '.join(marques)}) : le valider et la retirer avant de publier.")
+        maintenant = timezone.now()
+        self.statut, self.publie_le, self.en_vigueur_le = self.PUBLIE, maintenant, en_vigueur_le or maintenant
+        self.save()
+
+    @classmethod
+    def en_vigueur(cls, type, langue="fr", maintenant=None):
+        """La version publiée la plus récemment entrée en vigueur (date atteinte) pour ce type et cette langue, ou None."""
+        return (cls.objects.filter(type=type, langue=langue, statut=cls.PUBLIE, en_vigueur_le__lte=maintenant or timezone.now())
+                .order_by("-en_vigueur_le", "-version").first())
+
+    @classmethod
+    def dernier_brouillon(cls, type, langue="fr"):
+        return cls.objects.filter(type=type, langue=langue, statut=cls.BROUILLON).order_by("-version").first()

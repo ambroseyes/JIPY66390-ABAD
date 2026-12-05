@@ -188,3 +188,15 @@ def equipe_accepter_invitation(request, jeton):
             return redirect("accounts_login")
     return render(request, "core/accepter_invitation.html",
                   {"form": form, "organisation": invitation.organisation})
+
+
+def conditions_generales(request):
+    """Page publique des conditions générales d'utilisation : la version en vigueur ; à défaut, le dernier brouillon, présenté comme tel."""
+    from core.models import DocumentJuridique
+    from core.texte_juridique import vers_blocs
+    document = DocumentJuridique.en_vigueur("cgu", "fr")
+    if document is None:
+        document = DocumentJuridique.dernier_brouillon("cgu", "fr")
+    return render(request, "core/document_juridique.html", {
+        "document": document, "blocs": vers_blocs(document.contenu) if document else [],
+        "est_brouillon": document is not None and not document.est_publie})
