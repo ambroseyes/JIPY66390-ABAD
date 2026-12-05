@@ -6,11 +6,12 @@
 <h1>Échéances de conformité</h1>
 <p>Ces échéances sont <strong>saisies à la main</strong> par votre équipe. L'outil les suit mais <strong>ne vérifie aucune règle légale</strong> et n'affirme jamais qu'une obligation est remplie : « Fait » veut seulement dire que quelqu'un a marqué cette échéance comme faite.</p>
 {% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_echeance_conformite' %}">Ajouter une échéance</a></div>{% endif %}
+{% if lignes or etat_liste.terme %}{% recherche_liste "Rechercher une échéance (intitulé ou notes)" %}{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des échéances de conformité">
   <table class="tableau">
     <caption class="visuellement-cache">Échéances de conformité de l'agence</caption>
-    <thead><tr><th scope="col">Intitulé</th><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col">Faite le</th><th scope="col">Pièces</th><th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr>{% en_tete_triable "intitule" "Intitulé" %}{% en_tete_triable "echeance" "Échéance" %}<th scope="col">Statut</th><th scope="col">Faite le</th>{% en_tete_triable "pieces" "Pièces" %}<th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
     <tbody>{% for e, statut in lignes %}
       <tr>
         <th scope="row"><a class="lien-seul" href="{% url 'detail_echeance_conformite' e.pk %}">{{ e.intitule }}</a></th>
@@ -33,6 +34,8 @@
   </table>
 </div>
 {% include "pagination.html" with page=lignes %}
+{% elif etat_liste.terme %}
+{% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
 {% url 'add_echeance_conformite' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune échéance enregistrée pour le moment." conseil="Ajoutez la première : un intitulé et une date suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première échéance" %}
 {% endif %}
