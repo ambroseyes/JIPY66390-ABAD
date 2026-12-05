@@ -102,6 +102,9 @@ DEMO_MODE = _env_bool('DJANGO_DEMO_MODE', 'false')
 # Inscription publique (création libre d'une agence depuis la page de connexion). FERMÉE par défaut en production : elle crée
 # pour n'importe qui une agence vide, acceptable seulement sur une plateforme de démonstration ou en développement local.
 # Les comptes se créent alors par invitation. Le réglage explicite l'emporte toujours sur ce défaut.
+# Profils de l'entreprise sur les réseaux sociaux (pied de page des pages d'accès) : adresses https fournies par l'environnement, aucune par défaut.
+from core.reseaux_sociaux import liens_depuis_environnement  # noqa: E402
+RESEAUX_SOCIAUX = liens_depuis_environnement(os.environ)
 PUBLIC_SIGNUP = _env_bool('DJANGO_PUBLIC_SIGNUP', 'true' if (DEMO_MODE or DEBUG) else 'false')
 # Le moteur d'e-mail se choisit par l'environnement ; en démo, par défaut, les e-mails (liens d'invitation) s'affichent
 # dans la console du serveur plutôt que de partir vers de vraies boîtes.
@@ -164,6 +167,7 @@ TEMPLATES = [
                 'core.context_processors.public_signup',
                 'core.context_processors.droit_de_suppression',
                 'core.context_processors.droits_d_ecriture',
+                'core.context_processors.reseaux_sociaux',
             ],
         },
     },
