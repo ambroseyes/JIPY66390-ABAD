@@ -209,6 +209,14 @@ class ScriptEtStylesTests(SimpleTestCase):
         html = (RACINE / "templates" / "base_app.html").read_text()
         self.assertRegex(html, r"<script src=\"\{% static 'js/formulaire\.js' %\}\" defer></script>")
 
+    def test_a_checkbox_has_a_visible_box_at_the_field_border_contrast_and_a_checked_state(self):
+        bloc = re.search(r"(?m)^\.case \{([^}]*)\}", self.CSS).group(1)
+        self.assertIn("appearance: none", bloc)
+        self.assertIn("var(--couleur-bordure-champ)", bloc)                              # le contour 3:1 testé dans les deux palettes
+        self.assertRegex(self.CSS, r"(?m)^\.case:checked \{[^}]*var\(--couleur-primaire\)")
+        self.assertRegex(self.CSS, r"(?m)^\.case:checked::after \{[^}]*var\(--couleur-sur-primaire\)")
+        self.assertRegex(self.CSS, r"(?m)^\.case:focus-visible \{")
+
     def test_the_styles_exist_and_use_tokens_only(self):
         css = re.sub(r"/\*.*?\*/", "", self.CSS, flags=re.S)
         for classe in (".resume-erreurs", ".section-form", ".section-form--scindee", ".actions-formulaire", ".champ-mdp", ".bouton--danger-discret"):

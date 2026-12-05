@@ -1,13 +1,15 @@
 {% comment %}
 Résumé des erreurs d'un formulaire (FormErrorSummary) : une alerte qui liste chaque champ en erreur (libellé, premier message, lien vers le champ) puis les
-erreurs portant sur l'ensemble. `form` : le formulaire. static/js/formulaire.js lui donne le focus à l'ouverture de la page (sans script, l'alerte reste lue
+erreurs portant sur l'ensemble. `form` : le formulaire ; `form_secondaire` (facultatif) : un second formulaire soumis en même temps (ex. mandat + autres informations). static/js/formulaire.js lui donne le focus à l'ouverture de la page (sans script, l'alerte reste lue
 par les lecteurs d'écran). Ce que l'utilisateur a saisi reste affiché : le serveur réaffiche le formulaire.
 {% endcomment %}
-{% if form.errors %}<div class="resume-erreurs" id="resume-erreurs" role="alert" tabindex="-1" aria-labelledby="titre-erreurs" data-resume-erreurs>
-  <h2 class="resume-erreurs__titre" id="titre-erreurs">{{ form.errors|length }} erreur{{ form.errors|length|pluralize }} à corriger</h2>
+{% with n1=form.errors|length n2=form_secondaire.errors|length %}{% with nb=n1|add:n2 %}{% if form.errors or form_secondaire.errors %}<div class="resume-erreurs" id="resume-erreurs" role="alert" tabindex="-1" aria-labelledby="titre-erreurs" data-resume-erreurs>
+  <h2 class="resume-erreurs__titre" id="titre-erreurs">{{ nb }} erreur{{ nb|pluralize }} à corriger</h2>
   <p>Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</p>
   <ul>
     {% for erreur in form.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
     {% for field in form %}{% if field.errors %}<li>{% if field.is_hidden %}{{ field.label }}{% else %}<a href="#{{ field.id_for_label }}">{{ field.label }}</a>{% endif %} : {{ field.errors|first }}</li>{% endif %}{% endfor %}
+    {% for erreur in form_secondaire.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
+    {% for field in form_secondaire %}{% if field.errors %}<li>{% if field.is_hidden %}{{ field.label }}{% else %}<a href="#{{ field.id_for_label }}">{{ field.label }}</a>{% endif %} : {{ field.errors|first }}</li>{% endif %}{% endfor %}
   </ul>
-</div>{% endif %}
+</div>{% endif %}{% endwith %}{% endwith %}

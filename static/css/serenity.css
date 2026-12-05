@@ -290,7 +290,8 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .section-form:last-of-type { border-bottom: 0; }
 .section-form__titre { margin: 0 0 var(--espace-1); font-size: 1.0625rem; }
 .section-form__aide { margin: 0 0 var(--espace-3); color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
-.section-form__champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--espace-4); }
+.section-form__champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--espace-4); align-items: start; }
+.section-form__champs > .aide-champ, .section-form__champs > .cases, .section-form__champs > .champ-groupe:has(textarea) { grid-column: 1 / -1; }
 @media (min-width: 56rem) {
   .section-form--scindee { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--espace-5); }
   .section-form--scindee .section-form__aide { margin-bottom: 0; }
@@ -311,7 +312,10 @@ fieldset[disabled] .case { cursor: default; }
 .erreur { color: var(--couleur-danger); font-weight: 600; margin: var(--espace-1) 0 0; }
 .erreur::before { content: "Erreur : "; }
 .case-label { display: flex; align-items: center; gap: var(--espace-3); font-weight: 500; min-height: var(--cible-min); cursor: pointer; }
-.case { width: 1.5rem; height: 1.5rem; accent-color: var(--couleur-primaire); flex: none; }
+.case { appearance: none; -webkit-appearance: none; width: 1.5rem; height: 1.5rem; flex: none; margin: 0; display: inline-grid; place-content: center; background: var(--couleur-surface); border: 2px solid var(--couleur-bordure-champ); border-radius: 0.375rem; cursor: pointer; }
+.case:checked { background: var(--couleur-primaire); border-color: var(--couleur-primaire); }
+.case:checked::after { content: ""; width: 0.375rem; height: 0.7rem; margin-top: -0.1rem; border: solid var(--couleur-sur-primaire); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.case:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
 .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--espace-4); }
 .cases { margin-bottom: var(--espace-2); }
 
