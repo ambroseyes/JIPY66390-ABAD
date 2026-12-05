@@ -1,7 +1,7 @@
 {% extends "base_accounts.html" %}
-{% block title %}{% if document %}{{ document.titre }}{% else %}Conditions générales d'utilisation{% endif %}{% endblock %}
+{% block title %}{% if document %}{{ document.titre }}{% else %}{{ libelle }}{% endif %}{% endblock %}
 {% block content %}
-<div class="xi-carte xi-carte--large">
+<div class="xi-carte xi-carte--large xi-document">
   {% if document %}
   <h1 class="xi-titre">{{ document.titre }}</h1>
   {% if est_brouillon %}
@@ -16,8 +16,8 @@
     {% else %}<p>{% for texte, gras in contenu %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</p>{% endif %}
   {% endfor %}
   {% else %}
-  <h1 class="xi-titre">Conditions générales d'utilisation</h1>
-  <p class="xi-intro">Les conditions générales d'utilisation ne sont pas encore publiées.</p>
+  <h1 class="xi-titre">{{ libelle }}</h1>
+  <p class="xi-intro">Ce document n'est pas encore publié.</p>
   {% endif %}
   <a class="xi-retour" href="{% url 'accounts_register_index' %}">Retour à la création de compte</a>
 </div>

@@ -234,7 +234,8 @@ class DocumentJuridiqueError(ValueError):
 
 
 # Un texte qui porte encore l'une de ces marques n'est pas un texte définitif : il ne se publie pas.
-MARQUES_DE_BROUILLON = ("Projet soumis à validation", "Lorem ipsum", "À COMPLÉTER")
+MARQUES_DE_BROUILLON = ("Projet soumis à validation", "Projet à valider", "Projet v", "Lorem ipsum", "À COMPLÉTER", "À VÉRIFIER",
+                        "Note rédactionnelle", "Note de rédaction")
 CHAMPS_FIGES_APRES_PUBLICATION = ("type", "version", "langue", "titre", "contenu", "statut", "publie_le", "en_vigueur_le")
 
 

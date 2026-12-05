@@ -213,5 +213,9 @@ dialog.xi-dialogue::backdrop { background: rgba(0, 0, 0, .5); }
 @media (prefers-reduced-motion: reduce) { [aria-busy="true"]::after { animation: none !important; } }
 
 /* Cibles tactiles : 44 px de haut au moins pour tout lien ou bouton (mesuré sur petits écrans). Les blocs pleine largeur restent centrés. */
-.xi-marque, .xi-barre a, .xi-oubli, .xi-detail, .xi-reseaux a, .lien-evitement { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.xi-marque, .xi-barre a, .xi-oubli, .xi-detail, .xi-reseaux a, .xi-juridique a, .lien-evitement { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .xi-sans-compte, .xi-retour { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; }
+.xi-juridique { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.xi-juridique a { color: inherit; font-size: .85rem; }
+/* Texte juridique : les longues adresses (sources officielles) se coupent au lieu d'élargir la page */
+.xi-document { overflow-wrap: anywhere; }

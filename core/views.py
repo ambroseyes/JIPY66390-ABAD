@@ -190,13 +190,15 @@ def equipe_accepter_invitation(request, jeton):
                   {"form": form, "organisation": invitation.organisation})
 
 
-def conditions_generales(request):
-    """Page publique des conditions générales d'utilisation : la version en vigueur ; à défaut, le dernier brouillon, présenté comme tel."""
-    from core.models import DocumentJuridique
+def document_juridique(request, type):
+    """Page publique d'un document juridique (voir core/juridique.py : version en vigueur, ou brouillon pour qui peut le lire, ou « pas encore publié »)."""
+    from core.juridique import PAGE_PAR_TYPE, document_a_afficher
     from core.texte_juridique import vers_blocs
-    document = DocumentJuridique.en_vigueur("cgu", "fr")
-    if document is None:
-        document = DocumentJuridique.dernier_brouillon("cgu", "fr")
+    page = PAGE_PAR_TYPE.get(type)
+    if page is None:
+        raise Http404
+    document = document_a_afficher(type, request)
     return render(request, "core/document_juridique.html", {
-        "document": document, "blocs": vers_blocs(document.contenu) if document else [],
+        "document": document, "libelle": page.libelle, "blocs": vers_blocs(document.contenu) if document else [],
         "est_brouillon": document is not None and not document.est_publie})
+
