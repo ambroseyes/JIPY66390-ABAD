@@ -289,3 +289,38 @@ Avant : 511 fichiers statiques (CSS, scripts, images, polices), 14,4 Mo dans les
 - **Preuves** : HTML rendu de 94 pages identique à F2 ; `collectstatic` passe ; mesure mobile inchangée (0 page qui défile, 0 cible trop petite) ; suite complète verte.
 - **Limites** : un fichier appelé par une adresse absolue hors dépôt (e-mail déjà envoyé, site tiers, contenu en base) ne se voit pas ; le recours est l'historique git. Les sources de la bibliothèque `slick` (`.less`, `.scss`, `config.rb`) ne sont pas des extensions contrôlées et restent. Une image référencée seulement par un nom très courant dans un autre fichier peut échapper à la détection (faux négatif prudent, jamais une suppression à tort).
 
+## 10. Bilan des phases B à F
+
+### Ce qui a été fait (une PR par lot, empilées)
+| Phase | Contenu | PR |
+|---|---|---|
+| B | Migration vers la charte « Sérénité » de 5 modules : travaux, extranet, finance, comptabilité, comptes | #40 à #44 |
+| C | Composants communs : état vide, formulaire, fil d'Ariane, tableaux triables et recherche, pagination, badges d'état, verrou de double envoi | #45, #46, #48, #50, #51, #52 |
+| D | Tableau de bord selon le rôle ; actions d'écriture masquées à la lecture seule (listes, formulaires, actions de ligne) | #54, #56, #57 |
+| E | Mode sombre par les jetons ; petits écrans (défilement horizontal, en-tête, cibles de 44 px) | #58 |
+| F | Suppression des feuilles de style, scripts, images et polices morts ; fin des `style=` dans les pages de l'application | #60, #61, #62 |
+
+À la date du bilan, les phases B à D sont fusionnées dans `master` ; E et F restent une pile de PR ouvertes (#58 → #60 → #61 → #62). Comme pour les lots précédents, la pile se fusionne du bas vers le haut, puis la dernière branche dans `master` : fusionner #58 dans sa base seule (une branche déjà fusionnée) n'enverrait rien dans `master`.
+
+### Ce qui est prouvé, et comment
+- **Suite de tests** : 2 537 tests verts (19 ignorés) à la fin de la phase F.
+- **Rendu** : comparaison du HTML normalisé avant/après (`docs/ux/verification/rendu_pages.py`) sur 94 pages à chaque refactoring de gabarits.
+- **Petits écrans** : mesure en navigateur de 95 motifs de page à 320, 375 et 768 px (`mesure_mobile.py`) : 0 page qui défile horizontalement, 0 cible de moins de 44 px.
+- **Contrastes** : jetons clairs et sombres testés (texte 4,5:1 ; focus et contours 3:1).
+- **Droits** : un compte lecture seule suit tous les liens du site ; aucune page ne lui propose un ajout ni un formulaire soumettable hors compte personnel.
+- **Fichiers statiques** : aucun fichier mort ni copie masquée, aucune référence `static` cassée (gardes dans la suite).
+- **Contre-épreuves** : chaque garde a été vérifiée par mutation (on casse, le test doit échouer).
+
+### Ce qui n'est pas vérifié
+- **Appareil réel** : toutes les mesures et captures viennent de Chrome en ligne de commande, dans une iframe de la largeur voulue. Le mode sombre n'a pas été vu sur un téléphone ; les captures « sombres » utilisent une copie du CSS où le bloc sombre s'applique sans condition.
+- **Accessibilité** : pas d'essai au clavier ni au lecteur d'écran, en particulier sur la navigation à une ligne défilante ; le contraste est mesuré sur les jetons, pas sur les pixels rendus.
+- **Impression** et **références externes** aux fichiers statiques supprimés (adresse absolue, e-mail déjà envoyé) : non couvertes.
+
+### Décisions et défauts restants (signalés, non traités)
+- **Texte des conditions générales** : encore du faux texte (lorem ipsum) ; un texte réel est à fournir avant toute mise en production.
+- **Consultation en lecture seule** : les liens « Détail » et « Modifier » ouvrent le formulaire (sans bouton d'enregistrement) ; il n'existe pas d'écran de détail distinct.
+- **Mode sombre** : suit seulement la préférence de l'appareil, sans interrupteur.
+- **Pages d'accès** (connexion, inscription, mot de passe) : identité « xi » et feuilles propres conservées, donc toujours claires, avec des couleurs en dur.
+- **Listes de conformité** : ni tri ni recherche ; **calculette** : le bouton « Calculer » ne fait rien ; classe `ListDemandeDevis` morte dans `md_travaux/views.py` ; liens des réseaux sociaux vers des pages d'accueil génériques ; police Poppins plus chargée.
+- **Fil d'Ariane** sur petit écran : passe à la ligne sur deux rangées de 44 px.
+
