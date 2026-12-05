@@ -4,5 +4,32 @@
 {% block fil %}{% fil_ariane etape1="Prêts" url1="list_prets" %}Simuler un prêt{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Simuler un prêt</h1>
-{% url 'index_md_finance' as action_calculette %}{% include "composants/formulaire.html" with form=form action=action_calculette bouton="Calculer" legende="Le prêt à simuler" %}
+<p class="intro">Calcul indicatif d'un prêt à taux fixe et mensualités constantes. Rien n'est enregistré.</p>
+{% include "composants/formulaire.html" with form=form methode="get" bouton="Calculer" legende="Le prêt à simuler" %}
+{% if simulation %}
+<section class="section" id="resultat-simulation" aria-labelledby="titre-resultat">
+  <h2 class="section__titre" id="titre-resultat">Résultat</h2>
+  <div class="carte">
+    <dl class="resume">
+      <dt>Mensualité</dt><dd><strong>{{ simulation.mensualite|floatformat:"2g" }} €</strong></dd>
+      <dt>Nombre de mensualités</dt><dd>{{ simulation.nb_mois }}</dd>
+      <dt>Total des intérêts</dt><dd>{{ simulation.total_interets|floatformat:"2g" }} €</dd>
+      <dt>Coût total du prêt</dt><dd>{{ simulation.cout_total|floatformat:"2g" }} € (capital + intérêts)</dd>
+    </dl>
+    <p class="aide-champ">Simulation indicative, hors assurance, frais de dossier et garantie : ce n'est ni un TAEG ni une offre de prêt. Taux mensuel = taux annuel ÷ 12 ; la dernière mensualité solde le capital restant et peut différer de quelques centimes.</p>
+  </div>
+  <details class="section">
+    <summary class="lien-seul">Voir le tableau d'amortissement ({{ simulation.nb_mois }} lignes)</summary>
+    <div class="tableau-defilant" role="region" tabindex="0" aria-label="Tableau d'amortissement">
+      <table class="tableau">
+        <caption class="visuellement-cache">Tableau d'amortissement du prêt simulé</caption>
+        <thead><tr><th scope="col">N°</th><th scope="col">Date</th><th scope="col">Mensualité</th><th scope="col">Intérêts</th><th scope="col">Capital</th><th scope="col">Capital restant dû</th></tr></thead>
+        <tbody>{% for l in simulation.lignes %}
+          <tr class="ligne-amortissement"><th scope="row">{{ l.numero }}</th><td>{{ l.date|date:"d/m/Y" }}</td><td>{{ l.mensualite|floatformat:"2g" }} €</td><td>{{ l.interets|floatformat:"2g" }} €</td><td>{{ l.capital|floatformat:"2g" }} €</td><td>{{ l.restant|floatformat:"2g" }} €</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+{% endif %}
 {% endblock %}

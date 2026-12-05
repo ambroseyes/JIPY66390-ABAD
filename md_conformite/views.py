@@ -24,10 +24,16 @@ from md_conformite.forms import EcheanceConformiteForm, LienRegleForm, PieceEche
 from md_conformite.models import EcheanceConformite
 from md_conformite.moteur import Etat, evaluer, regles_proposables
 from md_conformite.suite import annoncer_suite, creer_suivante
+from core.listes import ConfigurationListe, appliquer, lire_etat
 from core.pagination import paginer
 
 logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
+# Colonnes triables : le statut affiché (« en retard » dépend de la date du jour) et la date de réalisation (valeur absente pour les échéances
+# ouvertes, dont la place varie selon la base) ne le sont pas. Recherche : intitulé et notes (texte saisi par l'équipe, rien de secret).
+LISTE_ECHEANCES = ConfigurationListe(
+    colonnes={"intitule": "intitule", "echeance": "date_echeance", "pieces": "nb_pieces"},
+    recherche=("intitule", "notes"), ordre_par_defaut=("date_echeance", "pk"))
 NAV = "conformite"
 ROUTE_LISTE = "liste_echeances_conformite"
 OBJET_TYPE = "md_conformite.echeanceconformite"
@@ -57,13 +63,17 @@ def _journaliser(request, echeance, operation, **details):
 @login_required(login_url=LOGIN)
 def liste_echeances_conformite(request):
     aujourd_hui = timezone.localdate()
-    toutes = list(_echeances_de_l_agence(request).annotate(nb_pieces=Count("pieces")))
-    ouvertes = sorted((e for e in toutes if e.statut == EcheanceConformite.A_FAIRE), key=lambda e: (e.date_echeance, e.pk))
-    faites = sorted((e for e in toutes if e.statut == EcheanceConformite.FAIT), key=lambda e: (e.date_realisation, e.pk),
-                    reverse=True)
-    lignes = paginer(request, [(e, e.statut_affiche(aujourd_hui)) for e in (*ouvertes, *faites)])
+    etat = lire_etat(request, LISTE_ECHEANCES)
+    toutes = list(appliquer(_echeances_de_l_agence(request).annotate(nb_pieces=Count("pieces")), LISTE_ECHEANCES, etat))
+    if etat.tri:           # colonne choisie : l'ordre demandé s'applique à toutes les échéances
+        ordonnees = toutes
+    else:                  # sinon : les ouvertes d'abord (la plus proche en tête), puis les faites (la plus récente en tête)
+        ouvertes = sorted((e for e in toutes if e.statut == EcheanceConformite.A_FAIRE), key=lambda e: (e.date_echeance, e.pk))
+        faites = sorted((e for e in toutes if e.statut == EcheanceConformite.FAIT), key=lambda e: (e.date_realisation, e.pk), reverse=True)
+        ordonnees = (*ouvertes, *faites)
+    lignes = paginer(request, [(e, e.statut_affiche(aujourd_hui)) for e in ordonnees])
     return render(request, "md_conformite/echeances.html", {
-        "nav_actif": NAV, "lignes": lignes, "EN_RETARD": EcheanceConformite.EN_RETARD, "aujourd_hui": aujourd_hui})
+        "nav_actif": NAV, "lignes": lignes, "etat_liste": etat, "EN_RETARD": EcheanceConformite.EN_RETARD, "aujourd_hui": aujourd_hui})
 
 
 def _libelle_pieces(nombre):

@@ -3,8 +3,9 @@ from core.scope import utilisateurs_du_perimetre
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
-from core.lecture_valeurs import lire_taux
+from core.lecture_valeurs import lire_montant_positif_ou_nul, lire_taux
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
+from md_finance.simulation import DUREE_MAXIMALE, simuler_pret
 from md_reg.forms import appliquer_les_styles
 
 
@@ -20,16 +21,50 @@ def numero_deja_pris(pret, numero, exclure_pk=None):
     return FICHE_ECHEANCE.objects.filter(pret_immo=pret, numero_echeance=numero).exclude(pk=exclure_pk).exists()
 
 
+MESSAGE_MONTANT_SIMULATION = "Saisissez un montant en euros, avec au plus deux décimales, par exemple 150000 ou 152 500,50."
+
+
 class CalculPretForm(forms.Form):
-    montant = forms.CharField(label="Montant du prêt (en €)", widget=forms.NumberInput)
-    taux = forms.CharField(label="Taux d'intérêt (en %)", widget=forms.NumberInput)
-    nb_mois = forms.CharField(label="Nombre de mois", widget=forms.NumberInput)
-    echeance_1er = forms.CharField(label="Première échéance", widget=forms.DateInput)
+    """Paramètres de la simulation d'un prêt (soumis en GET : rien n'est enregistré). Le résultat est calculé par `md_finance.simulation`."""
+    montant = forms.CharField(label="Montant du prêt (en €)", widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}))
+    taux = forms.CharField(label="Taux d'intérêt annuel (en %)", widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}))
+    nb_mois = forms.IntegerField(label="Durée (en mois)", min_value=1, max_value=DUREE_MAXIMALE,
+                                 error_messages={"invalid": "Saisissez un nombre entier de mois, par exemple 240."},
+                                 widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}))
+    echeance_1er = forms.DateField(label="Date de la première échéance", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                                   error_messages={"invalid": "Saisissez une date valide."})
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.simulation = None
         appliquer_les_styles(self)
 
+    def clean_montant(self):
+        try:
+            montant = lire_montant_positif_ou_nul(self.cleaned_data["montant"])
+        except ValueError:
+            raise forms.ValidationError(MESSAGE_MONTANT_SIMULATION) from None
+        if montant is None:
+            raise forms.ValidationError(MESSAGE_MONTANT_SIMULATION)
+        return montant
+
+    def clean_taux(self):
+        try:
+            taux = lire_taux(self.cleaned_data["taux"])
+        except ValueError:
+            raise forms.ValidationError(MESSAGE_TAUX) from None
+        if taux is None:
+            raise forms.ValidationError(MESSAGE_TAUX)
+        return taux
+
+    def clean(self):
+        donnees = super().clean()
+        if not self.errors:
+            try:
+                self.simulation = simuler_pret(donnees["montant"], donnees["taux"], donnees["nb_mois"], donnees["echeance_1er"])
+            except ValueError as erreur:        # montant nul, durée ou date hors bornes : le message ne reprend aucune valeur saisie
+                raise forms.ValidationError(str(erreur)) from None
+        return donnees
 
 
 class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):

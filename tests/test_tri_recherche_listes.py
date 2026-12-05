@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from core.models import Membre, Organisation, Role
 from md_GED.models import FICHE_CLASSEUR
+from md_conformite.models import EcheanceConformite
 from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE,
                                FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE)
 from md_extranet.models import FICHE_EXTRANET
@@ -32,6 +33,8 @@ LISTES = {
     "projets": ("liste_projet_mandat", FICHE_PROJET_MANDAT, lambda u: make(FICHE_PROJET_MANDAT, u, is_mandat=False), "numero", "numero_projet_mandat"),
     "proprietaires": ("liste_proprietaires", FICHE_PROPRIETAIRE_locat, lambda u: make(FICHE_PROPRIETAIRE_locat, u), "nom", "name"),
     "classeurs": ("list_classGD", FICHE_CLASSEUR, lambda u: make(FICHE_CLASSEUR, u), "nom", "name"),
+    "echeances": ("liste_echeances_conformite", EcheanceConformite,
+                  lambda u: make(EcheanceConformite, u, statut="a_faire", date_realisation=None, regle=None, point_de_depart=None), "intitule", "intitule"),
 }
 VALEURS = ("aaa-ligne", "bbb-ligne", "ccc-ligne")
 

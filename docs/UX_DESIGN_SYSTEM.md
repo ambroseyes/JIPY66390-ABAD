@@ -85,7 +85,7 @@ Chaque indicateur est calculé sur les fiches de **l'agence** (jamais d'une autr
 - **Onglets du formulaire de prêt** (jQuery, `data-toggle="pill"`) remplacés par **deux sections visibles** : « Le prêt » et « Comptabilisation ». Une erreur de saisie n'est plus cachée dans un onglet inactif.
 - **Page « Modifier une échéance »** : elle n'affichait qu'un titre, sans coque ni formulaire, alors que la vue l'enregistrait déjà et que la liste y renvoie par « Modifier ». C'est maintenant un vrai formulaire (même gabarit que l'ajout).
 - Retiré : le « Hello landry » en dur (UX-11). Formulaires en `novalidate` (le serveur valide), classes du design system sur tous les champs.
-- **Limite connue, non traitée** : la calculette (`Simuler un prêt`) affiche un formulaire dont le bouton « Calculer » ne calcule rien (la vue n'a aucun traitement de POST). Décision produit : l'implémenter ou retirer le bouton.
+- **Limite connue, traitée au lot G2** : la calculette (`Simuler un prêt`) affichait un formulaire dont le bouton « Calculer » ne calculait rien (la vue n'avait aucun traitement de POST). Elle calcule désormais.
 
 ### Comptabilité : ce qui a changé
 - `base_cptable.html` et le script `md_cptable.js` supprimés (fichier vide, référencé avec un mauvais chemin : une erreur 404 à chaque page). 19 gabarits (accueil, 6 listes, 12 formulaires) étendent `base_app.html` ; la rubrique « Comptabilité » est repérée.
@@ -288,4 +288,59 @@ Avant : 511 fichiers statiques (CSS, scripts, images, polices), 14,4 Mo dans les
 - **Gardes** (`tests/test_feuilles_de_style.py`) : aucune copie masquée ; aucun script, image ni police sans référence ; tout `{% static 'x' %}` littéral des gabarits et tout `url()` local des feuilles servies pointent vers un fichier existant. Chacun est vérifié par mutation (image orpheline, copie masquée, référence cassée). La détection d'une référence exige une frontière de mot (`e.style.css` dans jQuery n'est pas `style.css`), ce qui a révélé une dernière feuille morte (`md_reg/static/css/style.css`).
 - **Preuves** : HTML rendu de 94 pages identique à F2 ; `collectstatic` passe ; mesure mobile inchangée (0 page qui défile, 0 cible trop petite) ; suite complète verte.
 - **Limites** : un fichier appelé par une adresse absolue hors dépôt (e-mail déjà envoyé, site tiers, contenu en base) ne se voit pas ; le recours est l'historique git. Les sources de la bibliothèque `slick` (`.less`, `.scss`, `config.rb`) ne sont pas des extensions contrôlées et restent. Une image référencée seulement par un nom très courant dans un autre fichier peut échapper à la détection (faux négatif prudent, jamais une suppression à tort).
+
+## 10. Bilan des phases B à F
+
+### Ce qui a été fait (une PR par lot, empilées)
+| Phase | Contenu | PR |
+|---|---|---|
+| B | Migration vers la charte « Sérénité » de 5 modules : travaux, extranet, finance, comptabilité, comptes | #40 à #44 |
+| C | Composants communs : état vide, formulaire, fil d'Ariane, tableaux triables et recherche, pagination, badges d'état, verrou de double envoi | #45, #46, #48, #50, #51, #52 |
+| D | Tableau de bord selon le rôle ; actions d'écriture masquées à la lecture seule (listes, formulaires, actions de ligne) | #54, #56, #57 |
+| E | Mode sombre par les jetons ; petits écrans (défilement horizontal, en-tête, cibles de 44 px) | #58 |
+| F | Suppression des feuilles de style, scripts, images et polices morts ; fin des `style=` dans les pages de l'application | #60, #61, #62 |
+
+À la date du bilan, les phases B à D sont fusionnées dans `master` ; E et F restent une pile de PR ouvertes (#58 → #60 → #61 → #62). Comme pour les lots précédents, la pile se fusionne du bas vers le haut, puis la dernière branche dans `master` : fusionner #58 dans sa base seule (une branche déjà fusionnée) n'enverrait rien dans `master`.
+
+### Ce qui est prouvé, et comment
+- **Suite de tests** : 2 537 tests verts (19 ignorés) à la fin de la phase F.
+- **Rendu** : comparaison du HTML normalisé avant/après (`docs/ux/verification/rendu_pages.py`) sur 94 pages à chaque refactoring de gabarits.
+- **Petits écrans** : mesure en navigateur de 95 motifs de page à 320, 375 et 768 px (`mesure_mobile.py`) : 0 page qui défile horizontalement, 0 cible de moins de 44 px.
+- **Contrastes** : jetons clairs et sombres testés (texte 4,5:1 ; focus et contours 3:1).
+- **Droits** : un compte lecture seule suit tous les liens du site ; aucune page ne lui propose un ajout ni un formulaire soumettable hors compte personnel.
+- **Fichiers statiques** : aucun fichier mort ni copie masquée, aucune référence `static` cassée (gardes dans la suite).
+- **Contre-épreuves** : chaque garde a été vérifiée par mutation (on casse, le test doit échouer).
+
+### Ce qui n'est pas vérifié
+- **Appareil réel** : toutes les mesures et captures viennent de Chrome en ligne de commande, dans une iframe de la largeur voulue. Le mode sombre n'a pas été vu sur un téléphone ; les captures « sombres » utilisent une copie du CSS où le bloc sombre s'applique sans condition.
+- **Accessibilité** : pas d'essai au clavier ni au lecteur d'écran, en particulier sur la navigation à une ligne défilante ; le contraste est mesuré sur les jetons, pas sur les pixels rendus.
+- **Impression** et **références externes** aux fichiers statiques supprimés (adresse absolue, e-mail déjà envoyé) : non couvertes.
+
+### Décisions et défauts restants (signalés, non traités)
+- **Texte des conditions générales** : encore du faux texte (lorem ipsum) ; un texte réel est à fournir avant toute mise en production.
+- **Consultation en lecture seule** : les liens « Détail » et « Modifier » ouvrent le formulaire (sans bouton d'enregistrement) ; il n'existe pas d'écran de détail distinct.
+- **Mode sombre** : suit seulement la préférence de l'appareil, sans interrupteur.
+- **Pages d'accès** (connexion, inscription, mot de passe) : identité « xi » et feuilles propres conservées, donc toujours claires, avec des couleurs en dur.
+- Liens des réseaux sociaux vers des pages d'accueil génériques ; police Poppins plus chargée.
+- **Fil d'Ariane** sur petit écran : passe à la ligne sur deux rangées de 44 px.
+
+## 11. Défauts repris après le bilan
+
+### Lot G1 : liste de conformité triable et code mort des vues de travaux
+- **Liste des échéances de conformité** (`md_conformite`) : tri par intitulé, échéance et nombre de pièces ; recherche dans l'intitulé et les notes ; mêmes composants et même contrat que les autres listes (`ConfigurationListe`, état dans l'adresse, pagination qui conserve tri et recherche). Elle est ajoutée au jeu de tests généré (10 tests par liste) et complétée de tests propres.
+- **Ordre par défaut conservé** : sans tri choisi, les échéances ouvertes d'abord (la plus proche en tête), puis les faites (la plus récente en tête). Avec un tri, l'ordre demandé s'applique à toutes.
+- **Colonnes non triables, volontairement** : le statut affiché (« en retard » dépend de la date du jour, il n'existe pas en base) et la date de réalisation (vide pour les échéances ouvertes : la place des valeurs absentes varie selon la base de données). Une clé non déclarée est ignorée sans erreur.
+- **Isolation** : la recherche et le tri ne portent que sur les échéances de l'agence (testé avec une échéance d'une autre agence).
+- **Code mort supprimé** : les quatre classes `*DemandeDevis` de `md_travaux/views.py` (113 lignes) ; les routes `demandes-devis/*` pointent déjà sur les vues du dossier de travaux. Un test (`test_vues_atteignables`) échoue si une classe de vue de ce module n'est plus atteinte par une route ; il ne couvre pas les autres modules.
+- **Vérifié** : contre-épreuves (ordre par défaut ignoré, notes retirées de la recherche, colonne non déclarée, recherche hors agence) toutes détectées ; mesure mobile inchangée (0 page qui défile, 0 cible trop petite) ; suite complète verte.
+
+### Lot G2 : la simulation de prêt calcule
+La page « Simuler un prêt » affichait un formulaire dont la vue ne traitait aucune soumission : « Calculer » rechargeait un formulaire vide. Le bilan la laissait ouverte comme décision produit (« l'implémenter ou retirer le bouton ») ; **j'ai choisi de l'implémenter**, avec des hypothèses standard, affichées avec le résultat. Si le produit ne veut pas d'un simulateur, la solution est de retirer la page : tout est isolé dans `md_finance/simulation.py`, la vue, le formulaire et un gabarit.
+- **Calcul** (`md_finance/simulation.py`, pur : aucune lecture ni écriture en base) : prêt à taux fixe, **mensualités constantes** ; taux mensuel = taux annuel ÷ 12 ; mensualité = P·r / (1 − (1 + r)^−n) (P/n si le taux est nul), arrondie au centime ; intérêts du mois = capital restant dû × r, arrondis au centime ; la dernière mensualité solde le capital et absorbe les arrondis (l'écart avec la mensualité constante est d'au plus un centime par mois), si bien que le capital remboursé vaut exactement le montant emprunté. Dates : le jour de la première échéance est conservé, ramené en fin de mois si besoin (31 janvier, 28 ou 29 février, 31 mars). Hors assurance, frais de dossier et garantie : **ce n'est ni un TAEG ni une offre de prêt**, et la page le dit.
+- **Bornes** : montant strictement positif (10 chiffres, 2 décimales au plus), taux de 0 à 100 % (3 décimales au plus), durée de 1 à 600 mois, dernière échéance avant l'an 2200. Les messages d'erreur ne reprennent jamais la valeur saisie. Les lecteurs de valeurs existants (`core/lecture_valeurs.py`) sont réutilisés : virgule décimale, espaces de milliers, « € » et « % » acceptés.
+- **Soumission en GET** : la simulation ne modifie rien ; en GET, elle reste ouverte aux membres en lecture seule (le serveur refuse tout POST à ce rôle) et l'adresse est partageable. Contrepartie : montant, taux et durée figurent dans l'adresse (journaux d'accès) ; ce ne sont pas des données personnelles.
+- **Composant de formulaire** : nouveau paramètre `methode` (« get » : pas de jeton CSRF, bouton toujours visible, pas de note de lecture seule). Les erreurs portant sur l'ensemble du formulaire s'affichent désormais dans la section par défaut. Les trois tests de migration qui supposaient un formulaire POST pour la calculette ont été adaptés (pas de jeton attendu pour un GET) ; les autres pages rendues sont identiques (comparaison du HTML sur 94 pages, à la date près).
+- **Résultat** : mensualité, nombre de mensualités, total des intérêts, coût total, et tableau d'amortissement dans un bloc repliable (la ligne de résumé est stylée comme un lien, avec un repère ouvert/fermé).
+- **Vérifié** : valeurs de référence recalculées indépendamment en virgule flottante (200 000 € à 3 % sur 240 mois : 1 109,20 € ; 100 000 € à 5 % sur 120 mois : 1 060,66 € ; 150 000 € à 1,5 % sur 180 mois : 931,11 €) ; invariants (capital remboursé = montant, solde final nul, intérêts décroissants) ; 9 mutations détectées (5 sur le calcul, 4 sur la page : formulaire en POST, valeur saisie répétée dans une erreur, résultat sans validation, tableau tronqué) ; mesure mobile (0 page qui défile, 0 cible trop petite, page de résultat incluse) ; suite complète verte.
+- **Non vérifié** : comparaison avec le simulateur d'un établissement réel ; clavier et lecteur d'écran sur le tableau repliable.
 
