@@ -90,7 +90,7 @@
     <ul class="carte liste-simple">
       {% for nom in a.documents_recents %}<li>{{ nom }}</li>{% endfor %}
     </ul>
-    <p style="margin-top: var(--espace-3)"><a class="lien-seul" href="{% url 'list_docGD' %}">Voir tous les documents</a></p>
+    <p class="marge-haut-3"><a class="lien-seul" href="{% url 'list_docGD' %}">Voir tous les documents</a></p>
   </section>
   {% endif %}
 

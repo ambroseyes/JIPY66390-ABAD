@@ -14,7 +14,7 @@
       <span>{{ membre.user.email }}{% if not membre.user.is_active %} <strong>(désactivé)</strong>{% endif %} — {{ membre.get_role_display }}</span>
       <form method="post" action="{% url 'equipe_changer_role' membre.pk %}">{% csrf_token %}
         <label class="visuellement-cache" for="role-{{ membre.pk }}">Rôle de {{ membre.user.email }}</label>
-        <select name="role" id="role-{{ membre.pk }}">
+        <select name="role" id="role-{{ membre.pk }}" class="champ champ--auto">
           {% for valeur, libelle in roles %}<option value="{{ valeur }}"{% if valeur == membre.role %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
         </select>
         <button type="submit" class="bouton bouton--secondaire" aria-label="Changer le rôle de {{ membre.user.email }}">Changer le rôle</button>

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block titre %}Accueil{% endblock %} · XXL-immo</title>
   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
 </head>
 <body>
   <a class="lien-evitement" href="#contenu">Aller au contenu</a>
-  {% if demo_mode %}<p class="bandeau-demo" role="status" style="margin:0;padding:.5rem 1rem;background:#fff3cd;color:#533f03;text-align:center">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
+  {% if demo_mode %}<p class="bandeau-demo" role="status">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
 
   {% menu_principal %}
 
@@ -20,5 +21,6 @@
 
   <footer class="pied">XXL-immo</footer>
   <script src="{% static 'js/soumission.js' %}" defer></script>
+  <script src="{% static 'js/navigation.js' %}" defer></script>
 </body>
 </html>

@@ -15,7 +15,14 @@
   --couleur-info: #2F5D75;
   --couleur-focus: #1D4ED8;
   --couleur-desactive: #8B918D;
-  --couleur-blanc: #FFFFFF;
+  /* Texte posé sur un fond de marque : blanc en mode clair, foncé en mode sombre (où le fond de marque s'éclaircit) */
+  --couleur-sur-primaire: #FFFFFF;
+  --couleur-sur-danger: #FFFFFF;
+  --couleur-entete: #17543F;
+  --couleur-entete-survol: #10402F;
+  --couleur-sur-entete: #FFFFFF;
+  --couleur-bandeau-fond: #FFF3CD;
+  --couleur-bandeau-texte: #533F03;
 
   --espace-1: 0.25rem;
   --espace-2: 0.5rem;
@@ -27,6 +34,33 @@
   --ombre: 0 1px 2px rgba(35, 45, 41, 0.08);
   --largeur-contenu: 60rem;
   --cible-min: 2.75rem; /* 44 px : zone cliquable minimale */
+  color-scheme: light dark; /* les contrôles natifs (champs, cases, barres de défilement) suivent le mode choisi par l'appareil */
+}
+/* Mode sombre : suit la préférence de l'appareil ; seuls les jetons de couleur changent, aucune règle ailleurs. Contrastes testés (tests/test_design_tokens.py). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --couleur-primaire: #7BD0A0;
+    --couleur-primaire-survol: #A3E2BE;
+    --couleur-fond: #101815;
+    --couleur-surface: #18231E;
+    --couleur-texte: #E8EEEA;
+    --couleur-texte-secondaire: #A9B8B0;
+    --couleur-bordure: #34463D;
+    --couleur-accent: #E58F68;
+    --couleur-succes: #7FD19B;
+    --couleur-alerte: #E5B65C;
+    --couleur-danger: #FF8F86;
+    --couleur-info: #8FC3DE;
+    --couleur-focus: #8DB4FF;
+    --couleur-desactive: #7A857F;
+    --couleur-sur-primaire: #0A1F16;
+    --couleur-sur-danger: #2B0A08;
+    --couleur-entete: #0F3B2C;
+    --couleur-entete-survol: #1A5240;
+    --couleur-bandeau-fond: #3D3207;
+    --couleur-bandeau-texte: #FBE9A8;
+    --ombre: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
 }
 /* FIN DES JETONS */
 
@@ -54,30 +88,32 @@ img { max-width: 100%; height: auto; }
 }
 .lien-evitement {
   position: absolute; left: var(--espace-2); top: -4rem; background: var(--couleur-surface);
-  padding: var(--espace-2) var(--espace-4); border-radius: var(--rayon); z-index: 10;
+  padding: 0 var(--espace-4); display: inline-flex; align-items: center; min-height: var(--cible-min); border-radius: var(--rayon); z-index: 10;
 }
 .lien-evitement:focus { top: var(--espace-2); }
+/* Bandeau de la plateforme de démonstration (jetons dédiés : jaune d'avertissement en clair, ambre foncé en sombre) */
+.bandeau-demo { margin: 0; padding: var(--espace-2) var(--espace-4); background: var(--couleur-bandeau-fond); color: var(--couleur-bandeau-texte); text-align: center; }
 
 /* En-tête et navigation */
-.entete { background: var(--couleur-primaire); color: var(--couleur-blanc); }
+.entete { background: var(--couleur-entete); color: var(--couleur-sur-entete); }
 .entete__interieur {
   max-width: var(--largeur-contenu); margin: 0 auto; padding: var(--espace-2) var(--espace-4);
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-2) var(--espace-5);
 }
 .marque {
-  background: var(--couleur-blanc); color: var(--couleur-primaire); font-weight: 700; text-decoration: none;
+  background: var(--couleur-sur-entete); color: var(--couleur-entete); font-weight: 700; text-decoration: none;
   padding: var(--espace-1) var(--espace-3); border-radius: var(--espace-2);
 }
-.marque:hover { color: var(--couleur-primaire-survol); }
+.marque:hover { color: var(--couleur-entete-survol); }
 .entete nav { flex: 1 1 auto; min-width: 0; }
 .entete ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-1); }
 .entete nav a {
   display: inline-flex; align-items: center; min-height: var(--cible-min); padding: 0 var(--espace-3);
-  color: var(--couleur-blanc); text-decoration: none; border-radius: var(--espace-2); font-weight: 500;
+  color: var(--couleur-sur-entete); text-decoration: none; border-radius: var(--espace-2); font-weight: 500;
 }
-.entete nav a:hover { background: var(--couleur-primaire-survol); color: var(--couleur-blanc); }
+.entete nav a:hover { background: var(--couleur-entete-survol); color: var(--couleur-sur-entete); }
 .entete nav a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 0.35em; }
-.entete :focus-visible { outline-color: var(--couleur-blanc); }
+.entete :focus-visible { outline-color: var(--couleur-sur-entete); }
 
 /* Recherche globale de l'en-tête */
 .recherche-globale { display: flex; gap: var(--espace-2); align-items: center; flex: 0 1 18rem; }
@@ -85,8 +121,8 @@ img { max-width: 100%; height: auto; }
   flex: 1 1 auto; min-width: 0; min-height: var(--cible-min); padding: 0 var(--espace-3); border-radius: var(--espace-2);
   border: 2px solid var(--couleur-bordure); background: var(--couleur-surface); color: var(--couleur-texte); font: inherit;
 }
-.recherche-globale .bouton { background: var(--couleur-blanc); color: var(--couleur-primaire); border-color: var(--couleur-blanc); }
-.recherche-globale .bouton:hover { background: var(--couleur-surface); color: var(--couleur-primaire-survol); border-color: var(--couleur-surface); }
+.recherche-globale .bouton { background: var(--couleur-sur-entete); color: var(--couleur-entete); border-color: var(--couleur-sur-entete); }
+.recherche-globale .bouton:hover { background: var(--couleur-sur-entete); color: var(--couleur-entete-survol); border-color: var(--couleur-sur-entete); filter: brightness(0.92); }
 
 /* Seconde barre : les écrans du groupe d'activité courant */
 .sous-navigation { background: var(--couleur-surface); border-bottom: 1px solid var(--couleur-bordure); }
@@ -131,9 +167,9 @@ img { max-width: 100%; height: auto; }
 .bouton {
   display: inline-flex; align-items: center; justify-content: center; min-height: var(--cible-min);
   padding: 0 var(--espace-4); border-radius: var(--espace-2); border: 2px solid var(--couleur-primaire);
-  background: var(--couleur-primaire); color: var(--couleur-blanc); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  background: var(--couleur-primaire); color: var(--couleur-sur-primaire); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
 }
-.bouton:hover { background: var(--couleur-primaire-survol); border-color: var(--couleur-primaire-survol); color: var(--couleur-blanc); }
+.bouton:hover { background: var(--couleur-primaire-survol); border-color: var(--couleur-primaire-survol); color: var(--couleur-sur-primaire); }
 .bouton--secondaire { background: transparent; color: var(--couleur-primaire); }
 .bouton--secondaire:hover { background: var(--couleur-surface); color: var(--couleur-primaire-survol); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); margin: var(--espace-4) 0; }
@@ -151,6 +187,10 @@ button.lien-seul { appearance: none; background: none; border: 0; padding: 0; fo
 button.lien-seul:hover { color: var(--couleur-primaire-survol); }
 .marque { display: inline-flex; align-items: center; min-height: var(--cible-min); }
 .etape { margin: 0 0 var(--espace-3); }
+/* Utilitaires : remplacent les `style=` en ligne des gabarits (espacement par jetons ; texte saisi dont on garde les retours à la ligne) */
+.marge-haut-3 { margin-top: var(--espace-3); }
+.marge-haut-4 { margin-top: var(--espace-4); }
+.texte-preserve { white-space: pre-wrap; }
 .message { border: 1px solid var(--couleur-bordure); border-left-width: 6px; border-radius: var(--rayon); background: var(--couleur-surface); padding: var(--espace-3) var(--espace-4); margin-bottom: var(--espace-3); }
 .message--success { border-left-color: var(--couleur-succes); }
 .message--info { border-left-color: var(--couleur-info); }
@@ -173,6 +213,7 @@ button.lien-seul:hover { color: var(--couleur-primaire-survol); }
   background: var(--couleur-surface); border: 2px solid var(--couleur-texte-secondaire); border-radius: var(--espace-2);
 }
 textarea.champ { min-height: 6rem; resize: vertical; }
+.champ--auto { width: auto; }
 .champ--erreur { border-color: var(--couleur-danger); }
 .erreur { color: var(--couleur-danger); font-weight: 600; margin: var(--espace-1) 0 0; }
 .erreur::before { content: "Erreur : "; }
@@ -182,10 +223,10 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .cases { margin-bottom: var(--espace-2); }
 
 /* Tableaux */
-.tableau-defilant { overflow-x: auto; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.tableau-defilant { position: relative; overflow-x: auto; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .tableau { width: 100%; border-collapse: collapse; }
 .tableau th, .tableau td { text-align: left; padding: var(--espace-3) var(--espace-4); border-bottom: 1px solid var(--couleur-bordure); vertical-align: middle; }
-.tableau thead th { font-size: 0.9375rem; color: var(--couleur-texte-secondaire); }
+.tableau thead th { font-size: 0.9375rem; color: var(--couleur-texte-secondaire); padding-top: 0; padding-bottom: 0; } /* la hauteur vient du lien de tri (44 px) */
 .tableau tbody tr:last-child th, .tableau tbody tr:last-child td { border-bottom: 0; }
 .tableau__actions { display: flex; flex-wrap: wrap; gap: var(--espace-1) var(--espace-4); }
 /* Badge d'état (core/etats.py) : le texte dit l'état, la forme (bordure) et la couleur le renforcent ; couleurs = jetons dont le contraste sur la surface est testé */
@@ -207,11 +248,11 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .bouton:disabled, .bouton[aria-disabled="true"] {
   background: var(--couleur-fond); border-color: var(--couleur-bordure); color: var(--couleur-texte-secondaire); cursor: not-allowed; pointer-events: none;
 }
-.bouton--danger { background: var(--couleur-danger); border-color: var(--couleur-danger); }
-.bouton--danger:hover { background: var(--couleur-danger); border-color: var(--couleur-danger); filter: brightness(0.9); }
-.resume { display: grid; grid-template-columns: max-content 1fr; gap: var(--espace-1) var(--espace-4); margin: 0 0 var(--espace-3); }
+.bouton--danger { background: var(--couleur-danger); border-color: var(--couleur-danger); color: var(--couleur-sur-danger); }
+.bouton--danger:hover { background: var(--couleur-danger); border-color: var(--couleur-danger); color: var(--couleur-sur-danger); filter: brightness(0.9); }
+.resume { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--espace-1) var(--espace-4); margin: 0 0 var(--espace-3); }
 .resume dt { font-weight: 600; }
-.resume dd { margin: 0; }
+.resume dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 /* Indicateurs du tableau de bord : une carte entière est un lien vers l'écran où agir */
 .indicateurs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--espace-3); }
@@ -241,14 +282,24 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .recherche-liste { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espace-2) var(--espace-3); margin: 0 0 var(--espace-4); }
 .recherche-liste label { flex: 1 1 100%; font-weight: 600; }
 .recherche-liste .champ { flex: 1 1 16rem; width: auto; max-width: 28rem; }
-.lien-tri { color: inherit; font-weight: inherit; text-decoration: underline dotted; text-underline-offset: 0.25em; }
+.lien-tri { display: inline-flex; align-items: center; min-height: var(--cible-min); color: inherit; font-weight: inherit; text-decoration: underline dotted; text-underline-offset: 0.25em; }
 .lien-tri:hover { text-decoration-style: solid; color: var(--couleur-primaire); }
 th[aria-sort="ascending"] .lien-tri::after { content: " \25B2"; }
 th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
-  .recherche-globale { flex: 1 1 100%; min-width: 0; } /* sans cela le bouton sort de l'écran à 320 px */
+  /* En-tête compact : marque et navigation sur une seule ligne défilante (static/js/navigation.js amène l'entrée courante dans la vue), recherche
+     pleine largeur dessous. Avant : 5 lignes, près de la moitié de l'écran à 375 px. */
+  .entete nav { flex: 1 1 0; min-width: 0; order: 2; }
+  .recherche-globale { flex: 1 1 100%; min-width: 0; order: 3; } /* sans `min-width: 0` le bouton sort de l'écran à 320 px */
+  .entete nav, .sous-navigation nav, .nav-locale { overflow-x: auto; scrollbar-width: none; } /* le conteneur défile, pas la liste */
+  .entete nav::-webkit-scrollbar, .sous-navigation nav::-webkit-scrollbar, .nav-locale::-webkit-scrollbar { display: none; }
+  .entete ul, .sous-navigation ul, .nav-locale ul { flex-wrap: nowrap; }
+  .entete li, .sous-navigation li, .nav-locale li { flex: none; }
+  .entete__interieur { gap: var(--espace-2); }
+  .resume { grid-template-columns: minmax(0, 1fr); }
+  .resume dd { margin-bottom: var(--espace-2); }
   .indicateurs { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
   .contenu { padding: var(--espace-4) var(--espace-3) var(--espace-5); }
   .ligne .bouton { width: 100%; }
