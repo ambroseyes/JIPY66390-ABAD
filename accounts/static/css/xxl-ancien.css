@@ -1,5 +1,38 @@
 /* Habillage des pages d'accès (inscription, connexion) repris de l'ancienne version : bandeau vert, fond menthe,
    carte blanche, sections repliables, pied de page arrondi. Préfixe xi- : aucune règle de l'ancien CSS n'est réutilisée. */
+/* Poppins, servie par l'application (sous-ensemble latin, licence SIL OFL : fonts/OFL-Poppins.txt) : aucune requête vers un tiers, repli sur la police du système le temps du chargement */
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
     /* Palette de l'ancien site, assombrie là où elle ne tenait pas le contraste AA (4,5:1) : voir tests/test_contraste_pages_acces.py */
     --xi-vert-barre: #1b7f4d;
@@ -178,3 +211,7 @@ dialog.xi-dialogue::backdrop { background: rgba(0, 0, 0, .5); }
     border-right-color: transparent; border-radius: 50%; animation: xi-rotation-attente .8s linear infinite; }
 @keyframes xi-rotation-attente { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { [aria-busy="true"]::after { animation: none !important; } }
+
+/* Cibles tactiles : 44 px de haut au moins pour tout lien ou bouton (mesuré sur petits écrans). Les blocs pleine largeur restent centrés. */
+.xi-marque, .xi-barre a, .xi-oubli, .xi-detail, .xi-reseaux a, .lien-evitement { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.xi-sans-compte, .xi-retour { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; }

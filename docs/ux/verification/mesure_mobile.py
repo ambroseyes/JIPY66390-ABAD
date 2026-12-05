@@ -10,7 +10,7 @@ motif d'adresse (les identifiants sont remplacés par N), puis mesure chaque pag
 Mesurés : `sw > w` (la page défile horizontalement : défaut) ; éléments dépassant du cadre hors d'un conteneur à défilement propre ; liens,
 boutons et champs de moins de 44 px. Un élément en `position: absolute` n'est PAS rogné par un conteneur `overflow` non positionné : c'est la
 cause du défaut trouvé sur les tableaux triables (voir docs/UX_DESIGN_SYSTEM.md, section 8).
-Code de sortie : 0 si aucune page ne défile horizontalement, 1 sinon, 2 en cas d'erreur d'environnement.
+Code de sortie : 0 si aucune page ne défile horizontalement et aucune cible n'est trop petite, 1 sinon, 2 en cas d'erreur d'environnement.
 """
 import json
 import os
@@ -59,17 +59,9 @@ const petits=[...document.querySelectorAll('a,button,input,select,textarea')].fi
 parent.postMessage(JSON.stringify({w:d.clientWidth,sw:d.scrollWidth,sortent,petits}),'*')})</script>"""
 
 
-def semer_et_parcourir():
-    """Base de démonstration + une échéance de conformité (absente de la démonstration) ; renvoie {motif d'adresse: (adresse, html)}."""
-    graine.semer(ecrire=lambda *_a, **_k: None, choisi=f"Essai-{secrets.token_hex(8)}-Xq9")
-    gerant = get_user_model().objects.filter(membre__role=Role.GERANT).order_by("pk").first()
-    echeance = EcheanceConformite.objects.create(user=gerant, intitule="Échéance d'essai", date_echeance=date.today())
-    FICHE_DOCUMENT.objects.create(user=gerant, name="Pièce d'essai", echeance_conformite=echeance,
-                                  fichier=SimpleUploadedFile("piece.pdf", b"%PDF-1.4 essai", content_type="application/pdf"))
-    client = Client(raise_request_exception=False)
-    client.force_login(gerant)
-    file = deque([reverse("index_annones"), *(reverse(nom) + parametres for nom, parametres in PAGES_SUPPLEMENTAIRES)])
-    vus, motifs = set(), {}
+def parcourir(client, file, motifs, anonyme=False):
+    """Suit les liens internes depuis `file` ; ajoute à `motifs` une page par motif d'adresse (les pages d'accès sont étiquetées pour ne pas se confondre)."""
+    vus = set()
     while file and len(vus) < LIMITE_PAGES:
         url = file.popleft()
         if url in vus or any(i in url for i in IGNORES):
@@ -81,7 +73,25 @@ def semer_et_parcourir():
         elif reponse.status_code == 200 and "text/html" in reponse["Content-Type"]:
             html = reponse.content.decode()
             file.extend(lien for lien in LIEN.findall(html) if lien not in vus)
-            motifs.setdefault(re.sub(r"\d+", "N", url.split("?")[0]) + ("?" if "?" in url else ""), (url, html))   # avec ou sans paramètres : deux pages
+            motif = re.sub(r"\d+", "N", url.split("?")[0]) + ("?" if "?" in url else "")
+            motifs.setdefault(("[accès] " if anonyme else "") + motif, (url, html))
+
+
+def semer_et_parcourir():
+    """Base de démonstration + une échéance de conformité (absente de la démonstration) ; renvoie {motif d'adresse: (adresse, html)}."""
+    graine.semer(ecrire=lambda *_a, **_k: None, choisi=f"Essai-{secrets.token_hex(8)}-Xq9")
+    gerant = get_user_model().objects.filter(membre__role=Role.GERANT).order_by("pk").first()
+    echeance = EcheanceConformite.objects.create(user=gerant, intitule="Échéance d'essai", date_echeance=date.today())
+    FICHE_DOCUMENT.objects.create(user=gerant, name="Pièce d'essai", echeance_conformite=echeance,
+                                  fichier=SimpleUploadedFile("piece.pdf", b"%PDF-1.4 essai", content_type="application/pdf"))
+    motifs = {}
+    # 1) l'application, connectée comme gérant ; 2) les pages d'accès, visiteur anonyme (identité « xi », feuilles et police propres)
+    for connecte, departs in ((True, [reverse("index_annones"), *(reverse(nom) + parametres for nom, parametres in PAGES_SUPPLEMENTAIRES)]),
+                              (False, [reverse("accounts_login")])):
+        client = Client(raise_request_exception=False)
+        if connecte:
+            client.force_login(gerant)
+        parcourir(client, deque(departs), motifs, anonyme=not connecte)
     return motifs
 
 
@@ -141,7 +151,7 @@ def main(dossier: Path) -> int:
         print(f"{largeur:>4} px : {len(lot)} pages, {len(debordent)} défilent horizontalement, {petites} cible(s) de moins de 44 px")
         for r in debordent:
             print(f"        {r['url']} (largeur {r['mesure']['w']}, contenu {r['mesure']['sw']}) {r['mesure']['sortent'][:2]}")
-        defauts += len(debordent)
+        defauts += len(debordent) + petites
     return 1 if defauts or sans_mesure else 0
 
 

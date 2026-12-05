@@ -11,6 +11,9 @@ TYPES = ("accounts_register_particulier", "accounts_register_pro", "accounts_reg
 CHAMPS_COMMUNS = ('name="email"', 'name="password"', 'name="password2"')
 
 
+RESEAUX_DE_TEST = tuple((nom, f"https://www.{nom.lower()}.com/xxl-immo") for nom in ("Facebook", "Twitter", "LinkedIn", "Instagram"))
+
+
 @override_settings(PUBLIC_SIGNUP=True)
 class PagesAccesOuvertesTests(TestCase):
     def test_every_access_page_has_the_bar_the_footer_and_the_company_name(self):
@@ -40,6 +43,7 @@ class PagesAccesOuvertesTests(TestCase):
             self.assertContains(page, f'aria-label="Détails du compte {libelle}"')
         self.assertContains(page, 'aria-haspopup="dialog" aria-controls="modal-footer"', count=3)
 
+    @override_settings(RESEAUX_SOCIAUX=RESEAUX_DE_TEST)         # les profils viennent de l'environnement : on en configure quatre
     def test_the_social_links_of_the_footer_use_https_and_have_a_name(self):
         page = self.client.get(reverse("accounts_login")).content.decode()
         liens = re.findall(r'<a class="link-icon" href="([^"]+)" aria-label="([^"]+)"', page)

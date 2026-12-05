@@ -237,7 +237,9 @@ class LoginPageTests(TestCase):
         self.assertTrue(tags.find("a", href="#contenu"))
 
     def test_decorative_images_have_an_empty_alternative_and_icon_links_have_a_name(self):
-        tags = parse(self.html)
+        quatre = tuple((nom, f"https://www.{nom.lower()}.com/xxl-immo") for nom in ("Facebook", "Twitter", "LinkedIn", "Instagram"))
+        with override_settings(RESEAUX_SOCIAUX=quatre):         # les profils viennent de l'environnement : on en configure quatre
+            tags = parse(Client().get(reverse("accounts_login")).content.decode())
         for image in tags.find("img"):
             with self.subTest(src=image.get("src")):
                 self.assertEqual(image.get("alt"), "", "image décorative : alternative vide")
