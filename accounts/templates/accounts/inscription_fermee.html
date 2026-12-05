@@ -1,0 +1,10 @@
+{% extends 'base_accounts.html' %}
+{% block title %}Inscriptions fermées{% endblock %}
+{% block content %}
+<div class="xi-carte">
+    {% include 'accounts/_logo_xi.html' %}
+    <h1 class="xi-titre">Inscriptions momentanément fermées</h1>
+    <p class="xi-intro">Les inscriptions sont momentanément fermées : les conditions générales d'utilisation ne sont pas encore publiées. Si vous avez déjà un compte, vous pouvez vous connecter.</p>
+    <a class="xi-retour" href="{% url 'accounts_login' %}">Retour à la connexion</a>
+</div>
+{% endblock %}

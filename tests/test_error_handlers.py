@@ -30,6 +30,7 @@ from tests.test_legacy_hardening import REGISTRATION_DATA
 from tests.test_members import Base as MembersBase
 from tests.test_reminders import Base as ReminderBase
 from tests.test_siret import entreprise
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 DOUBLON = "doublon /var/interne/base"
 D = datetime.date
@@ -143,12 +144,14 @@ class RegistrationHandlersTests(TestCase):
     MESSAGE = "pas pu être créé"
 
     def setUp(self):
+        self.cgu = cgu_publiee()
+        self.acceptation = donnees_acceptation(self.cgu)
         self.client.raise_request_exception = False
 
     def test_the_individual_registration_shows_the_same_explanation(self):
         for erreur in (IntegrityError, DataError):
             with self.subTest(erreur=erreur.__name__), mock.patch("accounts.views._creer_compte", side_effect=erreur(DOUBLON)):
-                reponse = self.client.post(reverse("accounts_register_particulier"), REGISTRATION_DATA)
+                reponse = self.client.post(reverse("accounts_register_particulier"), {**REGISTRATION_DATA, **self.acceptation})
             self.assertEqual(reponse.status_code, 200)
             self.assertContains(reponse, self.MESSAGE)
             self.assertNotContains(reponse, "/var/interne")
@@ -156,7 +159,7 @@ class RegistrationHandlersTests(TestCase):
     def test_the_enterprise_registration_refuses_a_database_conflict_and_a_too_long_value(self):
         for erreur in (IntegrityError, DataError):
             with self.subTest(erreur=erreur.__name__), mock.patch("accounts.views._creer_compte", side_effect=erreur(DOUBLON)):
-                reponse = self.client.post(reverse("accounts_register_entrep"), entreprise())
+                reponse = self.client.post(reverse("accounts_register_entrep"), {**entreprise(), **self.acceptation})
             self.assertEqual(reponse.status_code, 200)
             self.assertContains(reponse, self.MESSAGE)
             self.assertNotContains(reponse, "/var/interne")
@@ -166,7 +169,7 @@ class RegistrationHandlersTests(TestCase):
         for erreur in (IntegrityError, DataError):
             with self.subTest(erreur=erreur.__name__), mock.patch("accounts.views._creer_compte", side_effect=erreur(DOUBLON)), \
                     mock.patch("django.forms.forms.BaseForm.is_valid", valide_quand_meme):
-                reponse = self.client.post(reverse("accounts_register_pro"), {})
+                reponse = self.client.post(reverse("accounts_register_pro"), self.acceptation)
             self.assertEqual(reponse.status_code, 200)
             self.assertContains(reponse, self.MESSAGE)
             self.assertNotContains(reponse, "/var/interne")

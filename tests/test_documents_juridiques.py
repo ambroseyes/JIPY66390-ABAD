@@ -254,6 +254,8 @@ class FauxTexteTests(TestCase):
         self.assertEqual(fautifs, [], "faux texte à remplacer")
 
     def test_the_registration_dialog_links_to_the_public_conditions_page(self):
+        from tests.juridique import cgu_publiee
+        cgu_publiee()                                       # sans CGU publiée, la page de choix est fermée (voir test_acceptation_juridique)
         page = self.client.get(reverse("accounts_register_index")).content.decode()
         self.assertIn(f'href="{reverse("conditions_generales")}" target="_blank" rel="noopener"', page)
 

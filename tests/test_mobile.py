@@ -89,7 +89,7 @@ class CiblesTactilesPagesAccesTests(SimpleTestCase):
     """Les pages d'accès (identité « xi ») ont leur propre feuille : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
 
     FEUILLE = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
-    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".xi-juridique a", ".lien-evitement")
+    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".xi-juridique a", ".xi-acceptation__liens a", ".lien-evitement")
 
     def test_every_small_interactive_element_of_the_access_pages_has_a_minimum_height(self):
         trouve = None

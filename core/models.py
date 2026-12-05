@@ -11,6 +11,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.immuable import ModeleImmuable
+
 
 class Role(models.TextChoices):
     GERANT = "gerant", "Gérant"
@@ -236,19 +238,20 @@ class DocumentJuridiqueError(ValueError):
 # Un texte qui porte encore l'une de ces marques n'est pas un texte définitif : il ne se publie pas.
 MARQUES_DE_BROUILLON = ("Projet soumis à validation", "Projet à valider", "Projet v", "Lorem ipsum", "À COMPLÉTER", "À VÉRIFIER",
                         "Note rédactionnelle", "Note de rédaction")
-CHAMPS_FIGES_APRES_PUBLICATION = ("type", "version", "langue", "titre", "contenu", "statut", "publie_le", "en_vigueur_le")
+CHAMPS_FIGES_APRES_PUBLICATION = ("type", "version", "langue", "titre", "contenu", "publie_le", "en_vigueur_le", "requiert_acceptation",
+                                  "resume_des_changements", "publie_par_id")
 
 
 class DocumentJuridiqueQuerySet(models.QuerySet):
     """Une version publiée ne se modifie ni ne se supprime, y compris en masse (sinon `queryset.update()` contournerait `save()`)."""
 
     def update(self, **champs):
-        if self.filter(statut=DocumentJuridique.PUBLIE).exists():
+        if self.filter(statut__in=DocumentJuridique.STATUTS_FIGES).exists():
             raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se modifie pas : publier une nouvelle version.")
         return super().update(**champs)
 
     def delete(self):
-        if self.filter(statut=DocumentJuridique.PUBLIE).exists():
+        if self.filter(statut__in=DocumentJuridique.STATUTS_FIGES).exists():
             raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se supprime pas.")
         return super().delete()
 
@@ -260,11 +263,12 @@ class DocumentJuridique(models.Model):
     version. L'empreinte (SHA-256 du texte) permet de prouver, plus tard, quel texte une personne a accepté. Rien ne publie automatiquement : la
     publication est un acte explicite (`publier`), refusé tant que le texte porte une marque de brouillon.
     """
-    BROUILLON, PUBLIE = "brouillon", "publie"
+    BROUILLON, PUBLIE, ARCHIVE = "brouillon", "publie", "archive"
+    STATUTS_FIGES = (PUBLIE, ARCHIVE)
     TYPES = (("cgu", "Conditions générales d'utilisation"), ("cgv", "Conditions générales de vente"),
              ("confidentialite", "Politique de confidentialité"), ("mentions_legales", "Mentions légales"),
              ("cookies", "Politique relative aux cookies"), ("dpa", "Accord de traitement des données personnelles"))
-    STATUTS = ((BROUILLON, "Brouillon"), (PUBLIE, "Publié"))
+    STATUTS = ((BROUILLON, "Brouillon"), (PUBLIE, "Publié"), (ARCHIVE, "Archivé"))
 
     type = models.CharField("Type", max_length=30, choices=TYPES)
     version = models.CharField("Version", max_length=20)
@@ -275,6 +279,10 @@ class DocumentJuridique(models.Model):
     statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=BROUILLON)
     publie_le = models.DateTimeField("Publié le", null=True, blank=True)
     en_vigueur_le = models.DateTimeField("En vigueur le", null=True, blank=True)
+    requiert_acceptation = models.BooleanField("Exige une acceptation", default=True,
+                                               help_text="Faux pour une simple correction éditoriale : on ne recueille pas de nouvelle acceptation.")
+    resume_des_changements = models.TextField("Résumé des changements", blank=True)
+    publie_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     objects = DocumentJuridiqueQuerySet.as_manager()
@@ -287,7 +295,7 @@ class DocumentJuridique(models.Model):
             models.UniqueConstraint(fields=["type", "version", "langue"], name="document_juridique_une_version_par_langue"),
             models.CheckConstraint(condition=models.Q(statut="brouillon") | (models.Q(publie_le__isnull=False) & models.Q(en_vigueur_le__isnull=False)),
                                    name="document_juridique_publie_avec_dates"),
-            models.CheckConstraint(condition=models.Q(statut__in=["brouillon", "publie"]), name="document_juridique_statut_connu"),
+            models.CheckConstraint(condition=models.Q(statut__in=["brouillon", "publie", "archive"]), name="document_juridique_statut_connu"),
         ]
 
     def __str__(self):
@@ -296,14 +304,16 @@ class DocumentJuridique(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             enregistre = type(self).objects.get(pk=self.pk)
-            if enregistre.statut == self.PUBLIE and any(getattr(enregistre, c) != getattr(self, c) for c in CHAMPS_FIGES_APRES_PUBLICATION):
-                raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se modifie pas : publier une nouvelle version.")
+            if enregistre.statut in self.STATUTS_FIGES:
+                autorise = (enregistre.statut == self.PUBLIE and self.statut == self.ARCHIVE) or self.statut == enregistre.statut   # seul passage permis : publié → archivé
+                if not autorise or any(getattr(enregistre, c) != getattr(self, c) for c in CHAMPS_FIGES_APRES_PUBLICATION):
+                    raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se modifie pas : publier une nouvelle version.")
         self.empreinte = hashlib.sha256(self.contenu.encode("utf-8")).hexdigest()
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        if self.statut == self.PUBLIE:
-            raise DocumentJuridiqueError("Une version publiée d'un document juridique ne se supprime pas.")
+        if self.statut in self.STATUTS_FIGES:
+            raise DocumentJuridiqueError("Une version publiée ou archivée d'un document juridique ne se supprime pas.")
         return super().delete(*args, **kwargs)
 
     @property
@@ -313,15 +323,23 @@ class DocumentJuridique(models.Model):
     def marques_de_brouillon(self):
         return [m for m in MARQUES_DE_BROUILLON if m.lower() in self.contenu.lower()]
 
-    def publier(self, en_vigueur_le=None):
+    def publier(self, en_vigueur_le=None, par=None):
         """Publie cette version : elle devient figée. Refuse un texte qui porte encore une marque de brouillon, ou déjà publié."""
-        if self.est_publie:
+        if self.statut != self.BROUILLON:
             raise DocumentJuridiqueError("Cette version est déjà publiée.")
         marques = self.marques_de_brouillon()
         if marques:
             raise DocumentJuridiqueError(f"Le texte porte encore une marque de brouillon ({', '.join(marques)}) : le valider et la retirer avant de publier.")
         maintenant = timezone.now()
         self.statut, self.publie_le, self.en_vigueur_le = self.PUBLIE, maintenant, en_vigueur_le or maintenant
+        self.publie_par = par
+        self.save()
+
+    def archiver(self):
+        """Archive une version publiée : elle n'est plus en vigueur mais se conserve (preuve des acceptations), toujours figée."""
+        if not self.est_publie:
+            raise DocumentJuridiqueError("Seule une version publiée peut être archivée.")
+        self.statut = self.ARCHIVE
         self.save()
 
     @classmethod
@@ -333,3 +351,40 @@ class DocumentJuridique(models.Model):
     @classmethod
     def dernier_brouillon(cls, type, langue="fr"):
         return cls.objects.filter(type=type, langue=langue, statut=cls.BROUILLON).order_by("-version").first()
+
+
+class AcceptationJuridique(ModeleImmuable):
+    """Preuve qu'une personne a accepté une version précise d'un document : écrite une fois, jamais modifiée ni supprimée.
+
+    Tout vient du serveur : l'identifiant de la personne, l'heure (UTC), l'empreinte du texte PUBLIÉ (jamais une valeur fournie par le navigateur),
+    le contexte et l'identifiant de requête. Ni adresse IP ni agent utilisateur : aucune nécessité documentée de les conserver. À la suppression d'un
+    compte, la preuve reste, rattachée au seul identifiant numérique (`identifiant_utilisateur`), sans donnée d'identité. La version acceptée est
+    protégée : une version portant des preuves ne peut pas être supprimée.
+    """
+    SIGNUP, UPDATE, CHECKOUT = "signup", "update", "checkout"
+    CONTEXTES = ((SIGNUP, "Inscription"), (UPDATE, "Mise à jour applicable"), (CHECKOUT, "Souscription"))
+
+    utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="acceptations_juridiques")
+    identifiant_utilisateur = models.BigIntegerField("Identifiant de l'utilisateur", db_index=True)
+    document = models.ForeignKey(DocumentJuridique, on_delete=models.PROTECT, related_name="acceptations")
+    empreinte_acceptee = models.CharField("Empreinte du texte accepté", max_length=64)
+    acceptee_le = models.DateTimeField("Acceptée le (UTC, serveur)", default=timezone.now)
+    contexte = models.CharField("Contexte", max_length=20, choices=CONTEXTES)
+    identifiant_de_requete = models.CharField("Identifiant de requête", max_length=64, blank=True)
+    client = models.ForeignKey("Organisation", null=True, blank=True, on_delete=models.SET_NULL, related_name="acceptations_juridiques",
+                               help_text="Client contractant, pour une acceptation qui l'engage (CGV, DPA).")
+
+    class Meta:
+        verbose_name = "acceptation juridique"
+        verbose_name_plural = "acceptations juridiques"
+        ordering = ["-acceptee_le", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["identifiant_utilisateur", "document"], condition=models.Q(client__isnull=True),
+                                    name="acceptation_une_par_utilisateur_et_version"),
+            models.UniqueConstraint(fields=["identifiant_utilisateur", "document", "client"], condition=models.Q(client__isnull=False),
+                                    name="acceptation_une_par_utilisateur_version_et_client"),
+        ]
+
+    def __str__(self):
+        return f"{self.identifiant_utilisateur} a accepté {self.document} ({self.get_contexte_display()})"
+

@@ -6,6 +6,7 @@ import re
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 TYPES = ("accounts_register_particulier", "accounts_register_pro", "accounts_register_entrep")
 CHAMPS_COMMUNS = ('name="email"', 'name="password"', 'name="password2"')
@@ -16,6 +17,9 @@ RESEAUX_DE_TEST = tuple((nom, f"https://www.{nom.lower()}.com/xxl-immo") for nom
 
 @override_settings(PUBLIC_SIGNUP=True)
 class PagesAccesOuvertesTests(TestCase):
+    def setUp(self):
+        cgu_publiee()                       # sans CGU publiée, l'inscription est fermée
+
     def test_every_access_page_has_the_bar_the_footer_and_the_company_name(self):
         for nom in ("accounts_login", "accounts_register_index", *TYPES):
             with self.subTest(page=nom):

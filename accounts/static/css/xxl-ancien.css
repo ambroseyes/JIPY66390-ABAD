@@ -213,9 +213,13 @@ dialog.xi-dialogue::backdrop { background: rgba(0, 0, 0, .5); }
 @media (prefers-reduced-motion: reduce) { [aria-busy="true"]::after { animation: none !important; } }
 
 /* Cibles tactiles : 44 px de haut au moins pour tout lien ou bouton (mesuré sur petits écrans). Les blocs pleine largeur restent centrés. */
-.xi-marque, .xi-barre a, .xi-oubli, .xi-detail, .xi-reseaux a, .xi-juridique a, .lien-evitement { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.xi-marque, .xi-barre a, .xi-oubli, .xi-detail, .xi-reseaux a, .xi-juridique a, .xi-acceptation__liens a, .lien-evitement { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .xi-sans-compte, .xi-retour { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; }
 .xi-juridique { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .xi-juridique a { color: inherit; font-size: .85rem; }
 /* Texte juridique : les longues adresses (sources officielles) se coupent au lieu d'élargir la page */
 .xi-document { overflow-wrap: anywhere; }
+.xi-acceptation__liens { list-style: none; margin: 0 0 12px; padding: 0; font-size: .85rem; }
+.xi-acceptation .xi-case { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 10px; }
+.xi-acceptation .xi-case input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; }
+.xi-acceptation .xi-case label { flex: 1 1 0; min-width: 0; }
