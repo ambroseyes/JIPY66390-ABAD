@@ -185,6 +185,10 @@ img { max-width: 100%; height: auto; }
 /* Bouton d'un formulaire (POST) présenté comme un lien, parmi d'autres actions de ligne */
 button.lien-seul { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--couleur-primaire); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 button.lien-seul:hover { color: var(--couleur-primaire-survol); }
+/* Résumé d'un bloc repliable (`details`) présenté comme un lien, avec un repère qui indique s'il est ouvert */
+summary.lien-seul { color: var(--couleur-primaire); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+summary.lien-seul::before { content: "\25B8"; margin-right: var(--espace-2); text-decoration: none; }
+details[open] > summary.lien-seul::before { content: "\25BE"; }
 .marque { display: inline-flex; align-items: center; min-height: var(--cible-min); }
 .etape { margin: 0 0 var(--espace-3); }
 /* Utilitaires : remplacent les `style=` en ligne des gabarits (espacement par jetons ; texte saisi dont on garde les retours à la ligne) */

@@ -2,6 +2,7 @@
 import re
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.template import engines
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase
@@ -107,6 +108,29 @@ class FormulaireTests(SimpleTestCase):
 
     def test_a_writer_sees_no_read_only_note(self):
         self.assertNotIn("lecture seule", self.formulaire())
+
+    def test_a_get_form_has_no_csrf_token_always_shows_its_button_and_never_the_read_only_note(self):
+        """Un formulaire GET ne modifie rien (recherche, simulation) : pas de jeton, et un membre en lecture seule peut l'envoyer."""
+        for droit in ({"peut_ecrire": False}, {"peut_ecrire": True}, {}):
+            with self.subTest(droit):
+                html = self.formulaire(methode="get", **droit)
+                self.assertIn('<form method="get"', html)
+                self.assertNotIn("csrfmiddlewaretoken", html)
+                self.assertIn('<button class="bouton" type="submit">Enregistrer</button>', html)
+                self.assertNotIn("lecture seule", html)
+
+    def test_the_default_method_is_post_with_a_csrf_token(self):
+        html = self.formulaire()
+        self.assertIn('<form method="post"', html)
+        self.assertIn("csrfmiddlewaretoken", html)
+
+    def test_a_non_field_error_is_shown_in_the_form(self):
+        class AvecErreurGlobale(FormulaireExemple):
+            def clean(self):
+                raise ValidationError("Erreur portant sur l'ensemble.")
+        form = AvecErreurGlobale({"nom": "x"})
+        html = rendre("composants/formulaire.html", form=form, bouton="Enregistrer", legende="La fiche", peut_ecrire=True)
+        self.assertIn("Erreur portant sur l&#x27;ensemble.", html.replace("&#39;", "&#x27;"))
 
     def test_the_way_back_is_optional(self):
         html = rendre("composants/formulaire.html", form=FormulaireExemple(), bouton="Calculer", legende="Le calcul", peut_ecrire=True)
