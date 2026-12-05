@@ -321,6 +321,16 @@ Avant : 511 fichiers statiques (CSS, scripts, images, polices), 14,4 Mo dans les
 - **Consultation en lecture seule** : les liens « Détail » et « Modifier » ouvrent le formulaire (sans bouton d'enregistrement) ; il n'existe pas d'écran de détail distinct.
 - **Mode sombre** : suit seulement la préférence de l'appareil, sans interrupteur.
 - **Pages d'accès** (connexion, inscription, mot de passe) : identité « xi » et feuilles propres conservées, donc toujours claires, avec des couleurs en dur.
-- **Listes de conformité** : ni tri ni recherche ; **calculette** : le bouton « Calculer » ne fait rien ; classe `ListDemandeDevis` morte dans `md_travaux/views.py` ; liens des réseaux sociaux vers des pages d'accueil génériques ; police Poppins plus chargée.
+- **Calculette** : le bouton « Calculer » ne fait rien ; liens des réseaux sociaux vers des pages d'accueil génériques ; police Poppins plus chargée.
 - **Fil d'Ariane** sur petit écran : passe à la ligne sur deux rangées de 44 px.
+
+## 11. Défauts repris après le bilan
+
+### Lot G1 : liste de conformité triable et code mort des vues de travaux
+- **Liste des échéances de conformité** (`md_conformite`) : tri par intitulé, échéance et nombre de pièces ; recherche dans l'intitulé et les notes ; mêmes composants et même contrat que les autres listes (`ConfigurationListe`, état dans l'adresse, pagination qui conserve tri et recherche). Elle est ajoutée au jeu de tests généré (10 tests par liste) et complétée de tests propres.
+- **Ordre par défaut conservé** : sans tri choisi, les échéances ouvertes d'abord (la plus proche en tête), puis les faites (la plus récente en tête). Avec un tri, l'ordre demandé s'applique à toutes.
+- **Colonnes non triables, volontairement** : le statut affiché (« en retard » dépend de la date du jour, il n'existe pas en base) et la date de réalisation (vide pour les échéances ouvertes : la place des valeurs absentes varie selon la base de données). Une clé non déclarée est ignorée sans erreur.
+- **Isolation** : la recherche et le tri ne portent que sur les échéances de l'agence (testé avec une échéance d'une autre agence).
+- **Code mort supprimé** : les quatre classes `*DemandeDevis` de `md_travaux/views.py` (113 lignes) ; les routes `demandes-devis/*` pointent déjà sur les vues du dossier de travaux. Un test (`test_vues_atteignables`) échoue si une classe de vue de ce module n'est plus atteinte par une route ; il ne couvre pas les autres modules.
+- **Vérifié** : contre-épreuves (ordre par défaut ignoré, notes retirées de la recherche, colonne non déclarée, recherche hors agence) toutes détectées ; mesure mobile inchangée (0 page qui défile, 0 cible trop petite) ; suite complète verte.
 

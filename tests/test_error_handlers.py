@@ -2,7 +2,7 @@
 
 La mesure a listé 28 blocs `except` jamais exécutés ; ce fichier couvre ceux de l'application qui sont atteignables. Chaque test provoque
 l'erreur à l'endroit exact où le gestionnaire la rattrape, puis vérifie l'effet : message expliqué, rien de perdu, jamais une erreur 500.
-Les classes `*DemandeDevis` de `md_travaux` (lignes 178 et 219) ne sont atteintes par aucune route : code mort connu, non testable.
+Les classes `*DemandeDevis` de `md_travaux`, qu'aucune route n'atteignait (code mort, non testable), ont été supprimées (voir test_vues_atteignables).
 """
 import datetime
 from unittest import mock
