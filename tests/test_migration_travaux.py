@@ -97,7 +97,7 @@ class PagesTravauxTests(TestCase):
     def test_an_invalid_submission_redisplays_the_form_with_accessible_errors(self):
         page = self.client.post(reverse("add_dossier_travaux"), {})
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'class="message message--error"')
+        self.assertContains(page, 'data-resume-erreurs')
         self.assertContains(page, 'class="erreur"')
         self.assertContains(page, 'aria-invalid="true"')
 

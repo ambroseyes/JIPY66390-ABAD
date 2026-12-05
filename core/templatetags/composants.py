@@ -4,6 +4,7 @@
     {% navigation_locale "comptabilite" ecran="classes" %}
     {% recherche_liste "Rechercher un compte" %}  {% en_tete_triable "code" "Code" %}  {% lien_page 2 %}
     {% badge_etat statut %}  {% badge_etat "3 en retard" niveau="danger" %}
+    {% section_formulaire titre="Identification" aide="Informations générales." facultatif=True scindee=True id="identification" %}…champs…{% endsection_formulaire %}
 
 Le fil commence toujours par « Accueil » ; au plus deux étapes intermédiaires ; le corps de la balise est la page courante (n'importe quel contenu).
 `urlN` est un nom d'URL (littéral ou variable), `argN` son argument unique facultatif. Un appel mal formé est refusé à la compilation du gabarit.
@@ -13,6 +14,7 @@ from django.template.base import token_kwargs
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.text import slugify
 from django.utils.safestring import mark_safe
 
 from core.etats import NIVEAUX, niveau_de
@@ -123,4 +125,40 @@ def badge_etat(libelle, niveau: str | None = None):
     if niveau is not None and niveau not in NIVEAUX:
         raise ValueError(f"badge_etat : niveau inconnu {niveau!r} (attendus : {', '.join(NIVEAUX)})")
     return format_html('<span class="badge badge--{}">{}</span>', niveau or niveau_de(str(libelle)), libelle)
+
+
+PARAMETRES_SECTION = {"titre", "aide", "facultatif", "scindee", "id"}
+
+
+class SectionFormulaireNode(template.Node):
+    def __init__(self, nodelist, parametres):
+        self.nodelist = nodelist
+        self.parametres = parametres
+
+    def render(self, context):
+        valeurs = {nom: expression.resolve(context) for nom, expression in self.parametres.items()}
+        titre = str(valeurs["titre"])
+        rendu = render_to_string("composants/section_formulaire.html", {
+            "titre": titre, "aide": valeurs.get("aide", ""), "facultatif": bool(valeurs.get("facultatif")), "scindee": bool(valeurs.get("scindee")),
+            "identifiant": valeurs.get("id") or slugify(titre), "corps": self.nodelist.render(context)})
+        return mark_safe(rendu.strip())
+
+
+@register.tag
+def section_formulaire(parser, token):
+    """`{% section_formulaire titre="…" [aide="…"] [facultatif=True] [scindee=True] [id="…"] %}…champs…{% endsection_formulaire %}` : un groupe nommé de champs
+    (titre = tâche ou thème, aide discrète, mention « (facultatif) » en toutes lettres). `scindee` place le titre à côté des champs sur grand écran.
+    `id` rend le titre unique quand deux sections portent le même titre. Un appel mal formé est refusé à la compilation du gabarit."""
+    morceaux = token.split_contents()[1:]
+    parametres = token_kwargs(morceaux, parser)
+    if morceaux:
+        raise template.TemplateSyntaxError(f"section_formulaire : paramètre mal formé {morceaux!r} (attendu nom=valeur)")
+    inconnus = set(parametres) - PARAMETRES_SECTION
+    if inconnus:
+        raise template.TemplateSyntaxError(f"section_formulaire : paramètre(s) inconnu(s) {sorted(inconnus)} ; attendus : {sorted(PARAMETRES_SECTION)}")
+    if "titre" not in parametres:
+        raise template.TemplateSyntaxError("section_formulaire : le paramètre titre est obligatoire")
+    nodelist = parser.parse(("endsection_formulaire",))
+    parser.delete_first_token()
+    return SectionFormulaireNode(nodelist, parametres)
 
