@@ -117,9 +117,14 @@ class PagesComptesTests(TestCase):
         self.assertIn("js/accounts.js", corps)
 
     def test_the_footer_links_keep_their_names_without_an_icon_font(self):
-        corps = self.client.get(reverse("accounts_login")).content.decode()
+        """Les liens sont fournis par l'environnement (voir test_reseaux_sociaux) : on en configure quatre pour vérifier leur forme."""
+        quatre = tuple((nom, f"https://www.{nom.lower()}.com/xxl-immo") for nom in ("Facebook", "Twitter", "LinkedIn", "Instagram"))
+        with override_settings(RESEAUX_SOCIAUX=quatre):
+            corps = self.client.get(reverse("accounts_login")).content.decode()
         self.assertNotIn('class="fa ', corps)
         self.assertEqual(len(re.findall(r'<a class="link-icon" href="https://', corps)), 4)
+        for nom in ("Facebook", "Twitter", "LinkedIn", "Instagram"):
+            self.assertIn(f'aria-label="{nom}"', corps)
 
     def test_the_form_messages_use_the_same_message_component_as_the_application(self):
         page = self.client.post(reverse("accounts_login"), {"email": "x@example.com", "password": "mauvais"})
