@@ -47,6 +47,8 @@ from md_GED.models import FICHE_DOCUMENT  # noqa: E402
 
 LARGEURS = (320, 375, 768)
 LIMITE_PAGES = 400
+# Pages que le parcours par liens n'atteint pas : elles dépendent de paramètres d'adresse (ici le résultat de la simulation d'un prêt)
+PAGES_SUPPLEMENTAIRES = (("index_md_finance", "?montant=200000&taux=3&nb_mois=240&echeance_1er=2027-02-01"),)   # (nom de route, paramètres)
 IGNORES = ("/logout", "/deconnexion", "/static/", "/media/", "/admin/")
 LIEN = re.compile(r'href="(/[^"#]*)"')
 CHROME = os.environ.get("CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -66,7 +68,8 @@ def semer_et_parcourir():
                                   fichier=SimpleUploadedFile("piece.pdf", b"%PDF-1.4 essai", content_type="application/pdf"))
     client = Client(raise_request_exception=False)
     client.force_login(gerant)
-    file, vus, motifs = deque([reverse("index_annones")]), set(), {}
+    file = deque([reverse("index_annones"), *(reverse(nom) + parametres for nom, parametres in PAGES_SUPPLEMENTAIRES)])
+    vus, motifs = set(), {}
     while file and len(vus) < LIMITE_PAGES:
         url = file.popleft()
         if url in vus or any(i in url for i in IGNORES):
@@ -78,7 +81,7 @@ def semer_et_parcourir():
         elif reponse.status_code == 200 and "text/html" in reponse["Content-Type"]:
             html = reponse.content.decode()
             file.extend(lien for lien in LIEN.findall(html) if lien not in vus)
-            motifs.setdefault(re.sub(r"\d+", "N", url.split("?")[0]), (url, html))
+            motifs.setdefault(re.sub(r"\d+", "N", url.split("?")[0]) + ("?" if "?" in url else ""), (url, html))   # avec ou sans paramètres : deux pages
     return motifs
 
 

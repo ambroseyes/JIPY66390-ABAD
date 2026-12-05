@@ -114,13 +114,17 @@ class PagesFinanceTests(TestCase):
             with self.subTest(nom):
                 corps = self.client.get(self.pages()[nom]).content.decode()
                 self.assertIn("novalidate", corps)
-                self.assertIn("csrfmiddlewaretoken", corps)
+                if nom != "calculette":           # la simulation est un formulaire GET : il ne modifie rien, donc aucun jeton CSRF
+                    self.assertIn("csrfmiddlewaretoken", corps)
+                else:
+                    self.assertIn('<form method="get"', corps)
+                    self.assertNotIn("csrfmiddlewaretoken", corps)
 
     def test_every_input_carries_the_design_system_class_and_a_label(self):
         for nom in ("calculette", "ajout_pret", "modification_pret", "ajout_echeance", "modification_echeance"):
             with self.subTest(nom):
                 corps = self.client.get(self.pages()[nom]).content.decode()
-                formulaire = re.search(r'<form method="post".*?</form>', corps, re.S).group(0)
+                formulaire = re.search(r'<form method="(?:post|get)"[^>]*class="formulaire".*?</form>', corps, re.S).group(0)
                 saisies = [b for b in re.findall(r'<(?:input|select|textarea)\b[^>]*>', formulaire) if 'type="hidden"' not in b]
                 self.assertTrue(saisies)
                 for balise in saisies:

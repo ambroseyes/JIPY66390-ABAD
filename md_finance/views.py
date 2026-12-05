@@ -63,10 +63,11 @@ def list_echeances(request, pret_id):
 
 @login_required(login_url="accounts_login")
 def index_md_finance(request):
-    context = {}
-    context['form'] = CalculPretForm()
-    context['nav_actif'] = NAV_PRETS
-    return render(request, 'md_finance/pages/index.html', context)
+    """Simulation d'un prêt, soumise en GET : le calcul ne lit ni n'écrit rien (ouvert à tout membre, y compris en lecture seule)."""
+    parametres = request.GET if any(nom in request.GET for nom in CalculPretForm.base_fields) else None
+    form = CalculPretForm(parametres)
+    simulation = form.simulation if parametres is not None and form.is_valid() else None
+    return render(request, 'md_finance/pages/index.html', {'form': form, 'simulation': simulation, 'nav_actif': NAV_PRETS})
 
 class CreatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
     form_pret = PretImmoForm
