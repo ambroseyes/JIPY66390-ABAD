@@ -8,12 +8,12 @@
 {% include "composants/lecture_seule.html" %}
 <form method="post" enctype="multipart/form-data" novalidate class="formulaire">
   {% csrf_token %}
-  <fieldset class="carte"><legend>Document</legend>
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}><legend>Document</legend>
     {% include "champ_formulaire.html" with field=form.name %}
     {% if instance %}<p class="aide-champ">Fichier actuel conservé si vous n'en choisissez pas de nouveau.</p>{% endif %}
     {% include "champ_formulaire.html" with field=form.fichier %}
     {% include "champ_formulaire.html" with field=form.classeur %}
-    <p class="aide-champ">{% if nb_classeurs %}Le classeur n'est pas dans la liste ?{% else %}Vous n'avez pas encore de classeur.{% endif %} <a class="lien-seul" href="{% url 'add_classGD' %}">Ajouter un classeur</a></p>
+    <p class="aide-champ">{% if nb_classeurs %}Le classeur n'est pas dans la liste ?{% else %}Vous n'avez pas encore de classeur.{% endif %} {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_classGD' %}">Ajouter un classeur</a>{% endif %}</p>
     {% include "champ_formulaire.html" with field=form.proprietaire %}
     {% include "champ_formulaire.html" with field=form.document_interne %}
   </fieldset>

@@ -8,7 +8,7 @@
 {% include "composants/lecture_seule.html" %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Échéance</legend>
     {% include "champ_formulaire.html" with field=form.intitule %}
     {% include "champ_formulaire.html" with field=form.date_echeance %}

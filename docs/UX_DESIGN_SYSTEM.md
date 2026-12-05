@@ -318,7 +318,6 @@ Avant : 511 fichiers statiques (CSS, scripts, images, polices), 14,4 Mo dans les
 
 ### Décisions et défauts restants (signalés, non traités)
 - **Texte des conditions générales** : encore du faux texte (lorem ipsum) ; un texte réel est à fournir avant toute mise en production.
-- **Consultation en lecture seule** : les liens « Détail » et « Modifier » ouvrent le formulaire (sans bouton d'enregistrement) ; il n'existe pas d'écran de détail distinct.
 - **Mode sombre** : suit seulement la préférence de l'appareil, sans interrupteur.
 - **Pages d'accès** (connexion, inscription, mot de passe) : identité « xi » et feuilles propres conservées, donc toujours claires, avec des couleurs en dur.
 - **Fil d'Ariane** sur petit écran : passe à la ligne sur deux rangées de 44 px.
@@ -352,4 +351,12 @@ La page « Simuler un prêt » affichait un formulaire dont la vue ne traitait a
 
 ### Lot H2 : conditions générales d'utilisation versionnées
 Le faux texte (lorem ipsum) de la fenêtre « Détails » de la création de compte est remplacé par un lien vers une page publique alimentée par un **document juridique versionné** : brouillon puis version publiée figée, avec empreinte SHA-256, dates de publication et d'entrée en vigueur, publication refusée tant que le texte porte une marque de brouillon. Le texte fourni des CGU est chargé comme **brouillon** (« Projet soumis à validation ») et affiché comme tel. Détail, cycle de vie et reste à faire : `docs/DOCUMENTS_JURIDIQUES.md`. Mesure mobile : la nouvelle page (texte long de 17 articles) ne défile pas horizontalement et n'a aucune cible de moins de 44 px.
+
+### Lot H3 : lecture seule, les champs sont désactivés (et le serveur refuse de toute façon)
+Un membre en lecture seule qui ouvrait un formulaire par « Détail » ou « Modifier » voyait des champs modifiables sans bouton d'enregistrement. Trois niveaux, chacun vérifié :
+1. **Interface** : le composant de formulaire enveloppe ses champs dans un `fieldset disabled` sans le droit d'écrire (`peut_ecrire`, refus par défaut), de même chaque section des neuf gabarits de saisie directs ; la note « Vous consultez cette fiche en lecture seule » et l'absence du bouton restent. Un formulaire GET (recherche, simulation) n'est jamais désactivé. Les champs désactivés restent lisibles (texte et contraste conservés, fond de page), pas le gris illisible du navigateur.
+2. **Serveur** : toute écriture d'un membre en lecture seule est refusée (403) par le middleware, indépendamment de l'interface. Un test prend **chaque formulaire d'écriture que le parcours d'un gérant atteint** (plus de 40 adresses) et envoie la requête à la main en tant que membre en lecture seule, comme le ferait quelqu'un qui réactive les champs depuis les outils du navigateur : tout est refusé et **aucune ligne n'est créée ni supprimée** (comptage de tous les modèles métier avant et après). Le même test vérifie que ces adresses répondent bien à un collaborateur (le refus vient du rôle, pas d'une adresse fausse).
+3. **Sans régression** : pour un gérant et un collaborateur, le même parcours trouve toujours des champs modifiables (plus de 15 pages).
+- **Contre-épreuves** : une section de bail non désactivée, le composant jamais désactivé, l'écriture en lecture seule plus refusée côté serveur, un refus limité aux seuls DELETE : les quatre sont détectées.
+- **Limites** : un champ `disabled` n'est pas focalisable et son texte est plus difficile à sélectionner ou copier selon le navigateur ; je n'ai pas basculé les champs texte en `readonly` (plus facile à lire et copier mais ne couvre ni les listes ni les cases à cocher). Pas d'essai au lecteur d'écran. Il n'existe toujours pas d'écran de consultation distinct : les listes ouvrent le même formulaire, désactivé.
 

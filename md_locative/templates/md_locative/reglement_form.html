@@ -11,7 +11,7 @@
   {% csrf_token %}
   {{ form.cle_idempotence }}
   {% for erreur in form.non_field_errors %}<div class="message message--error" role="alert">{{ erreur }}</div>{% endfor %}
-  <fieldset class="carte">
+  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
     <legend>Règlement</legend>
     {% include "champ_formulaire.html" with field=form.montant %}
     {% include "champ_formulaire.html" with field=form.date_reglement %}
