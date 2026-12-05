@@ -387,3 +387,14 @@ La police de repli « Inter Repli » reprend `Arial` avec `size-adjust`, `ascent
 
 **Pas encore concerné** : les pages d'accès (feuille « xi », Poppins) rejoignent Sérénité au lot L3.
 
+
+### Lot L1 : composants de formulaire communs
+Ils s'ajoutent au composant existant `composants/formulaire.html` (un seul système, pas un second).
+- **Résumé d'erreurs** (`composants/resume_erreurs.html`) : alerte `role="alert"` qui compte les erreurs, liste chaque champ (libellé, premier message, lien vers le champ) puis les erreurs globales, et conserve la phrase « ce que vous avez saisi reste affiché ». `static/js/formulaire.js` lui donne le focus à l'ouverture ; sans script, l'alerte reste annoncée. Il remplace le bandeau générique et la ligne d'erreur globale.
+- **Section** : `{% section_formulaire titre="…" aide="…" facultatif=True scindee=True id="…" %}` (groupe nommé, « (facultatif) » en toutes lettres, titre à côté des champs sur grand écran). Appel mal formé refusé à la compilation.
+- **Actions** (`composants/actions_formulaire.html`) : principale, secondaire (`retour_libelle`), puis destructrice à l'écart (lien vers une confirmation, visible avec `peut_supprimer`).
+- **Mot de passe** : bascule afficher/masquer, cachée tant que le script n'est pas chargé, `aria-pressed`, `aria-controls` ; la politique de mots de passe et la valeur ne sont pas touchées.
+Vérifié dans Chromium : focus du résumé, liens vers les champs, bascule, ordre des actions, cibles de 44 px, aucune erreur JavaScript. 2 723 tests verts ; 111 motifs de page sans défilement horizontal à 320/375/768 px.
+
+### Lot L2 : prototype, formulaire de mandat de gestion (`md_reg/formulaire.html`)
+Première migration d'une enveloppe écrite à la main vers les composants L1 : deux sections nommées (« Informations principales », « Conditions et honoraires (facultatif) »), un résumé unique qui couvre les **deux** formulaires soumis ensemble (`form_secondaire`), actions ordonnées, lecture seule inchangée (un `fieldset disabled` commun, serveur toujours refusant l'écriture). Au passage : les cases à cocher ont un rendu par jetons (contour à 3:1, état coché, focus) au lieu du rendu natif, et la grille de section place le lien « Ajouter un propriétaire », les observations et les cases sur toute la largeur. 2 729 tests verts ; 111 motifs de page sans défilement horizontal ni cible de moins de 44 px. Captures : `docs/ux/captures/v2-l2/`.

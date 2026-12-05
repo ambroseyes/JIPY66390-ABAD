@@ -188,7 +188,7 @@ class PagesComptabiliteTests(Base):
         for nom in ENTITES:
             with self.subTest(nom):
                 page = self.client.post(self.urls(nom)["ajout"], {})
-                self.assertContains(page, 'class="message message--error"')
+                self.assertContains(page, 'data-resume-erreurs')
                 self.assertContains(page, 'class="erreur"')
                 self.assertContains(page, 'aria-invalid="true"')
 
