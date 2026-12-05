@@ -89,7 +89,7 @@ class CiblesTactilesPagesAccesTests(SimpleTestCase):
     """Les pages d'accès (identité « xi ») ont leur propre feuille : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
 
     FEUILLE = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
-    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".lien-evitement")
+    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".xi-juridique a", ".xi-acceptation__liens a", ".lien-evitement")
 
     def test_every_small_interactive_element_of_the_access_pages_has_a_minimum_height(self):
         trouve = None
@@ -100,3 +100,18 @@ class CiblesTactilesPagesAccesTests(SimpleTestCase):
                 trouve = selecteurs if trouve is None else trouve | selecteurs
         self.assertIsNotNone(trouve, "une règle de hauteur minimale de 44 px est attendue")
         self.assertEqual([e for e in self.ELEMENTS if e not in trouve], [])
+
+
+class DocumentsJuridiquesPetitsEcransTests(SimpleTestCase):
+    """Les textes juridiques citent de longues adresses (sources officielles) : sans césure, elles élargissent la page (mesuré : CGV à 375 px, cookies à 320 px)."""
+
+    def test_the_legal_text_breaks_long_addresses(self):
+        feuille = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
+        sans_commentaires = re.sub(r"/\*.*?\*/", "", feuille, flags=re.S)
+        regle_trouvee = re.search(r"\.xi-document\s*\{([^}]*)\}", sans_commentaires)
+        self.assertIsNotNone(regle_trouvee)
+        self.assertIn("overflow-wrap: anywhere", regle_trouvee.group(1))
+
+    def test_the_legal_page_uses_that_class(self):
+        gabarit = (Path(settings.BASE_DIR) / "core" / "templates" / "core" / "document_juridique.html").read_text()
+        self.assertIn("xi-document", gabarit)

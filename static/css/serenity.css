@@ -1,68 +1,118 @@
-/* XXL-immo — charte « Sérénité » (palette C : Forêt & Sable)
-   Toutes les couleurs sont définies ci-dessous, et nulle part ailleurs. */
+/* XXL-immo — charte « Sérénité », direction « UI Premium V2 » : vert profond pour l'en-tête, émeraude pour les actions, surfaces blanches sur fond blanc cassé.
+   Toutes les couleurs sont définies ci-dessous, et nulle part ailleurs ; les rôles sont sémantiques (aucune valeur isolée dans un composant). */
 :root {
-  --couleur-primaire: #17543F;
-  --couleur-primaire-survol: #10402F;
-  --couleur-fond: #F5EFE4;
-  --couleur-surface: #FFFCF7;
-  --couleur-texte: #232D29;
-  --couleur-texte-secondaire: #52605A;
-  --couleur-bordure: #DCD2BF;
+  --couleur-primaire: #14694A;
+  --couleur-primaire-survol: #0C5037;
+  --couleur-fond: #F7F9F8;
+  --couleur-surface: #FFFFFF;
+  --couleur-surface-douce: #F1F5F2;
+  --couleur-teinte: #E5F3EB;
+  --couleur-texte: #172520;
+  --couleur-texte-secondaire: #52635B;
+  --couleur-discret: #5B6C63;
+  --couleur-bordure: #E1E8E3;
+  --couleur-bordure-champ: #7A8C82; /* contour d'un champ : 3:1 minimum sur chaque surface (la bordure de carte, plus claire, n'identifie pas un champ) */
   --couleur-accent: #A24E2B;
-  --couleur-succes: #2E6B45;
-  --couleur-alerte: #85530A;
-  --couleur-danger: #B3261E;
+  --couleur-succes: #1F7A4D;
+  --couleur-alerte: #805719;
+  --couleur-danger: #A23439;
   --couleur-info: #2F5D75;
-  --couleur-focus: #1D4ED8;
+  --couleur-focus: #27885D;
   --couleur-desactive: #8B918D;
   /* Texte posé sur un fond de marque : blanc en mode clair, foncé en mode sombre (où le fond de marque s'éclaircit) */
   --couleur-sur-primaire: #FFFFFF;
   --couleur-sur-danger: #FFFFFF;
-  --couleur-entete: #17543F;
-  --couleur-entete-survol: #10402F;
+  --couleur-entete: #123E2D;
+  --couleur-entete-survol: #1E5A43;
   --couleur-sur-entete: #FFFFFF;
   --couleur-bandeau-fond: #FFF3CD;
   --couleur-bandeau-texte: #533F03;
 
+  /* Échelle d'espacement 4/8 px : 4, 8, 12, 16, 24, 32, 40, 48, 64 */
   --espace-1: 0.25rem;
   --espace-2: 0.5rem;
   --espace-3: 0.75rem;
   --espace-4: 1rem;
   --espace-5: 1.5rem;
   --espace-6: 2rem;
-  --rayon: 0.625rem;
-  --ombre: 0 1px 2px rgba(35, 45, 41, 0.08);
+  --espace-7: 2.5rem;
+  --espace-8: 3rem;
+  --espace-9: 4rem;
+  --rayon: 1rem;              /* panneaux et cartes : 16 px */
+  --rayon-champ: 0.5625rem;   /* champs et boutons : 9 px */
+  --ombre: 0 1px 2px rgba(19, 44, 31, 0.06);
+  --ombre-flottante: 0 18px 50px rgba(19, 44, 31, 0.05); /* fenêtres et menus seulement */
+  --duree-courte: 120ms;
+  --duree: 200ms;
+  --police: Inter, "Inter Repli", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --largeur-contenu: 60rem;
   --cible-min: 2.75rem; /* 44 px : zone cliquable minimale */
   color-scheme: light dark; /* les contrôles natifs (champs, cases, barres de défilement) suivent le mode choisi par l'appareil */
 }
-/* Mode sombre : suit la préférence de l'appareil ; seuls les jetons de couleur changent, aucune règle ailleurs. Contrastes testés (tests/test_design_tokens.py). */
+/* Mode sombre : suit la préférence de l'appareil ; seuls les jetons de couleur changent, aucune règle ailleurs. Palette propre (pas une inversion du clair). Contrastes testés (tests/test_design_tokens.py). */
 @media (prefers-color-scheme: dark) {
   :root {
-    --couleur-primaire: #7BD0A0;
-    --couleur-primaire-survol: #A3E2BE;
-    --couleur-fond: #101815;
-    --couleur-surface: #18231E;
-    --couleur-texte: #E8EEEA;
-    --couleur-texte-secondaire: #A9B8B0;
-    --couleur-bordure: #34463D;
+    --couleur-primaire: #8BD5AC;
+    --couleur-primaire-survol: #A5E5C3;
+    --couleur-fond: #101915;
+    --couleur-surface: #17231D;
+    --couleur-surface-douce: #202F27;
+    --couleur-teinte: #213B2C;
+    --couleur-texte: #EEF5EF;
+    --couleur-texte-secondaire: #B0C4B6;
+    --couleur-discret: #9AB2A2;
+    --couleur-bordure: #2C4034;
+    --couleur-bordure-champ: #6F8C7B;
     --couleur-accent: #E58F68;
-    --couleur-succes: #7FD19B;
-    --couleur-alerte: #E5B65C;
-    --couleur-danger: #FF8F86;
+    --couleur-succes: #85CFA6;
+    --couleur-alerte: #EDCB85;
+    --couleur-danger: #FFB1B3;
     --couleur-info: #8FC3DE;
-    --couleur-focus: #8DB4FF;
+    --couleur-focus: #9DE3B9;
     --couleur-desactive: #7A857F;
-    --couleur-sur-primaire: #0A1F16;
-    --couleur-sur-danger: #2B0A08;
-    --couleur-entete: #0F3B2C;
-    --couleur-entete-survol: #1A5240;
+    --couleur-sur-primaire: #102A1C;
+    --couleur-sur-danger: #3A0E10;
+    --couleur-entete: #0E2A1E;
+    --couleur-entete-survol: #1A4130;
     --couleur-bandeau-fond: #3D3207;
     --couleur-bandeau-texte: #FBE9A8;
     --ombre: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --ombre-flottante: 0 18px 50px rgba(0, 0, 0, 0.35);
   }
 }
 /* FIN DES JETONS */
+
+/* Inter, servie par l'application (police variable 400 à 700, sous-ensemble latin : accents français, œ, €) ; licence SIL OFL : static/fonts/OFL-Inter.txt.
+   Aucun appel à un tiers ; repli sur la police du système le temps du chargement. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/inter-latin-variable.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Police de repli aux métriques d'Inter : tant qu'Inter n'est pas chargée, le texte occupe la même place (sans elle, le remplacement déplaçait la page :
+   décalage de mise en page 0,05 à 0,40, cible ≤ 0,1). Valeurs mesurées dans Chromium sur un texte français (Inter 400 contre Arial). */
+@font-face {
+  font-family: "Inter Repli";
+  font-weight: 400 500;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 106.37%;
+  ascent-override: 91.1%;
+  descent-override: 22.66%;
+  line-gap-override: 0%;
+}
+@font-face {                 /* graisses fortes (600 à 700) : le repli garde une vraie hiérarchie, sans gras synthétique */
+  font-family: "Inter Repli";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Neue Bold"), local("Helvetica Bold");
+  size-adjust: 101.5%;
+  ascent-override: 95.47%;
+  descent-override: 23.74%;
+  line-gap-override: 0%;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 100%; }
@@ -70,7 +120,7 @@ body {
   margin: 0;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
-  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--police);
   font-size: 1rem;
   line-height: 1.55;
 }
@@ -78,8 +128,9 @@ a { color: var(--couleur-primaire); text-underline-offset: 0.2em; }
 a:hover { color: var(--couleur-primaire-survol); }
 :focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 var(--espace-3); }
-h1 { font-size: 1.75rem; }
-h2 { font-size: 1.25rem; }
+h1 { font-size: 2.125rem; font-weight: 650; letter-spacing: -0.02em; }
+h2 { font-size: 1.375rem; font-weight: 650; letter-spacing: -0.015em; }
+h3 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.01em; }
 p { margin: 0 0 var(--espace-3); }
 img { max-width: 100%; height: auto; }
 
@@ -166,12 +217,13 @@ img { max-width: 100%; height: auto; }
 /* Boutons */
 .bouton {
   display: inline-flex; align-items: center; justify-content: center; min-height: var(--cible-min);
-  padding: 0 var(--espace-4); border-radius: var(--espace-2); border: 2px solid var(--couleur-primaire);
+  padding: 0 var(--espace-4); border-radius: var(--rayon-champ); border: 1px solid var(--couleur-primaire);
+  transition: background-color var(--duree-courte) ease, border-color var(--duree-courte) ease, color var(--duree-courte) ease;
   background: var(--couleur-primaire); color: var(--couleur-sur-primaire); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
 }
 .bouton:hover { background: var(--couleur-primaire-survol); border-color: var(--couleur-primaire-survol); color: var(--couleur-sur-primaire); }
-.bouton--secondaire { background: transparent; color: var(--couleur-primaire); }
-.bouton--secondaire:hover { background: var(--couleur-surface); color: var(--couleur-primaire-survol); }
+.bouton--secondaire { background: var(--couleur-surface); color: var(--couleur-texte); border-color: var(--couleur-bordure-champ); }
+.bouton--secondaire:hover { background: var(--couleur-surface-douce); color: var(--couleur-texte); border-color: var(--couleur-texte-secondaire); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); margin: var(--espace-4) 0; }
 
 /* Cartes, listes, messages */
@@ -213,17 +265,20 @@ details[open] > summary.lien-seul::before { content: "\25BE"; }
 .requis { font-weight: 400; color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
 .aide-champ { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; margin: 0 0 var(--espace-2); }
 .champ {
-  width: 100%; min-height: var(--cible-min); padding: var(--espace-2) var(--espace-3); font: inherit; color: var(--couleur-texte);
-  background: var(--couleur-surface); border: 2px solid var(--couleur-texte-secondaire); border-radius: var(--espace-2);
+  width: 100%; min-height: 2.875rem; padding: var(--espace-2) var(--espace-3); font: inherit; color: var(--couleur-texte);
+  background: var(--couleur-surface); border: 1px solid var(--couleur-bordure-champ); border-radius: var(--rayon-champ);
+  transition: border-color var(--duree-courte) ease, box-shadow var(--duree-courte) ease;
 }
+.champ:hover { border-color: var(--couleur-texte-secondaire); }
+.champ:focus-visible { border-color: var(--couleur-primaire); }
 textarea.champ { min-height: 6rem; resize: vertical; }
 .champ--auto { width: auto; }
 /* Fieldset englobant sans cadre (un formulaire désactivé en lecture seule) et champs désactivés lisibles : texte et contraste conservés, fond de page, pas de curseur de saisie */
 .sans-cadre { border: 0; margin: 0; padding: 0; min-width: 0; }
-fieldset[disabled] .champ, fieldset[disabled] .case-label { color: var(--couleur-texte); cursor: default; }
-fieldset[disabled] .champ { background: var(--couleur-fond); border-color: var(--couleur-bordure); }
+fieldset[disabled] .champ, fieldset[disabled] .case-label { color: var(--couleur-texte-secondaire); cursor: default; }
+fieldset[disabled] .champ { background: var(--couleur-surface-douce); border-color: var(--couleur-bordure); opacity: 1; -webkit-text-fill-color: var(--couleur-texte-secondaire); }
 fieldset[disabled] .case { cursor: default; }
-.champ--erreur { border-color: var(--couleur-danger); }
+.champ--erreur { border-color: var(--couleur-danger); box-shadow: 0 0 0 1px var(--couleur-danger); }
 .erreur { color: var(--couleur-danger); font-weight: 600; margin: var(--espace-1) 0 0; }
 .erreur::before { content: "Erreur : "; }
 .case-label { display: flex; align-items: center; gap: var(--espace-3); font-weight: 500; min-height: var(--cible-min); cursor: pointer; }
@@ -251,7 +306,7 @@ fieldset[disabled] .case { cursor: default; }
 
 /* Tableau de bord d'un module, confirmations */
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--espace-4); }
-.chiffre { font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 0; }
+.chiffre { font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
 .carte--danger { border-left: 6px solid var(--couleur-danger); }
 /* Bouton désactivé : bouton `disabled` ou lien `aria-disabled="true"` ; pas d'opacité, le texte garde son contraste (grisé par les jetons) */
 .bouton:disabled, .bouton[aria-disabled="true"] {
@@ -275,7 +330,7 @@ fieldset[disabled] .case { cursor: default; }
 .indicateur--ok a { border-left-color: var(--couleur-succes); }
 .indicateur--attention a { border-left-color: var(--couleur-alerte); }
 .indicateur--alerte a { border-left-color: var(--couleur-danger); }
-.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .indicateur__libelle { font-weight: 600; }
 .indicateur__detail { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
 
@@ -297,7 +352,7 @@ th[aria-sort="ascending"] .lien-tri::after { content: " \25B2"; }
 th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 
 @media (max-width: 40rem) {
-  h1 { font-size: 1.5rem; }
+  h1 { font-size: 1.75rem; }
   /* En-tête compact : marque et navigation sur une seule ligne défilante (static/js/navigation.js amène l'entrée courante dans la vue), recherche
      pleine largeur dessous. Avant : 5 lignes, près de la moitié de l'écran à 375 px. */
   .entete nav { flex: 1 1 0; min-width: 0; order: 2; }

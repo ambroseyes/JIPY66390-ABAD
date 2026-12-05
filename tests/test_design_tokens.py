@@ -27,7 +27,9 @@ def contrast(a, b):
 MARQUE_SOMBRE = "@media (prefers-color-scheme: dark)"
 FIN_DES_JETONS = "/* FIN DES JETONS */"
 # Jetons ajoutés en phase E : texte posé sur un fond de marque (le texte blanc ne convient plus quand le fond de marque s'éclaircit en mode sombre)
-REQUIRED_E = ["sur-primaire", "sur-danger", "entete", "sur-entete", "entete-survol", "bandeau-fond", "bandeau-texte"]
+REQUIRED_E = ["sur-primaire", "sur-danger", "entete", "sur-entete", "entete-survol", "bandeau-fond", "bandeau-texte",
+              # V2 : surface légèrement teintée, teinte de sélection, texte discret, bordure de champ (≥ 3:1, plus forte que la bordure de carte)
+              "surface-douce", "teinte", "discret", "bordure-champ"]
 PAIRES_DE_TEXTE = [
     ("texte", "fond"), ("texte", "surface"), ("texte-secondaire", "fond"), ("texte-secondaire", "surface"),
     ("primaire", "fond"), ("primaire", "surface"), ("accent", "fond"), ("accent", "surface"),
@@ -40,6 +42,9 @@ PAIRES_DE_TEXTE = [
     ("sur-entete", "entete"), ("sur-entete", "entete-survol"), ("entete", "sur-entete"), ("entete-survol", "sur-entete"),
     # bandeau de démonstration
     ("bandeau-texte", "bandeau-fond"),
+    # V2 : surfaces teintées, texte discret (aides, métadonnées), sélection
+    ("texte", "surface-douce"), ("texte-secondaire", "surface-douce"), ("discret", "surface"), ("discret", "fond"), ("discret", "surface-douce"),
+    ("primaire", "teinte"), ("primaire", "surface-douce"),
 ]
 
 
@@ -76,12 +81,16 @@ class DesignTokenTests(SimpleTestCase):
                 with self.subTest(palette=nom, fond=fond):
                     self.assertGreaterEqual(contrast(focus, palette[fond]), AA_UI)
 
-    def test_borders_of_fields_and_cards_are_visible_in_both_palettes(self):
-        """Le contour d'un champ de saisie (texte secondaire) doit se distinguer de sa surface ; la bordure de carte reste discrète mais distincte du fond."""
+    def test_the_field_border_reaches_the_non_text_contrast_on_every_surface_in_both_palettes(self):
+        """WCAG 1.4.11 : le contour qui sert à reconnaître un champ atteint 3:1 sur chaque surface où un champ peut se trouver. La bordure de carte et les
+        séparateurs restent discrets (la maquette V2 utilisait cette bordure claire pour les champs : 1,25:1, insuffisant)."""
         for nom, palette in self.palettes.items():
-            with self.subTest(palette=nom):
-                self.assertGreaterEqual(contrast(palette["texte-secondaire"], palette["surface"]), AA_UI)
+            for surface in ("fond", "surface", "surface-douce"):
+                with self.subTest(palette=nom, surface=surface):
+                    self.assertGreaterEqual(contrast(palette["bordure-champ"], palette[surface]), AA_UI)
+            with self.subTest(palette=nom, jeton="bordure de carte"):
                 self.assertGreater(contrast(palette["bordure"], palette["surface"]), 1.15)
+                self.assertLess(contrast(palette["bordure"], palette["surface"]), AA_UI)           # volontairement discrète : ce n'est pas un contour de champ
 
     def test_the_dark_palette_really_differs_and_overrides_only_known_tokens(self):
         surcharges = {k for k in self.sombre if self.sombre[k] != self.clair[k]}
@@ -90,12 +99,22 @@ class DesignTokenTests(SimpleTestCase):
         self.assertLess(luminance(self.sombre["fond"]), 0.1)
         self.assertGreater(luminance(self.sombre["texte"]), 0.6)
 
-    def test_light_palette_is_unchanged_for_buttons_and_bar(self):
-        """Non-régression du mode clair : texte blanc sur les boutons pleins et l'en-tête, en-tête de la couleur primaire."""
-        self.assertEqual(self.clair["sur-primaire"].upper(), "#FFFFFF")
-        self.assertEqual(self.clair["sur-danger"].upper(), "#FFFFFF")
-        self.assertEqual(self.clair["sur-entete"].upper(), "#FFFFFF")
-        self.assertEqual(self.clair["entete"].upper(), self.clair["primaire"].upper())
+    def test_the_light_palette_is_the_v2_palette(self):
+        """Direction « UI Premium V2 » : émeraude pour les actions, forêt pour l'en-tête, surfaces blanches sur fond blanc cassé, texte vert très sombre."""
+        attendu = {"primaire": "#14694A", "primaire-survol": "#0C5037", "entete": "#123E2D", "fond": "#F7F9F8", "surface": "#FFFFFF",
+                   "texte": "#172520", "texte-secondaire": "#52635B", "teinte": "#E5F3EB", "surface-douce": "#F1F5F2", "sur-primaire": "#FFFFFF"}
+        self.assertEqual({k: self.clair[k].upper() for k in attendu}, attendu)
+
+    def test_the_dark_palette_is_the_v2_dark_palette_not_an_inversion_of_the_light_one(self):
+        attendu = {"fond": "#101915", "surface": "#17231D", "texte": "#EEF5EF", "primaire": "#8BD5AC", "surface-douce": "#202F27", "teinte": "#213B2C"}
+        self.assertEqual({k: self.sombre[k].upper() for k in attendu}, attendu)
+
+    def test_the_spacing_radius_and_motion_scales_exist(self):
+        css = TOKENS.read_text().split(FIN_DES_JETONS, 1)[0]
+        for jeton in ("--espace-7: 2.5rem", "--espace-8: 3rem", "--espace-9: 4rem", "--rayon-champ: 0.5625rem", "--rayon: 1rem",
+                      "--duree-courte: 120ms", "--duree: 200ms"):
+            with self.subTest(jeton):
+                self.assertIn(jeton, css)
 
     def test_no_colour_literals_outside_the_token_block(self):
         css = TOKENS.read_text()

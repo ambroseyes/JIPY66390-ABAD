@@ -14,6 +14,7 @@ from pathlib import Path
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRATION_ROUTES = ("accounts_register_index", "accounts_register_particulier", "accounts_register_pro",
@@ -55,13 +56,16 @@ class ClosedSignupTests(TestCase):
 
 @override_settings(PUBLIC_SIGNUP=True)
 class OpenSignupTests(TestCase):
+    def setUp(self):
+        self.cgu = cgu_publiee()                 # sans CGU publiée, l'inscription est fermée (voir test_acceptation_juridique)
+
     def test_every_registration_page_is_available(self):
         for name in REGISTRATION_ROUTES:
             with self.subTest(route=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 
     def test_a_registration_works(self):
-        self.assertEqual(self.client.post(reverse("accounts_register_particulier"), PARTICULIER).status_code, 302)
+        self.assertEqual(self.client.post(reverse("accounts_register_particulier"), {**PARTICULIER, **donnees_acceptation(self.cgu)}).status_code, 302)
         self.assertTrue(User.objects.filter(email="jean@exemple.test").exists())
 
     def test_the_login_page_offers_registration(self):

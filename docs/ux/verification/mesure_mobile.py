@@ -43,7 +43,7 @@ from django.test.utils import setup_test_environment  # noqa: E402
 from django.urls import reverse  # noqa: E402
 
 from core.demo import graine  # noqa: E402
-from core.models import Role  # noqa: E402
+from core.models import DocumentJuridique, Role  # noqa: E402
 from md_conformite.models import EcheanceConformite  # noqa: E402
 from md_GED.models import FICHE_DOCUMENT  # noqa: E402
 
@@ -83,6 +83,9 @@ def semer_et_parcourir():
     """Base de démonstration + une échéance de conformité (absente de la démonstration) ; renvoie {motif d'adresse: (adresse, html)}."""
     graine.semer(ecrire=lambda *_a, **_k: None, choisi=f"Essai-{secrets.token_hex(8)}-Xq9")
     call_command("charger_documents_juridiques", stdout=StringIO())      # la page des conditions générales n'a un texte long à mesurer qu'avec le brouillon chargé
+    # Les formulaires d'inscription n'existent que si une CGU est publiée : on en publie une, propre, dans cette base éphémère (jamais ailleurs).
+    DocumentJuridique.objects.create(type="cgu", version="mesure", langue="fr", titre="Conditions générales d'utilisation (mesure)",
+                                     contenu="## Objet\n\nTexte de mesure.\n").publier()
     gerant = get_user_model().objects.filter(membre__role=Role.GERANT).order_by("pk").first()
     echeance = EcheanceConformite.objects.create(user=gerant, intitule="Échéance d'essai", date_echeance=date.today())
     FICHE_DOCUMENT.objects.create(user=gerant, name="Pièce d'essai", echeance_conformite=echeance,

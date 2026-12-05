@@ -168,6 +168,7 @@ TEMPLATES = [
                 'core.context_processors.droit_de_suppression',
                 'core.context_processors.droits_d_ecriture',
                 'core.context_processors.reseaux_sociaux',
+                'core.context_processors.documents_juridiques',
             ],
         },
     },

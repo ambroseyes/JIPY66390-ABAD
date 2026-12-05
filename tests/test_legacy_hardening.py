@@ -28,6 +28,7 @@ from md_locative.models import (
 )
 from md_reg.models import FICHE_PROJET_MANDAT
 from tests.factories import make
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 STRONG = "Un-bon-mot-de-passe-42"
 WEAK = ("a", "12345678", "password", "azertyuiop")
@@ -178,11 +179,12 @@ REGISTRATION_DATA = {"nom": "Dupont", "prenom": "Jean", "email": "jean@exemple.t
 @override_settings(PUBLIC_SIGNUP=True)
 class RegistrationViewTests(TestCase):
     def setUp(self):
+        self.cgu = cgu_publiee()
         self.client.raise_request_exception = False
         self.url = reverse("accounts_register_particulier")
 
     def post(self, **override):
-        return self.client.post(self.url, {**REGISTRATION_DATA, **override})
+        return self.client.post(self.url, {**REGISTRATION_DATA, **donnees_acceptation(self.cgu), **override})
 
     def test_a_valid_registration_creates_the_user_the_profile_and_sends_the_mail(self):
         response = self.post()

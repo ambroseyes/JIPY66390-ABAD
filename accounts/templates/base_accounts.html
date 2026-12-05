@@ -26,6 +26,10 @@
 
     <footer class="xi-pied">
         <strong>Copyright | <span class="xi-droits">XXL WEB TECHNOLOGY</span></strong>
+        {% with documents=documents_juridiques %}{% if documents %}<nav class="xi-juridique" aria-label="Informations légales">
+            {% for libelle, route in documents %}<a href="{% url route %}">{{ libelle }}</a>
+            {% endfor %}
+        </nav>{% endif %}{% endwith %}
         {% if reseaux_sociaux %}<div class="xi-reseaux">
             {% for libelle, adresse in reseaux_sociaux %}<a class="link-icon" href="{{ adresse }}" aria-label="{{ libelle }}" rel="noopener noreferrer">{{ libelle }}</a>
             {% endfor %}
