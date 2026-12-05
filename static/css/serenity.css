@@ -187,6 +187,10 @@ button.lien-seul { appearance: none; background: none; border: 0; padding: 0; fo
 button.lien-seul:hover { color: var(--couleur-primaire-survol); }
 .marque { display: inline-flex; align-items: center; min-height: var(--cible-min); }
 .etape { margin: 0 0 var(--espace-3); }
+/* Utilitaires : remplacent les `style=` en ligne des gabarits (espacement par jetons ; texte saisi dont on garde les retours à la ligne) */
+.marge-haut-3 { margin-top: var(--espace-3); }
+.marge-haut-4 { margin-top: var(--espace-4); }
+.texte-preserve { white-space: pre-wrap; }
 .message { border: 1px solid var(--couleur-bordure); border-left-width: 6px; border-radius: var(--rayon); background: var(--couleur-surface); padding: var(--espace-3) var(--espace-4); margin-bottom: var(--espace-3); }
 .message--success { border-left-color: var(--couleur-succes); }
 .message--info { border-left-color: var(--couleur-info); }

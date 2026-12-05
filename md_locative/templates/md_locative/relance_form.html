@@ -33,7 +33,7 @@
   <div class="carte">
     <p><strong>Envoyée le {{ relance.date_envoi|date:"d/m/Y" }}</strong> ({{ relance.get_mode_envoi_display }}). Cette relance fait partie de l'historique : elle n'est plus modifiable.</p>
     <h2>{{ relance.objet }}</h2>
-    <p style="white-space: pre-wrap">{{ relance.corps }}</p>
+    <p class="texte-preserve">{{ relance.corps }}</p>
   </div>
   <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">Télécharger en PDF</a> <a class="bouton bouton--secondaire" href="{% url 'liste_relances' %}">Retour</a></div>
 {% endif %}
