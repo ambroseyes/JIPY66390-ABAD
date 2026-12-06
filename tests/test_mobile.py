@@ -11,13 +11,19 @@ from django.urls import reverse
 from core.models import Membre, Organisation, Role
 
 CSS = (Path(settings.BASE_DIR) / "static" / "css" / "serenity.css").read_text()
-JS_NAV = Path(settings.BASE_DIR) / "static" / "js" / "navigation.js"
+JS_COQUE = Path(settings.BASE_DIR) / "static" / "js" / "coque.js"
 
 
 def regle(selecteur: str, css: str = CSS) -> str:
     """Corps de la première règle dont le sélecteur est exactement `selecteur` (hors media query imbriquée)."""
     trouve = re.search(r"^\s*" + re.escape(selecteur) + r"\s*\{([^}]*)\}", css, re.M)
     return trouve.group(1) if trouve else ""
+
+
+def bloc_petit_ecran() -> str:
+    """Règles des écrans de moins de 48 rem : la barre latérale devient un panneau escamotable."""
+    debut = CSS.index("@media (max-width: 47.99rem)")
+    return CSS[debut:CSS.index("@media (max-width: 40rem)", debut)]
 
 
 def bloc_mobile() -> str:
@@ -47,15 +53,20 @@ class CiblesTactilesTests(SimpleTestCase):
 
 
 class NavigationMobileTests(SimpleTestCase):
-    def test_the_main_and_secondary_navigations_are_a_single_scrollable_row_on_small_screens(self):
-        mobile = bloc_mobile()
-        self.assertIn("flex-wrap: nowrap", regle(".entete ul, .sous-navigation ul, .nav-locale ul", mobile))
-        self.assertIn("overflow-x: auto", regle(".entete nav, .sous-navigation nav, .nav-locale", mobile))
+    def test_the_sidebar_becomes_a_slide_in_panel_only_when_the_script_runs_and_the_local_navigation_scrolls_in_one_row(self):
+        petit = bloc_petit_ecran()
+        self.assertIn("transform:", regle(".js .barre-laterale", petit))             # panneau escamoté seulement avec script : sans lui, la barre reste en haut de page
+        self.assertIn("visibility: visible", regle(".js[data-menu-ouvert] .barre-laterale", petit))
+        self.assertIn("flex-wrap: nowrap", regle(".nav-locale ul", petit))
+        self.assertIn("overflow-x: auto", regle(".nav-locale", petit))
 
-    def test_the_script_brings_the_current_entry_into_view_without_input_or_output(self):
-        source = JS_NAV.read_text()
+    def test_the_script_manages_the_panel_without_any_network_or_cookie_and_stores_only_the_sidebar_width(self):
+        source = JS_COQUE.read_text()
         self.assertIn("aria-current", source)
-        self.assertNotRegex(source, r"fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie")
+        self.assertNotRegex(source, r"fetch\(|XMLHttpRequest|sessionStorage|document\.cookie")
+        self.assertEqual(re.findall(r"localStorage\.(\w+)", source), ["setItem"])
+        self.assertIn("inert", source)                                                # le fond n'est plus atteignable pendant que le panneau est ouvert
+        self.assertIn("Escape", source)
 
 
 class PageEquipeTests(TestCase):
@@ -86,32 +97,32 @@ class ChampsSansStyleTests(SimpleTestCase):
 
 
 class CiblesTactilesPagesAccesTests(SimpleTestCase):
-    """Les pages d'accès (identité « xi ») ont leur propre feuille : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
+    """Les pages d'accès partagent la feuille de l'application : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
 
-    FEUILLE = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
-    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".xi-juridique a", ".xi-acceptation__liens a", ".lien-evitement")
+    ELEMENTS = (".marque", ".acces-barre a", ".lien-seul", ".bouton", ".acceptation__liens a", ".lien-evitement")
 
     def test_every_small_interactive_element_of_the_access_pages_has_a_minimum_height(self):
-        trouve = None
-        sans_commentaires = re.sub(r"/\*.*?\*/", "", self.FEUILLE, flags=re.S)
+        trouve = set()
+        sans_commentaires = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
         for corps in re.finditer(r"([^{}]+)\{([^}]*)\}", sans_commentaires):
-            if "min-height: 2.75rem" in corps.group(2):
-                selecteurs = {s.strip() for s in corps.group(1).split(",")}
-                trouve = selecteurs if trouve is None else trouve | selecteurs
-        self.assertIsNotNone(trouve, "une règle de hauteur minimale de 44 px est attendue")
-        self.assertEqual([e for e in self.ELEMENTS if e not in trouve], [])
+            if re.search(r"min-height:\s*(var\(--cible-min\)|2\.75rem)", corps.group(2)):
+                trouve |= {s.strip() for s in corps.group(1).split(",")}
+        # `.acces-barre a` est couvert par `.lien-seul` : les liens de la barre portent cette classe
+        self.assertEqual([e for e in self.ELEMENTS if e not in trouve and e != ".acces-barre a"], [])
+        gabarit = (Path(settings.BASE_DIR) / "templates" / "base_acces.html").read_text()
+        liens_barre = re.search(r'<nav class="acces-barre__liens".*?</nav>', gabarit, re.S).group(0)
+        self.assertEqual(len(re.findall(r"<a class=\"lien-seul\"", liens_barre)), len(re.findall(r"<a ", liens_barre)))
 
 
 class DocumentsJuridiquesPetitsEcransTests(SimpleTestCase):
     """Les textes juridiques citent de longues adresses (sources officielles) : sans césure, elles élargissent la page (mesuré : CGV à 375 px, cookies à 320 px)."""
 
     def test_the_legal_text_breaks_long_addresses(self):
-        feuille = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
-        sans_commentaires = re.sub(r"/\*.*?\*/", "", feuille, flags=re.S)
-        regle_trouvee = re.search(r"\.xi-document\s*\{([^}]*)\}", sans_commentaires)
+        sans_commentaires = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+        regle_trouvee = re.search(r"\.acces--document \.acces__carte\s*\{([^}]*)\}", sans_commentaires)
         self.assertIsNotNone(regle_trouvee)
         self.assertIn("overflow-wrap: anywhere", regle_trouvee.group(1))
 
     def test_the_legal_page_uses_that_class(self):
         gabarit = (Path(settings.BASE_DIR) / "core" / "templates" / "core" / "document_juridique.html").read_text()
-        self.assertIn("xi-document", gabarit)
+        self.assertIn("acces--document", gabarit)

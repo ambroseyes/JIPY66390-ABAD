@@ -1,0 +1,48 @@
+{% load static navigation %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="XXL-LOCKIMMO : la gestion immobilière où l'application suggère et la personne décide.">
+  <title>{% block titre %}{% endblock %} · XXL-immo</title>
+  <script src="{% static 'js/coque-init.js' %}"></script>
+  <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+</head>
+<body class="page-acces">
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+  {% if demo_mode %}<p class="bandeau-demo" role="status">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
+
+  <header class="acces-barre">
+    <a class="marque" href="{% url 'accounts_login' %}" aria-label="XXL-LOCKIMMO, connexion">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-LOCKIMMO</span></a>
+    <nav class="acces-barre__liens" aria-label="Accès au compte">
+      <a class="lien-seul" href="{% url 'accounts_login' %}">Connexion</a>
+      {% if public_signup %}<a class="lien-seul" href="{% url 'accounts_register_index' %}">Créer un compte</a>{% endif %}
+    </nav>
+    {% include "core/_choix_theme.html" %}
+  </header>
+
+  <main id="contenu" class="acces{% block classe_acces %}{% endblock %}">
+    {% block panneau %}<aside class="acces__panneau">
+      <p class="acces__accroche">La gestion immobilière où l'application suggère et la personne décide.</p>
+      <ul class="acces__atouts">
+        <li><strong>Chaque agence chez elle.</strong> Une agence ne voit jamais les données d'une autre.</li>
+        <li><strong>Un argent exact.</strong> Les montants sont calculés au centime, jamais arrondis à la volée.</li>
+        <li><strong>Rien de caché.</strong> Chaque chiffre mène aux lignes dont il vient.</li>
+      </ul>
+      <p class="acces__essai">Essai gratuit pendant 30 jours, sans engagement.</p>
+    </aside>{% endblock %}
+    <div class="acces__carte carte">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  {% include "core/_pied_institutionnel.html" %}
+  {% block dialogues %}{% endblock %}
+  <script src="{% static 'js/soumission.js' %}" defer></script>
+  <script src="{% static 'js/formulaire.js' %}" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -77,8 +77,7 @@ class StabiliteVisuelleDeLaPoliceTests(SimpleTestCase):
 
     def test_every_base_template_preloads_the_font_before_the_stylesheet(self):
         racine = Path(settings.BASE_DIR)
-        # Les pages d'accès (`base_accounts.html`, feuille « xi » et Poppins) rejoindront Sérénité au lot L3 : elles n'utilisent pas encore Inter.
-        for gabarit in ("templates/base_app.html", "templates/base_erreur.html"):
+        for gabarit in ("templates/base_app.html", "templates/base_erreur.html", "templates/base_acces.html"):
             with self.subTest(gabarit):
                 html = (racine / gabarit).read_text()
                 precharge = re.search(r"<link rel=\"preload\"[^>]*inter-latin-variable\.woff2[^>]*>", html)

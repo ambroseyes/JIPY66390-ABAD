@@ -1,7 +1,7 @@
 """UI-1 : la navigation est organisée autour des activités, pas d'une liste de modèles.
 
-Six groupes d'activité et trois liens d'usage (compte, équipe pour le gérant, aide), au lieu de quatorze liens plats. Une seconde barre montre les écrans
-du groupe actif. Tout écran d'avant reste atteignable. La structure est une donnée testée : un écran qui utiliserait une clé de menu inconnue fait échouer
+Six groupes d'activité et trois liens d'usage (compte, équipe pour le gérant, aide), au lieu de quatorze liens plats. Les écrans du groupe actif s'imbriquent
+sous lui dans la barre latérale. Tout écran d'avant reste atteignable. La structure est une donnée testée : un écran qui utiliserait une clé de menu inconnue fait échouer
 le test de dérive.
 """
 import re
@@ -29,10 +29,17 @@ class Liens(HTMLParser):
     def __init__(self):
         super().__init__()
         self.zones, self._zone, self._lien = {}, None, None
+        self._pile = []     # une entrée par <ul> ouvert : la zone à rétablir à sa fermeture (None s'il n'ouvre pas de zone)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "nav":
+        if tag == "ul":
+            etiquette = attrs.get("aria-label")
+            self._pile.append((self._zone,) if etiquette else None)
+            if etiquette:                  # écrans du groupe actif, imbriqués sous lui dans la barre latérale
+                self._zone = etiquette
+                self.zones.setdefault(self._zone, [])
+        elif tag == "nav":
             self._zone = attrs.get("aria-label", "")
             self.zones.setdefault(self._zone, [])
         elif tag == "a" and self._zone is not None:
@@ -46,6 +53,10 @@ class Liens(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "a":
             self._lien = None
+        elif tag == "ul":
+            precedent = self._pile.pop() if self._pile else None
+            if precedent:
+                self._zone = precedent[0]
         elif tag == "nav":
             self._zone = None
 
@@ -68,6 +79,11 @@ class Base(TestCase):
         analyseur = Liens()
         analyseur.feed(html)
         return html, analyseur.zones
+
+    def rendre_barre_haute(self, user):
+        requete = RequestFactory().get("/")
+        requete.user = user
+        return Template("{% load navigation %}{% barre_haute %}").render(Context({"request": requete, "user": user}))
 
 
 class StructureTests(Base):
@@ -143,7 +159,7 @@ class DroitsEtAccessibiliteTests(Base):
             self.assertTrue(lien["texte"].strip(), lien)
 
     def test_a_global_search_form_is_labelled_and_posts_nowhere(self):
-        html, _ = self.rendre(self.gerant, "accueil")
+        html = self.rendre_barre_haute(self.gerant)
         self.assertIn('role="search"', html)
         self.assertIn(f'action="{reverse("graphe_recherche")}"', html)
         self.assertIn('method="get"', html)
@@ -194,7 +210,7 @@ class DeriveTests(TestCase):
 class FeuilleDeStyleTests(TestCase):
     def test_the_new_components_adapt_to_narrow_screens_and_keep_reduced_motion(self):
         css = (Path(settings.BASE_DIR) / "static" / "css" / "serenity.css").read_text(encoding="utf-8")
-        etroit = css.split("@media (max-width: 40rem)", 1)[1].split("@media (prefers-reduced-motion", 1)[0]
+        etroit = css.split("@media (max-width: 47.99rem)", 1)[1].split("@media (prefers-reduced-motion", 1)[0]    # petit écran et écran étroit
         for composant in (".recherche-globale", ".indicateurs"):
             with self.subTest(composant=composant):
                 self.assertIn(composant, css)
@@ -203,7 +219,7 @@ class FeuilleDeStyleTests(TestCase):
 
     def test_every_clickable_component_keeps_the_minimum_touch_target(self):
         css = (Path(settings.BASE_DIR) / "static" / "css" / "serenity.css").read_text(encoding="utf-8")
-        for composant in (".sous-navigation a, .nav-locale a", ".indicateur a", ".recherche-globale input"):
+        for composant in (".lien-menu", ".nav-locale a", ".indicateur a", ".recherche-globale input"):
             with self.subTest(composant=composant):
                 bloc = css.split(composant + " {", 1)[1].split("}", 1)[0]
                 self.assertIn("var(--cible-min)", bloc)

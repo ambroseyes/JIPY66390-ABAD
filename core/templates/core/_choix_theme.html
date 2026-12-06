@@ -1,0 +1,6 @@
+{# Sélecteur de thème (Clair / Sombre / Système). Caché tant que static/js/theme.js ne l'a pas activé : il ne fait rien sans script. `classe` : modificateur de place. #}
+<div class="choix-theme{% if classe %} {{ classe }}{% endif %}" role="group" aria-label="Apparence" data-theme-choix hidden>
+  <button type="button" class="choix-theme__option" data-theme-valeur="light" aria-pressed="false">Clair</button>
+  <button type="button" class="choix-theme__option" data-theme-valeur="dark" aria-pressed="false">Sombre</button>
+  <button type="button" class="choix-theme__option" data-theme-valeur="system" aria-pressed="true">Système</button>
+</div>

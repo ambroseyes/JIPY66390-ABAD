@@ -1,8 +1,7 @@
 from django import forms
-from django.contrib.auth.password_validation import password_validators_help_text_html
-from django.utils.functional import lazy
 from django.core.exceptions import ValidationError
 
+from core.mot_de_passe import aide_nouveau_mot_de_passe
 from core.invitations import adresse_deja_utilisee, normaliser
 from core.models import INVITABLE_ROLES, Role
 
@@ -26,10 +25,15 @@ class InvitationForm(forms.Form):
 class AcceptationForm(forms.Form):
     prenom = forms.CharField(label="Prénom", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
     mot_de_passe = forms.CharField(label="Choisissez votre mot de passe", strip=False,
-                                   help_text=lazy(password_validators_help_text_html, str)(),
+                                   help_text=aide_nouveau_mot_de_passe(),
                                    widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     confirmation = forms.CharField(label="Confirmez le mot de passe", strip=False,
                                    widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "champ"
 
     def clean(self):
         cleaned = super().clean()

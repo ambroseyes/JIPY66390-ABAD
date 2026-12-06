@@ -9,6 +9,7 @@ from core.models import Membre, Role
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 from tests.factories import make
 from tests.ui_migration import STYLE_EN_LIGNE, classes_bootstrap, gabarits_du_module
+from tests.support_coque import lien_courant
 
 ACTIFS_HISTORIQUES = ("bootstrap.min.css", "bootstrap.min.js", "jquery.min.js", "all.min.css", "fontawesome.css", "accounts.css")
 
@@ -57,7 +58,7 @@ class PagesTravauxTests(TestCase):
                     self.assertNotIn(actif, corps)
                 self.assertEqual(corps.count("<main"), 1)
                 self.assertEqual(corps.count("<h1"), 1)
-                self.assertContains(page, 'aria-current="page">Travaux</a>')
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Travaux"))
                 self.assertContains(page, 'aria-label="Fil d\'Ariane"' if nom != "suppression" else "Supprimer")
 
     def test_the_misleading_local_links_to_the_extranet_signup_are_gone(self):
