@@ -53,7 +53,7 @@
 }
 /* Mode sombre : suit la préférence de l'appareil ; seuls les jetons de couleur changent, aucune règle ailleurs. Palette propre (pas une inversion du clair). Contrastes testés (tests/test_design_tokens.py). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --couleur-primaire: #8BD5AC;
     --couleur-primaire-survol: #A5E5C3;
     --couleur-fond: #101915;
@@ -82,6 +82,38 @@
     --ombre-flottante: 0 18px 50px rgba(0, 0, 0, 0.35);
   }
 }
+/* Choix explicite de l'utilisateur (sélecteur Clair / Sombre / Système, static/js/theme.js) : `data-theme` porte le thème appliqué. Sans script ou en mode Système,
+   c'est la préférence de l'appareil (bloc ci-dessus). Ces jetons sont les mêmes que ceux du bloc ci-dessus : un test garde l'égalité des deux copies. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --couleur-primaire: #8BD5AC;
+  --couleur-primaire-survol: #A5E5C3;
+  --couleur-fond: #101915;
+  --couleur-surface: #17231D;
+  --couleur-surface-douce: #202F27;
+  --couleur-teinte: #213B2C;
+  --couleur-texte: #EEF5EF;
+  --couleur-texte-secondaire: #B0C4B6;
+  --couleur-discret: #9AB2A2;
+  --couleur-bordure: #2C4034;
+  --couleur-bordure-champ: #6F8C7B;
+  --couleur-accent: #E58F68;
+  --couleur-succes: #85CFA6;
+  --couleur-alerte: #EDCB85;
+  --couleur-danger: #FFB1B3;
+  --couleur-info: #8FC3DE;
+  --couleur-focus: #9DE3B9;
+  --couleur-desactive: #7A857F;
+  --couleur-sur-primaire: #102A1C;
+  --couleur-sur-danger: #3A0E10;
+  --couleur-entete: #0E2A1E;
+  --couleur-entete-survol: #1A4130;
+  --couleur-bandeau-fond: #3D3207;
+  --couleur-bandeau-texte: #FBE9A8;
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --ombre-flottante: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] { color-scheme: light; }
 /* FIN DES JETONS */
 
 /* Inter, servie par l'application (police variable 400 à 700, sous-ensemble latin : accents français, œ, €) ; licence SIL OFL : static/fonts/OFL-Inter.txt.
@@ -219,7 +251,7 @@ html { scroll-padding-top: 5rem; }
   :root[data-barre="compacte"] .barre-laterale { padding-inline: var(--espace-2); align-items: center; }
   :root[data-barre="compacte"] .barre-laterale__tete { flex-direction: column; }
   :root[data-barre="compacte"] .barre-laterale__reduire .icone { transform: rotate(180deg); }
-  :root[data-barre="compacte"] .menu-sous { display: none; }
+  :root[data-barre="compacte"] .menu-sous, :root[data-barre="compacte"] .choix-theme--barre { display: none; }
   :root[data-barre="compacte"] .marque__nom, :root[data-barre="compacte"] .lien-menu__texte, :root[data-barre="compacte"] .barre-laterale__titre,
   :root[data-barre="compacte"] .agence__nom {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -435,6 +467,21 @@ th[aria-sort="ascending"] .lien-tri::after { content: " \25B2"; }
 th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 
 /* Petit écran : la barre latérale devient un panneau escamotable (seulement quand le script tourne : sans lui elle s'empile en haut de page, tout reste utilisable) */
+/* Sélecteur de thème : contrôle segmenté (Clair / Sombre / Système), caché tant que le script ne l'a pas activé. L'option choisie est marquée par la teinte ET un contour
+   épais (jamais par la couleur seule). */
+.choix-theme { display: inline-flex; border: 1px solid var(--couleur-bordure-champ); border-radius: var(--rayon-champ); overflow: hidden; background: var(--couleur-surface); }
+.choix-theme[hidden] { display: none; }
+.choix-theme__option {
+  appearance: none; min-height: var(--cible-min); min-width: var(--cible-min); padding: 0 var(--espace-3); border: 0; background: transparent; color: var(--couleur-texte);
+  font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer;
+}
+.choix-theme__option + .choix-theme__option { border-inline-start: 1px solid var(--couleur-bordure-champ); }
+.choix-theme__option:hover { background: var(--couleur-surface-douce); }
+.choix-theme__option[aria-pressed="true"] { background: var(--couleur-teinte); color: var(--couleur-primaire); font-weight: 700; box-shadow: inset 0 -3px 0 var(--couleur-primaire); }
+.choix-theme__option:focus-visible { outline-offset: -3px; }
+.choix-theme--barre { display: flex; margin: 0 var(--espace-3); }
+.choix-theme--barre .choix-theme__option { flex: 1 1 0; padding: 0 var(--espace-2); }
+
 /* Pages d'accès (visiteur sans compte : connexion, inscription, mot de passe, invitation, documents publics) : barre, panneau + carte sur deux colonnes, pied.
    Le panneau (accroche, atouts) disparaît sur petit écran pour ne pas repousser le formulaire. Jetons seulement. */
 .page-acces { min-height: 100vh; display: flex; flex-direction: column; }
