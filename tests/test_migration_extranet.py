@@ -10,6 +10,7 @@ from md_extranet.models import FICHE_EXTRANET
 from md_locative.models import FICHE_INFOS_PROPRIETAIRE_EXTRANET, FICHE_PROPRIETAIRE_locat
 from tests.factories import make
 from tests.ui_migration import RACINE, STYLE_EN_LIGNE, classes_bootstrap, gabarits_du_module
+from tests.support_coque import lien_courant
 
 ACTIFS_HISTORIQUES = ("bootstrap.min.css", "bootstrap.min.js", "jquery.min.js", "all.min.css", "fontawesome.css", "accounts.css")
 
@@ -66,8 +67,8 @@ class PagesExtranetTests(TestCase):
                     self.assertNotIn(actif, corps)
                 self.assertEqual(corps.count("<main"), 1)
                 self.assertEqual(corps.count("<h1"), 1)
-                self.assertContains(page, 'aria-current="page">Location</a>')
-                self.assertContains(page, 'aria-current="page">Espace propriétaires</a>')
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Location"))
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Espace propriétaires"))
 
     def test_the_module_pages_share_one_labelled_local_navigation(self):
         for nom in ("accueil", "liste", "inscriptions"):
@@ -126,7 +127,7 @@ class PagesExtranetTests(TestCase):
     def test_an_invalid_submission_redisplays_the_form_with_accessible_errors(self):
         page = self.client.post(reverse("add_extranet"), {})
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'class="message message--error"')
+        self.assertContains(page, 'data-resume-erreurs')
         self.assertContains(page, 'class="erreur"')
         self.assertContains(page, 'aria-invalid="true"')
 

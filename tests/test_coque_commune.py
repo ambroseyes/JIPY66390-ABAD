@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import Membre, Role
+from tests.support_coque import lien_courant
 
 ACCUEILS = ("index_annones", "index_md_comptable", "index_TRAVAUX", "index_md_finance", "index_EXTRANET")
 
@@ -45,7 +46,7 @@ class RepereDeLaPageCouranteTests(TestCase):
         for nom, libelle in self.RUBRIQUES:
             with self.subTest(nom):
                 corps = self.client.get(reverse(nom), follow=True).content.decode()
-                self.assertRegex(corps, rf'aria-current="page">{libelle}</a>')
+                self.assertIsNotNone(lien_courant(corps, libelle))
 
 
 class NavigationLocaleDeLaComptabiliteTests(TestCase):

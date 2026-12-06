@@ -1,13 +1,14 @@
-{% extends "base_accounts.html" %}
-{% block title %}{% if document %}{{ document.titre }}{% else %}Conditions générales d'utilisation{% endif %}{% endblock %}
+{% extends "base_acces.html" %}
+{% block titre %}{% if document %}{{ document.titre }}{% else %}{{ libelle }}{% endif %}{% endblock %}
+{% block classe_acces %} acces--seul acces--document{% endblock %}
+{% block panneau %}{% endblock %}
 {% block content %}
-<div class="xi-carte xi-carte--large">
   {% if document %}
-  <h1 class="xi-titre">{{ document.titre }}</h1>
+  <h1>{{ document.titre }}</h1>
   {% if est_brouillon %}
-  <p class="xi-intro" role="note"><strong>Projet soumis à validation.</strong> Ce texte est un brouillon : il n'a pas de valeur contractuelle définitive et ne doit pas être présenté comme tel.</p>
+  <p class="message message--warning" role="note"><strong>Projet soumis à validation.</strong> Ce texte est un brouillon : il n'a pas de valeur contractuelle définitive et ne doit pas être présenté comme tel.</p>
   {% else %}
-  <p class="xi-intro">Version {{ document.version }} · en vigueur depuis le {{ document.en_vigueur_le|date:"d/m/Y" }} · empreinte {{ document.empreinte|slice:":12" }}</p>
+  <p class="intro">Version {{ document.version }} · en vigueur depuis le {{ document.en_vigueur_le|date:"d/m/Y" }} · empreinte {{ document.empreinte|slice:":12" }}</p>
   {% endif %}
   {% for genre, contenu in blocs %}
     {% if genre == "titre2" %}<h2>{% for texte, gras in contenu %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</h2>
@@ -16,9 +17,8 @@
     {% else %}<p>{% for texte, gras in contenu %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</p>{% endif %}
   {% endfor %}
   {% else %}
-  <h1 class="xi-titre">Conditions générales d'utilisation</h1>
-  <p class="xi-intro">Les conditions générales d'utilisation ne sont pas encore publiées.</p>
+  <h1>{{ libelle }}</h1>
+  <p class="intro">Ce document n'est pas encore publié.</p>
   {% endif %}
-  <a class="xi-retour" href="{% url 'accounts_register_index' %}">Retour à la création de compte</a>
-</div>
+  <div class="actions-formulaire"><a class="bouton bouton--secondaire" href="{% url 'accounts_register_index' %}">Retour à la création de compte</a></div>
 {% endblock %}

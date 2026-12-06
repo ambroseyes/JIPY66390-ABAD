@@ -360,3 +360,41 @@ Un membre en lecture seule qui ouvrait un formulaire par « Détail » ou « Mod
 - **Contre-épreuves** : une section de bail non désactivée, le composant jamais désactivé, l'écriture en lecture seule plus refusée côté serveur, un refus limité aux seuls DELETE : les quatre sont détectées.
 - **Limites** : un champ `disabled` n'est pas focalisable et son texte est plus difficile à sélectionner ou copier selon le navigateur ; je n'ai pas basculé les champs texte en `readonly` (plus facile à lire et copier mais ne couvre ni les listes ni les cases à cocher). Pas d'essai au lecteur d'écran. Il n'existe toujours pas d'écran de consultation distinct : les listes ouvrent le même formulaire, désactivé.
 
+## 12. Refonte « UI Premium V2 » (audit : `docs/ux/AUDIT_FORMULAIRES_ET_INTERFACES_V2.md`)
+
+Décisions validées : palette et typographie V2 remplacent Sérénité ; texte courant à 16 px (l'existant) ; **barre haute conservée** (la barre latérale n'est dans aucun lot, elle pourra faire l'objet d'un lot séparé après le prototype). Lots L0 (fondations), L1 (composants), L2 (prototype) puis **arrêt pour validation**.
+
+### Lot L0 : fondations (jetons, typographie)
+**Jetons** (`static/css/serenity.css`, les noms existants sont conservés : aucun composant n'a changé de règle de couleur) : émeraude `#14694A` (actions), forêt `#123E2D` (en-tête), fond `#F7F9F8`, surfaces blanches, texte `#172520`, secondaire `#52635B`, teinte de sélection `#E5F3EB`, surface douce `#F1F5F2` ; palette sombre propre `#101915` / `#17231D` / `#EEF5EF` / marque `#8BD5AC` (pas une inversion du clair). Nouveaux jetons : `surface-douce`, `teinte`, `discret`, `bordure-champ` ; échelle d'espacement 4/8 à 64 px (`--espace-1` à `--espace-9`) ; rayons 16 px (panneaux) et 9 px (champs, boutons) ; ombre flottante réservée aux fenêtres ; durées 120 et 200 ms (le mouvement réduit reste respecté).
+
+**Deux écarts volontaires avec les maquettes**, chacun testé dans les deux palettes : (1) la **bordure de champ** est un jeton propre à 3,2 à 3,6:1 (clair) et 3,8 à 4,9:1 (sombre) au lieu de la bordure de carte de la maquette (1,25:1 et 1,46:1, sous les 3:1 de WCAG 1.4.11) ; la bordure de carte et les séparateurs restent discrets ; (2) le **texte discret** (aides, métadonnées) est `#5B6C63` (5,1:1 sur la surface douce) au lieu de `#68796F` (4,19:1).
+
+**Typographie** : Inter, police variable 400 à 700, sous-ensemble latin (accents français, œ, €), **auto-hébergée** (`static/fonts/inter-latin-variable.woff2`, 48 Ko, licence SIL OFL jointe), aucun appel à un tiers. Titres : page 34 px (28 px sur mobile), section 22 px, poids 650, interlettrage resserré ; chiffres à chasse fixe pour les indicateurs.
+
+**Stabilité visuelle** (mesurée, Inter réellement chargée) : le seul remplacement de la police de repli par Inter déplaçait la page.
+
+| Configuration | CLS accueil | mandats | prêts | simulation | équipe |
+|---|---|---|---|---|---|
+| Inter seule (`swap`) | 0,046 | 0,237 | 0,083 | **0,397** | 0,109 |
+| + police de repli aux métriques d'Inter | 0,032 | 0,033 | 0 | 0,036 | 0,067 |
+| + préchargement de la police (livré) | **0** | **0** | **0** | **0** | **0** |
+
+La police de repli « Inter Repli » reprend `Arial` avec `size-adjust`, `ascent-override` et `descent-override` **mesurés dans Chromium** sur un texte français (106,37 % / 91,1 % / 22,66 % en graisses courantes ; 101,5 % / 95,47 % / 23,74 % en graisses fortes, avec un vrai gras plutôt qu'un gras synthétisé). Cible indicative : CLS ≤ 0,1.
+
+**Performance** (`docs/ux/verification/mesure_performance.py` + `.mjs`, médiane de 5 ouvertures, Chromium local à 1 024 px, six pages) : LCP inchangé dans le bruit de mesure (44 à 56 ms avant, 44 à 56 ms après), CLS 0, CSS 20,3 → 23,8 Ko, police 0 → 48,4 Ko. **Limites** : ressources locales sans réseau ni compression, une machine, Chromium seul ; ce sont des mesures de laboratoire comparables entre elles, pas des données de terrain ; l'INP n'est pas mesuré.
+
+**Vérifications** : 2 696 tests verts ; 111 motifs de page à 320, 375 et 768 px sans défilement horizontal ni cible de moins de 44 px ; contrastes testés dans les deux palettes (texte 4,5:1, contour de champ 3:1) ; contre-épreuves (bordure de champ ramenée à la bordure de carte, repli ajusté retiré, préchargement retiré, texte discret trop clair), toutes détectées. Captures avant/après : `docs/ux/captures/v2-l0/` (accueil et liste à 1 024 px, formulaire de mandat à 375 px en clair et en sombre).
+
+**Pas encore concerné** : les pages d'accès (feuille « xi », Poppins) rejoignent Sérénité au lot L3.
+
+
+### Lot L1 : composants de formulaire communs
+Ils s'ajoutent au composant existant `composants/formulaire.html` (un seul système, pas un second).
+- **Résumé d'erreurs** (`composants/resume_erreurs.html`) : alerte `role="alert"` qui compte les erreurs, liste chaque champ (libellé, premier message, lien vers le champ) puis les erreurs globales, et conserve la phrase « ce que vous avez saisi reste affiché ». `static/js/formulaire.js` lui donne le focus à l'ouverture ; sans script, l'alerte reste annoncée. Il remplace le bandeau générique et la ligne d'erreur globale.
+- **Section** : `{% section_formulaire titre="…" aide="…" facultatif=True scindee=True id="…" %}` (groupe nommé, « (facultatif) » en toutes lettres, titre à côté des champs sur grand écran). Appel mal formé refusé à la compilation.
+- **Actions** (`composants/actions_formulaire.html`) : principale, secondaire (`retour_libelle`), puis destructrice à l'écart (lien vers une confirmation, visible avec `peut_supprimer`).
+- **Mot de passe** : bascule afficher/masquer, cachée tant que le script n'est pas chargé, `aria-pressed`, `aria-controls` ; la politique de mots de passe et la valeur ne sont pas touchées.
+Vérifié dans Chromium : focus du résumé, liens vers les champs, bascule, ordre des actions, cibles de 44 px, aucune erreur JavaScript. 2 723 tests verts ; 111 motifs de page sans défilement horizontal à 320/375/768 px.
+
+### Lot L2 : prototype, formulaire de mandat de gestion (`md_reg/formulaire.html`)
+Première migration d'une enveloppe écrite à la main vers les composants L1 : deux sections nommées (« Informations principales », « Conditions et honoraires (facultatif) »), un résumé unique qui couvre les **deux** formulaires soumis ensemble (`form_secondaire`), actions ordonnées, lecture seule inchangée (un `fieldset disabled` commun, serveur toujours refusant l'écriture). Au passage : les cases à cocher ont un rendu par jetons (contour à 3:1, état coché, focus) au lieu du rendu natif, et la grille de section place le lien « Ajouter un propriétaire », les observations et les cases sur toute la largeur. 2 729 tests verts ; 111 motifs de page sans défilement horizontal ni cible de moins de 44 px. Captures : `docs/ux/captures/v2-l2/`.

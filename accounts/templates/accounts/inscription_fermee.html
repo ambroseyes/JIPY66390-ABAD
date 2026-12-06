@@ -1,0 +1,7 @@
+{% extends 'base_acces.html' %}
+{% block titre %}Inscriptions fermées{% endblock %}
+{% block content %}
+<h1>Inscriptions momentanément fermées</h1>
+<p class="intro">Les inscriptions sont momentanément fermées : les conditions générales d'utilisation ne sont pas encore publiées. Si vous avez déjà un compte, vous pouvez vous connecter.</p>
+<div class="actions-formulaire"><a class="bouton" href="{% url 'accounts_login' %}">Retour à la connexion</a></div>
+{% endblock %}

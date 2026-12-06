@@ -1,0 +1,11 @@
+{% comment %}
+Actions d'un formulaire (FormActions) : l'action principale d'abord (un seul bouton d'envoi, libellé = la tâche), puis l'action secondaire (annuler / retour), puis,
+à l'écart, l'action destructrice (un lien vers une page de confirmation, jamais un envoi direct).
+   `bouton` ; facultatifs : `retour_url`, `retour_libelle` (« Annuler »), `destructif_url` + `destructif_libelle` (affichée seulement avec `peut_supprimer`), `methode`.
+Le bouton d'envoi d'un formulaire POST n'est offert qu'à qui peut enregistrer (`peut_ecrire`, refus par défaut). Seules les pages d'accès (visiteur sans compte : connexion, inscription, mot de passe), où aucun droit ne s'applique, passent `acces=True`.
+{% endcomment %}
+<div class="actions-formulaire">
+  {% if peut_ecrire or methode == "get" or acces %}<button class="bouton" type="submit">{{ bouton }}</button>{% endif %}
+  {% if retour_url %}<a class="bouton bouton--secondaire" href="{{ retour_url }}">{{ retour_libelle|default:"Annuler" }}</a>{% endif %}
+  {% if destructif_url and peut_supprimer %}<a class="bouton bouton--danger-discret" href="{{ destructif_url }}">{{ destructif_libelle|default:"Supprimer" }}</a>{% endif %}
+</div>

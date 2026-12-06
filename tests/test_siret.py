@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from accounts.models import EntrepriseUserImmo
 from tests.factories import make_old
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 STRONG = "Zx9!vK2#pQ7wLm4"  # noqa: S105 - mot de passe de test, aucun secret
 SIRET = "12345678901234"
@@ -29,11 +30,12 @@ def entreprise(**changes):
 @override_settings(PUBLIC_SIGNUP=True)
 class SiretRegistrationTests(TestCase):
     def setUp(self):
+        self.cgu = cgu_publiee()
         self.client.raise_request_exception = False
         self.url = reverse("accounts_register_entrep")
 
     def _register(self, **changes):
-        return self.client.post(self.url, entreprise(**changes))
+        return self.client.post(self.url, {**entreprise(**changes), **donnees_acceptation(self.cgu)})
 
     def _stored(self):
         return list(EntrepriseUserImmo.objects.values_list("numero_siret", flat=True))

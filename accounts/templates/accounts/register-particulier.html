@@ -1,35 +1,33 @@
-{% extends 'base_accounts.html' %}
+{% extends 'base_acces.html' %}
+{% load composants %}
 
-{% block title %}Créer un compte particulier{% endblock %}
+{% block titre %}Créer un compte particulier{% endblock %}
 
 {% block content %}
-<div class="xi-carte xi-carte--formulaire">
-    {% include 'accounts/_logo_xi.html' %}
-    <h1 class="xi-titre">Création de compte : étape 02</h1>
-    <p class="xi-intro">Veuillez remplir correctement les champs suivants</p>
-    <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
+<p class="etape">Étape 2 sur 2</p>
+<h1>Créez votre compte particulier</h1>
+<p class="intro">Les champs marqués « obligatoire » sont nécessaires pour créer votre compte.</p>
 
-    <form action="{% url 'accounts_register_particulier' %}" method="post" novalidate>
-        {% csrf_token %}
-        {% include "accounts/_erreurs_xi.html" %}
+{% include "messages_app.html" %}
+{% include "composants/resume_erreurs.html" %}
+<form action="{% url 'accounts_register_particulier' %}" method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  {% section_formulaire titre="Identifiants de connexion" id="identifiants" %}
+    {% include "accounts/_identifiants.html" with avec_nom=True %}
+  {% endsection_formulaire %}
+  {% section_formulaire titre="Vos coordonnées" id="profil" %}
+    {% include "champ_formulaire.html" with field=form.numero_tel1 %}
+    {% include "champ_formulaire.html" with field=form.numero_tel2 %}
+  {% endsection_formulaire %}
+  {% section_formulaire titre="Informations supplémentaires" id="supplementaires" %}
+    {% include "champ_formulaire.html" with field=form.code_postal %}
+    {% include "champ_formulaire.html" with field=form.adresse %}
+    {% include "champ_formulaire.html" with field=form.cplt_adresse %}
+    {% include "champ_formulaire.html" with field=form.actived %}
+  {% endsection_formulaire %}
 
-        <details class="xi-section" open>
-            <summary>Identifiants de connexion</summary>
-            <div class="xi-section-corps">
-                {% include "accounts/_identifiants_xi.html" with avec_nom=True %}
-            </div>
-        </details>
-        <details class="xi-section" {% if form.errors %}open{% endif %}>
-            <summary>Informations supplémentaires</summary>
-            <div class="xi-section-corps">
-                <div class="xi-deux">{% include "accounts/_champ_xi.html" with field=form.numero_tel1 %}{% include "accounts/_champ_xi.html" with field=form.numero_tel2 %}</div>
-                <div class="xi-deux">{% include "accounts/_champ_xi.html" with field=form.code_postal %}{% include "accounts/_champ_xi.html" with field=form.adresse %}</div>
-                {% include "accounts/_champ_xi.html" with field=form.cplt_adresse %}
-                {% include "accounts/_case_xi.html" with field=form.actived %}
-            </div>
-        </details>
-
-        <button type="submit" class="xi-bouton-suite">Terminer</button>
-    </form>
-</div>
+  {% include "accounts/_acceptation_cgu.html" %}
+  {% url 'accounts_register_index' as choix_url %}
+  {% include "composants/actions_formulaire.html" with bouton="Créer mon compte" acces=True retour_url=choix_url retour_libelle="Changer de type de compte" %}
+</form>
 {% endblock %}

@@ -2,8 +2,10 @@ from django.urls import path
 
 from core import health, views, views_graphe
 
+from core.juridique import PAGES
+
 urlpatterns = [
-    path("conditions-generales/", views.conditions_generales, name="conditions_generales"),
+    *(path(page.adresse, views.document_juridique, {"type": page.type}, name=page.nom_de_route) for page in PAGES),
     path("healthz/", health.healthz, name="healthz"),
     path("readyz/", health.readyz, name="readyz"),
     path("metrics/", health.metrics, name="metrics"),

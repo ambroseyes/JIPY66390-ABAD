@@ -14,10 +14,12 @@
   {% else %}
     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="requis">(obligatoire)</span>{% endif %}</label>
     {% if field.help_text %}<p class="aide-champ" id="{{ aide_id }}">{{ field.help_text }}</p>{% endif %}
+    {% if field.field.widget.input_type == "password" %}<div class="champ-mdp">{% endif %}
     {% if field.errors and field.help_text %}{% with ids=aide_id|add:" "|add:erreur_id %}{% render_field field class+="champ--erreur" aria-invalid="true" aria-describedby=ids %}{% endwith %}
     {% elif field.errors %}{% render_field field class+="champ--erreur" aria-invalid="true" aria-describedby=erreur_id %}
     {% elif field.help_text %}{% render_field field aria-describedby=aide_id %}
     {% else %}{{ field }}{% endif %}
+    {% if field.field.widget.input_type == "password" %}<button type="button" class="champ-mdp__bascule" hidden aria-pressed="false" aria-controls="{{ field.id_for_label }}">Afficher le mot de passe</button></div>{% endif %}
   {% endif %}
   {% if field.errors %}<p class="erreur" id="{{ erreur_id }}">{{ field.errors|first }}</p>{% endif %}
 </div>

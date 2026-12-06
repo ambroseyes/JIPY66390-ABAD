@@ -2,6 +2,7 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import URLPattern, URLResolver, get_resolver
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 # Erreur 500 connue avant ce correctif (appel interne attendant un paramètre) : à corriger séparément.
 KNOWN_BROKEN = set()
@@ -19,6 +20,7 @@ def parameterless_routes(resolver, prefix=""):
 
 class PagesSmokeTests(TestCase):
     def test_no_page_crashes_for_a_logged_in_user(self):
+        cgu_publiee()                       # sans CGU publiée, les pages d'inscription répondent 503 (fermées)
         user = User.objects.create_user("demo", "demo@example.fr")
         self.client.raise_request_exception = False  # une page cassée doit être signalée, pas interrompre le parcours
         self.client.force_login(user)

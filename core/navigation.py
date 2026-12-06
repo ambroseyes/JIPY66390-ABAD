@@ -1,7 +1,7 @@
 """Navigation organisée autour des activités de l'utilisateur, pas autour des modèles de données (UI-1).
 
-Six groupes d'activité et trois liens d'usage (compte, équipe pour le gérant, aide). Une seconde barre montre les écrans du groupe actif quand il
-en compte plusieurs. La structure est une donnée : elle se teste, et `CLES_CONNUES` permet de vérifier qu'aucun écran n'utilise une clé de menu
+Six groupes d'activité et trois liens d'usage (compte, équipe pour le gérant, aide). Les écrans du groupe actif s'imbriquent sous lui dans la barre
+latérale quand il en compte plusieurs. La structure est une donnée : elle se teste, et `CLES_CONNUES` permet de vérifier qu'aucun écran n'utilise une clé de menu
 qui n'existe pas (un tel écran n'aurait aucun repère actif).
 """
 from dataclasses import dataclass
@@ -15,6 +15,7 @@ class Entree:
     cle: str
     libelle: str
     url_name: str
+    icone: str = ""         # pictogramme de la barre latérale (core/icones.py) ; vide pour un écran imbriqué sous son groupe
 
 
 @dataclass(frozen=True)
@@ -23,22 +24,24 @@ class Groupe:
     libelle: str
     url_name: str
     entrees: tuple = ()
+    icone: str = ""
 
 
 GROUPES = (
-    Groupe("accueil", "Tableau de bord", "index_annones"),
+    Groupe("accueil", "Tableau de bord", "index_annones", icone="accueil"),
     Groupe("location", "Location", "index_reg", (
         Entree("mandats", "Mandats", "index_reg"), Entree("baux", "Baux", "liste_baux"),
-        Entree("locataires", "Locataires", "liste_locataires"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET"))),
-    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"),)),
-    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable"))),
+        Entree("locataires", "Locataires", "liste_locataires"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET")), icone="location"),
+    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"),), icone="travaux"),
+    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable")), icone="finance"),
     Groupe("conformite_documents", "Conformité et documents", "liste_echeances_conformite", (
-        Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED"))),
+        Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED")), icone="conformite"),
     Groupe("analyse", "Analyse", "graphe_recherche", (
         Entree("recherche", "Recherche", "graphe_recherche"), Entree("qualite", "Qualité des données", "graphe_qualite"),
-        Entree("contexte", "Recherches ciblées", "graphe_contexte"))),
+        Entree("contexte", "Recherches ciblées", "graphe_contexte")), icone="analyse"),
 )
-UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte"), Entree("equipe", "Équipe", "equipe_membres"), Entree("aide", "Aide", "aide"))
+UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte", "compte"), Entree("equipe", "Équipe", "equipe_membres", "equipe"),
+               Entree("aide", "Aide", "aide", "aide"))
 CLES_CONNUES = frozenset({"accueil"} | {entree.cle for groupe in GROUPES for entree in groupe.entrees} | {utilitaire.cle for utilitaire in UTILITAIRES})
 
 
@@ -49,6 +52,7 @@ class Navigation:
     secondaire: tuple       # ((entrée, active), …) du groupe actif, vide s'il n'a qu'un écran
     groupe_actif: object
     entree_active: object
+    agence: str = ""        # nom de l'agence du membre (vide s'il n'en a pas)
 
 
 def _groupe_de(cle):
@@ -64,8 +68,10 @@ def construire_navigation(user, nav_actif):
     entree_active = next((entree for entree in groupe_actif.entrees if entree.cle == nav_actif), None) if groupe_actif else None
     utilitaires = tuple((utilitaire, utilitaire.cle == nav_actif) for utilitaire in UTILITAIRES if utilitaire.cle != "equipe" or peut(user, EQUIPE_GERER))
     secondaire = tuple((entree, entree == entree_active) for entree in groupe_actif.entrees) if groupe_actif and len(groupe_actif.entrees) > 1 else ()
+    membre = getattr(user, "membre", None)
+    agence = membre.organisation.nom if membre is not None and membre.organisation_id else ""
     return Navigation(groupes=tuple((groupe, groupe == groupe_actif) for groupe in GROUPES), utilitaires=utilitaires, secondaire=secondaire,
-                      groupe_actif=groupe_actif, entree_active=entree_active)
+                      groupe_actif=groupe_actif, entree_active=entree_active, agence=agence)
 
 
 @dataclass(frozen=True)

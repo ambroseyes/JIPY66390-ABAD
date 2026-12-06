@@ -86,10 +86,12 @@ class FormulaireTests(SimpleTestCase):
         for champ in ("id_nom", "id_ville"):
             self.assertIn(f'<label for="{champ}">', html)
 
-    def test_the_error_banner_and_the_field_errors_appear_only_when_the_form_is_refused(self):
-        self.assertNotIn("message--error", self.formulaire())
+    def test_the_error_summary_and_the_field_errors_appear_only_when_the_form_is_refused(self):
+        """Le bandeau générique est devenu un résumé qui liste les champs (voir test_composants_formulaire_v2) : même contrat de présence."""
+        self.assertNotIn("data-resume-erreurs", self.formulaire())
         refuse = self.formulaire({"nom": "trop long"})
-        self.assertIn('<div class="message message--error" role="alert">', refuse)
+        self.assertIn('data-resume-erreurs', refuse)
+        self.assertIn('role="alert"', refuse)
         self.assertIn('class="erreur"', refuse)
         self.assertIn('aria-invalid="true"', refuse)
 

@@ -40,3 +40,11 @@ def reseaux_sociaux(request):
     """Rend `reseaux_sociaux` disponible dans les gabarits : les profils configurés ((libellé, adresse), …), vide par défaut."""
     return {"reseaux_sociaux": settings.RESEAUX_SOCIAUX}
 
+
+def documents_juridiques(request):
+    """Rend `documents_juridiques` disponible dans les gabarits : les documents que le demandeur peut lire ((libellé, nom de route), …).
+
+    Fourni par une fonction : le gabarit l'appelle seulement s'il s'en sert (pied de page des pages d'accès), les autres pages n'ont aucune requête de plus."""
+    from core.juridique import pages_disponibles
+    return {"documents_juridiques": lambda: pages_disponibles(request)}
+

@@ -1,5 +1,5 @@
-"""Phase B, module comptes (pages d'accès) : on garde l'identité « xi » (bandeau vert, fond menthe) mais plus de Bootstrap, jQuery,
-Font Awesome ni de ressource externe, et les quatre pages de mot de passe oublié adoptent la même carte que la connexion."""
+"""Phase B puis lot L3, module comptes (pages d'accès) : plus de Bootstrap, jQuery, Font Awesome ni de ressource externe, une seule feuille (Sérénité),
+et les pages de mot de passe oublié adoptent la même carte que la connexion."""
 import re
 
 from django.contrib.auth.models import User
@@ -10,12 +10,13 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from tests.ui_migration import RACINE, STYLE_EN_LIGNE, classes_bootstrap
+from tests.juridique import cgu_publiee, donnees_acceptation
 
 ACTIFS_HISTORIQUES = ("bootstrap.min.css", "bootstrap.min.js", "jquery.min.js", "all.min.css", "fontawesome", "accounts.css", "globals.css",
                       "mobile.css", "styleguide.css", "connexion.css", "mot-de-passe-oublie.css", "pop-up-", "creation-de-compte",
                       "reinitialisation-du-mot-de-passe.css", "font-awesome", "fonts.googleapis", "cdnjs")
 GABARITS = ("accounts/login", "accounts/index_creation_compt", "accounts/register-particulier", "accounts/register-pro",
-            "accounts/register-entrep", "accounts/_identifiants_xi", "accounts/_logo_xi",
+            "accounts/register-entrep", "accounts/_identifiants", "accounts/_acceptation_cgu",
             "reset_password/password_reset_form", "reset_password/password_reset_done",
             "reset_password/password_reset_confirm", "reset_password/password_reset_complete")
 TYPES = ("accounts_register_particulier", "accounts_register_pro", "accounts_register_entrep")
@@ -23,25 +24,26 @@ TYPES = ("accounts_register_particulier", "accounts_register_pro", "accounts_reg
 
 class GabaritsComptesTests(TestCase):
     def test_no_access_template_uses_bootstrap_or_figma_classes_or_inline_styles(self):
-        for nom in GABARITS + ("base_accounts",):
-            chemin = RACINE / "accounts" / "templates" / f"{nom}.html"
+        chemins = [RACINE / "accounts" / "templates" / f"{nom}.html" for nom in GABARITS] + [RACINE / "templates" / "base_acces.html"]
+        for chemin in chemins:
+            nom = chemin.name
             with self.subTest(nom):
                 texte = chemin.read_text(encoding="utf-8")
                 self.assertEqual(classes_bootstrap(texte), set())
-                self.assertIsNone(STYLE_EN_LIGNE.search(texte), "style en ligne : utiliser la feuille xi")
+                self.assertIsNone(STYLE_EN_LIGNE.search(texte), "style en ligne : utiliser la feuille serenity.css")
                 self.assertNotRegex(texte, r'class="[^"]*\b(frame-\d+|poppins-[\w-]+|screen|overlap-group|form-control|form-group)\b')
 
-    def test_the_stylesheet_has_no_remote_import_and_the_script_needs_no_jquery(self):
-        css = (RACINE / "accounts" / "static" / "css" / "xxl-ancien.css").read_text(encoding="utf-8")
-        self.assertNotRegex(css, r"@import|https?://")
+    def test_the_script_needs_no_jquery_and_the_old_access_stylesheet_is_gone(self):
         js = (RACINE / "accounts" / "static" / "js" / "accounts.js").read_text(encoding="utf-8")
         self.assertNotIn("$(", js)
         self.assertNotIn("jQuery", js)
+        self.assertFalse((RACINE / "accounts" / "static" / "css" / "xxl-ancien.css").exists())
 
 
 @override_settings(PUBLIC_SIGNUP=True)
 class PagesComptesTests(TestCase):
     def setUp(self):
+        cgu_publiee()                       # sans CGU publiée, l'inscription est fermée
         user = User.objects.create_user("oubli", "oubli@example.com", "x")
         self.uid, self.jeton = urlsafe_base64_encode(force_bytes(user.pk)), default_token_generator.make_token(user)
 
@@ -76,9 +78,9 @@ class PagesComptesTests(TestCase):
         for nom in ("oubli", "oubli-envoye", "nouveau", "oubli-fini", "lien-invalide"):
             with self.subTest(nom):
                 corps = self.client.get(self.pages()[nom], follow=True).content.decode()
-                self.assertIn('class="xi-barre"', corps)
-                self.assertIn("xi-carte", corps)
-                self.assertIn('class="xi-pied"', corps)
+                self.assertIn('class="acces-barre"', corps)
+                self.assertIn("acces__carte", corps)
+                self.assertIn('<footer class="acces-pied">', corps)
 
     def test_the_reset_pages_no_longer_show_the_placeholder_support_phone_number(self):
         for nom in ("oubli", "nouveau"):
@@ -122,7 +124,7 @@ class PagesComptesTests(TestCase):
         with override_settings(RESEAUX_SOCIAUX=quatre):
             corps = self.client.get(reverse("accounts_login")).content.decode()
         self.assertNotIn('class="fa ', corps)
-        self.assertEqual(len(re.findall(r'<a class="link-icon" href="https://', corps)), 4)
+        self.assertEqual(len(re.findall(r'<a class="link-icon[^"]*" href="https://', corps)), 4)
         for nom in ("Facebook", "Twitter", "LinkedIn", "Instagram"):
             self.assertIn(f'aria-label="{nom}"', corps)
 

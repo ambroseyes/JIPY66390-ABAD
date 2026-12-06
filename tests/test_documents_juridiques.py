@@ -8,7 +8,7 @@ from pathlib import Path
 
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -139,20 +139,20 @@ class CommandeTests(TestCase):
         (dossier / nom).write_text(contenu, encoding="utf-8")
         return dossier
 
-    def test_the_supplied_cgu_load_as_a_draft_with_its_seventeen_articles(self):
+    def test_the_dossier_cgu_loads_as_a_draft_with_its_articles(self):
         self.charger()
         document = DocumentJuridique.objects.get(type="cgu", version="1.0", langue="fr")
         self.assertEqual(document.statut, "brouillon")
-        self.assertEqual(document.titre, "CONDITIONS GÉNÉRALES D'UTILISATION")
-        self.assertEqual(document.contenu.count("### Article"), 17)
-        self.assertNotIn("# CONDITIONS", document.contenu.splitlines()[0])      # le titre n'est pas répété dans le contenu
+        self.assertEqual(document.titre, "Conditions générales d'utilisation (CGU)")
+        self.assertGreaterEqual(document.contenu.count("## Article"), 15)
+        self.assertFalse(document.contenu.lstrip().startswith("# "))             # le titre n'est pas répété dans le contenu
         with self.assertRaises(DocumentJuridiqueError):
-            document.publier()                                                  # « Projet soumis à validation » : pas publiable tel quel
+            document.publier()                                                  # marques de projet : pas publiable tel quel
 
     def test_loading_twice_changes_nothing(self):
         self.charger()
         self.charger()
-        self.assertEqual(DocumentJuridique.objects.count(), 1)
+        self.assertEqual(DocumentJuridique.objects.count(), 6)
 
     def test_a_changed_file_updates_the_draft(self):
         dossier = self.dossier()
@@ -193,8 +193,9 @@ class PagePubliqueTests(TestCase):
     def test_without_any_document_the_page_says_so_and_is_not_an_error(self):
         page = self.page()
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "pas encore publiées")
+        self.assertContains(page, "pas encore publié")
 
+    @override_settings(DEMO_MODE=True)
     def test_a_draft_is_shown_with_a_banner_saying_it_is_not_final(self):
         cgu(contenu="## Section\n\nTexte du brouillon.\n")
         page = self.page()
@@ -212,6 +213,7 @@ class PagePubliqueTests(TestCase):
         self.assertContains(page, document.empreinte[:12])
         self.assertNotContains(page, "pas de valeur contractuelle")
 
+    @override_settings(DEMO_MODE=True)
     def test_the_published_version_wins_over_a_newer_draft(self):
         cgu(version="1.0", contenu="Texte publié.").publier()
         cgu(version="2.0", contenu="Texte du brouillon suivant.")
@@ -223,7 +225,7 @@ class PagePubliqueTests(TestCase):
         cgu(contenu="Texte futur.").publier(en_vigueur_le=timezone.now() + timedelta(days=10))
         page = self.page()
         self.assertNotContains(page, "Texte futur.")                       # pas encore en vigueur : pas montré comme tel
-        self.assertContains(page, "pas encore publiées")
+        self.assertContains(page, "pas encore publié")
 
     def test_the_content_is_escaped(self):
         cgu(contenu="<script>alert(1)</script>\n")
@@ -252,6 +254,8 @@ class FauxTexteTests(TestCase):
         self.assertEqual(fautifs, [], "faux texte à remplacer")
 
     def test_the_registration_dialog_links_to_the_public_conditions_page(self):
+        from tests.juridique import cgu_publiee
+        cgu_publiee()                                       # sans CGU publiée, la page de choix est fermée (voir test_acceptation_juridique)
         page = self.client.get(reverse("accounts_register_index")).content.decode()
         self.assertIn(f'href="{reverse("conditions_generales")}" target="_blank" rel="noopener"', page)
 
@@ -303,3 +307,107 @@ class AdministrationTests(TestCase):
         page = self.client.get(reverse("admin:core_documentjuridique_change", args=[document.pk]))
         self.assertContains(page, document.empreinte)
         self.assertNotContains(page, 'name="empreinte"')
+
+
+FICHIERS_DU_DOSSIER = {"cgu": "Conditions générales d'utilisation", "cgv": "Conditions générales de vente", "mentions_legales": "Mentions légales",
+                       "confidentialite": "Politique de confidentialité", "dpa": "Accord de traitement", "cookies": "Politique relative aux cookies"}
+ROUTES = {"cgu": "conditions_generales", "cgv": "conditions_generales_de_vente", "mentions_legales": "mentions_legales",
+          "confidentialite": "politique_de_confidentialite", "dpa": "accord_de_traitement_des_donnees", "cookies": "politique_cookies"}
+
+
+class MarquesDuDossierTests(TestCase):
+    def test_every_marker_used_by_the_dossier_blocks_publication(self):
+        for marque in ("Entrée en vigueur : [À COMPLÉTER APRÈS VALIDATION]", "[À VÉRIFIER SUR JUSTIFICATIF RNE/Kbis]", "Projet à valider • 5 décembre 2026",
+                       "Note rédactionnelle : à retirer", "Projet v1.0, 5 décembre 2026"):
+            with self.subTest(marque):
+                document = cgu(version=f"m{abs(hash(marque)) % 100000}", contenu=f"Texte.\n\n{marque}\n")
+                with self.assertRaises(DocumentJuridiqueError):
+                    document.publier()
+
+
+class DossierCompletTests(TestCase):
+    def test_the_six_documents_of_the_dossier_load_as_drafts_and_none_can_be_published_as_is(self):
+        call_command("charger_documents_juridiques", stdout=StringIO())
+        self.assertEqual({d.type for d in DocumentJuridique.objects.all()}, set(FICHIERS_DU_DOSSIER))
+        for type_, debut_du_titre in FICHIERS_DU_DOSSIER.items():
+            with self.subTest(type_):
+                document = DocumentJuridique.objects.get(type=type_)
+                self.assertEqual(document.statut, "brouillon")
+                self.assertTrue(document.titre.startswith(debut_du_titre), document.titre)
+                self.assertTrue(document.marques_de_brouillon(), "le dossier porte encore ses marques de projet")
+                with self.assertRaises(DocumentJuridiqueError):
+                    document.publier()
+
+    def test_the_stored_text_is_exactly_the_text_of_the_file_after_its_title(self):
+        call_command("charger_documents_juridiques", stdout=StringIO())
+        fichier = (FICHIER_REEL.parent / "cgv-1.0.fr.md").read_text(encoding="utf-8").splitlines()
+        stocke = DocumentJuridique.objects.get(type="cgv").contenu
+        self.assertEqual(stocke.strip(), "\n".join(fichier[1:]).strip())
+
+
+class VisibiliteTests(TestCase):
+    """Un brouillon (avec ses « [À COMPLÉTER] ») ne s'affiche pas au public : seulement en démonstration, en développement ou au personnel."""
+
+    def page(self, type_="cgu"):
+        return self.client.get(reverse(ROUTES[type_]))
+
+    def test_the_public_never_sees_a_draft(self):
+        cgu(contenu="## S\n\nTexte du brouillon [À COMPLÉTER].\n")
+        page = self.page()
+        self.assertContains(page, "pas encore publié")
+        self.assertNotContains(page, "Texte du brouillon")
+
+    def test_a_draft_is_shown_in_demonstration_mode_with_its_banner(self):
+        cgu(contenu="## S\n\nTexte du brouillon.\n")
+        with self.settings(DEMO_MODE=True):
+            page = self.page()
+        self.assertContains(page, "Texte du brouillon.")
+        self.assertContains(page, "pas de valeur contractuelle")
+
+    def test_a_draft_is_shown_to_staff(self):
+        from django.contrib.auth.models import User
+        cgu(contenu="## S\n\nTexte du brouillon.\n")
+        self.client.force_login(User.objects.create_user("perso", "p@x.fr", "x", is_staff=True))
+        self.assertContains(self.page(), "Texte du brouillon.")
+
+    def test_a_draft_is_not_shown_to_an_ordinary_signed_in_user(self):
+        from django.contrib.auth.models import User
+        cgu(contenu="## S\n\nTexte du brouillon.\n")
+        self.client.force_login(User.objects.create_user("simple", "s@x.fr", "x"))
+        self.assertNotContains(self.page(), "Texte du brouillon.")
+
+    def test_a_published_version_is_shown_to_everyone(self):
+        cgu(contenu="## S\n\nTexte publié.\n").publier()
+        self.assertContains(self.page(), "Texte publié.")
+
+
+class RoutesEtPiedDePageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("charger_documents_juridiques", stdout=StringIO())
+
+    def test_each_document_has_its_public_page_showing_its_own_text_in_demonstration_mode(self):
+        for type_, nom in ROUTES.items():
+            with self.subTest(type_), self.settings(DEMO_MODE=True):
+                page = self.client.get(reverse(nom))
+                self.assertEqual(page.status_code, 200)
+                self.assertContains(page, DocumentJuridique.objects.get(type=type_).titre.replace("'", "&#x27;"))
+
+    def test_the_footer_of_the_access_pages_lists_only_what_the_requester_may_read(self):
+        page = self.client.get(reverse("accounts_login")).content.decode()
+        for nom in ROUTES.values():
+            self.assertNotIn(reverse(nom), page)                      # rien de publié : aucun lien vers une page vide
+        DocumentJuridique.objects.get(type="mentions_legales")        # (le dossier est chargé)
+        with self.settings(DEMO_MODE=True):
+            page = self.client.get(reverse("accounts_login")).content.decode()
+        for nom in ROUTES.values():
+            self.assertIn(reverse(nom), page)
+
+    def test_a_published_document_appears_in_the_footer_for_everyone(self):
+        document = DocumentJuridique.objects.get(type="cookies")
+        document.contenu = "Texte définitif des cookies.\n"
+        document.save()
+        document.publier()
+        page = self.client.get(reverse("accounts_login")).content.decode()
+        self.assertIn(reverse("politique_cookies"), page)
+        self.assertNotIn(reverse("conditions_generales_de_vente"), page)

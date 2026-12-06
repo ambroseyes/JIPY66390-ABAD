@@ -9,6 +9,7 @@ from core.models import Membre, Role
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from tests.factories import make
 from tests.ui_migration import STYLE_EN_LIGNE, classes_bootstrap, gabarits_du_module
+from tests.support_coque import lien_courant
 
 ACTIFS_HISTORIQUES = ("bootstrap.min.css", "bootstrap.min.js", "jquery.min.js", "all.min.css", "fontawesome.css", "accounts.css")
 CHAMPS_PRET = ("proprio", "code", "designation", "montant", "date_pret", "taux_interet", "duree_pret",
@@ -62,8 +63,8 @@ class PagesFinanceTests(TestCase):
                     self.assertNotIn(actif, corps)
                 self.assertEqual(corps.count("<main"), 1)
                 self.assertEqual(corps.count("<h1"), 1)
-                self.assertContains(page, 'aria-current="page">Finance</a>')
-                self.assertContains(page, 'aria-current="page">Prêts</a>')
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Finance"))
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Prêts"))
                 self.assertContains(page, 'aria-label="Fil d\'Ariane"')
 
     def test_the_hard_coded_first_name_greeting_is_gone(self):
@@ -85,7 +86,7 @@ class PagesFinanceTests(TestCase):
     def test_an_error_in_the_accounting_section_is_visible_not_hidden_in_an_inactive_tab(self):
         page = self.client.post(reverse("ajouter_pret_md_finance"), {})
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'class="message message--error"')
+        self.assertContains(page, 'data-resume-erreurs')
         self.assertContains(page, 'class="erreur"')
         self.assertNotContains(page, "tab-pane")
 

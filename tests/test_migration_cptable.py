@@ -13,6 +13,7 @@ from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, F
                                FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE)
 from tests.factories import make
 from tests.ui_migration import RACINE, STYLE_EN_LIGNE, classes_bootstrap, gabarits_du_module
+from tests.support_coque import lien_courant
 
 ACTIFS_HISTORIQUES = ("bootstrap.min.css", "bootstrap.min.js", "jquery.min.js", "all.min.css", "fontawesome.css", "accounts.css")
 CLE_PRIVEE = "SECRET-PRIVE-A-NE-JAMAIS-AFFICHER"
@@ -132,8 +133,8 @@ class PagesComptabiliteTests(Base):
                 self.assertNotIn("md_cptable.js", corps)
                 self.assertEqual(corps.count("<main"), 1)
                 self.assertEqual(corps.count("<h1"), 1)
-                self.assertContains(page, 'aria-current="page">Finance</a>')
-                self.assertContains(page, 'aria-current="page">Comptabilité</a>')
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Finance"))
+                self.assertIsNotNone(lien_courant(page.content.decode(), "Comptabilité"))
 
     def test_the_six_sections_share_one_labelled_local_navigation(self):
         sections = [self.urls(nom)["liste"] for nom in ENTITES]
@@ -188,7 +189,7 @@ class PagesComptabiliteTests(Base):
         for nom in ENTITES:
             with self.subTest(nom):
                 page = self.client.post(self.urls(nom)["ajout"], {})
-                self.assertContains(page, 'class="message message--error"')
+                self.assertContains(page, 'data-resume-erreurs')
                 self.assertContains(page, 'class="erreur"')
                 self.assertContains(page, 'aria-invalid="true"')
 

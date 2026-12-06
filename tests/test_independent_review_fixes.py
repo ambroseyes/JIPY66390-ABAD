@@ -422,9 +422,9 @@ class AccessibilityTests(Base):
 
     def test_the_team_page_marks_its_own_link_as_current_and_not_the_account_link(self):
         html = self.page("equipe_membres")
-        team_link = re.search(r'<a[^>]*href="[^"]*equipe/?"[^>]*>\s*Équipe', html)
+        team_link = re.search(r'<a[^>]*href="[^"]*equipe/?"[^>]*>(?:<svg\b[^>]*>.*?</svg>)?<span class="lien-menu__texte">Équipe</span>', html, re.S)
         self.assertIsNotNone(team_link)
         self.assertIn('aria-current="page"', team_link.group(0))
-        account = re.search(r'<a[^>]*href="[^"]*compte[^"]*"[^>]*>\s*Mon compte', html)
+        account = re.search(r'<a[^>]*href="[^"]*compte[^"]*"[^>]*>(?:<svg\b[^>]*>.*?</svg>)?<span class="lien-menu__texte">Mon compte</span>', html, re.S)
         self.assertIsNotNone(account)
         self.assertNotIn("aria-current", account.group(0))

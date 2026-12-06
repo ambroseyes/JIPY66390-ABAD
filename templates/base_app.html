@@ -5,22 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>{% block titre %}Accueil{% endblock %} · XXL-immo</title>
+  <script src="{% static 'js/coque-init.js' %}"></script>
+  <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
 </head>
 <body>
   <a class="lien-evitement" href="#contenu">Aller au contenu</a>
   {% if demo_mode %}<p class="bandeau-demo" role="status">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
 
-  {% menu_principal %}
-
-  <main id="contenu" class="contenu">
-    {% block fil %}{% endblock %}
-    {% include "messages_app.html" %}
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer class="pied">XXL-immo</footer>
+  <div class="coque">
+    {% menu_principal %}
+    <div class="coque__principal">
+      <header class="barre-haute">
+        {% if request.user.is_authenticated %}<button type="button" class="barre-haute__menu" data-coque-menu hidden aria-expanded="false" aria-controls="barre-laterale">{% icone "menu" %}<span class="visuellement-cache">Ouvrir le menu</span></button>{% endif %}
+        <div class="barre-haute__fil">{% block fil %}{% endblock %}</div>
+        {% barre_haute %}
+      </header>
+      <main id="contenu" class="contenu">
+        {% include "messages_app.html" %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="pied">XXL-immo</footer>
+    </div>
+  </div>
+  <div class="voile" data-coque-voile></div>
   <script src="{% static 'js/soumission.js' %}" defer></script>
-  <script src="{% static 'js/navigation.js' %}" defer></script>
+  <script src="{% static 'js/coque.js' %}" defer></script>
+  <script src="{% static 'js/formulaire.js' %}" defer></script>
 </body>
 </html>

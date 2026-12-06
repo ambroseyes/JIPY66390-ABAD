@@ -1,45 +1,44 @@
-{% extends 'base_accounts.html' %}
+{% extends 'base_acces.html' %}
 {% load static %}
 
-{% block title %}Création de compte{% endblock %}
+{% block titre %}Choisir un type de compte{% endblock %}
+
+{% block classe_acces %} acces--large{% endblock %}
 
 {% block content %}
-<div class="xi-carte xi-carte--large">
-    {% include 'accounts/_logo_xi.html' %}
-    <h1 class="xi-titre">Création de compte : étape 01</h1>
-    <p class="xi-intro">Êtes-vous un non - professionnel, un établissement ou une entreprise ? Veuillez sélectionner pour continuer l’enregistrement</p>
-    <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
+<p class="etape">Étape 1 sur 2</p>
+<h1>Choisissez votre type de compte</h1>
+<p class="intro">Êtes-vous un particulier, un établissement ou une entreprise ? Sélectionnez le type de compte pour continuer l'inscription.</p>
 
-    <div class="xi-types">
-        <section class="xi-type" aria-labelledby="type-particulier">
-            <h2 id="type-particulier">Particulier</h2>
-            <p>Créez un compte particulier et gérez vos biens.</p>
-            <button type="button" class="xi-detail" id="modal-particulier" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte particulier">Détails &gt;</button>
-            <a class="xi-bouton-rouge" href="{% url 'accounts_register_particulier' %}">Inscrivez-vous</a>
-        </section>
-        <section class="xi-type" aria-labelledby="type-pro">
-            <h2 id="type-pro">Professionnel</h2>
-            <p>Créez un compte professionnel. Centralisez et optimisez la gestion des biens de vos clients.</p>
-            <button type="button" class="xi-detail" id="modal-pro" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte professionnel">Détails &gt;</button>
-            <a class="xi-bouton-rouge" href="{% url 'accounts_register_pro' %}">Inscrivez-vous</a>
-        </section>
-        <section class="xi-type" aria-labelledby="type-entrep">
-            <h2 id="type-entrep">Entreprise</h2>
-            <p>Créez un compte entreprise. Administrez les biens de vos clients, vos vendeurs et toutes vos partie prenantes.</p>
-            <button type="button" class="xi-detail" id="modal-entrep" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte entreprise">Détails &gt;</button>
-            <a class="xi-bouton-rouge" href="{% url 'accounts_register_entrep' %}">Inscrivez-vous</a>
-        </section>
-    </div>
+<div class="types-compte">
+  <section class="carte types-compte__type" aria-labelledby="type-particulier">
+    <h2 id="type-particulier">Particulier</h2>
+    <p>Créez un compte particulier et gérez vos biens.</p>
+    <button type="button" class="bouton bouton--secondaire" id="modal-particulier" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte particulier">Détails</button>
+    <a class="bouton" href="{% url 'accounts_register_particulier' %}">Créer un compte particulier</a>
+  </section>
+  <section class="carte types-compte__type" aria-labelledby="type-pro">
+    <h2 id="type-pro">Professionnel</h2>
+    <p>Créez un compte professionnel. Centralisez et optimisez la gestion des biens de vos clients.</p>
+    <button type="button" class="bouton bouton--secondaire" id="modal-pro" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte professionnel">Détails</button>
+    <a class="bouton" href="{% url 'accounts_register_pro' %}">Créer un compte professionnel</a>
+  </section>
+  <section class="carte types-compte__type" aria-labelledby="type-entrep">
+    <h2 id="type-entrep">Entreprise</h2>
+    <p>Créez un compte entreprise. Administrez les biens de vos clients, vos vendeurs et toutes vos parties prenantes.</p>
+    <button type="button" class="bouton bouton--secondaire" id="modal-entrep" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte entreprise">Détails</button>
+    <a class="bouton" href="{% url 'accounts_register_entrep' %}">Créer un compte entreprise</a>
+  </section>
 </div>
 {% endblock %}
 
 {% block dialogues %}
 {# Fenêtre native (<dialog>) : Échap et le bouton « Fermer » la ferment. Elle renvoie au texte des conditions générales (page publique versionnée, voir core/models.py : DocumentJuridique), qu'elle ne reproduit pas. #}
-<dialog id="modal-footer" class="xi-dialogue" aria-labelledby="titre-dialogue">
-    <h2 id="titre-dialogue">Conditions générales d’utilisation : inscription</h2>
-    <p>Avant de vous inscrire, vous pouvez lire les conditions générales d’utilisation de XXL-LOCKIMMO.</p>
-    <p><a href="{% url 'conditions_generales' %}" target="_blank" rel="noopener">Lire les conditions générales d’utilisation (nouvel onglet)</a></p>
-    <button type="button" class="xi-bouton-suite" data-fermer>Fermer</button>
+<dialog id="modal-footer" class="dialogue" aria-labelledby="titre-dialogue">
+  <h2 id="titre-dialogue">Conditions générales d'utilisation : inscription</h2>
+  <p>Avant de vous inscrire, vous pouvez lire les conditions générales d'utilisation de XXL-LOCKIMMO.</p>
+  <p><a href="{% url 'conditions_generales' %}" target="_blank" rel="noopener">Lire les conditions générales d'utilisation (nouvel onglet)</a></p>
+  <button type="button" class="bouton" data-fermer>Fermer</button>
 </dialog>
 {% endblock %}
 
