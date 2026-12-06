@@ -4,12 +4,5 @@
 {% block fil %}{% fil_ariane etape1=libelle_retour url1=retour %}{{ titre }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ titre }}</h1>
-<div class="carte carte--danger">
-  <p><strong>{{ question }}</strong></p>
-  <dl class="resume">{% for libelle, valeur in details %}<dt>{{ libelle }}</dt><dd>{{ valeur }}</dd>{% endfor %}</dl>
-  <form method="post" class="actions">{% csrf_token %}
-    <button type="submit" class="bouton bouton--danger">{{ bouton }}</button>
-    <a class="bouton bouton--secondaire" href="{% url retour %}">Annuler</a>
-  </form>
-</div>
+{% url retour as retour_adresse %}{% include "composants/confirmation.html" with retour_url=retour_adresse danger=True %}
 {% endblock %}

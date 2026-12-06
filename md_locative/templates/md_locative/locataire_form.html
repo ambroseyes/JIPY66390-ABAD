@@ -4,20 +4,5 @@
 {% block fil %}{% fil_ariane etape1="Locataires" url1="liste_locataires" %}{% if locataire %}Modifier{% else %}Nouveau{% endif %}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{% if locataire %}Modifier le locataire{% else %}Nouveau locataire{% endif %}</h1>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-{% include "composants/lecture_seule.html" %}
-<form method="post" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-    <legend>Coordonnées</legend>
-    {% include "champ_formulaire.html" with field=form.name %}
-    {% include "champ_formulaire.html" with field=form.email %}
-    {% include "champ_formulaire.html" with field=form.telephone %}
-    {% include "champ_formulaire.html" with field=form.adress %}
-  </fieldset>
-  <div class="actions">
-    {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le locataire</button>{% endif %}
-    <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">Annuler</a>
-  </div>
-</form>
+{% url 'liste_locataires' as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le locataire" retour_url=retour corps_gabarit="md_locative/_locataire_corps.html" %}
 {% endblock %}

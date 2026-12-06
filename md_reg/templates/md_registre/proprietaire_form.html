@@ -4,19 +4,5 @@
 {% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" etape2="Propriétaires" url2="liste_proprietaires" %}Nouveau propriétaire{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Nouveau propriétaire</h1>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-{% include "composants/lecture_seule.html" %}
-<form method="post" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-    <legend>Coordonnées</legend>
-    {% include "champ_formulaire.html" with field=form.name %}
-    {% include "champ_formulaire.html" with field=form.email %}
-    {% include "champ_formulaire.html" with field=form.adress %}
-  </fieldset>
-  <div class="actions">
-    {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le propriétaire</button>{% endif %}
-    <a class="bouton bouton--secondaire" href="{% if suite %}{% if suite == 'mandat' %}{% url 'add_mandat_reg' %}{% else %}{% url 'add_proj_mandat_reg' %}{% endif %}{% else %}{% url 'liste_proprietaires' %}{% endif %}">Annuler</a>
-  </div>
-</form>
+{% if suite %}{% if suite == 'mandat' %}{% url 'add_mandat_reg' as retour %}{% else %}{% url 'add_proj_mandat_reg' as retour %}{% endif %}{% else %}{% url 'liste_proprietaires' as retour %}{% endif %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le propriétaire" retour_url=retour corps_gabarit="md_registre/_proprietaire_corps.html" %}
 {% endblock %}

@@ -4,19 +4,5 @@
 {% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" etape2="Liste" url2="list_docGD" %}{{ titre }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ titre }}</h1>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-{% include "composants/lecture_seule.html" %}
-<form method="post" enctype="multipart/form-data" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}><legend>Document</legend>
-    {% include "champ_formulaire.html" with field=form.name %}
-    {% if instance %}<p class="aide-champ">Fichier actuel conservé si vous n'en choisissez pas de nouveau.</p>{% endif %}
-    {% include "champ_formulaire.html" with field=form.fichier %}
-    {% include "champ_formulaire.html" with field=form.classeur %}
-    <p class="aide-champ">{% if nb_classeurs %}Le classeur n'est pas dans la liste ?{% else %}Vous n'avez pas encore de classeur.{% endif %} {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_classGD' %}">Ajouter un classeur</a>{% endif %}</p>
-    {% include "champ_formulaire.html" with field=form.proprietaire %}
-    {% include "champ_formulaire.html" with field=form.document_interne %}
-  </fieldset>
-  <div class="actions">{% if peut_ecrire %}<button class="bouton" type="submit">{% if instance %}Enregistrer les modifications{% else %}Enregistrer le document{% endif %}</button>{% endif %}<a class="bouton bouton--secondaire" href="{% url 'list_docGD' %}">Annuler</a></div>
-</form>
+{% url 'list_docGD' as retour %}{% if instance %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer les modifications" retour_url=retour multipart=True corps_gabarit="md_GD/_document_corps.html" %}{% else %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le document" retour_url=retour multipart=True corps_gabarit="md_GD/_document_corps.html" %}{% endif %}
 {% endblock %}

@@ -1,0 +1,17 @@
+{% load composants %}{% section_formulaire titre="Le bail" aide="La référence, la nature et le bien loué." id="bail" %}
+  {% include "champ_formulaire.html" with field=form.designation %}
+  {% include "champ_formulaire.html" with field=form.nature %}
+  {% include "champ_formulaire.html" with field=form.adresse_du_bien %}
+  {% include "champ_formulaire.html" with field=form.proprietaire %}
+{% endsection_formulaire %}
+{% section_formulaire titre="Locataires" aide="Le locataire principal et, s'il y en a, les colocataires." id="locataires" %}
+  {% include "champ_formulaire.html" with field=form.locataire %}
+  {% include "champ_formulaire.html" with field=form.colocataires %}
+{% endsection_formulaire %}
+{% section_formulaire titre="Période et montants" aide="Une date de fin vide signifie une durée indéterminée." id="periode" %}
+  {% include "champ_formulaire.html" with field=form.date_debut %}
+  {% include "champ_formulaire.html" with field=form.date_fin %}
+  {% include "champ_formulaire.html" with field=form.loyer_mensuel %}
+  {% include "champ_formulaire.html" with field=form.charges_mensuelles %}
+  {% include "champ_formulaire.html" with field=form.depot_garantie %}
+{% endsection_formulaire %}

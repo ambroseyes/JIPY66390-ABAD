@@ -1,0 +1,4 @@
+<dt>Numéro</dt><dd>{{ dossier.numero_projet_mandat }}</dd>
+<dt>Propriétaire</dt><dd>{{ dossier.proprio_mandat.name }}</dd>
+<dt>Période</dt><dd>du {{ dossier.date_deb|date:"d/m/Y" }} au {{ dossier.date_fin|date:"d/m/Y" }}</dd>
+{% if cascade %}<dt>{{ libelle_cascade }}</dt><dd>{{ cascade }}</dd>{% endif %}

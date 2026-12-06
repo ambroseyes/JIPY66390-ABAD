@@ -1,0 +1,19 @@
+{% comment %}
+Page de confirmation (une seule pour toutes les suppressions et transformations) : question, détails de ce qui sera touché, puis l'action principale
+(destructrice si `danger`) et « Annuler ». Un GET n'écrit rien : l'action n'est qu'un envoi POST explicite.
+   `question`, `bouton`, `retour_url` ; facultatifs : `details` (liste de (libellé, valeur)) ou `details_gabarit` (gabarit fournissant des <dt>/<dd>),
+   `danger` (action destructrice), `refus` (message : l'action est impossible, seul « Retour » est offert).
+{% endcomment %}
+<div class="carte{% if danger %} carte--danger{% endif %}">
+  {% if refus %}
+    <p><strong>{{ refus }}</strong></p>
+    <div class="actions"><a class="bouton bouton--secondaire" href="{{ retour_url }}">Retour</a></div>
+  {% else %}
+    <p><strong>{{ question }}</strong></p>
+    {% if details or details_gabarit %}<dl class="resume">{% for libelle, valeur in details %}<dt>{{ libelle }}</dt><dd>{{ valeur }}</dd>{% endfor %}{% if details_gabarit %}{% include details_gabarit %}{% endif %}</dl>{% endif %}
+    <form method="post" class="actions">{% csrf_token %}
+      <button type="submit" class="bouton{% if danger %} bouton--danger{% endif %}">{{ bouton }}</button>
+      <a class="bouton bouton--secondaire" href="{{ retour_url }}">Annuler</a>
+    </form>
+  {% endif %}
+</div>

@@ -9,20 +9,7 @@
 <div class="message message--warning" role="note"><strong>Relance proposée automatiquement.</strong> Aucune personne ne l'a encore relue : elle est à relire, puis à valider depuis la page des relances avant de pouvoir être envoyée.{% if relance.validee_le %} <em>Validé le {{ relance.validee_le|date:"d/m/Y" }}.</em> Toute modification du texte annule cette validation.{% endif %}</div>
 {% endif %}
 {% if form %}
-  {% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés.</div>{% endif %}
-  {% include "composants/lecture_seule.html" %}
-<form method="post" novalidate class="formulaire">
-    {% csrf_token %}
-    <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-      <legend>Texte</legend>
-      {% include "champ_formulaire.html" with field=form.objet %}
-      {% include "champ_formulaire.html" with field=form.corps %}
-    </fieldset>
-    <div class="actions">
-      {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le texte</button>{% endif %}
-      <a class="bouton bouton--secondaire" href="{% url 'liste_relances' %}">Retour</a>
-    </div>
-  </form>
+  {% url 'liste_relances' as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le texte" retour_url=retour retour_libelle="Retour" corps_gabarit="md_locative/_relance_corps.html" %}
   <div class="actions">
     <a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">Télécharger en PDF</a>
     {% if peut_ecrire %}<form method="post" action="{% url 'marquer_relance_envoyee' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Marquer comme envoyée (à la main)</button></form>{% endif %}
