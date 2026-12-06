@@ -1,21 +1,18 @@
-{% extends 'base_accounts.html' %}
+{% extends 'base_acces.html' %}
 
-{% block title %}Connectez vous{% endblock %}
+{% block titre %}Se connecter{% endblock %}
 
 {% block content %}
-<div class="xi-carte xi-carte--etroite">
-    {% include 'accounts/_logo_xi.html' %}
-    <h1 class="xi-titre">Connexion</h1>
-    <span class="xi-essai">Et profitez d&#39;un essai gratuit pendant 30 jours sans engagement. 🎁</span>
+<h1>Connectez-vous à votre espace</h1>
+<p class="intro">Saisissez votre adresse e-mail et votre mot de passe.</p>
 
-    {% include "messages_app.html" %}
-    <form action="{% url 'accounts_login' %}" method="post" novalidate>
-        {% csrf_token %}
-        {% for field in form %}{% include "accounts/_champ_xi.html" %}{% endfor %}
-
-        <a class="xi-oubli" href="{% url 'password_reset' %}">Mot de passe oublié ?</a>
-        <button class="xi-bouton-plein" type="submit">Se connecter</button>
-        {% if public_signup %}<a class="xi-sans-compte" href="{% url 'accounts_register_index' %}">Pas encore de compte ?</a>{% endif %}
-    </form>
-</div>
+{% include "messages_app.html" %}
+{% include "composants/resume_erreurs.html" %}
+<form action="{% url 'accounts_login' %}" method="post" novalidate class="formulaire">
+  {% csrf_token %}
+  {% for field in form %}{% include "champ_formulaire.html" %}{% endfor %}
+  <p><a class="lien-seul" href="{% url 'password_reset' %}">Mot de passe oublié ?</a></p>
+  {% include "composants/actions_formulaire.html" with bouton="Se connecter" acces=True %}
+</form>
+{% if public_signup %}<p class="acces__alternative">Pas encore de compte ? <a class="lien-seul" href="{% url 'accounts_register_index' %}">Créer un compte</a></p>{% endif %}
 {% endblock %}

@@ -435,6 +435,46 @@ th[aria-sort="ascending"] .lien-tri::after { content: " \25B2"; }
 th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 
 /* Petit écran : la barre latérale devient un panneau escamotable (seulement quand le script tourne : sans lui elle s'empile en haut de page, tout reste utilisable) */
+/* Pages d'accès (visiteur sans compte : connexion, inscription, mot de passe, invitation, documents publics) : barre, panneau + carte sur deux colonnes, pied.
+   Le panneau (accroche, atouts) disparaît sur petit écran pour ne pas repousser le formulaire. Jetons seulement. */
+.page-acces { min-height: 100vh; display: flex; flex-direction: column; }
+.acces-barre {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--espace-3); flex-wrap: wrap; min-height: 4rem;
+  padding: var(--espace-2) var(--espace-4); background: var(--couleur-surface); border-bottom: 1px solid var(--couleur-bordure);
+}
+.acces-barre__liens { display: flex; flex-wrap: wrap; gap: var(--espace-2) var(--espace-5); }
+.acces { flex: 1 1 auto; width: 100%; max-width: 68rem; margin: 0 auto; padding: var(--espace-5) var(--espace-4) var(--espace-7); display: grid; gap: var(--espace-5); align-content: start; }
+.acces__panneau { display: none; }
+.acces__carte { width: 100%; max-width: 40rem; margin: 0 auto; padding: var(--espace-5); }
+.acces--large .acces__carte, .acces--seul .acces__carte { max-width: none; }
+.acces--document .acces__carte { max-width: 52rem; margin-inline: auto; overflow-wrap: anywhere; }   /* les textes juridiques citent de longues adresses */
+.acces .etape { color: var(--couleur-texte-secondaire); font-weight: 600; font-size: 0.9375rem; }
+.acces__alternative { margin: var(--espace-4) 0 0; }
+.acces__accroche { font-size: 1.375rem; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }
+.acces__atouts { list-style: none; margin: 0 0 var(--espace-4); padding: 0; display: grid; gap: var(--espace-3); }
+.acces__essai { margin: 0; font-weight: 600; color: var(--couleur-primaire); }
+@media (min-width: 48rem) {
+  .acces-barre { padding-inline: var(--espace-5); }
+  .acces { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; padding-top: var(--espace-7); }
+  .acces__panneau { display: block; padding: var(--espace-5); border-radius: var(--rayon); background: var(--couleur-teinte); color: var(--couleur-texte); }
+  .acces__carte { margin: 0; max-width: none; }
+  .acces--large, .acces--seul { grid-template-columns: minmax(0, 1fr); }
+  .acces--large .acces__panneau { display: none; }
+}
+.types-compte { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--espace-4); }
+.types-compte__type { display: flex; flex-direction: column; gap: var(--espace-3); box-shadow: none; }
+.types-compte__type p { flex: 1 1 auto; margin: 0; }
+.acceptation { margin: var(--espace-4) 0 0; }
+.acceptation__liens { list-style: none; margin: 0 0 var(--espace-4); padding: 0 0 0 calc(1.5rem + var(--espace-3)); font-size: 0.9375rem; }
+.acceptation__liens a { display: inline-flex; align-items: center; min-height: var(--cible-min); }
+.dialogue { max-width: 32rem; padding: var(--espace-5); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); background: var(--couleur-surface); color: var(--couleur-texte); box-shadow: var(--ombre-flottante); }
+.dialogue::backdrop { background: var(--couleur-texte); opacity: 0.45; }
+.acces-pied {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-2) var(--espace-5);
+  padding: var(--espace-3) var(--espace-4); background: var(--couleur-surface-douce); border-top: 1px solid var(--couleur-bordure); font-size: 0.9375rem;
+}
+.acces-pied p { margin: 0; }
+.acces-pied__liens, .acces-pied__reseaux { display: flex; flex-wrap: wrap; gap: var(--espace-1) var(--espace-5); }
 @media (max-width: 47.99rem) {
   .coque { grid-template-columns: minmax(0, 1fr); }
   .barre-laterale { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--couleur-bordure); }

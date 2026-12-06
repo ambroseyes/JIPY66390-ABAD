@@ -243,7 +243,7 @@ class LoginPageTests(TestCase):
         for image in tags.find("img"):
             with self.subTest(src=image.get("src")):
                 self.assertEqual(image.get("alt"), "", "image décorative : alternative vide")
-        icon_links = [a for a in tags.find("a") if a.get("class") == "link-icon"]
+        icon_links = [a for a in tags.find("a") if "link-icon" in (a.get("class") or "").split()]
         self.assertEqual(len(icon_links), 4)
         for link in icon_links:
             self.assertTrue((link.get("aria-label") or "").strip(), link)
@@ -256,7 +256,8 @@ class LoginPageTests(TestCase):
         self.assertTrue(described, "les champs en erreur sont marqués")
         for field in described:
             targets = (field.get("aria-describedby") or "").split()
-            self.assertTrue(any(tags.find("div", id=t) for t in targets), f"{field.get('name')} : message d'erreur introuvable")
+            self.assertTrue(any(a.get("id") in targets and "erreur" in (a.get("class") or "").split() for _, a in tags.elements),
+                            f"{field.get('name')} : message d'erreur introuvable")
 
 
 class PasswordResetConfirmPageTests(TestCase):
@@ -272,7 +273,7 @@ class PasswordResetConfirmPageTests(TestCase):
         self.assertEqual(len(ids), 2)
         for field_id, attrs in ids.items():
             with self.subTest(field=field_id):
-                text = re.search(rf'<label[^>]*\bfor="{re.escape(field_id)}"[^>]*>([^<]*)</label>', self.page)
+                text = re.search(rf'<label[^>]*\bfor="{re.escape(field_id)}"[^>]*>([^<]*)(?:<span[^>]*>[^<]*</span>)?</label>', self.page)
                 self.assertIsNotNone(text, "un libellé est associé au champ")
                 self.assertTrue(text.group(1).strip(), "le libellé a un texte visible (un libellé vide ne nomme rien)")
                 self.assertEqual(attrs.get("autocomplete"), "new-password")
@@ -312,9 +313,10 @@ class InvitationAcceptancePageTests(Base):
         self.assertTrue(invalid)
         for field in invalid:
             targets = (field.get("aria-describedby") or "").split()
-            self.assertTrue(any(a.get("id") in targets and a.get("role") == "alert" for _, a in tags.elements),
-                            f"{field.get('name')} : erreur introuvable ou non annoncée")
-        self.assertIn("Erreur", page)
+            self.assertTrue(any(a.get("id") in targets and "erreur" in (a.get("class") or "").split() for _, a in tags.elements),
+                            f"{field.get('name')} : erreur introuvable")
+        self.assertTrue(any(a.get("role") == "alert" and "data-resume-erreurs" in a for _, a in tags.elements), "le résumé des erreurs est annoncé")
+        self.assertIn("erreur", page)
 
     def test_the_page_has_a_main_landmark(self):
         self.assertTrue(parse(Client().get(self.url).content.decode()).find("main", id="contenu"))

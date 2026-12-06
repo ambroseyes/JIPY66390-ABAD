@@ -1,5 +1,0 @@
-{# Une case à cocher des pages d'accès. `field` : le champ. #}
-<div class="xi-champ xi-case{% if field.errors %} xi-champ--erreur{% endif %}">
-    {% include "champ_compte_saisie.html" with classe="" %}
-    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-</div>

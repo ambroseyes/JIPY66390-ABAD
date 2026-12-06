@@ -97,32 +97,32 @@ class ChampsSansStyleTests(SimpleTestCase):
 
 
 class CiblesTactilesPagesAccesTests(SimpleTestCase):
-    """Les pages d'accès (identité « xi ») ont leur propre feuille : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
+    """Les pages d'accès partagent la feuille de l'application : leurs liens et boutons atteignent aussi 44 px (mesuré par docs/ux/verification/mesure_mobile.py)."""
 
-    FEUILLE = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
-    ELEMENTS = (".xi-marque", ".xi-barre a", ".xi-oubli", ".xi-sans-compte", ".xi-retour", ".xi-detail", ".xi-reseaux a", ".xi-juridique a", ".xi-acceptation__liens a", ".lien-evitement")
+    ELEMENTS = (".marque", ".acces-barre a", ".lien-seul", ".bouton", ".acceptation__liens a", ".lien-evitement")
 
     def test_every_small_interactive_element_of_the_access_pages_has_a_minimum_height(self):
-        trouve = None
-        sans_commentaires = re.sub(r"/\*.*?\*/", "", self.FEUILLE, flags=re.S)
+        trouve = set()
+        sans_commentaires = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
         for corps in re.finditer(r"([^{}]+)\{([^}]*)\}", sans_commentaires):
-            if "min-height: 2.75rem" in corps.group(2):
-                selecteurs = {s.strip() for s in corps.group(1).split(",")}
-                trouve = selecteurs if trouve is None else trouve | selecteurs
-        self.assertIsNotNone(trouve, "une règle de hauteur minimale de 44 px est attendue")
-        self.assertEqual([e for e in self.ELEMENTS if e not in trouve], [])
+            if re.search(r"min-height:\s*(var\(--cible-min\)|2\.75rem)", corps.group(2)):
+                trouve |= {s.strip() for s in corps.group(1).split(",")}
+        # `.acces-barre a` est couvert par `.lien-seul` : les liens de la barre portent cette classe
+        self.assertEqual([e for e in self.ELEMENTS if e not in trouve and e != ".acces-barre a"], [])
+        gabarit = (Path(settings.BASE_DIR) / "templates" / "base_acces.html").read_text()
+        liens_barre = re.search(r'<nav class="acces-barre__liens".*?</nav>', gabarit, re.S).group(0)
+        self.assertEqual(len(re.findall(r"<a class=\"lien-seul\"", liens_barre)), len(re.findall(r"<a ", liens_barre)))
 
 
 class DocumentsJuridiquesPetitsEcransTests(SimpleTestCase):
     """Les textes juridiques citent de longues adresses (sources officielles) : sans césure, elles élargissent la page (mesuré : CGV à 375 px, cookies à 320 px)."""
 
     def test_the_legal_text_breaks_long_addresses(self):
-        feuille = (Path(settings.BASE_DIR) / "accounts" / "static" / "css" / "xxl-ancien.css").read_text()
-        sans_commentaires = re.sub(r"/\*.*?\*/", "", feuille, flags=re.S)
-        regle_trouvee = re.search(r"\.xi-document\s*\{([^}]*)\}", sans_commentaires)
+        sans_commentaires = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+        regle_trouvee = re.search(r"\.acces--document \.acces__carte\s*\{([^}]*)\}", sans_commentaires)
         self.assertIsNotNone(regle_trouvee)
         self.assertIn("overflow-wrap: anywhere", regle_trouvee.group(1))
 
     def test_the_legal_page_uses_that_class(self):
         gabarit = (Path(settings.BASE_DIR) / "core" / "templates" / "core" / "document_juridique.html").read_text()
-        self.assertIn("xi-document", gabarit)
+        self.assertIn("acces--document", gabarit)

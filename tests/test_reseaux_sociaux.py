@@ -40,7 +40,7 @@ class PiedDePageTests(TestCase):
         html = self.pied()
         self.assertNotIn("link-icon", html)
         self.assertNotIn("facebook.com", html)
-        self.assertNotIn("xi-reseaux", html)
+        self.assertNotIn("acces-pied__reseaux", html)
 
     @override_settings(RESEAUX_SOCIAUX=(("Facebook", FACEBOOK), ("LinkedIn", "https://www.linkedin.com/company/xxl")))
     def test_configured_profiles_are_offered_as_external_links_that_do_not_leak_the_referrer(self):

@@ -2,12 +2,31 @@ import re
 
 
 from django import forms
-from django.contrib.auth.password_validation import password_validators_help_text_html, validate_password
-from django.utils.functional import lazy
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
+from core.mot_de_passe import aide_nouveau_mot_de_passe
+from md_reg.forms import appliquer_les_styles
+
+# Saisie assistée par le navigateur (WCAG 1.3.5) : le type d'information attendu pour chaque champ des pages d'accès.
+AUTOCOMPLETE = {
+    "prenom": "given-name", "nom": "family-name", "email": "email", "password": "new-password", "password2": "new-password",
+    "numero_tel1": "tel", "numero_tel2": "tel", "code_postal": "postal-code", "adresse": "address-line1", "cplt_adresse": "address-line2",
+    "nom_entreprise": "organization", "nom_etabl": "organization",
+}
+
+
+class HabillageAcces:
+    """Style de la charte (champ, case) et attribut `autocomplete` de chaque champ, appliqués une fois le formulaire construit."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        appliquer_les_styles(self)
+        for nom, valeur in AUTOCOMPLETE.items():
+            if nom in self.fields:
+                self.fields[nom].widget.attrs.setdefault("autocomplete", valeur)
 
 User = get_user_model()
 
@@ -16,7 +35,7 @@ class UserForm(forms.ModelForm):
         model=User
         fields=['email', 'password']
 
-class LoginForm(forms.Form):
+class LoginForm(HabillageAcces, forms.Form):
     email = forms.CharField(
         label="E-mail", 
         widget=forms.EmailInput(
@@ -31,7 +50,7 @@ class LoginForm(forms.Form):
     )
 
 
-class UserPasswordResetForm(PasswordResetForm):
+class UserPasswordResetForm(HabillageAcces, PasswordResetForm):
     def __init__(self, *args, **kwargs):
         super(UserPasswordResetForm, self).__init__(*args, **kwargs)
     email = forms.CharField(
@@ -42,10 +61,10 @@ class UserPasswordResetForm(PasswordResetForm):
     )
 
 
-class UserPasswordConfirmForm(SetPasswordForm):
+class UserPasswordConfirmForm(HabillageAcces, SetPasswordForm):
     new_password1 = forms.CharField(
         label="Nouveau mot de passe",
-        help_text=lazy(password_validators_help_text_html, str)(),
+        help_text=aide_nouveau_mot_de_passe(),
         widget=forms.PasswordInput(
             attrs={'placeholder': 'Entrez votre nouveau mot de passe', 'autocomplete': 'new-password'}
         )
@@ -64,7 +83,7 @@ class UserPasswordConfirmForm(SetPasswordForm):
 
 
 
-class UserEntrepriseForm(forms.ModelForm):
+class UserEntrepriseForm(HabillageAcces, forms.ModelForm):
     # Saisie plus large que 14 caractères : le SIRET se note souvent « 123 456 789 00012 » ; les espaces sont retirés
     # avant que le modèle ne contrôle les 14 chiffres et l'unicité.
     numero_siret = forms.CharField(label="Numéro de siret", max_length=30, help_text="14 chiffres")
@@ -127,7 +146,7 @@ class UserEntrepriseForm(forms.ModelForm):
         return cd['password2']
 
 
-class UserParticularForm(forms.ModelForm):
+class UserParticularForm(HabillageAcces, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -194,7 +213,7 @@ class UserParticularForm(forms.ModelForm):
 
 
 
-class UserEtablissementForm(forms.ModelForm):
+class UserEtablissementForm(HabillageAcces, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['cplt_adresse'].widget.attrs.update({

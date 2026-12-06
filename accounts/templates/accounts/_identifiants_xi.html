@@ -1,5 +1,0 @@
-{# Identifiants de connexion communs aux trois inscriptions ; `avec_nom` ajoute prénom et nom (particulier). #}
-{% if avec_nom %}{% include "accounts/_champ_xi.html" with field=form.prenom %}{% include "accounts/_champ_xi.html" with field=form.nom %}{% endif %}
-{% include "accounts/_champ_xi.html" with field=form.email %}
-{% include "accounts/_champ_xi.html" with field=form.password %}
-{% include "accounts/_champ_xi.html" with field=form.password2 %}

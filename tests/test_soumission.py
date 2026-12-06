@@ -32,11 +32,9 @@ class ScriptDeSoumissionTests(TestCase):
         self.assertIn("setTimeout", texte)
         self.assertIn("pageshow", texte)
 
-    def test_the_busy_state_is_styled_in_both_stylesheets_and_respects_reduced_motion(self):
-        for feuille in ("static/css/serenity.css", "accounts/static/css/xxl-ancien.css"):
-            with self.subTest(feuille):
-                css = (RACINE / feuille).read_text(encoding="utf-8")
-                self.assertIn('[aria-busy="true"]', css)
+    def test_the_busy_state_is_styled_and_respects_reduced_motion(self):
+        css = (RACINE / "static/css/serenity.css").read_text(encoding="utf-8")
+        self.assertIn('[aria-busy="true"]', css)
         serenity = (RACINE / "static" / "css" / "serenity.css").read_text(encoding="utf-8")
         self.assertIn("prefers-reduced-motion: reduce", serenity)
 

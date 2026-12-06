@@ -1,6 +1,6 @@
-"""Habillage des pages d'accès (connexion, choix du type de compte, formulaires d'inscription) repris de l'ancienne version.
+"""Pages d'accès (connexion, choix du type de compte, formulaires d'inscription) sur la coque Sérénité des visiteurs (lot L3).
 
-Ces tests protègent la structure (bandeau, sections, champs, liens), pas les couleurs : celles-ci se jugent à l'image.
+Ces tests protègent la structure (barre, sections, champs, liens, intitulés), pas les couleurs : celles-ci se jugent à l'image.
 """
 import re
 
@@ -24,14 +24,14 @@ class PagesAccesOuvertesTests(TestCase):
         for nom in ("accounts_login", "accounts_register_index", *TYPES):
             with self.subTest(page=nom):
                 page = self.client.get(reverse(nom))
-                self.assertContains(page, 'class="xi-barre"')
-                self.assertContains(page, 'class="xi-pied"')
+                self.assertContains(page, 'class="acces-barre"')
+                self.assertContains(page, '<footer class="acces-pied">')
                 self.assertContains(page, "XXL WEB TECHNOLOGY")
 
     def test_the_bar_links_to_login_and_to_registration_when_signup_is_open(self):
         page = self.client.get(reverse("accounts_login"))
-        self.assertContains(page, f'<a href="{reverse("accounts_login")}">Connexion</a>')
-        self.assertContains(page, f'href="{reverse("accounts_register_index")}">Enregistrement</a>')
+        self.assertContains(page, f'<a class="lien-seul" href="{reverse("accounts_login")}">Connexion</a>')
+        self.assertContains(page, f'<a class="lien-seul" href="{reverse("accounts_register_index")}">Créer un compte</a>')
 
     def test_the_type_choice_lists_the_three_account_types_with_a_link_each(self):
         page = self.client.get(reverse("accounts_register_index"))
@@ -39,7 +39,8 @@ class PagesAccesOuvertesTests(TestCase):
             with self.subTest(type=libelle):
                 self.assertContains(page, f">{libelle}</h2>")
                 self.assertContains(page, f'href="{reverse(nom)}"')
-        self.assertContains(page, "étape 01")
+        self.assertContains(page, "Étape 1 sur 2")
+        self.assertContains(page, "<h1>Choisissez votre type de compte</h1>")
 
     def test_each_detail_button_names_the_dialog_it_opens_and_its_own_account_type(self):
         page = self.client.get(reverse("accounts_register_index"))
@@ -50,7 +51,7 @@ class PagesAccesOuvertesTests(TestCase):
     @override_settings(RESEAUX_SOCIAUX=RESEAUX_DE_TEST)         # les profils viennent de l'environnement : on en configure quatre
     def test_the_social_links_of_the_footer_use_https_and_have_a_name(self):
         page = self.client.get(reverse("accounts_login")).content.decode()
-        liens = re.findall(r'<a class="link-icon" href="([^"]+)" aria-label="([^"]+)"', page)
+        liens = re.findall(r'<a class="link-icon[^"]*" href="([^"]+)" aria-label="([^"]+)"', page)
         self.assertEqual(len(liens), 4)
         for url, nom in liens:
             self.assertTrue(url.startswith("https://"), url)
@@ -69,14 +70,15 @@ class PagesAccesOuvertesTests(TestCase):
         self.assertContains(page, "Se connecter")
         self.assertContains(page, reverse("password_reset"))
         self.assertContains(page, "Pas encore de compte ?")
-        self.assertContains(page, "xi-requis")
+        self.assertContains(page, "(obligatoire)")
+        self.assertContains(page, "<h1>Connectez-vous à votre espace</h1>")
 
     def test_each_registration_form_opens_on_the_connection_identifiers_then_has_the_other_sections(self):
         for nom in TYPES:
             with self.subTest(formulaire=nom):
                 page = self.client.get(reverse(nom))
                 texte = page.content.decode()
-                self.assertContains(page, "étape 02")
+                self.assertContains(page, "Étape 2 sur 2")
                 self.assertIn("Identifiants de connexion", texte)
                 self.assertIn("Informations supplémentaires", texte)
                 self.assertLess(texte.index("Identifiants de connexion"), texte.index("Informations supplémentaires"))
@@ -114,10 +116,13 @@ class PagesAccesOuvertesTests(TestCase):
         self.assertContains(self.client.get(reverse("accounts_register_pro")), "Informations professionnelles")
         self.assertContains(self.client.get(reverse("accounts_register_entrep")), "Informations entreprise")
 
-    def test_a_refused_submission_reopens_every_section_so_the_errors_are_visible(self):
+    def test_a_refused_submission_lists_every_error_with_a_link_to_its_field_and_keeps_every_section_visible(self):
         page = self.client.post(reverse("accounts_register_pro"), {})
         texte = page.content.decode()
-        self.assertGreaterEqual(texte.count("<details class=\"xi-section\" open>"), 3)
+        self.assertIn('role="alert"', texte)
+        self.assertIn('data-resume-erreurs', texte)
+        self.assertIn('<a href="#id_email">', texte)
+        self.assertEqual(texte.count('class="section-form__titre"'), 3)       # aucune section repliée : toutes les erreurs sont visibles
 
     def test_the_form_still_posts_to_its_own_route_with_a_csrf_token(self):
         for nom in TYPES:

@@ -1,13 +1,15 @@
 {# Acceptation des conditions générales d'utilisation (inscription). `cgu` : la version publiée en vigueur. Case NON précochée ; version et empreinte présentées sont revérifiées par le serveur. #}
-<div class="xi-acceptation">
-    <input type="hidden" name="version_cgu" value="{{ cgu.pk }}">
-    <input type="hidden" name="empreinte_cgu" value="{{ cgu.empreinte }}">
-    <div class="xi-champ xi-case">
-        <input type="checkbox" name="accepte_cgu" id="accepte-cgu" aria-describedby="aide-cgu">
-        <label for="accepte-cgu">J'ai pris connaissance des conditions générales d'utilisation (version {{ cgu.version }}) et je les accepte.</label>
-    </div>
-    <ul class="xi-acceptation__liens" id="aide-cgu">
-        <li><a href="{% url 'conditions_generales' %}" target="_blank" rel="noopener">Lire les conditions générales d'utilisation (nouvel onglet)</a></li>
-        <li><a href="{% url 'politique_de_confidentialite' %}" target="_blank" rel="noopener">Politique de confidentialité : comment vos données sont traitées (information, pas un consentement)</a></li>
-    </ul>
+<div class="acceptation">
+  <input type="hidden" name="version_cgu" value="{{ cgu.pk }}">
+  <input type="hidden" name="empreinte_cgu" value="{{ cgu.empreinte }}">
+  <div class="champ-groupe">
+    <label class="case-label" for="accepte-cgu">
+      <input type="checkbox" class="case" name="accepte_cgu" id="accepte-cgu" aria-describedby="aide-cgu">
+      <span>J'ai pris connaissance des conditions générales d'utilisation (version {{ cgu.version }}) et je les accepte.</span>
+    </label>
+  </div>
+  <ul class="acceptation__liens" id="aide-cgu">
+    <li><a href="{% url 'conditions_generales' %}" target="_blank" rel="noopener">Lire les conditions générales d'utilisation (nouvel onglet)</a></li>
+    <li><a href="{% url 'politique_de_confidentialite' %}" target="_blank" rel="noopener">Politique de confidentialité : comment vos données sont traitées (information, pas un consentement)</a></li>
+  </ul>
 </div>
