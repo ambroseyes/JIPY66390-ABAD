@@ -7,6 +7,8 @@ date d'entrée en vigueur est atteinte s'affiche toujours.
 from dataclasses import dataclass
 
 from django.conf import settings
+from django.db.models import Q
+from django.utils import timezone
 
 from core.models import DocumentJuridique
 
@@ -44,5 +46,12 @@ def document_a_afficher(type_: str, request, langue: str = "fr"):
 
 
 def pages_disponibles(request):
-    """((libellé, nom de route), …) des documents que le demandeur peut lire : sert au pied de page (aucun lien vers une page vide)."""
-    return tuple((page.libelle, page.nom_de_route) for page in PAGES if document_a_afficher(page.type, request) is not None)
+    """((libellé, nom de route), …) des documents que le demandeur peut lire : sert au pied de page (aucun lien vers une page vide).
+
+    UNE requête pour tous les types (le pied de page est sur chaque écran) : une version en vigueur, ou, pour qui peut les lire, un brouillon.
+    Même règle que `document_a_afficher`, sans lire les textes."""
+    lisible = Q(statut=DocumentJuridique.PUBLIE, en_vigueur_le__lte=timezone.now())
+    if peut_lire_les_brouillons(request):
+        lisible |= Q(statut=DocumentJuridique.BROUILLON)
+    types = set(DocumentJuridique.objects.filter(lisible, langue="fr").values_list("type", flat=True))
+    return tuple((page.libelle, page.nom_de_route) for page in PAGES if page.type in types)

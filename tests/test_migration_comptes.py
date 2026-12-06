@@ -80,7 +80,7 @@ class PagesComptesTests(TestCase):
                 corps = self.client.get(self.pages()[nom], follow=True).content.decode()
                 self.assertIn('class="acces-barre"', corps)
                 self.assertIn("acces__carte", corps)
-                self.assertIn('<footer class="acces-pied">', corps)
+                self.assertIn('<footer class="pied-institutionnel">', corps)
 
     def test_the_reset_pages_no_longer_show_the_placeholder_support_phone_number(self):
         for nom in ("oubli", "nouveau"):

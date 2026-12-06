@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="XXL-LOCKIMMO : la gestion immobilière où l'application suggère et la personne décide.">
   <title>{% block titre %}{% endblock %} · XXL-immo</title>
+  <script src="{% static 'js/coque-init.js' %}"></script>
   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
 </head>
@@ -19,6 +20,7 @@
       <a class="lien-seul" href="{% url 'accounts_login' %}">Connexion</a>
       {% if public_signup %}<a class="lien-seul" href="{% url 'accounts_register_index' %}">Créer un compte</a>{% endif %}
     </nav>
+    {% include "core/_choix_theme.html" %}
   </header>
 
   <main id="contenu" class="acces{% block classe_acces %}{% endblock %}">
@@ -36,20 +38,11 @@
     </div>
   </main>
 
-  <footer class="acces-pied">
-    <p class="acces-pied__droits"><strong>Copyright · XXL WEB TECHNOLOGY</strong></p>
-    {% with documents=documents_juridiques %}{% if documents %}<nav class="acces-pied__liens" aria-label="Informations légales">
-      {% for libelle, route in documents %}<a class="lien-seul" href="{% url route %}">{{ libelle }}</a>
-      {% endfor %}
-    </nav>{% endif %}{% endwith %}
-    {% if reseaux_sociaux %}<div class="acces-pied__reseaux">
-      {% for libelle, adresse in reseaux_sociaux %}<a class="link-icon lien-seul" href="{{ adresse }}" aria-label="{{ libelle }}" rel="noopener noreferrer">{{ libelle }}</a>
-      {% endfor %}
-    </div>{% endif %}
-  </footer>
+  {% include "core/_pied_institutionnel.html" %}
   {% block dialogues %}{% endblock %}
   <script src="{% static 'js/soumission.js' %}" defer></script>
   <script src="{% static 'js/formulaire.js' %}" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -25,12 +25,13 @@
         {% include "messages_app.html" %}
         {% block content %}{% endblock %}
       </main>
-      <footer class="pied">XXL-immo</footer>
+      {% include "core/_pied_institutionnel.html" %}
     </div>
   </div>
   <div class="voile" data-coque-voile></div>
   <script src="{% static 'js/soumission.js' %}" defer></script>
   <script src="{% static 'js/coque.js' %}" defer></script>
   <script src="{% static 'js/formulaire.js' %}" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
 </body>
 </html>

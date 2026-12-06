@@ -1,0 +1,12 @@
+{# Pied de page commun (application et pages d'accès) : mention de l'éditeur, documents juridiques lisibles par le demandeur, profils sociaux configurés. `classe` : préfixe de style. #}
+<footer class="pied-institutionnel">
+  <p class="pied-institutionnel__droits"><strong>© XXL WEB TECHNOLOGY</strong> · XXL-LOCKIMMO</p>
+  {% with documents=documents_juridiques %}{% if documents %}<nav class="pied-institutionnel__liens" aria-label="Informations légales">
+    {% for libelle, route in documents %}<a class="lien-seul" href="{% url route %}">{{ libelle }}</a>
+    {% endfor %}
+  </nav>{% endif %}{% endwith %}
+  {% if reseaux_sociaux %}<div class="pied-institutionnel__reseaux">
+    {% for libelle, adresse in reseaux_sociaux %}<a class="link-icon lien-seul" href="{{ adresse }}" aria-label="{{ libelle }}" rel="noopener noreferrer">{{ libelle }}</a>
+    {% endfor %}
+  </div>{% endif %}
+</footer>

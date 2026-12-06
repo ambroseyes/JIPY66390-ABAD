@@ -25,7 +25,7 @@ class PagesAccesOuvertesTests(TestCase):
             with self.subTest(page=nom):
                 page = self.client.get(reverse(nom))
                 self.assertContains(page, 'class="acces-barre"')
-                self.assertContains(page, '<footer class="acces-pied">')
+                self.assertContains(page, '<footer class="pied-institutionnel">')
                 self.assertContains(page, "XXL WEB TECHNOLOGY")
 
     def test_the_bar_links_to_login_and_to_registration_when_signup_is_open(self):

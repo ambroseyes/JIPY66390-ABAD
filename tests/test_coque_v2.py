@@ -43,9 +43,9 @@ class PageDeLAgence(TestCase):
 class StructureDeLaCoqueTests(PageDeLAgence):
     def test_the_shell_is_a_sidebar_beside_a_workspace_made_of_a_top_bar_the_main_area_and_the_footer(self):
         html = self.page(self.gerant)
-        for classe in ('class="coque"', 'class="barre-laterale"', 'class="coque__principal"', 'class="barre-haute"', '<main id="contenu"', 'class="pied"'):
+        for classe in ('class="coque"', 'class="barre-laterale"', 'class="coque__principal"', 'class="barre-haute"', '<main id="contenu"', 'class="pied-institutionnel"'):
             self.assertIn(classe, html)
-        positions = [html.index(m) for m in ('class="barre-laterale"', 'class="barre-haute"', '<main id="contenu"', 'class="pied"')]
+        positions = [html.index(m) for m in ('class="barre-laterale"', 'class="barre-haute"', '<main id="contenu"', 'class="pied-institutionnel"')]
         self.assertEqual(positions, sorted(positions))
 
     def test_the_breadcrumb_lives_in_the_top_bar_not_in_the_content(self):
