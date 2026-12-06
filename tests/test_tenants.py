@@ -99,7 +99,7 @@ class ListTests(Base):
 
     def test_the_navigation_leads_to_the_tenants(self):
         # Le menu est organisé par activité : « Location » regroupe mandats, baux, locataires et propriétaires (deux clics depuis l'accueil).
-        self.assertContains(self.as_user(self.alice).get(reverse("index_annones")), ">Location</a>")
+        self.assertContains(self.as_user(self.alice).get(reverse("index_annones")), '<span class="lien-menu__texte">Location</span></a>')
         self.assertContains(self.as_user(self.alice).get(reverse("liste_baux")), reverse("liste_locataires"))
 
 
