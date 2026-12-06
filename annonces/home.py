@@ -3,6 +3,7 @@
 Rien n'est inventé : chaque ligne vient d'une donnée réelle, et la phrase rassurante
 n'apparaît que si aucune échéance n'est en retard ni proche.
 """
+from annonces.encaissements import encaissements_par_mois
 from annonces.indicateurs import construire_indicateurs
 import logging
 from dataclasses import dataclass
@@ -68,6 +69,7 @@ class Accueil:
     a_des_donnees: bool
     indicateurs: tuple = ()
     indicateurs_disponibles: bool = True
+    encaissements: tuple = ()
     profil: Profil = PROFIL_SANS_DROIT
 
     @property
@@ -221,15 +223,16 @@ def _conformite(user, today, horizon):
 
 
 def _indicateurs_ou_rien(user, today):
-    """(indicateurs, disponibles). L'aperçu chiffré est secondaire : une panne de LECTURE en base ne doit pas priver l'accueil de ses actions urgentes.
+    """(indicateurs, encaissements par mois, disponibles). L'aperçu chiffré est secondaire : une panne de LECTURE en base ne doit pas priver l'accueil de ses actions urgentes.
 
     Seule une erreur de base est absorbée, et jamais en silence (journal + message visible) ; toute autre exception est un défaut de programmation et remonte.
     """
     try:
-        return construire_indicateurs(user, today), True
+        indicateurs = construire_indicateurs(user, today)   # vide sans droit de lecture : le droit est donc déjà contrôlé
+        return indicateurs, (encaissements_par_mois(user, today, droit_de_lecture_verifie=True) if indicateurs else ()), True
     except DatabaseError:
         logger.exception("accueil : indicateurs indisponibles (erreur de base de données)")
-        return (), False
+        return (), (), False
 
 
 def _profil(user):
@@ -257,7 +260,7 @@ def construire_accueil(user, today=None):
         suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre).exists()
         or EcheanceConformite.objects.filter(user__in=perimetre).exists())
 
-    indicateurs, indicateurs_disponibles = _indicateurs_ou_rien(user, today)
+    indicateurs, encaissements, indicateurs_disponibles = _indicateurs_ou_rien(user, today)
 
     return Accueil(
         prenom=(user.first_name or "").strip(),
@@ -268,5 +271,6 @@ def construire_accueil(user, today=None):
         a_des_donnees=a_des_donnees,
         indicateurs=indicateurs,
         indicateurs_disponibles=indicateurs_disponibles,
+        encaissements=encaissements,
         profil=_profil(user),
     )

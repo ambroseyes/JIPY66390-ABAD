@@ -74,6 +74,21 @@
   </section>
   {% endif %}
 
+  {% if a.encaissements %}
+  <section class="section" aria-labelledby="titre-encaissements">
+    <h2 class="section__titre" id="titre-encaissements">Encaissements des 6 derniers mois</h2>
+    <table class="tableau encaissements">
+      <caption class="visuellement-cache">Règlements enregistrés moins annulations, par mois de valeur</caption>
+      <thead><tr><th scope="col">Mois</th><th scope="col">Montant</th><th scope="col"><span class="visuellement-cache">Part du plus grand mois</span></th></tr></thead>
+      <tbody>{% for ligne in a.encaissements %}
+        <tr><th scope="row">{{ ligne.mois|date:"F Y" }}</th><td>{{ ligne.montant|floatformat:2 }} €</td>
+          <td><meter class="encaissements__barre" min="0" max="100" value="{{ ligne.largeur }}" aria-hidden="true">{{ ligne.largeur }}</meter></td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="aide-champ">Calculé à partir du journal des règlements ; les barres comparent les mois entre eux.</p>
+  </section>
+  {% endif %}
+
   {% if a.etat == "calme" %}
   <section class="section section--ordre" aria-labelledby="titre-ordre">
     <h2 class="section__titre" id="titre-ordre">Tout est en ordre</h2>
