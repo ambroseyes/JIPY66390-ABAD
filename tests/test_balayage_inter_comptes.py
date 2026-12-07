@@ -37,6 +37,8 @@ IDENTIFIANTS_ABSENTS = [0, 999999]
 VALEURS_IMPOSEES = {                       # contraintes de la base que la fabrique ne devine pas
     "md_locative.RelanceLoyer": {"niveau": 1, "validee_par": None},
     "md_travaux.FICHE_NUMEROTATION_ORDRE_SERVICE": {"racine_numero": "OS", "dernier_numro": "1"},   # colonnes de 4 caractères
+    "abonnements.EvenementAbonnement": {"de_statut": "essai", "vers_statut": "actif"},                # colonnes de 10 caractères (PostgreSQL les applique)
+    "abonnements.PaiementRecu": {"devise": "EUR"},                                                    # colonne de 3 caractères
 }
 CONVERTISSEURS_ENTIERS = {"int"}
 APPLICATIONS_EXCLUES = {"audit", "sessions", "admin", "contenttypes", "auth", "staticfiles", "messages"}

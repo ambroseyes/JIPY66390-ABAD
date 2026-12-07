@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
-from django.template import TemplateSyntaxError, engines
+from django.template import engines
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 

@@ -75,6 +75,15 @@ class PublicationTests(Base):
 
 
 class PublicationHorsTransactionTests(TransactionTestCase):
+    def _fixture_teardown(self):
+        # Le nettoyage habituel d'un TransactionTestCase vide aussi le journal d'audit, que PostgreSQL protège (table en ajout seul) :
+        # il échouerait. Comme les autres tests de ce type, on ne supprime ici que les lignes du test (tearDown).
+        pass
+
+    def tearDown(self):
+        EvenementMetier.objects.all().delete()
+        Organisation.objects.filter(nom="A").delete()
+
     def test_publishing_outside_a_transaction_is_refused(self):
         agence = Organisation.objects.create(nom="A")
         self.assertFalse(connection.in_atomic_block)

@@ -2,7 +2,7 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import URLPattern, URLResolver, get_resolver
-from tests.juridique import cgu_publiee, donnees_acceptation
+from tests.juridique import cgu_publiee
 
 # Erreur 500 connue avant ce correctif (appel interne attendant un paramètre) : à corriger séparément.
 KNOWN_BROKEN = set()
