@@ -1,5 +1,12 @@
 import json,sys,collections
-d=json.load(open(sys.argv[1])); agg=collections.defaultdict(lambda:{"pages":set(),"n":0,"ex":None,"impact":None,"aide":None,"tags":None})
+if len(sys.argv) != 2:
+    sys.exit("Usage : resume_axe.py <resultats.json> (fichier produit par axe.js)")
+try:
+    with open(sys.argv[1], encoding="utf-8") as fichier:
+        d = json.load(fichier)
+except (OSError, json.JSONDecodeError) as erreur:
+    sys.exit(f"Résultats illisibles ({sys.argv[1]}) : {erreur}")
+agg=collections.defaultdict(lambda:{"pages":set(),"n":0,"ex":None,"impact":None,"aide":None,"tags":None})
 deb=[r for r in d["resultats"] if r.get("debordement")]
 for r in d["resultats"]:
     for v in r["violations"]:
