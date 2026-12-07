@@ -1,4 +1,5 @@
 """Formulaires du registre des mandats et des propriétaires."""
+from core.concurrence import ControleDeConcurrence
 from django import forms
 from core.lecture_valeurs import lire_montant_positif_ou_nul, lire_taux
 from core.scope import utilisateurs_du_perimetre
@@ -33,7 +34,7 @@ class ProprietaireForm(forms.ModelForm):
         return email
 
 
-class MandatBaseForm(forms.ModelForm):
+class MandatBaseForm(ControleDeConcurrence, forms.ModelForm):
     date_deb = forms.DateField(label="Date de début", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     date_fin = forms.DateField(label="Date de fin", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
 

@@ -1,4 +1,5 @@
 """Formulaires de la gestion locative."""
+from core.concurrence import ControleDeConcurrence
 from django import forms
 from django.utils import timezone
 
@@ -19,7 +20,7 @@ MONTANT_MINIMUM = Decimal("0.01")
 MONTANT_MAXIMUM = Decimal("5000000")  # loyer + charges (≤ 10 M€) tiennent dans la colonne de 10 chiffres, sur PostgreSQL aussi
 
 
-class LocataireForm(forms.ModelForm):
+class LocataireForm(ControleDeConcurrence, forms.ModelForm):
     class Meta:
         model = FICHE_LOCATAIRE_locat
         fields = ["name", "email", "telephone", "adress"]
@@ -42,7 +43,7 @@ class LocataireForm(forms.ModelForm):
         return email
 
 
-class BailForm(forms.ModelForm):
+class BailForm(ControleDeConcurrence, forms.ModelForm):
     """Les choix (locataires, colocataires, propriétaires) sont limités à l'agence : une valeur falsifiée est refusée."""
     class Meta:
         model = FICHE_CONTRAT_BAIL_locat
@@ -157,7 +158,7 @@ class ReglementForm(forms.Form):
 _CONTROLE_SAUF_SAUT_DE_LIGNE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
-class RelanceForm(forms.ModelForm):
+class RelanceForm(ControleDeConcurrence, forms.ModelForm):
     """Le texte d'un brouillon : rien d'autre ne se modifie (ni statut, ni mois, ni niveau)."""
     class Meta:
         model = RelanceLoyer
