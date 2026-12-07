@@ -6,14 +6,17 @@ journal ; le rapprochement distingue le solde ANTÉRIEUR au journal (non invent�
 """
 import datetime
 import threading
+import uuid
 from decimal import Decimal
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.test import TransactionTestCase
 
-from md_locative.models import EcheanceLoyer, MouvementLoyer
+from core.models import Organisation
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, MouvementLoyer
 from md_locative.reglements import (ReglementRefuseError, annuler_cumul, annuler_reglement, enregistrer_reglement, rapprocher, releve)
 from tests.factories import make
-from tests.support_graphe import BaseGraphe, jour
+from tests.support_graphe import BaseGraphe, jour, membre
 
 AUJOURDHUI = datetime.date(2026, 12, 15)
 
@@ -259,28 +262,48 @@ class VuesTests(Base):
         self.assertEqual((self.rafraichi(echeance).montant_regle, MouvementLoyer.objects.count()), (Decimal("0.00"), 2))
 
 
-class ConcurrenceTests(Base):
-    """Le verrou de ligne n'existe pas sous SQLite (une seule écriture à la fois) : ce test ne prouve la concurrence que sur PostgreSQL (CI)."""
+class ConcurrenceTests(TransactionTestCase):
+    """Le verrou de ligne n'existe pas sous SQLite (une seule écriture à la fois) : ce test ne prouve la concurrence que sur PostgreSQL (CI).
+
+    Les données doivent être VALIDÉES (TransactionTestCase) : dans la transaction d'un TestCase, les connexions des fils ne les verraient pas
+    et les deux règlements seraient refusés pour une tout autre raison que le verrou."""
+
+    def _fixture_teardown(self):
+        # Le nettoyage habituel vide aussi le journal d'audit, que PostgreSQL protège (table en ajout seul) : il échouerait.
+        pass
+
+    agence = None
+
+    def tearDown(self):
+        if self.agence is not None:
+            Organisation.objects.filter(pk=self.agence.pk).delete()   # emporte en cascade les membres ; l'audit n'est jamais supprimé
 
     def test_parallel_payments_with_distinct_keys_never_overpay(self):
-        from django.db import connection
         if connection.vendor != "postgresql":
             self.skipTest("verrou de ligne : PostgreSQL uniquement (exécuté en CI)")
-        echeance = self.echeance("100.00")
-        erreurs = []
+        self.agence = Organisation.objects.create(nom=f"Agence concurrence {uuid.uuid4().hex[:8]}")
+        gerante = membre(f"conc-{uuid.uuid4().hex[:8]}", self.agence)
+        bail = make(FICHE_CONTRAT_BAIL_locat, gerante, adresse_du_bien="12 rue des Lilas")
+        echeance = make(EcheanceLoyer, gerante, bail=bail, numero=1, montant=Decimal("100.00"), montant_regle=Decimal("0.00"),
+                        date_echeance=jour(1, 1))
+        erreurs, autres = [], []
 
         def travail(cle):
             try:
-                self.regler(echeance, Decimal("60.00"), cle)
+                enregistrer_reglement(echeance.pk, Decimal("60.00"), jour(12, 10), cle, gerante, AUJOURDHUI)
             except ReglementRefuseError as erreur:
                 erreurs.append(erreur)
+            except Exception as erreur:  # noqa: BLE001 - toute autre panne d'un fil doit faire échouer le test, pas disparaître
+                autres.append(erreur)
             finally:
                 connection.close()
 
         fils = [threading.Thread(target=travail, args=(f"k{i}",)) for i in range(2)]
         [fil.start() for fil in fils]
         [fil.join() for fil in fils]
-        self.assertEqual((len(erreurs), self.rafraichi(echeance).montant_regle), (1, Decimal("60.00")))
+        echeance.refresh_from_db()
+        self.assertEqual(autres, [], "un fil a échoué pour une autre raison qu'un refus métier")
+        self.assertEqual((len(erreurs), echeance.montant_regle), (1, Decimal("60.00")))
 
 
 class PanneDeBaseTests(Base):
