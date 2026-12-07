@@ -20,6 +20,7 @@ import json
 from django import forms
 from django.core.exceptions import FieldDoesNotExist
 from django.core.serializers.json import DjangoJSONEncoder
+from django.utils.functional import cached_property
 
 NOM_DU_CHAMP = "etat_de_la_fiche"
 LONGUEUR = 20
@@ -54,6 +55,11 @@ class ControleDeConcurrence:
         if getattr(self.instance, "pk", None) is not None:
             self._empreinte_actuelle = empreinte(self.instance, list(self.fields))
             self.fields[NOM_DU_CHAMP] = forms.CharField(required=False, widget=forms.HiddenInput, initial=self._empreinte_actuelle)
+
+    @cached_property
+    def changed_data(self):
+        """Le champ d'état n'est jamais une modification de la personne : `has_changed()` et les vues qui s'y fient (ex. relance validée) l'ignorent."""
+        return [nom for nom in super().changed_data if nom != NOM_DU_CHAMP]
 
     def clean(self):
         donnees = super().clean()

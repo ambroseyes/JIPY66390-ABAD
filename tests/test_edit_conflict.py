@@ -55,6 +55,20 @@ class EmpreinteTests(TestCase):
         self.assertNotEqual(avant, empreinte(bail, ["colocataires"]))
 
 
+class LeChampDEtatNEstPasUneModificationTests(TestCase):
+    def test_the_form_reports_no_change_when_only_the_state_field_differs_or_is_missing(self):
+        from md_locative.forms import LocataireForm
+        user = gerant("pas-un-changement")
+        locataire = FICHE_LOCATAIRE_locat.objects.create(user=user, name="Alice", email="a@example.com")
+        donnees = {"name": "Alice", "email": "a@example.com", "telephone": "", "adress": ""}
+        for etat in (None, "", "0" * 20):
+            with self.subTest(etat=etat):
+                envoi = dict(donnees) if etat is None else {**donnees, NOM_DU_CHAMP: etat}
+                formulaire = LocataireForm(envoi, instance=locataire, user=user)
+                self.assertFalse(formulaire.has_changed())
+                self.assertNotIn(NOM_DU_CHAMP, formulaire.changed_data)
+
+
 class ConflitSurUneFicheTests(TestCase):
     def setUp(self):
         self.user = gerant("conflit")
