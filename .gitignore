@@ -19,6 +19,7 @@ db.sqlite3
 .venv/
 staticfiles/
 /private_media/
+/media/
 
 # rapports de couverture générés par scripts/ci.sh
 /reports/
