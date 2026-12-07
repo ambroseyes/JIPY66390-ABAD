@@ -72,15 +72,5 @@
 {% endif %}
 
 {% if peut_ecrire %}<h3>Ajouter une pièce</h3>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés.</div>{% endif %}
-<form method="post" enctype="multipart/form-data" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte">
-    <legend>Nouvelle pièce</legend>
-    {% if form.non_field_errors %}<div class="message message--error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    {% include "champ_formulaire.html" with field=form.name %}
-    {% include "champ_formulaire.html" with field=form.fichier %}
-  </fieldset>
-  <div class="actions"><button class="bouton" type="submit">Ajouter la pièce</button></div>
-</form>{% endif %}
+{% include "composants/formulaire.html" with form=form bouton="Ajouter la pièce" multipart=True corps_gabarit="md_conformite/_piece_corps.html" %}{% endif %}
 {% endblock %}

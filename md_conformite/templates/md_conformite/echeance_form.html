@@ -4,19 +4,5 @@
 {% block fil %}{% fil_ariane etape1="Échéances de conformité" url1="liste_echeances_conformite" %}{% if echeance %}Modifier{% else %}Nouvelle{% endif %}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{% if echeance %}Modifier l'échéance{% else %}Nouvelle échéance{% endif %}</h1>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-{% include "composants/lecture_seule.html" %}
-<form method="post" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-    <legend>Échéance</legend>
-    {% include "champ_formulaire.html" with field=form.intitule %}
-    {% include "champ_formulaire.html" with field=form.date_echeance %}
-    {% include "champ_formulaire.html" with field=form.notes %}
-  </fieldset>
-  <div class="actions">
-    {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer l'échéance</button>{% endif %}
-    <a class="bouton bouton--secondaire" href="{% url 'liste_echeances_conformite' %}">Annuler</a>
-  </div>
-</form>
+{% url 'liste_echeances_conformite' as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer l'échéance" retour_url=retour corps_gabarit="md_conformite/_echeance_corps.html" %}
 {% endblock %}

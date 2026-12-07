@@ -4,11 +4,5 @@
 {% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" etape2="Classeurs" url2="list_classGD" %}{{ titre }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ titre }}</h1>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-{% include "composants/lecture_seule.html" %}
-<form method="post" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}><legend>Classeur</legend>{% include "champ_formulaire.html" with field=form.name %}</fieldset>
-  <div class="actions">{% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le classeur</button>{% endif %}<a class="bouton bouton--secondaire" href="{% url 'list_classGD' %}">Annuler</a></div>
-</form>
+{% url 'list_classGD' as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le classeur" retour_url=retour corps_gabarit="md_GD/_classeur_corps.html" %}
 {% endblock %}

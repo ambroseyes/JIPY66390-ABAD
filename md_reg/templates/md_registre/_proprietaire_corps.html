@@ -1,0 +1,5 @@
+{% load composants %}{% section_formulaire titre="Coordonnées" aide="Seul le nom est obligatoire." id="coordonnees" %}
+  {% include "champ_formulaire.html" with field=form.name %}
+  {% include "champ_formulaire.html" with field=form.email %}
+  {% include "champ_formulaire.html" with field=form.adress %}
+{% endsection_formulaire %}

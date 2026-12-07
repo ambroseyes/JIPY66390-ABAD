@@ -4,33 +4,5 @@
 {% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}{% if bail %}Modifier{% else %}Nouveau{% endif %}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{% if bail %}Modifier le bail{% else %}Nouveau bail{% endif %}</h1>
-{% if form.errors %}<div class="message message--error" role="alert">Le formulaire contient des erreurs. Corrigez les champs signalés : ce que vous avez saisi reste affiché.</div>{% endif %}
-{% include "composants/lecture_seule.html" %}
-<form method="post" novalidate class="formulaire">
-  {% csrf_token %}
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-    <legend>Le bail</legend>
-    {% include "champ_formulaire.html" with field=form.designation %}
-    {% include "champ_formulaire.html" with field=form.nature %}
-    {% include "champ_formulaire.html" with field=form.adresse_du_bien %}
-    {% include "champ_formulaire.html" with field=form.proprietaire %}
-  </fieldset>
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-    <legend>Locataires</legend>
-    {% include "champ_formulaire.html" with field=form.locataire %}
-    {% include "champ_formulaire.html" with field=form.colocataires %}
-  </fieldset>
-  <fieldset class="carte"{% if not peut_ecrire %} disabled{% endif %}>
-    <legend>Période et montants</legend>
-    {% include "champ_formulaire.html" with field=form.date_debut %}
-    {% include "champ_formulaire.html" with field=form.date_fin %}
-    {% include "champ_formulaire.html" with field=form.loyer_mensuel %}
-    {% include "champ_formulaire.html" with field=form.charges_mensuelles %}
-    {% include "champ_formulaire.html" with field=form.depot_garantie %}
-  </fieldset>
-  <div class="actions">
-    {% if peut_ecrire %}<button class="bouton" type="submit">Enregistrer le bail</button>{% endif %}
-    <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">Annuler</a>
-  </div>
-</form>
+{% url 'liste_baux' as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le bail" retour_url=retour corps_gabarit="md_locative/_bail_corps.html" %}
 {% endblock %}

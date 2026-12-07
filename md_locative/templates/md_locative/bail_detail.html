@@ -1,0 +1,31 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Bail {{ bail.designation }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}{{ bail.designation }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Bail {{ bail.designation }} {% badge_etat statut %}</h1>
+<h2>Le bail</h2>
+<dl class="resume">
+  <dt>Nature</dt><dd>{{ bail.get_nature_display }}</dd>
+  <dt>Adresse du bien</dt><dd>{{ bail.adresse_du_bien|default:"—" }}</dd>
+  <dt>Propriétaire</dt><dd>{{ bail.proprietaire|default:"—" }}</dd>
+</dl>
+<h2>Locataires</h2>
+<dl class="resume">
+  <dt>Locataire principal</dt><dd>{% if bail.locataire %}<a class="lien-seul" href="{% url 'detail_locataire' bail.locataire.pk %}">{{ bail.locataire.name }}</a>{% else %}—{% endif %}</dd>
+  <dt>Colocataires</dt><dd>{% for c in bail.colocataires.all %}<a class="lien-seul" href="{% url 'detail_locataire' c.pk %}">{{ c.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+</dl>
+<h2>Période et montants</h2>
+<dl class="resume">
+  <dt>Début</dt><dd>{{ bail.date_debut|date:"d/m/Y"|default:"—" }}</dd>
+  <dt>Fin</dt><dd>{% if bail.date_fin %}{{ bail.date_fin|date:"d/m/Y" }}{% else %}Durée indéterminée{% endif %}</dd>
+  <dt>Loyer mensuel</dt><dd>{{ bail.loyer_mensuel }} €</dd>
+  <dt>Charges mensuelles</dt><dd>{{ bail.charges_mensuelles }} €</dd>
+  <dt>Dépôt de garantie</dt><dd>{{ bail.depot_garantie }} €</dd>
+</dl>
+<div class="actions">
+  <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' bail.pk %}">Voir les loyers</a>
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">Modifier le bail</a>{% endif %}
+  <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">Retour aux baux</a>
+</div>
+{% endblock %}

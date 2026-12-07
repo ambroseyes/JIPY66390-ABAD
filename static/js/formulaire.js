@@ -22,4 +22,15 @@
       bouton.textContent = visible ? "Masquer le mot de passe" : "Afficher le mot de passe";
     });
   });
+
+  // Modifications non enregistrées : le navigateur demande confirmation avant de quitter la page ; aucun message personnalisé, aucune donnée lue ailleurs.
+  Array.prototype.forEach.call(document.querySelectorAll("form.formulaire"), function (formulaire) {
+    var photo = function () { return new URLSearchParams(new FormData(formulaire)).toString(); };
+    var depart = photo();
+    var envoi = false;
+    formulaire.addEventListener("submit", function () { envoi = true; });
+    window.addEventListener("beforeunload", function (evenement) {
+      if (!envoi && photo() !== depart) { evenement.preventDefault(); evenement.returnValue = ""; }
+    });
+  });
 })();

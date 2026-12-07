@@ -1,0 +1,5 @@
+{% load composants %}{{ form.cle_idempotence }}
+{% section_formulaire titre="Règlement" aide="Un règlement partiel est accepté ; un trop-perçu est refusé." id="reglement" %}
+  {% include "champ_formulaire.html" with field=form.montant %}
+  {% include "champ_formulaire.html" with field=form.date_reglement %}
+{% endsection_formulaire %}

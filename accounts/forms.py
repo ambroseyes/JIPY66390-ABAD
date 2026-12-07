@@ -134,7 +134,6 @@ class UserEntrepriseForm(HabillageAcces, forms.ModelForm):
                 'numero_tel1', 'numero_tel2',
                 'email', 'password', 'password2', 
                 'code_postal', 'adresse', 'cplt_adresse',
-                'actived',
             ]
         
 
@@ -198,7 +197,7 @@ class UserParticularForm(HabillageAcces, forms.ModelForm):
             'password', 'password2', 
             'adresse', 'code_postal',
             'cplt_adresse', 'numero_tel1',
-            'numero_tel2', 'actived'
+            'numero_tel2'
         ]
         
 
@@ -256,7 +255,6 @@ class UserEtablissementForm(HabillageAcces, forms.ModelForm):
             'numero_tel1', 'numero_tel2',
             'email', 'password', 'password2', 
             'code_postal','adresse', 'cplt_adresse',
-            'actived'
         ]
 
     def clean_password2(self):

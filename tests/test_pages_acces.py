@@ -84,7 +84,7 @@ class PagesAccesOuvertesTests(TestCase):
                 self.assertLess(texte.index("Identifiants de connexion"), texte.index("Informations supplémentaires"))
                 for champ in CHAMPS_COMMUNS:
                     self.assertContains(page, champ)
-                self.assertContains(page, 'name="actived"')
+                self.assertNotContains(page, 'name="actived"')   # la seule case est l'acceptation des CGU
 
     def test_only_the_individual_form_has_first_and_last_name_fields(self):
         particulier = self.client.get(reverse("accounts_register_particulier"))

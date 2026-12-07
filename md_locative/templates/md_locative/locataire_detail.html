@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}{{ locataire.name }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Locataires" url1="liste_locataires" %}{{ locataire.name }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{{ locataire.name }}</h1>
+<dl class="resume">
+  <dt>Adresse e-mail</dt><dd>{% if locataire.email %}<a class="lien-seul" href="mailto:{{ locataire.email }}">{{ locataire.email }}</a>{% else %}—{% endif %}</dd>
+  <dt>Téléphone</dt><dd>{{ locataire.telephone|default:"—" }}</dd>
+  <dt>Adresse</dt><dd>{{ locataire.adress|default:"—"|linebreaksbr }}</dd>
+</dl>
+<h2>Baux</h2>
+{% if baux %}<ul class="liste-simple">{% for bail, statut in baux %}
+  <li><a class="lien-seul" href="{% url 'detail_bail' bail.pk %}">{{ bail.designation }}</a> {% badge_etat statut %}</li>{% endfor %}
+</ul>{% else %}<p>Aucun bail ne relie ce locataire.</p>{% endif %}
+<div class="actions">
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_locataire' locataire.pk %}">Modifier le locataire</a>{% endif %}
+  <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">Retour aux locataires</a>
+</div>
+{% endblock %}

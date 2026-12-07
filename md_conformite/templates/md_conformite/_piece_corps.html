@@ -1,0 +1,4 @@
+{% load composants %}{% section_formulaire titre="Nouvelle pièce" id="piece" %}
+  {% include "champ_formulaire.html" with field=form.name %}
+  {% include "champ_formulaire.html" with field=form.fichier %}
+{% endsection_formulaire %}

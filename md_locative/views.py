@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import DatabaseError, DataError, IntegrityError, transaction
-from django.db.models import Count, F, ProtectedError
+from django.db.models import Count, F, ProtectedError, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
@@ -49,6 +49,17 @@ def liste_locataires(request):
                   .annotate(nb_baux=Count("baux", distinct=True) + Count("baux_en_colocation", distinct=True))
                   .order_by("name", "pk"))
     return render(request, "md_locative/locataires.html", {"nav_actif": NAV, "locataires": paginer(request, locataires)})
+
+
+@login_required(login_url=LOGIN)
+@require_GET
+def detail_locataire(request, pk):
+    """Fiche en consultation : texte statique, sans champ ; « Modifier » n'est proposé qu'à qui peut enregistrer (gabarit : `peut_ecrire`)."""
+    locataire = get_object_or_404(_locataires_de_l_agence(request), pk=pk)
+    baux = (FICHE_CONTRAT_BAIL_locat.objects.filter(Q(locataire=locataire) | Q(colocataires=locataire)).distinct().order_by("designation", "pk"))
+    aujourd_hui = timezone.localdate()
+    return render(request, "md_locative/locataire_detail.html", {
+        "nav_actif": NAV, "locataire": locataire, "baux": [(bail, bail.statut(aujourd_hui)) for bail in baux]})
 
 
 def _formulaire(request, locataire):
@@ -133,6 +144,13 @@ def liste_baux(request):
     page = paginer(request, baux)
     lignes = [{"bail": bail, "statut": bail.statut(aujourd_hui)} for bail in page]
     return render(request, "md_locative/baux.html", {"nav_actif": "baux", "lignes": lignes, "page": page})
+
+
+@login_required(login_url=LOGIN)
+@require_GET
+def detail_bail(request, pk):
+    bail = get_object_or_404(_baux_de_l_agence(request).select_related("locataire", "proprietaire").prefetch_related("colocataires"), pk=pk)
+    return render(request, "md_locative/bail_detail.html", {"nav_actif": "baux", "bail": bail, "statut": bail.statut(timezone.localdate())})
 
 
 def _generer(bail):

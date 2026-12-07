@@ -1,0 +1,4 @@
+{% load composants %}{% section_formulaire titre="Texte" aide="Relisez et adaptez le texte avant tout envoi." id="texte" %}
+  {% include "champ_formulaire.html" with field=form.objet %}
+  {% include "champ_formulaire.html" with field=form.corps %}
+{% endsection_formulaire %}

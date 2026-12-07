@@ -1,0 +1,5 @@
+{% load composants %}{% section_formulaire titre="Échéance" id="echeance" %}
+  {% include "champ_formulaire.html" with field=form.intitule %}
+  {% include "champ_formulaire.html" with field=form.date_echeance %}
+  {% include "champ_formulaire.html" with field=form.notes %}
+{% endsection_formulaire %}
