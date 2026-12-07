@@ -91,8 +91,8 @@ class StructureDeLaCoqueTests(PageDeLAgence):
 
     def test_the_profile_shortcut_shows_initials_and_names_the_account_for_assistive_technology(self):
         html = self.page(self.gerant)
-        self.assertRegex(html, r'<a class="avatar" href="%s"[^>]*aria-label="Mon compte \(Camille Martin\)"[^>]*>CM</a>' % re.escape(reverse("accounts_mon_compte")))
-        self.assertRegex(self.page(self.collab), r'<a class="avatar"[^>]*>L</a>')                       # repli : l'identifiant
+        self.assertRegex(html, r'<a class="avatar" href="%s"[^>]*aria-label="Mon compte \(Camille Martin\)"[^>]*data-initiales="CM"></a>' % re.escape(reverse("accounts_mon_compte")))
+        self.assertRegex(self.page(self.collab), r'<a class="avatar"[^>]*data-initiales="L"></a>')   # repli : l'identifiant ; l'initiale est du décor (CSS), le nom accessible est l'étiquette (WCAG 2.5.3)
 
     def test_the_global_search_is_in_the_top_bar_and_stays_a_labelled_get_form(self):
         html = self.page(self.gerant)
@@ -191,3 +191,23 @@ class RegleDeLaCoqueTests(SimpleTestCase):
     def test_the_sidebar_uses_tokens_only(self):
         bloc = CSS[CSS.index("/* Coque"):CSS.index("/* Contenu */")]
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", bloc), [])
+
+
+class RepairesAccessiblesTests(TestCase):
+    """Constats d'axe (WCAG 2.2 AA) : le menu latéral est un repère nommé, deux recherches ne portent pas le même nom."""
+
+    def test_the_sidebar_is_a_named_landmark_and_the_two_searches_have_different_names(self):
+        user = User.objects.create_user("repere", "repere@example.com", "x")
+        Membre.objects.filter(user=user).update(role=Role.GERANT)
+        self.client.force_login(user)
+        html = self.client.get(reverse("liste_locataires")).content.decode()
+        self.assertIn('<aside class="barre-laterale" id="barre-laterale" aria-label="Menu latéral">', html)
+        noms = re.findall(r'<form class="recherche-[a-z]+" role="search" aria-label="([^"]+)"', html)
+        self.assertEqual(len(noms), len(set(noms)))
+        self.assertGreaterEqual(len(noms), 1)
+
+
+class PremierTabTests(SimpleTestCase):
+    def test_the_shell_script_never_uses_scroll_into_view_so_the_first_tab_reaches_the_skip_link(self):
+        source = (Path(settings.BASE_DIR) / "static" / "js" / "coque.js").read_text()
+        self.assertNotIn("scrollIntoView", source)

@@ -72,7 +72,12 @@
     }
   });
 
-  // L'écran courant reste visible dans une barre qui défile
+  // L'écran courant reste visible dans une barre qui défile. On règle le défilement de la barre elle-même : la méthode de défilement « vers l'élément » ferait aussi partir la
+  // navigation au clavier APRÈS ce lien (le navigateur y place son point de départ), et le premier Tab sauterait le lien d'évitement.
   var courant = barre.querySelector('[aria-current="page"]');
-  if (courant && typeof courant.scrollIntoView === "function") { courant.scrollIntoView({ block: "nearest" }); }
+  if (courant) {
+    var haut = courant.getBoundingClientRect().top - barre.getBoundingClientRect().top;
+    var bas = courant.getBoundingClientRect().bottom - barre.getBoundingClientRect().bottom;
+    if (haut < 0) { barre.scrollTop += haut; } else if (bas > 0) { barre.scrollTop += bas; }
+  }
 })();

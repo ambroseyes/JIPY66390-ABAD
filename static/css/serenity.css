@@ -238,6 +238,7 @@ html { scroll-padding-top: 5rem; }
   border: 1px solid var(--couleur-bordure-champ); background: var(--couleur-surface); color: var(--couleur-texte); font: inherit; font-size: 0.9375rem;
 }
 .recherche-globale .bouton .icone { width: 1.125rem; height: 1.125rem; }
+.avatar::before { content: attr(data-initiales); }   /* initiales décoratives hors du texte : le nom accessible est l'étiquette (WCAG 2.5.3) */
 .avatar {
   display: inline-grid; place-items: center; width: var(--cible-min); height: var(--cible-min); flex: none; border-radius: 50%; background: var(--couleur-teinte);
   color: var(--couleur-primaire); font-size: 0.875rem; font-weight: 700; text-decoration: none;
@@ -385,7 +386,7 @@ textarea.champ { min-height: 6rem; resize: vertical; }
 .champ-mdp { position: relative; display: flex; flex-direction: column; gap: var(--espace-1); }
 .champ-mdp__bascule { align-self: flex-start; appearance: none; background: none; border: 0; padding: 0; min-height: var(--cible-min); display: inline-flex; align-items: center; font: inherit; font-size: 0.9375rem; color: var(--couleur-primaire); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .champ-mdp__bascule:hover { color: var(--couleur-primaire-survol); }
-.champ-mdp__bascule[hidden] { display: none; }
+.champ-mdp__bascule[hidden] { display: inline-flex; visibility: hidden; }   /* garde la place du bouton avant que le script l'active : la page ne bouge pas à l'affichage (CLS) */
 fieldset[disabled] .champ, fieldset[disabled] .case-label { color: var(--couleur-texte-secondaire); cursor: default; }
 fieldset[disabled] .champ { background: var(--couleur-surface-douce); border-color: var(--couleur-bordure); opacity: 1; -webkit-text-fill-color: var(--couleur-texte-secondaire); }
 fieldset[disabled] .case { cursor: default; }
