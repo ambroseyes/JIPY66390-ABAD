@@ -1,6 +1,7 @@
 """Formulaires du suivi des échéances de conformité."""
 import datetime
 
+from core.concurrence import ControleDeConcurrence
 from django import forms
 from django.utils import timezone
 
@@ -25,7 +26,7 @@ def _date_plausible(date, au_plus_tard=None, message_futur="La date de réalisat
     return date
 
 
-class EcheanceConformiteForm(forms.ModelForm):
+class EcheanceConformiteForm(ControleDeConcurrence, forms.ModelForm):
     """Intitulé, échéance, notes. Le statut, le propriétaire et la date de réalisation ne se saisissent pas ici."""
     notes = forms.CharField(label="Notes", required=False, max_length=NOTES_MAX, widget=forms.Textarea(attrs={"rows": 4}))
     date_echeance = forms.DateField(label="Échéance", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))

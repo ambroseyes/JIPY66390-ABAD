@@ -9,6 +9,7 @@
 {% include "composants/resume_erreurs.html" with form_secondaire=autres_form %}
 <form method="post" novalidate class="formulaire">
   {% csrf_token %}
+  {% if form.etat_de_la_fiche %}{{ form.etat_de_la_fiche }}{% endif %}
   <fieldset class="sans-cadre"{% if not peut_ecrire %} disabled{% endif %}>
     {% section_formulaire titre="Informations principales" aide="Le numéro, le propriétaire et la période couverte par le "|add:type.nom|add:"." id="principal" %}
       {% include "champ_formulaire.html" with field=form.numero_projet_mandat %}
