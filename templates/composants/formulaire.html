@@ -10,10 +10,11 @@ Enveloppe d'un formulaire : bandeau d'erreurs, CSRF, section, actions. Le serveu
 {% include "composants/resume_erreurs.html" %}
 <form method="{% if methode == "get" %}get{% else %}post{% endif %}"{% if action %} action="{{ action }}"{% endif %}{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate class="formulaire">
   {% if methode != "get" %}{% csrf_token %}{% endif %}
+  {% if form.etat_de_la_fiche %}{{ form.etat_de_la_fiche }}{% endif %}
   <fieldset class="sans-cadre"{% if methode != "get" and not peut_ecrire %} disabled{% endif %}>
   {% if corps_gabarit %}{% include corps_gabarit %}{% else %}<fieldset class="carte">
     <legend>{{ legende }}</legend>
-    <div class="deux-colonnes">{% for field in form %}{% include "champ_formulaire.html" with field=field %}{% endfor %}</div>
+    <div class="deux-colonnes">{% for field in form.visible_fields %}{% include "champ_formulaire.html" with field=field %}{% endfor %}</div>
   </fieldset>{% endif %}
   </fieldset>
   {% include "composants/actions_formulaire.html" %}

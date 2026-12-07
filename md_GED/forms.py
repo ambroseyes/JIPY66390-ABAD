@@ -1,4 +1,5 @@
 """Formulaires de la GED : classeurs et documents du compte connecté."""
+from core.concurrence import ControleDeConcurrence
 from django import forms
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from core.scope import utilisateurs_du_perimetre
@@ -8,7 +9,7 @@ from md_locative.models import FICHE_PROPRIETAIRE_locat
 from md_reg.forms import appliquer_les_styles
 
 
-class ClasseGDForm(forms.ModelForm):
+class ClasseGDForm(ControleDeConcurrence, forms.ModelForm):
     class Meta:
         model = FICHE_CLASSEUR
         fields = ["name"]
@@ -27,7 +28,7 @@ class ClasseGDForm(forms.ModelForm):
         return nom
 
 
-class DocumentGDForm(PerAccountUniqueMixin, forms.ModelForm):
+class DocumentGDForm(ControleDeConcurrence, PerAccountUniqueMixin, forms.ModelForm):
     per_account_unique = ("name",)
     duplicate_message = "Un document de ce nom existe déjà dans votre agence."
 
