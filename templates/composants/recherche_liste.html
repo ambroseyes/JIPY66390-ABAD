@@ -1,4 +1,4 @@
-<form class="recherche-liste" role="search" method="get">
+<form class="recherche-liste" role="search" aria-label="{{ libelle }}" method="get">
   <label for="recherche-liste">{{ libelle }}</label>
   <input class="champ" id="recherche-liste" type="search" name="q" value="{{ terme }}" maxlength="100" autocomplete="off">
   {% if tri %}<input type="hidden" name="tri" value="{{ tri }}"><input type="hidden" name="sens" value="{{ sens }}">{% endif %}

@@ -118,3 +118,12 @@ class AucunResteDeLAncienneIdentiteTests(SimpleTestCase):
         self.assertEqual(len(re.findall(r'<link rel="stylesheet"', html)), 1)
         self.assertIn("css/serenity.css", html)
         self.assertIn("inter-latin-variable.woff2", html)
+
+
+class StabiliteDeLaMiseEnPageTests(SimpleTestCase):
+    def test_the_password_toggle_keeps_its_place_before_the_script_enables_it(self):
+        """Mesuré dans Chrome : le bouton « Afficher le mot de passe » apparaissait après le chargement et poussait le formulaire de 48 px (CLS 0,055)."""
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "serenity.css").read_text()
+        regle = re.search(r"\.champ-mdp__bascule\[hidden\] \{([^}]*)\}", css).group(1)
+        self.assertIn("visibility: hidden", regle)
+        self.assertNotIn("display: none", regle)

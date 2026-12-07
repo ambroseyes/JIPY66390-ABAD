@@ -1,4 +1,4 @@
-{% load navigation %}{% if navigation %}<div class="barre-laterale" id="barre-laterale">
+{% load navigation %}{% if navigation %}<aside class="barre-laterale" id="barre-laterale" aria-label="Menu latéral">
   <div class="barre-laterale__tete">
     <a class="marque" href="{% url 'index_annones' %}">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-LOCKIMMO</span></a>
     <button type="button" class="barre-laterale__reduire" data-coque-reduire hidden aria-expanded="true" aria-controls="barre-laterale">{% icone "reduire" %}<span class="visuellement-cache">Réduire le menu</span></button>
@@ -24,4 +24,4 @@
     <p class="barre-laterale__titre">Apparence</p>
     {% include "core/_choix_theme.html" with classe="choix-theme--barre" %}
   </nav>
-</div>{% endif %}
+</aside>{% endif %}

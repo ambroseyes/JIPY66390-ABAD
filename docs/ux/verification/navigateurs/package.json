@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Mesures navigateur (lot L9) : versions épinglées, assorties aux navigateurs Playwright installés",
+  "dependencies": {"playwright": "1.62.1", "axe-core": "^4"}
+}
