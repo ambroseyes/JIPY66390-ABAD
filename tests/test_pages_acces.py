@@ -6,7 +6,7 @@ import re
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from tests.juridique import cgu_publiee, donnees_acceptation
+from tests.juridique import cgu_publiee
 
 TYPES = ("accounts_register_particulier", "accounts_register_pro", "accounts_register_entrep")
 CHAMPS_COMMUNS = ('name="email"', 'name="password"', 'name="password2"')

@@ -1,7 +1,7 @@
 """Phase C, lot C3 : fil d'Ariane et navigation locale en composants uniques (balises `composants`)."""
 import re
 
-from django.template import Context, TemplateSyntaxError, engines
+from django.template import TemplateSyntaxError, engines
 from django.test import SimpleTestCase
 from django.urls import NoReverseMatch, reverse
 

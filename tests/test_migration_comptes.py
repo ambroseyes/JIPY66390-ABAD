@@ -10,7 +10,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from tests.ui_migration import RACINE, STYLE_EN_LIGNE, classes_bootstrap
-from tests.juridique import cgu_publiee, donnees_acceptation
+from tests.juridique import cgu_publiee
 
 ACTIFS_HISTORIQUES = ("bootstrap.min.css", "bootstrap.min.js", "jquery.min.js", "all.min.css", "fontawesome", "accounts.css", "globals.css",
                       "mobile.css", "styleguide.css", "connexion.css", "mot-de-passe-oublie.css", "pop-up-", "creation-de-compte",

@@ -14,7 +14,7 @@ from core.journalisation import identifiant_courant
 from core.models import AcceptationJuridique, DocumentJuridique
 
 
-class AcceptationRefusee(Exception):
+class AcceptationRefusee(Exception):  # noqa: N818 - nom du domaine, utilisé partout (refus métier, pas une « erreur » technique)
     """L'acceptation est refusée ; `code` dit pourquoi (jamais la valeur reçue)."""
 
     CODES = ("inconnue", "non_publiee", "archivee", "non_effective", "non_requise", "obsolete", "empreinte")
