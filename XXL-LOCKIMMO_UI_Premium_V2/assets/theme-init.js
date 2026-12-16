@@ -1,0 +1,1 @@
+(function(){let p='system';try{const s=localStorage.getItem('xxl-ui-theme');if(['light','dark','system'].includes(s))p=s}catch(e){};document.documentElement.dataset.preference=p;document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p})();

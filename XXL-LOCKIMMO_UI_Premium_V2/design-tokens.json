@@ -1,0 +1,75 @@
+{
+  "name": "XXL-LOCKIMMO UI Premium V2",
+  "status": "proposition à harmoniser avec le logo officiel",
+  "color": {
+    "light": {
+      "bg": "#f7f9f8",
+      "surface": "#fff",
+      "subtle": "#f1f5f2",
+      "ink": "#172520",
+      "muted": "#52635b",
+      "quiet": "#68796f",
+      "line": "#e1e8e3",
+      "brand": "#14694a",
+      "brand-hover": "#0c5037",
+      "on-brand": "#fff",
+      "tint": "#e5f3eb",
+      "chart": "#23845b",
+      "chart-alt": "#a6cbb5",
+      "focus": "#27885d",
+      "danger": "#a23439",
+      "warning": "#805719",
+      "warn-bg": "#faf1db",
+      "shadow": "0 18px 50px #132c1f0c",
+      "radius": "16px",
+      "font": "Inter,'Segoe UI',Arial,sans-serif"
+    },
+    "dark": {
+      "bg": "#101915",
+      "surface": "#17231d",
+      "subtle": "#202f27",
+      "ink": "#eef5ef",
+      "muted": "#b0c4b6",
+      "quiet": "#9ab2a2",
+      "line": "#2c4034",
+      "brand": "#8bd5ac",
+      "brand-hover": "#a5e5c3",
+      "on-brand": "#102a1c",
+      "tint": "#213b2c",
+      "chart": "#85cfa6",
+      "chart-alt": "#486e55",
+      "focus": "#9de3b9",
+      "danger": "#ffb1b3",
+      "warning": "#edcb85",
+      "warn-bg": "#392f1f",
+      "shadow": "0 18px 50px #0002"
+    }
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "radiusPx": {
+    "field": 9,
+    "panel": 16,
+    "illustration": 22
+  },
+  "typography": {
+    "family": "Inter, Segoe UI, Arial, sans-serif",
+    "bodyPx": 14,
+    "headingPagePx": 34,
+    "headingSectionPx": 22,
+    "labelPx": 13
+  },
+  "motionMs": [
+    120,
+    200
+  ]
+}
