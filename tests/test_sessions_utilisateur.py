@@ -123,3 +123,40 @@ class PanneDeBaseTests(Base):
         self.assertNotIn("hors service", reponse.content.decode())
         with mock.patch("core.views_sessions.sessions.fermer_toutes", side_effect=DatabaseError("hors service")):
             self.assertEqual(client.post(reverse("sessions_fermer_autres")).status_code, 503)
+
+
+class PanneDuMagasinDeSessionsTests(Base):
+    """Le magasin de sessions peut être Redis : son erreur remonte au gestionnaire 500 du projet, qui répond 503 sans montrer le détail."""
+
+    def test_a_session_store_outage_gives_a_readable_503_and_leaks_nothing(self):
+        from unittest import mock
+
+        from redis.exceptions import RedisError
+
+        self.connecter(self.collab)               # une autre session à fermer : sinon « fermer les autres » n'a rien à toucher
+        client = self.connecter(self.collab)
+        client.raise_request_exception = False
+        cible = SessionUtilisateur.objects.exclude(session_key=client.session.session_key).get(user=self.collab)
+        for methode, adresse in (("get", reverse("sessions_liste")), ("post", reverse("sessions_fermer", args=[cible.pk])),
+                                 ("post", reverse("sessions_fermer_autres"))):
+            with self.subTest(adresse=adresse), mock.patch("core.sessions._magasin", side_effect=RedisError("redis://:motdepasse@hote:6379")):
+                reponse = getattr(client, methode)(adresse)
+                self.assertEqual(reponse.status_code, 503)
+                self.assertEqual(reponse["Retry-After"], "30")
+                self.assertNotIn("motdepasse", reponse.content.decode())
+        self.assertTrue(SessionUtilisateur.objects.filter(pk=cible.pk).exists(), "rien n'a été supprimé")
+
+    def test_deactivation_is_not_silently_half_done_when_the_store_is_down(self):
+        from unittest import mock
+
+        from redis.exceptions import RedisError
+
+        gerant = self.connecter(self.gerant)
+        gerant.raise_request_exception = False
+        membre = Membre.objects.get(user=self.collab)
+        self.connecter(self.collab)
+        with mock.patch("core.sessions._magasin", side_effect=RedisError("hors service")):
+            reponse = gerant.post(reverse("equipe_desactiver_membre", args=[membre.pk]))
+        self.assertEqual(reponse.status_code, 503)
+        self.collab.refresh_from_db()
+        self.assertTrue(self.collab.is_active, "la désactivation est annulée avec la transaction : pas d'état à moitié appliqué")
