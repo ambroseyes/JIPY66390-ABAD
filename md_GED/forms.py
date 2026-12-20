@@ -2,7 +2,7 @@
 from core.concurrence import ControleDeConcurrence
 from django import forms
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from md_locative.models import FICHE_PROPRIETAIRE_locat
@@ -22,7 +22,7 @@ class ClasseGDForm(ControleDeConcurrence, forms.ModelForm):
 
     def clean_name(self):
         nom = self.cleaned_data["name"].strip()
-        doublons = FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(self.user), name__iexact=nom)
+        doublons = fiches_de_l_agence(FICHE_CLASSEUR.objects.filter(name__iexact=nom), self.user)
         if self.user is not None and doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Ce classeur existe déjà.")
         return nom
@@ -44,9 +44,9 @@ class DocumentGDForm(ControleDeConcurrence, PerAccountUniqueMixin, forms.ModelFo
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
-        mes_classeurs = FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
+        mes_classeurs = fiches_de_l_agence(FICHE_CLASSEUR.objects.all(), user).order_by("name") if user is not None \
             else FICHE_CLASSEUR.objects.none()
-        mes_proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("name") if user is not None \
+        mes_proprietaires = fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), user).order_by("name") if user is not None \
             else FICHE_PROPRIETAIRE_locat.objects.none()
         self.fields["classeur"].queryset = mes_classeurs
         self.fields["classeur"].empty_label = "Aucun classeur"
