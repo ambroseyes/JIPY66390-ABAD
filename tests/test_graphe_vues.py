@@ -1,12 +1,14 @@
 """PIG-2 : l'interface (fiche contextuelle d'un bien, chronologie, recherche, qualité). Connexion obligatoire, lecture seule, bornée à l'agence,
 sortie échappée, et une relation SUGGÉRÉE n'est jamais présentée comme confirmée.
 """
+from unittest import mock
+
 from django.urls import reverse
 
 from core.models import Membre
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat
 from tests.factories import make
-from tests.support_graphe import BaseGraphe, jour
+from tests.support_graphe import AUJOURDHUI, BaseGraphe, jour
 
 IDENTIFIANT_INEXISTANT = 999_999
 
@@ -139,7 +141,9 @@ class QualiteTests(Base):
 
 
 class ContexteTests(Base):
-    def test_leases_ending_inside_the_requested_window_are_listed(self):
+    @mock.patch("core.views_graphe.datetime")
+    def test_leases_ending_inside_the_requested_window_are_listed(self, horloge):
+        horloge.date.today.return_value = AUJOURDHUI  # date figée : le bail finit le 15/12, soit dans les 60 jours
         self.bail(designation="Bail bientôt fini", date_debut=jour(1, 1), date_fin=jour(12, 15))
         html = self.voir("graphe_contexte", self.moi, vue="baux", jours="60").content.decode()
         self.assertIn("Bail bientôt fini", html)

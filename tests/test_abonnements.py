@@ -7,6 +7,7 @@ aucun module métier.
 """
 import datetime
 from decimal import Decimal
+from unittest import mock
 from pathlib import Path
 
 from django.conf import settings
@@ -146,7 +147,8 @@ class CycleDeVieDansLesRequetesTests(Base):
     def ecrire(self):
         return self.client.post(reverse("add_classGD"), {"name": "Classeur"})
 
-    def test_suspended_means_read_only_cancelled_means_blocked_and_the_login_page_stays_reachable(self):
+    @mock.patch("abonnements.middleware.timezone.localdate", return_value=AUJOURDHUI)  # l'essai date de AUJOURDHUI : on fige l'horloge de la requête
+    def test_suspended_means_read_only_cancelled_means_blocked_and_the_login_page_stays_reachable(self, _horloge):
         abonnement = souscrire_essai(self.agence, self.plan, AUJOURDHUI)
         self.client.force_login(self.gerant)
         self.assertEqual(self.client.get(self.url()).status_code, 200)
