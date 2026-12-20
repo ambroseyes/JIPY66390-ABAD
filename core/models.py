@@ -38,6 +38,20 @@ class Membre(models.Model):
         return f"{self.user} — {self.get_role_display()} — {self.organisation}"
 
 
+class SessionUtilisateur(models.Model):
+    """Une session ouverte par un utilisateur (IAM-6) : de quoi la lister et la fermer. La clé est un secret : jamais affichée ni journalisée.
+
+    Aucune adresse IP ni agent navigateur n'est conservé (minimisation) : seule la date d'ouverture l'est.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sessions_ouvertes")
+    session_key = models.CharField(max_length=40, unique=True)
+    cree_le = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-cree_le", "pk"]
+
+
 # Rôles qu'une invitation peut accorder : jamais « gérant » (une promotion est une action distincte).
 INVITABLE_ROLES = (Role.COLLABORATEUR, Role.LECTURE_SEULE)
 VALIDITE_INVITATION = datetime.timedelta(days=7)

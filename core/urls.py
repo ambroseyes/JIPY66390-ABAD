@@ -1,6 +1,6 @@
 from django.urls import path
 
-from core import health, views, views_graphe, views_maintenance, views_taches
+from core import health, views, views_graphe, views_maintenance, views_sessions, views_taches
 
 from core.juridique import PAGES
 
@@ -20,6 +20,9 @@ urlpatterns = [
     path("XXL-IMMO/graphe/bien/<int:pk>/", views_graphe.fiche_bien, name="graphe_bien"),
     path("XXL-IMMO/graphe/qualite/", views_graphe.qualite, name="graphe_qualite"),
     path("XXL-IMMO/graphe/contexte/", views_graphe.contexte, name="graphe_contexte"),
+    path("XXL-IMMO/mon-compte/sessions/", views_sessions.liste, name="sessions_liste"),
+    path("XXL-IMMO/mon-compte/sessions/<int:pk>/fermer/", views_sessions.fermer, name="sessions_fermer"),
+    path("XXL-IMMO/mon-compte/sessions/fermer-autres/", views_sessions.fermer_autres, name="sessions_fermer_autres"),
     path("XXL-IMMO/taches/", views_taches.liste, name="taches_liste"),
     path("XXL-IMMO/taches/autonomie/", views_taches.reglages, name="taches_reglages"),
     path("XXL-IMMO/taches/<uuid:pk>/<str:decision>/", views_taches.decider, name="taches_decider"),

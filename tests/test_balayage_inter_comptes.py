@@ -42,6 +42,9 @@ VALEURS_IMPOSEES = {                       # contraintes de la base que la fabri
 }
 CONVERTISSEURS_ENTIERS = {"int"}
 APPLICATIONS_EXCLUES = {"audit", "sessions", "admin", "contenttypes", "auth", "staticfiles", "messages"}
+# Modèles écartés du balayage : une connexion (`force_login` compris) y écrit par construction, sans rapport avec un identifiant d'adresse.
+# L'isolation des sessions a ses propres tests (tests/test_sessions_utilisateur.py : une session d'autrui est un 404).
+MODELES_EXCLUS = {"core.SessionUtilisateur"}
 MARQUEUR = re.compile(r"marqueur\d+|u\d+@x\.fr")
 PARAMETRE = re.compile(r"<(?:(?P<convertisseur>\w+):)?(?P<nom>\w+)>")
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix="xxl-balayage-media-")
@@ -75,7 +78,7 @@ def routes_a_parametres():
 def modeles_de_l_application():
     racine = str(settings.BASE_DIR)
     return [m for m in apps.get_models()
-            if m._meta.app_label not in APPLICATIONS_EXCLUES and str(Path(apps.get_app_config(m._meta.app_label).path)).startswith(racine)]
+            if m._meta.app_label not in APPLICATIONS_EXCLUES and m._meta.label not in MODELES_EXCLUS and str(Path(apps.get_app_config(m._meta.app_label).path)).startswith(racine)]
 
 
 def contenu_des_tables(modeles):

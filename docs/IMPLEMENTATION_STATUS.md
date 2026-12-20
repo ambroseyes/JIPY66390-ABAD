@@ -1087,7 +1087,7 @@ D2 est **levée par étapes** (réponse du responsable, 2026-12-01) : on passe d
 | IAM-3 plusieurs agences par utilisateur | lever le `OneToOne` de `Membre.user`, agence active en session, choix à la connexion ; touche `core.scope` | NOT_STARTED | — |
 | IAM-4 agences, équipes, portefeuilles (périmètre d'accès) | modèles sous `Organisation`, rattachement des fiches | NOT_STARTED | — |
 | IAM-5 contexte (ABAC) | décision selon agence, portefeuille, bien, sensibilité, état de la mission, action | NOT_STARTED | — |
-| IAM-6 sessions et révocation | liste et fermeture des sessions, révocation immédiate à la désactivation | NOT_STARTED | — |
+| IAM-6 sessions et révocation | modèle `SessionUtilisateur` (migration `core.0009`, aucune donnée existante touchée ; ni IP ni navigateur conservés), enregistrée à la connexion, oubliée à la déconnexion ; page « Mes sessions » (fermer une, fermer toutes les autres) ; désactivation d'un membre = **fermeture immédiate** de toutes ses sessions. Les sessions ouvertes AVANT cette migration ne sont pas listées (elles expirent normalement) | **TESTED** | `tests/test_sessions_utilisateur.py` (10) ; la clé de session n'est jamais affichée ; le balayage inter-comptes exclut ce modèle (écrit par chaque connexion) |
 | IAM-7 API sécurisées | premier consommateur seulement (ADR-0002), même `peut` côté serveur | NOT_STARTED | — |
 | IAM-8 matrice inter-tenant complète, diagrammes | tests d'accès entre agences sur toutes les routes, diagrammes dans `docs/architecture/` | NOT_STARTED | — |
 
