@@ -52,8 +52,8 @@ TYPE_DE_BAIL = Referentiel(TYPE_BAIL, TypeBailForm, "types_bail", "type de bail"
                            "modifier_type_bail", "supprimer_type_bail", "Un type de bail de votre agence porte déjà cette désignation.")
 
 
-def fiches_citant(element):
-    """Nombre de relations (modèles) qui citent encore cet élément. Vérifié AVANT de supprimer : certaines relations sont en CASCADE (prêts, états des lieux),
+def types_de_fiches_citant(element):
+    """Libellés des types de fiches qui citent encore cet élément. Vérifié AVANT de supprimer : certaines relations sont en CASCADE (prêts, états des lieux),
     donc supprimer un bien emporterait des fiches ; on ne s'en remet pas à PROTECT."""
     return [relation.related_model._meta.verbose_name_plural
             for relation in element._meta.related_objects
@@ -93,7 +93,7 @@ def _suppression(ref):
         nav_actif = ref.nav
 
         def extra_details(self, objet):
-            citations = fiches_citant(objet)
+            citations = types_de_fiches_citant(objet)
             return [("Cité par (suppression impossible)", ", ".join(map(str, citations)))] if citations else []
 
         def get_model(self, request, pk):
@@ -106,7 +106,7 @@ def _suppression(ref):
             with transaction.atomic():
                 element = self.get_model(request, pk)
                 ref.modele.objects.select_for_update().filter(pk=element.pk).first()       # verrou de ligne : une fiche créée entre le contrôle et la suppression attend
-                citations = fiches_citant(element)
+                citations = types_de_fiches_citant(element)
                 if citations:
                     messages.error(request, f"Suppression impossible : {ref.article} est cité par : {', '.join(map(str, citations))}.")
                     return redirect(ref.liste)
