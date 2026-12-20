@@ -5,6 +5,7 @@ niveau, et l'absence d'alerte n'est jamais une garantie.
 """
 import datetime
 import logging
+from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -34,6 +35,19 @@ def aujourd_hui():
     return datetime.date.today()
 
 
+def _sans_panne(vue):
+    """Une base indisponible donne un 503 lisible (jamais une trace), l'erreur est journalisée côté serveur."""
+    @wraps(vue)
+    def enveloppe(request, *args, **kwargs):
+        try:
+            return vue(request, *args, **kwargs)
+        except DatabaseError:
+            logger.exception("maintenance : base de données indisponible")
+            return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
+    return enveloppe
+
+
+@_sans_panne
 @lecture_seule
 def tableau(request):
     evaluation = evaluer(request.user, aujourd_hui())
@@ -55,15 +69,12 @@ def _ecriture_requise(vue):
     def enveloppe(request, *args, **kwargs):
         if not peut(request.user, DONNEES_ECRIRE):
             return forbidden(request, "Votre rôle ne permet pas de créer ou de clore une tâche.")
-        try:
-            return vue(request, *args, **kwargs)
-        except DatabaseError:
-            logger.exception("maintenance : base de données indisponible")
-            return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
+        return vue(request, *args, **kwargs)
     enveloppe.__name__ = vue.__name__
     return enveloppe
 
 
+@_sans_panne
 @_ecriture_requise
 def creer_tache(request):
     try:
@@ -74,6 +85,7 @@ def creer_tache(request):
     return redirect("maintenance_tableau")
 
 
+@_sans_panne
 @_ecriture_requise
 def acquitter_tache(request, pk):
     tache = get_object_or_404(taches_de_maintenance(request.user), pk=pk)

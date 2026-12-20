@@ -178,3 +178,12 @@ class PanneDeBaseTests(Base):
             reponse = self.client.post(reverse("maintenance_creer_tache"), self.donnees())
         self.assertEqual((reponse.status_code, reponse["Retry-After"]), (503, "30"))
         self.assertNotIn("hors service", reponse.content.decode())
+
+    def test_the_dashboard_also_degrades_to_a_503(self):
+        from django.db import DatabaseError
+
+        self.client.force_login(self.moi)
+        with mock.patch("core.views_maintenance.evaluer", side_effect=DatabaseError("hors service")):
+            reponse = self.client.get(reverse("maintenance_tableau"))
+        self.assertEqual(reponse.status_code, 503)
+        self.assertNotIn("hors service", reponse.content.decode())
