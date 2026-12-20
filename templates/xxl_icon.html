@@ -1,0 +1,8 @@
+{% load static %}{% comment %}Icône XXL-Lockimmo. Paramètres : icon (id du catalogue), size (24 par défaut), variant (clair, sombre, mono), label (nom accessible : seulement pour une icône SEULE ; adjacente à un texte, ne pas le passer : elle reste décorative).{% endcomment %}
+{% if variant == "mono" %}
+<svg width="{{ size|default:24 }}" height="{{ size|default:24 }}" viewBox="0 0 24 24" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %} focusable="false"><use href="{% static 'xxl-icons/sprite.svg' %}#xxl-{{ icon }}"></use></svg>
+{% else %}
+{% with mode=variant|default:"clair" %}
+<img src="{% static 'xxl-icons/'|add:mode|add:'/'|add:icon|add:'.svg' %}" width="{{ size|default:24 }}" height="{{ size|default:24 }}" alt="{{ label }}"{% if not label %} aria-hidden="true"{% endif %}>
+{% endwith %}
+{% endif %}
