@@ -8,8 +8,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import DatabaseError
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -28,25 +27,15 @@ from core.http import forbidden
 from core.machine import TransitionRefusee
 from core.models import Tache
 from core.pagination import paginer
-from core.pannes import MESSAGE_INDISPONIBLE
+from core.pannes import sans_panne_de_base
 from core.services import organisation_de
 
 logger = logging.getLogger(__name__)
+sans_panne = sans_panne_de_base(logger)
 LOGIN = "accounts_login"
 DECISIONS = {"valider": taches.valider, "refuser": taches.refuser, "acquitter": taches.acquitter, "annuler": taches.annuler,
              "rouvrir": taches.rouvrir, "reprendre": taches.reprendre}
 LIBELLES_NIVEAUX = dict(Tache._meta.get_field("niveau").choices)
-
-
-def _sans_panne(vue):
-    @wraps(vue)
-    def enveloppe(request, *args, **kwargs):
-        try:
-            return vue(request, *args, **kwargs)
-        except DatabaseError:
-            logger.exception("tâches : base de données indisponible")
-            return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
-    return enveloppe
 
 
 def _lecture(vue):
@@ -56,7 +45,7 @@ def _lecture(vue):
         if not peut(request.user, DONNEES_LIRE):
             return forbidden(request, "Vous n'avez pas accès aux données d'une agence.")
         return vue(request, *args, **kwargs)
-    return _sans_panne(enveloppe)
+    return sans_panne(enveloppe)
 
 
 @_lecture

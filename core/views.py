@@ -2,10 +2,10 @@
 import logging
 from smtplib import SMTPException
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.conf import settings
 from django.db import DatabaseError
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,13 +18,21 @@ from audit.services import record
 from core import invitations, members, roles_agence
 from core.forms import AcceptationForm, InvitationForm, RoleForm
 from core.http import forbidden
-from core.pannes import MESSAGE_INDISPONIBLE
-from core.politiques import InvitationRefuseeError
-from core.models import Invitation, Membre, Permission, Role, RoleDefini, VALIDITE_INVITATION
+from core.models import (
+    VALIDITE_INVITATION,
+    Invitation,
+    Membre,
+    Permission,
+    Role,
+    RoleDefini,
+)
+from core.pannes import MESSAGE_INDISPONIBLE, sans_panne_de_base
 from core.permissions import gerant_requis
+from core.politiques import InvitationRefuseeError
 from core.services import organisation_de
 
 logger = logging.getLogger(__name__)
+sans_panne = sans_panne_de_base(logger)
 
 
 def _page_equipe(request, form, status=200, erreur=None):
@@ -205,6 +213,7 @@ def document_juridique(request, type):
 
 
 
+@sans_panne
 @gerant_requis
 @require_http_methods(["GET", "POST"])
 def equipe_roles(request):
@@ -223,6 +232,7 @@ def equipe_roles(request):
         "delegables": Permission.objects.filter(code__in=roles_agence.PERMISSIONS_DELEGABLES).order_by("code")})
 
 
+@sans_panne
 @gerant_requis
 @require_POST
 def equipe_supprimer_role(request, pk):
@@ -236,6 +246,7 @@ def equipe_supprimer_role(request, pk):
     return redirect("equipe_roles")
 
 
+@sans_panne
 @gerant_requis
 @require_POST
 def equipe_attribuer_role(request, pk):

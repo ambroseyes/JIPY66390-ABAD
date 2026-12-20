@@ -1,4 +1,6 @@
 """Mes sessions (IAM-6) : voir où mon compte est connecté, fermer un appareil ou tous les autres. Jamais celles d'autrui (404)."""
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -6,10 +8,13 @@ from django.views.decorators.http import require_GET, require_POST
 
 from core import sessions
 from core.models import SessionUtilisateur
+from core.pannes import sans_panne_de_base
 
 LOGIN = "accounts_login"
+sans_panne = sans_panne_de_base(logging.getLogger(__name__))
 
 
+@sans_panne
 @login_required(login_url=LOGIN)
 @require_GET
 def liste(request):
@@ -18,6 +23,7 @@ def liste(request):
         "sessions": [{"pk": s.pk, "cree_le": s.cree_le, "actuelle": s.session_key == courante} for s in sessions.lister(request.user)]})
 
 
+@sans_panne
 @login_required(login_url=LOGIN)
 @require_POST
 def fermer(request, pk):
@@ -27,6 +33,7 @@ def fermer(request, pk):
     return redirect("sessions_liste")
 
 
+@sans_panne
 @login_required(login_url=LOGIN)
 @require_POST
 def fermer_autres(request):

@@ -8,6 +8,7 @@ import functools
 import logging
 
 from django.db import DatabaseError, IntegrityError
+from django.http import HttpResponse
 
 MESSAGE_INDISPONIBLE = "Le service est momentanément indisponible : réessayez dans un instant. Rien n'a été modifié."
 
@@ -24,5 +25,19 @@ def traduire_panne_de_base(erreur_metier: type[Exception], journal: logging.Logg
             except DatabaseError as panne:
                 journal.exception("%s : base de données indisponible", fonction.__qualname__)
                 raise erreur_metier(MESSAGE_INDISPONIBLE) from panne
+        return enveloppe
+    return decorateur
+
+
+def sans_panne_de_base(journal: logging.Logger):
+    """Décorateur de VUE : une base indisponible donne un 503 lisible avec `Retry-After`, journalisé avec son détail, jamais montré avec lui."""
+    def decorateur(vue):
+        @functools.wraps(vue)
+        def enveloppe(request, *args, **kwargs):
+            try:
+                return vue(request, *args, **kwargs)
+            except DatabaseError:
+                journal.exception("%s : base de données indisponible", vue.__qualname__)
+                return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
         return enveloppe
     return decorateur

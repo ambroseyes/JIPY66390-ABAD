@@ -5,12 +5,10 @@ niveau, et l'absence d'alerte n'est jamais une garantie.
 """
 import datetime
 import logging
-from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import DatabaseError
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -22,10 +20,11 @@ from core.machine import TransitionRefusee
 from core.maintenance import ATTENTION, ELEVE, INFORMATION, evaluer
 from core.maintenance_taches import proposer_depuis_alerte, taches_de_maintenance
 from core.pagination import LIGNES_PAR_PAGE, paginer
-from core.pannes import MESSAGE_INDISPONIBLE
+from core.pannes import sans_panne_de_base
 from core.views_graphe import lecture_seule
 
 logger = logging.getLogger(__name__)
+sans_panne = sans_panne_de_base(logger)
 LIBELLES_NIVEAUX = ((ELEVE, "Élevé"), (ATTENTION, "Attention"), (INFORMATION, "Information"))
 TACHES_AFFICHEES = 20
 NIVEAUX = frozenset(niveau for niveau, _ in LIBELLES_NIVEAUX)
@@ -35,19 +34,7 @@ def aujourd_hui():
     return datetime.date.today()
 
 
-def _sans_panne(vue):
-    """Une base indisponible donne un 503 lisible (jamais une trace), l'erreur est journalisée côté serveur."""
-    @wraps(vue)
-    def enveloppe(request, *args, **kwargs):
-        try:
-            return vue(request, *args, **kwargs)
-        except DatabaseError:
-            logger.exception("maintenance : base de données indisponible")
-            return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
-    return enveloppe
-
-
-@_sans_panne
+@sans_panne
 @lecture_seule
 def tableau(request):
     evaluation = evaluer(request.user, aujourd_hui())
@@ -74,7 +61,7 @@ def _ecriture_requise(vue):
     return enveloppe
 
 
-@_sans_panne
+@sans_panne
 @_ecriture_requise
 def creer_tache(request):
     try:
@@ -85,7 +72,7 @@ def creer_tache(request):
     return redirect("maintenance_tableau")
 
 
-@_sans_panne
+@sans_panne
 @_ecriture_requise
 def acquitter_tache(request, pk):
     tache = get_object_or_404(taches_de_maintenance(request.user), pk=pk)

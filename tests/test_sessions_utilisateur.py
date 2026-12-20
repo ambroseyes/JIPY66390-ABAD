@@ -105,3 +105,21 @@ class RevocationTests(Base):
         autre = self.connecter(self.etranger)
         self.assertEqual(sessions.fermer_toutes(self.collab), 1)
         self.assertEqual(autre.get(reverse("accounts_mon_compte")).status_code, 200)
+
+
+class PanneDeBaseTests(Base):
+    def test_a_database_outage_gives_a_503_on_every_session_page(self):
+        from unittest import mock
+
+        from django.db import DatabaseError
+
+        client = self.connecter(self.collab)
+        cible = SessionUtilisateur.objects.get(user=self.collab)
+        with mock.patch("core.views_sessions.sessions.lister", side_effect=DatabaseError("hors service")):
+            self.assertEqual(client.get(reverse("sessions_liste")).status_code, 503)
+        with mock.patch("core.views_sessions.sessions.fermer", side_effect=DatabaseError("hors service")):
+            reponse = client.post(reverse("sessions_fermer", args=[cible.pk]))
+        self.assertEqual((reponse.status_code, reponse["Retry-After"]), (503, "30"))
+        self.assertNotIn("hors service", reponse.content.decode())
+        with mock.patch("core.views_sessions.sessions.fermer_toutes", side_effect=DatabaseError("hors service")):
+            self.assertEqual(client.post(reverse("sessions_fermer_autres")).status_code, 503)

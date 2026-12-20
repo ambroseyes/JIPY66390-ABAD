@@ -167,3 +167,20 @@ class VuesTests(Base):
         role_b = roles_agence.creer(self.etranger, "Chez B", (DONNEES_LIRE,))
         self.assertEqual(self.client.post(reverse("equipe_supprimer_role", args=[role_b.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("equipe_attribuer_role", args=[self.membre(self.etranger).pk]), {}).status_code, 404)
+
+
+class PanneDeBaseTests(Base):
+    def test_a_database_outage_gives_a_503_on_the_role_pages(self):
+        from unittest import mock
+
+        from django.db import DatabaseError
+
+        role = self.role()
+        self.client.force_login(self.gerant)
+        for cible, appel in (("core.views.roles_agence.creer", lambda: self.client.post(reverse("equipe_roles"), {"nom": "X", "permissions": [DONNEES_LIRE]})),
+                             ("core.views.roles_agence.supprimer", lambda: self.client.post(reverse("equipe_supprimer_role", args=[role.pk]))),
+                             ("core.views.roles_agence.attribuer", lambda: self.client.post(reverse("equipe_attribuer_role", args=[self.membre(self.collab).pk]), {}))):
+            with self.subTest(cible=cible), mock.patch(cible, side_effect=DatabaseError("hors service")):
+                reponse = appel()
+                self.assertEqual(reponse.status_code, 503)
+                self.assertNotIn("hors service", reponse.content.decode())
