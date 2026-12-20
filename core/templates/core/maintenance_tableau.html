@@ -19,6 +19,7 @@
   <p><small>{{ alerte.confiance }} {{ alerte.limites }}</small></p>
 </article>
 {% endfor %}
+{% include "pagination.html" %}
 {% elif total %}
 <div class="carte"><p>Aucune alerte à ce niveau.</p></div>
 {% else %}

@@ -115,3 +115,30 @@ class NavigationTests(Base):
     def test_the_menu_leads_to_the_page_and_marks_it_active(self):
         reponse = self.voir(self.moi)
         self.assertContains(reponse, reverse(URL))
+
+
+class PaginationTests(Base):
+    def setUp(self):
+        super().setUp()
+        for rang in range(3):
+            bien = make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation=f"Résidence {rang}")
+            self.fuites(bien)
+
+    def test_alerts_are_paginated_and_the_counters_still_count_all_of_them(self):
+        with mock.patch("core.views_maintenance.LIGNES_PAR_PAGE", 2):
+            premiere = self.voir(self.moi)
+            seconde = self.voir(self.moi, page="2")
+        self.assertContains(premiere, "Page 1 sur 2")
+        self.assertContains(premiere, "Tous (3)")
+        self.assertContains(seconde, "Page 2 sur 2")
+        self.assertEqual(premiere.content.decode().count("<article"), 2)
+        self.assertEqual(seconde.content.decode().count("<article"), 1)
+
+    def test_an_unreadable_page_number_is_not_an_error(self):
+        for valeur in ("abc", "0", "-3", "999"):
+            with self.subTest(page=valeur):
+                self.assertEqual(self.voir(self.moi, page=valeur).status_code, 200)
+
+    def test_the_level_filter_survives_the_page_links(self):
+        with mock.patch("core.views_maintenance.LIGNES_PAR_PAGE", 2):
+            self.assertContains(self.voir(self.moi, niveau="attention"), "niveau=attention&amp;page=2")

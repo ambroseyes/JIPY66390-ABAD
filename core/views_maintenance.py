@@ -8,6 +8,7 @@ import datetime
 from django.shortcuts import render
 
 from core.maintenance import ATTENTION, ELEVE, INFORMATION, evaluer
+from core.pagination import LIGNES_PAR_PAGE, paginer
 from core.views_graphe import lecture_seule
 
 LIBELLES_NIVEAUX = ((ELEVE, "Élevé"), (ATTENTION, "Attention"), (INFORMATION, "Information"))
@@ -24,8 +25,9 @@ def tableau(request):
     niveau = request.GET.get("niveau", "")
     niveau = niveau if niveau in NIVEAUX else ""
     alertes = [alerte for alerte in evaluation.alertes if not niveau or alerte.niveau == niveau]
+    page = paginer(request, alertes, LIGNES_PAR_PAGE)
     compte = {code: sum(1 for alerte in evaluation.alertes if alerte.niveau == code) for code in NIVEAUX}
     return render(request, "core/maintenance_tableau.html", {
-        "nav_actif": "maintenance", "alertes": alertes, "niveau": niveau, "total": len(evaluation.alertes),
+        "nav_actif": "maintenance", "page": page, "alertes": page.object_list, "niveau": niveau, "total": len(evaluation.alertes),
         "niveaux": tuple((code, libelle, compte[code]) for code, libelle in LIBELLES_NIVEAUX),
         "insuffisants": evaluation.insuffisants, "non_evaluables": evaluation.non_evaluables})
