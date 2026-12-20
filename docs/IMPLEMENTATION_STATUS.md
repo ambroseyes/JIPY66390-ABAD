@@ -1144,7 +1144,8 @@ D2 est **levée par étapes** (réponse du responsable, 2026-12-01) : on passe d
 | Incrément | Contenu | Statut | Preuve |
 |---|---|---|---|
 | MAINT-1 moteur de détection | `core/maintenance.py` : règles (incidents répétitifs, travaux récurrents, retards), statistique de Tukey refusée sous 12 observations, hypothèse de budget annuel refusée sous 3 années, niveau ordinal sans score chiffré, explicabilité complète de chaque alerte, liste de ce qui n'est pas évaluable. Aucune migration. `docs/architecture/12_MAINTENANCE_PREDICTIVE.md` | **TESTED** (moteur seulement) | 29 tests ; **20 sabotages tous attrapés** (2 survivants au premier passage : tests ajoutés) ; `sh scripts/ci.sh` : 1 879 tests OK, 97 % |
-| MAINT-2 | tableau de bord, alerte -> tâche (AUTO-1) avec clôture vérifiée par recalcul, historique des alertes, API | NOT_STARTED | — |
+| MAINT-2a | tableau de bord en lecture seule (`core/views_maintenance.py`, route `maintenance_tableau`, entrée « Maintenance » du groupe Analyse) : alertes triées, filtre par niveau, calculs refusés, non-évaluable ; aucune règle dans la vue, aucune migration | **TESTED** | `tests/test_maintenance_tableau.py` (13) ; suite complète : 2 échecs **déjà présents avant** (`test_abonnements` suspendu/annulé, `test_graphe_vues` baux à échéance : probablement liés à la date du jour, non traités) |
+| MAINT-2b | alerte -> tâche (AUTO-1) avec clôture vérifiée par recalcul, historique des alertes, API | NOT_STARTED | — |
 
 **Limites de MAINT-1** : pas d'interface ni d'API ; alertes calculées à la demande, non conservées ; seuils en constantes ; équipements, garanties, factures, inspections, âge, budgets inexistants ou inutilisables ; aucun modèle prédictif ; aucune donnée réelle n'existe, donc rien n'a été évalué sur de vraies données.
 

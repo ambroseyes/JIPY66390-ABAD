@@ -1,0 +1,33 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Maintenance{% endblock %}
+{% block fil %}{% fil_ariane etape1="Analyse" url1="graphe_recherche" %}Maintenance{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Maintenance</h1>
+<p>Chaque alerte vient d'une règle ou d'une statistique lue dans les fiches de votre agence, avec sa méthode, ses limites et l'action recommandée. Aucun score n'est calculé et aucune panne n'est prédite : les seuils sont des hypothèses à valider.</p>
+<nav aria-label="Filtrer par niveau"><ul class="liste-inline">
+  <li>{% if not niveau %}<strong>Tous ({{ total }})</strong>{% else %}<a href="{% url 'maintenance_tableau' %}">Tous ({{ total }})</a>{% endif %}</li>
+  {% for code, libelle, nombre in niveaux %}<li>{% if niveau == code %}<strong>{{ libelle }} ({{ nombre }})</strong>{% else %}<a href="{% url 'maintenance_tableau' %}?niveau={{ code }}">{{ libelle }} ({{ nombre }})</a>{% endif %}</li>{% endfor %}
+</ul></nav>
+{% if alertes %}
+{% for alerte in alertes %}
+<article class="carte" aria-labelledby="alerte-{{ forloop.counter }}">
+  <h2 id="alerte-{{ forloop.counter }}">{{ alerte.titre }}</h2>
+  <p><strong>Niveau :</strong> {{ alerte.niveau }}{% if alerte.bien %} · <strong>Bien :</strong> <a href="{% url 'graphe_bien' alerte.bien.pk %}">{{ alerte.bien.designation }}</a>{% endif %}</p>
+  <ul>{% for facteur in alerte.facteurs %}<li>{{ facteur }}</li>{% endfor %}</ul>
+  <p><strong>Action recommandée :</strong> {{ alerte.action }}</p>
+  <p><small>{{ alerte.confiance }} {{ alerte.limites }}</small></p>
+</article>
+{% endfor %}
+{% elif total %}
+<div class="carte"><p>Aucune alerte à ce niveau.</p></div>
+{% else %}
+<div class="carte"><p><strong>Aucune alerte</strong> détectée dans les fiches de votre agence. Ce n'est pas une garantie : seules les fiches saisies dans la plateforme sont vues.</p></div>
+{% endif %}
+{% if insuffisants %}
+<h2>Calculs refusés faute de données</h2>
+<ul>{% for manque in insuffisants %}<li><strong>{{ manque.sujet }}</strong> : {{ manque.message }} ({{ manque.observe }} observé, {{ manque.requis }} requis)</li>{% endfor %}</ul>
+{% endif %}
+<h2>Non évaluable</h2>
+<dl>{% for sujet, raison in non_evaluables %}<dt>{{ sujet }}</dt><dd>{{ raison }}</dd>{% endfor %}</dl>
+{% endblock %}
