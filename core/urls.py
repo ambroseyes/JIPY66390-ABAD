@@ -21,5 +21,7 @@ urlpatterns = [
     path("XXL-IMMO/graphe/qualite/", views_graphe.qualite, name="graphe_qualite"),
     path("XXL-IMMO/graphe/contexte/", views_graphe.contexte, name="graphe_contexte"),
     path("XXL-IMMO/maintenance/", views_maintenance.tableau, name="maintenance_tableau"),
+    path("XXL-IMMO/maintenance/taches/creer/", views_maintenance.creer_tache, name="maintenance_creer_tache"),
+    path("XXL-IMMO/maintenance/taches/<uuid:pk>/acquitter/", views_maintenance.acquitter_tache, name="maintenance_acquitter_tache"),
     path("invitation/<str:jeton>/", views.equipe_accepter_invitation, name="equipe_accepter_invitation"),
 ]

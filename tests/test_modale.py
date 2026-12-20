@@ -1,8 +1,10 @@
 """UI-2 : fenêtre de confirmation (modale) en amélioration progressive. Sans JavaScript, le formulaire part comme avant (le serveur reste seul juge) ;
 avec JavaScript, un `<dialog>` natif demande confirmation (focus piégé, Échap, retour du focus fournis par le navigateur).
 """
+import shutil
 import subprocess
 from pathlib import Path
+from unittest import skipUnless
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -50,8 +52,9 @@ class EquipeTests(TestCase):
 
 
 class ScriptTests(TestCase):
+    @skipUnless(shutil.which("node"), "node absent : la syntaxe JavaScript n'est pas vérifiée")
     def test_the_script_is_valid_javascript(self):
-        resultat = subprocess.run(["node", "--check", str(JS)], capture_output=True, text=True)
+        resultat = subprocess.run(["node", "--check", str(JS)], check=False, capture_output=True, text=True)
         self.assertEqual(resultat.returncode, 0, resultat.stderr)
 
     def test_it_uses_a_native_dialog_and_never_injects_html(self):

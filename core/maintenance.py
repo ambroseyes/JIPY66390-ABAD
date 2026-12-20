@@ -16,11 +16,17 @@ import statistics
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.db.models import Q
 
 from core.graphe import _est_connecte
 from core.scope import utilisateurs_du_perimetre
-from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_INTERVENTION, FICHE_ORDRE_SERVICE, FICHE_SINISTRE
+from md_travaux.models import (
+    FICHE_DOSSIER_TRAVAUX,
+    FICHE_INTERVENTION,
+    FICHE_ORDRE_SERVICE,
+    FICHE_SINISTRE,
+)
 
 INFORMATION, ATTENTION, ELEVE = "information", "attention", "eleve"
 REGLE, STATISTIQUE, HYPOTHESE = "regle", "statistique", "hypothese"
@@ -243,6 +249,13 @@ def evaluer(user, aujourd_hui) -> Evaluation:
     return _evaluer(utilisateurs_du_perimetre(user), aujourd_hui)
 
 
+def evaluer_organisation(organisation, aujourd_hui) -> Evaluation:
+    """Alertes d'une agence, sans utilisateur courant : sert à vérifier la clôture d'une tâche (recalcul). Rien si l'agence est absente."""
+    if organisation is None:
+        return Evaluation((), (), NON_EVALUABLE)
+    return _evaluer(get_user_model().objects.filter(membre__organisation=organisation), aujourd_hui)
+
+
 def niveau_par_bien(alertes) -> dict:
     """Niveau ordinal le plus élevé par bien. Un bien sans alerte n'a AUCUN niveau : l'absence d'alerte n'est pas une garantie."""
     niveaux = {}
@@ -261,7 +274,7 @@ def prevision_budget(user, bien, aujourd_hui):
                                                               date_creation__year__lt=aujourd_hui.year)
     totaux, nombre = {}, 0
     for ordre in ordres:
-        totaux[ordre.date_creation.year] = totaux.get(ordre.date_creation.year, Decimal("0")) + ordre.montant_os
+        totaux[ordre.date_creation.year] = totaux.get(ordre.date_creation.year, Decimal(0)) + ordre.montant_os
         nombre += 1
     if len(totaux) < MINIMUM_ANNEES or nombre < MINIMUM_ORDRES_PREVISION:
         return Insuffisant("budget annuel", len(totaux), MINIMUM_ANNEES,
@@ -269,6 +282,6 @@ def prevision_budget(user, bien, aujourd_hui):
                            f"{MINIMUM_ANNEES} années et {MINIMUM_ORDRES_PREVISION} ordres requis. Aucune prévision n'est faite.")
     valeurs = list(totaux.values())
     return PrevisionBudget(
-        bien=bien, moyenne=(sum(valeurs, Decimal("0")) / len(valeurs)).quantize(CENTIMES), minimum=min(valeurs).quantize(CENTIMES),
+        bien=bien, moyenne=(sum(valeurs, Decimal(0)) / len(valeurs)).quantize(CENTIMES), minimum=min(valeurs).quantize(CENTIMES),
         maximum=max(valeurs).quantize(CENTIMES), annees=tuple(sorted(totaux)), nombre=nombre, methode=HYPOTHESE,
         texte="Hypothèse : les dépenses annuelles futures ressemblent à la moyenne des années observées ; ce n'est pas une prédiction statistique.")

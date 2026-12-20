@@ -17,6 +17,10 @@
   <ul>{% for facteur in alerte.facteurs %}<li>{{ facteur }}</li>{% endfor %}</ul>
   <p><strong>Action recommandée :</strong> {{ alerte.action }}</p>
   <p><small>{{ alerte.confiance }} {{ alerte.limites }}</small></p>
+  {% if peut_ecrire %}<form method="post" action="{% url 'maintenance_creer_tache' %}" class="actions">{% csrf_token %}
+    <input type="hidden" name="code" value="{{ alerte.code }}"><input type="hidden" name="cle" value="{{ alerte.cle }}">
+    <button class="bouton bouton--secondaire" type="submit" aria-label="Créer une tâche pour l'alerte : {{ alerte.titre }}">Créer une tâche</button>
+  </form>{% endif %}
 </article>
 {% endfor %}
 {% include "pagination.html" %}
@@ -29,6 +33,14 @@
 <h2>Calculs refusés faute de données</h2>
 <ul>{% for manque in insuffisants %}<li><strong>{{ manque.sujet }}</strong> : {{ manque.message }} ({{ manque.observe }} observé, {{ manque.requis }} requis)</li>{% endfor %}</ul>
 {% endif %}
+<h2>Tâches de maintenance</h2>
+<p>Historique de ce qui a été fait des alertes. Une tâche ne se clôt que si l'alerte n'existe plus après un nouveau calcul.</p>
+{% if taches %}
+<ul>{% for tache in taches %}
+  <li>{{ tache.titre }} — {{ tache.statut }} ({{ tache.cree_le|date:"d/m/Y" }})
+    {% if peut_ecrire and tache.statut == "proposee" or peut_ecrire and tache.statut == "escaladee" %}<form method="post" action="{% url 'maintenance_acquitter_tache' tache.pk %}" class="en-ligne">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Clore la tâche : {{ tache.titre }}">Marquer comme traitée</button></form>{% endif %}</li>{% endfor %}
+</ul>
+{% else %}<p>Aucune tâche de maintenance.</p>{% endif %}
 <h2>Non évaluable</h2>
 <dl>{% for sujet, raison in non_evaluables %}<dt>{{ sujet }}</dt><dd>{{ raison }}</dd>{% endfor %}</dl>
 {% endblock %}
