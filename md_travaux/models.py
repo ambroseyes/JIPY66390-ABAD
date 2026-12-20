@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.contrib.auth.models import User
 
 
@@ -521,12 +522,12 @@ class FICHE_PHOTO(models.Model):  # noqa: N801 - nom historique de modèle : tab
 
 
 
-class FICHE_TYPE_TRAVAUX(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
-    designation = models.CharField(
-        "Nom de la catégorie", 
-        max_length=250,
-        unique=True
-    )
+class FICHE_TYPE_TRAVAUX(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+    """Type de travaux : référentiel PROPRE À UNE AGENCE (D-IAM-8). L'unicité n'est plus mondiale : un même nom existe dans deux agences."""
+    designation = models.CharField("Nom de la catégorie", max_length=250)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("designation"), "organisation", name="type_travaux_designation_unique_par_agence")]
 
     def __str__(self) -> str:
         return f"{self.id}-{self.designation}"

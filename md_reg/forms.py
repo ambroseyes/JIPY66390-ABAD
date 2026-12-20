@@ -1,10 +1,12 @@
 """Formulaires du registre des mandats et des propriétaires."""
 from core.concurrence import ControleDeConcurrence
 from django import forms
+from django.db.models import Q
 from core.lecture_valeurs import lire_montant_positif_ou_nul, lire_taux
 from core.scope import fiches_de_l_agence
+from core.services import organisation_de
 
-from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_locative.models import FICHE_PROPRIETAIRE_locat, TYPE_BAIL
 from md_reg.models import FICHE_AUTRE_INFOS, FICHE_PROJET_MANDAT
 
 
@@ -128,7 +130,11 @@ class AutreInfosForm(forms.ModelForm):
             "mandataire_rech_loc": forms.CheckboxInput(),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["type_bail"].empty_label = "Non précisé"
+        # B : seulement les types de bail de l'agence ; sans compte connecté, aucun choix.
+        organisation = organisation_de(user) if user is not None else None
+        types = TYPE_BAIL.objects.filter(Q(organisation=organisation) | Q(pk=self.instance.type_bail_id)) if organisation is not None else TYPE_BAIL.objects.none()
+        self.fields["type_bail"].queryset = types      # la valeur déjà enregistrée reste proposée (type resté sans agence par la reprise)
         appliquer_les_styles(self)

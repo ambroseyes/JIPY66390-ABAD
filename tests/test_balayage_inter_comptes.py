@@ -45,12 +45,12 @@ APPLICATIONS_EXCLUES = {"audit", "sessions", "admin", "contenttypes", "auth", "s
 # Modèles écartés du balayage : une connexion (`force_login` compris) y écrit par construction, sans rapport avec un identifiant d'adresse.
 # L'isolation des sessions a ses propres tests (tests/test_sessions_utilisateur.py : une session d'autrui est un 404).
 MODELES_EXCLUS = {"core.SessionUtilisateur"}
-# IAM-8 (décision A, 2026-12-20) : ces formulaires listent des RÉFÉRENTIELS PARTAGÉS (biens, types de bail, modules) tenus par l'administration ; l'application
-# n'a aucun écran pour en créer, donc aucune agence n'en est propriétaire. Seul le nom s'affiche ; les fiches restent isolées. Liste ACCEPTÉE et fermée :
+# IAM-8 : le formulaire d'opération comptable liste les MODULES (accounts.Module) : le catalogue payant de la PLATEFORME (nom, prix, activation), commun à toutes les agences
+# par construction, donc pas une donnée d'agence. Seul le nom s'affiche. Décision D-IAM-8 (2026-12-21) : exposition ACCEPTÉE et bornée par cette liste. Les biens, types de bail,
+# types de travaux et lieux, eux, sont par agence (B puis D-IAM-8) : leurs pages ont été retirées d'ici. Seul le nom s'affiche ; les fiches restent isolées. Liste ACCEPTÉE et fermée :
 # une page de plus fait échouer le test (nouvelle exposition à examiner) ; une page corrigée aussi (la retirer d'ici). Voir docs/DETTES_TECHNIQUES.md D-IAM-8.
 EXPOSITIONS_CONNUES = frozenset({
-    "XXL-IMMO/md_reg/mandat/ajouter", "XXL-IMMO/md_reg/projet-mandat/ajouter", "XXL-IMMO/md_cptable/od-comptable/ajouter",
-    "XXL-IMMO/md_travaux/dossiers-travaux/ajouter", "XXL-IMMO/md_travaux/demandes-devis/ajouter"})
+    "XXL-IMMO/md_cptable/od-comptable/ajouter"})
 # Inscriptions fermées volontairement (503) tant qu'aucune version des conditions n'est publiée (LEG-10) : ce n'est pas une panne.
 INSCRIPTIONS_FERMEES = frozenset({"creation-comptes/", "creer-comptes/particulier", "creer-comptes/pro", "creer-comptes/entreprise"})
 MARQUEUR = re.compile(r"marqueur\d+|u\d+@x\.fr")

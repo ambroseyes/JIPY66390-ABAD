@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.db import models
+from django.db.models.functions import Lower
 from django.contrib.auth.models import User
 
 from core.immuable import ImmuabiliteError, ModeleImmuable
@@ -60,8 +61,12 @@ class FICHE_LOCATAIRE_locat(RattacheAUneAgence):  # noqa: N801 - nom historique 
     def __str__(self):
         return self.name
 
-class FICHE_LOCATION_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_LOCATION_locat(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
+    """Lieu (location) : référentiel PROPRE À UNE AGENCE (D-IAM-8), comme le bien."""
     name = models.CharField("Nom de la location", max_length=200)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("name"), "organisation", name="location_nom_unique_par_agence")]
 
     def __str__(self):
         return self.name
@@ -82,21 +87,26 @@ class FICHE_CONTACT_locat(models.Model):  # noqa: N801 - nom historique : table 
         return self.name
 
 
-class FICHE_BIEN_LOCATIVE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
-    designation = models.CharField("Désignation du bien", 
-        max_length=200)
-    
+class FICHE_BIEN_LOCATIVE_locat(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
+    """Bien : référentiel PROPRE À UNE AGENCE (B). Sans auteur : l'agence est posée par la vue ; vide = reprise ambiguë, invisible."""
+    designation = models.CharField("Désignation du bien", max_length=200)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("designation"), "organisation", name="bien_designation_unique_par_agence")]
 
     def __str__(self):
         return self.designation
 
 
-class TYPE_BAIL(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
-    designation = models.CharField("Désignation", 
-        max_length=50)
+class TYPE_BAIL(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
+    """Type de bail : référentiel PROPRE À UNE AGENCE (B), comme le bien."""
+    designation = models.CharField("Désignation", max_length=50)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("designation"), "organisation", name="type_bail_designation_unique_par_agence")]
 
     def __str__(self):
-        return self.designation 
+        return self.designation
 
 
 class FICHE_IMMEUBLE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent

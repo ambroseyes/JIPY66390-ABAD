@@ -1,0 +1,29 @@
+{% extends "base_app.html" %}
+{% load composants referentiels %}
+{% block titre %}{{ ref.pluriel }}{% endblock %}
+{% block fil %}{% fil_ariane %}{{ ref.pluriel }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{{ ref.pluriel }}</h1>
+{% url ref.ajout as ajout_url %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{{ ajout_url }}">Ajouter : {{ ref.singulier }}</a></div>{% endif %}
+{% if elements %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : {{ ref.pluriel|lower }}">
+  <table class="tableau">
+    <caption class="visuellement-cache">{{ ref.pluriel }} de l'agence</caption>
+    <thead><tr><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for e in elements %}
+      <tr>
+        <th scope="row">{{ e|libelle_du_referentiel:ref.champ }}</th>
+        <td><div class="tableau__actions">
+          <a class="lien-seul" href="{% url ref.modification e.pk %}" aria-label="Modifier : {{ e|libelle_du_referentiel:ref.champ }}">Modifier</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url ref.suppression e.pk %}" aria-label="Supprimer : {{ e|libelle_du_referentiel:ref.champ }}">Supprimer</a>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "pagination.html" with page=elements %}
+{% else %}
+{% include "composants/etat_vide.html" with titre="Aucun élément enregistré pour le moment." conseil="Ajoutez le premier : seule la désignation est demandée." action_url=ajout_url action_libelle="Ajouter" %}
+{% endif %}
+{% endblock %}

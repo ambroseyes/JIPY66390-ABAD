@@ -9,6 +9,8 @@ from django.core.paginator import Page
 from django.db import models
 from django.db.models.query import QuerySet
 
+from core.models import RattacheAUneAgence
+
 _unique = itertools.count(1)
 
 # Modèles dont une contrainte de la base exige une valeur que la fabrique ne peut pas deviner (champs facultatifs mais « l'un des deux »).
@@ -39,6 +41,11 @@ def make(model, owner, _depth=0, **overrides):
             continue
         if field.is_relation and field.related_model is User:
             values[field.name] = owner
+            continue
+        if field.name == "organisation" and issubclass(model, RattacheAUneAgence) and not any(f.name == "user" for f in model._meta.concrete_fields):
+            # Référentiel d'agence sans auteur (bien, type de bail, type de travaux, lieu) : l'agence du propriétaire de la fabrique.
+            adhesion = owner.adhesions.order_by("pk").first()
+            values[field.name] = adhesion.organisation if adhesion else None
             continue
         required = not (field.null or field.blank or field.has_default())
         if not required:

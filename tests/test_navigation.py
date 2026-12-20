@@ -121,8 +121,8 @@ class StructureTests(Base):
         self.assertEqual(courants, ["Location"])
 
     def test_home_and_single_screen_groups_show_no_secondary_bar(self):
+        # L'accueil est toujours sans barre secondaire ; un groupe à un seul écran aussi s'il en existe (il peut ne plus y en avoir : D-IAM-8 a ajouté un écran à « Travaux »).
         seuls = [groupe for groupe in GROUPES if len(groupe.entrees) == 1]
-        self.assertTrue(seuls, "le test ne vérifierait rien")
         for cle in ["accueil", *(groupe.entrees[0].cle for groupe in seuls)]:
             with self.subTest(ecran=cle):
                 _, zones = self.rendre(self.gerant, cle)

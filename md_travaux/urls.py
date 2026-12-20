@@ -1,10 +1,15 @@
 from django.urls import path
 
 
+from md_locative import views_referentiels as ref
 from md_travaux import views
 
 
 urlpatterns = [
+    path("types-travaux/", ref.liste_types_travaux, name="liste_types_travaux"),
+    path("types-travaux/ajouter", ref.add_type_travaux, name="add_type_travaux"),
+    path("types-travaux/<int:pk>/modifier/", ref.modifier_type_travaux, name="modifier_type_travaux"),
+    path("types-travaux/<int:pk>/supprimer/", ref.SupprimerTypeTravaux, name="supprimer_type_travaux"),
     path(
         "", 
         views.index_travaux, 
