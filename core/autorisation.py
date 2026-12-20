@@ -5,14 +5,15 @@ permission inconnue, rôle absent de la base, agence demandée différente de ce
 """
 from django.contrib.auth.models import AbstractBaseUser
 
-from core.models import Membre, RoleDefini
+from core.agence_active import adhesion_active
+from core.models import RoleDefini
 
 
 def peut(user: AbstractBaseUser | None, permission: str, organisation=None) -> bool:
     """Vrai si le rôle de `user` accorde `permission` ; avec `organisation` (instance ou identifiant), seulement dans cette agence."""
     if user is None or not getattr(user, "is_authenticated", False) or not user.is_active or not permission:
         return False
-    membre = Membre.objects.filter(user=user).values_list("organisation_id", "role", "role_agence_id").first()
+    membre = adhesion_active(user).values_list("organisation_id", "role", "role_agence_id").first()
     if membre is None:
         return False
     organisation_id, role, role_agence_id = membre

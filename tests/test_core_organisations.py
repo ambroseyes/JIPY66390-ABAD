@@ -36,11 +36,14 @@ class AutomaticOrganisationTests(TestCase):
 
 
 class OnePerUserTests(TestCase):
-    def test_a_user_cannot_belong_to_two_organisations(self):
+    def test_a_user_can_belong_to_two_organisations_but_only_once_to_each(self):
+        """IAM-3 : l'ancienne règle « une agence par compte » est levée ; il reste une seule adhésion par couple (compte, agence)."""
         user = User.objects.create_user("alice", "alice@agence-a.fr")
         other = Organisation.objects.create(nom="Autre agence")
+        Membre.objects.create(user=user, organisation=other, role=Role.COLLABORATEUR)
+        self.assertEqual(Membre.objects.filter(user=user).count(), 2)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Membre.objects.create(user=user, organisation=other, role=Role.COLLABORATEUR)
+            Membre.objects.create(user=user, organisation=other, role=Role.LECTURE_SEULE)
 
     def test_organisation_de_is_none_for_an_anonymous_user(self):
         from django.contrib.auth.models import AnonymousUser

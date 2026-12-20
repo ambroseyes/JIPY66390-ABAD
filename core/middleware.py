@@ -12,12 +12,15 @@ Ce n'est pas un filtre de périmètre : le périmètre reste explicite dans chaq
 import logging
 
 from django.urls import Resolver404, resolve
+from django.utils.functional import SimpleLazyObject
 
 from audit.models import Action, Resultat
 from audit.services import record
+from core.agence_active import activer
 from core.autorisation import peut
 from core.catalogue import DONNEES_ECRIRE, DONNEES_SUPPRIMER
 from core.http import forbidden
+from core.models import Membre
 
 logger = logging.getLogger("core.roles")
 
@@ -62,3 +65,38 @@ class RolesMiddleware:
             return _refusal(request, user, "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.",
                             "lecture_seule", match.url_name)
         return self.get_response(request)
+
+
+CLE_SESSION_AGENCE = "agence_active_id"
+
+
+class AgenceActiveMiddleware:
+    """Pose l'agence ACTIVE sur l'utilisateur de la requête, d'après la session (IAM-3, C3).
+
+    PARESSEUX : l'utilisateur de la requête reste chargé au moment où le code en a besoin, comme avant (une panne de base à ce moment-là est traduite par le code
+    qui la traitait déjà). Sans choix en session : rien à faire (la plus ancienne adhésion est active, aucune requête de plus). Avec un choix : il n'est retenu que
+    si le compte a une adhésion dans cette agence ; une valeur absente, mal formée ou étrangère à ses adhésions est ignorée (plus ancienne adhésion).
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        utilisateur = getattr(request, "user", None)
+        if utilisateur is not None and _agence_choisie(request) is not None:
+            request.user = SimpleLazyObject(lambda: _avec_agence_active(request, utilisateur))
+        return self.get_response(request)
+
+
+def _avec_agence_active(request, utilisateur):
+    """L'utilisateur chargé, avec son agence active si le choix de la session est valable pour lui."""
+    if utilisateur.is_authenticated:
+        choisie = _agence_choisie(request)
+        if Membre.objects.filter(user=utilisateur, organisation_id=choisie).exists():
+            activer(utilisateur, choisie)
+    return utilisateur._wrapped if isinstance(utilisateur, SimpleLazyObject) else utilisateur
+
+
+def _agence_choisie(request):
+    valeur = request.session.get(CLE_SESSION_AGENCE) if hasattr(request, "session") else None
+    return valeur if isinstance(valeur, int) and not isinstance(valeur, bool) else None

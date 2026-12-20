@@ -2,6 +2,7 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
+from core import agence_active
 from core.models import Membre, Organisation, Role
 
 
@@ -20,8 +21,18 @@ def organisation_de(user):
     """L'organisation de l'utilisateur, ou None (anonyme, ou compte sans membre)."""
     if user is None or not getattr(user, "is_authenticated", False):
         return None
-    membre = Membre.objects.select_related("organisation").filter(user=user).first()
+    membre = agence_active.adhesion_active(user).select_related("organisation").first()
     return membre.organisation if membre else None
+
+
+def activer_agence(user, organisation_id):
+    """Choisit l'agence active de `user` pour la suite de la requête (une agence sans adhésion ne donne rien)."""
+    agence_active.activer(user, organisation_id)
+
+
+def adhesions_de(user):
+    """Toutes les adhésions du compte, la plus ancienne d'abord, avec leur agence."""
+    return list(Membre.objects.filter(user=user).select_related("organisation").order_by("pk"))
 
 
 def reprise_des_comptes():
