@@ -201,7 +201,6 @@ def equipe_reactiver_membre(request, pk):
     return redirect("equipe_membres")
 
 
-@sans_panne
 def _accepter_connecte(request, jeton, invitation):
     """Un compte connecté rejoint l'agence invitante : seulement avec l'adresse invitée, et seulement s'il confirme (POST)."""
     adresse = invitations.normaliser(request.user.email) or invitations.normaliser(request.user.get_username())
@@ -225,6 +224,7 @@ def _invitation_invalide(request):
     return render(request, "core/invitation_invalide.html", status=404)
 
 
+@sans_panne
 def equipe_accepter_invitation(request, jeton):
     invitation = invitations.trouver_valide(jeton)
     if invitation is None:

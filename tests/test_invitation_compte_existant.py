@@ -89,3 +89,22 @@ class AcceptationTests(Base):
         page = self.client.get(self.url(jeton))
         self.assertContains(page, "Connectez-vous")
         self.assertNotContains(page, "mot de passe")        # aucun formulaire de création de compte
+
+
+class PanneDeBaseTests(Base):
+    def test_a_database_outage_on_the_invitation_page_and_on_the_confirmation_is_a_readable_503(self):
+        from unittest import mock
+
+        from django.db import DatabaseError
+
+        _, jeton = self.inviter()
+        self.client.force_login(self.zoe)
+        url = reverse("equipe_accepter_invitation", args=[jeton])
+        with mock.patch("core.invitations.trouver_valide", side_effect=DatabaseError("detail-de-base")):
+            reponse = self.client.get(url)
+        self.assertEqual((reponse.status_code, reponse["Retry-After"]), (503, "30"))
+        self.assertNotIn("detail-de-base", reponse.content.decode())
+        with mock.patch("core.invitations.accepter_pour_compte_existant", side_effect=DatabaseError("detail-de-base")):
+            reponse = self.client.post(url)
+        self.assertEqual(reponse.status_code, 503)
+        self.assertEqual(Membre.objects.filter(user=self.zoe, organisation=self.agence).count(), 0)
