@@ -59,7 +59,7 @@ def _ecriture_requise(vue):
 @_ecriture_requise
 def creer_tache(request):
     try:
-        tache, creee = proposer_depuis_alerte(request.user, request.POST.get("code", ""), request.POST.get("cle", ""), aujourd_hui_=aujourd_hui())
+        _tache, creee = proposer_depuis_alerte(request.user, request.POST.get("code", ""), request.POST.get("cle", ""), aujourd_hui_=aujourd_hui())
     except LookupError:
         raise Http404 from None
     messages.success(request, "Tâche créée." if creee else "Une tâche existe déjà pour cette alerte.")
