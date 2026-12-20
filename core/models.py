@@ -41,6 +41,8 @@ class RattacheAUneAgence(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
+        # Une panne de base sur cette recherche remonte telle quelle : mieux vaut un enregistrement refusé qu'une fiche créée sans agence.
+        # À REVOIR à l'incrément C3 : avec plusieurs agences par compte, `.first()` ne suffira plus (il faudra l'agence active).
         if self._state.adding and self.organisation_id is None and getattr(self, "user_id", None) is not None:
             self.organisation_id = Membre.objects.filter(user_id=self.user_id).values_list("organisation_id", flat=True).first()
         super().save(*args, **kwargs)
