@@ -4,11 +4,12 @@ from django import forms
 from django.utils import timezone
 
 from core.scope import fiches_de_l_agence
+from core.services import organisation_de
 import datetime
 import re
 from decimal import Decimal
 
-from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat, RelanceLoyer
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, TYPE_BAIL, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat, RelanceLoyer
 from md_locative.relances import CORPS_MAX, OBJET_MAX
 from md_reg.forms import appliquer_les_styles
 
@@ -41,6 +42,41 @@ class LocataireForm(ControleDeConcurrence, forms.ModelForm):
         if doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Un locataire de votre agence a déjà cette adresse e-mail.")
         return email
+
+
+class _DesignationUniqueParAgence(ControleDeConcurrence, forms.ModelForm):
+    """Désignation d'un référentiel de l'agence : obligatoire, unique dans l'agence sans tenir compte de la casse."""
+    message_doublon = "Cette désignation existe déjà dans votre agence."
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        appliquer_les_styles(self)
+
+    def clean_designation(self):
+        designation = (self.cleaned_data.get("designation") or "").strip()
+        organisation = organisation_de(self.user) if self.user is not None else None
+        if organisation is not None:
+            doublons = self._meta.model.objects.filter(organisation=organisation, designation__iexact=designation).exclude(pk=self.instance.pk)
+            if doublons.exists():
+                raise forms.ValidationError(self.message_doublon)
+        return designation
+
+
+class BienForm(_DesignationUniqueParAgence):
+    message_doublon = "Un bien de votre agence porte déjà cette désignation."
+
+    class Meta:
+        model = FICHE_BIEN_LOCATIVE_locat
+        fields = ["designation"]
+
+
+class TypeBailForm(_DesignationUniqueParAgence):
+    message_doublon = "Un type de bail de votre agence porte déjà cette désignation."
+
+    class Meta:
+        model = TYPE_BAIL
+        fields = ["designation"]
 
 
 class BailForm(ControleDeConcurrence, forms.ModelForm):

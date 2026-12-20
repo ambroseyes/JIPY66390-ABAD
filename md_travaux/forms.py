@@ -1,9 +1,11 @@
 from django import forms
+from django.db.models import Q
 from core.scope import fiches_de_l_agence
+from core.services import organisation_de
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
-from md_locative.models import FICHE_PROPRIETAIRE_locat
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.forms import appliquer_les_styles
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -34,6 +36,10 @@ class DossierTravauxForm(PerAccountUniqueMixin, forms.ModelForm):
         # location, bien et type_travaux n'ont pas de propriétaire en base : voir D3.
         owners = fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), user)
         self.fields['proprietaire'].queryset = owners if user is not None else owners.none()
+        # B : seulement les biens de l'agence.
+        organisation = organisation_de(user) if user is not None else None
+        biens = FICHE_BIEN_LOCATIVE_locat.objects.filter(Q(organisation=organisation) | Q(pk=self.instance.bien_id)) if organisation is not None else FICHE_BIEN_LOCATIVE_locat.objects.none()
+        self.fields['bien'].queryset = biens        # la valeur déjà enregistrée reste proposée (bien resté sans agence par la reprise), sans exposer les autres
 
     def clean_date_fin(self):
         date_deb = self.cleaned_data.get("date_deb")

@@ -109,7 +109,7 @@ def _formulaire(request, instance, est_mandat):
 
     donnees = request.POST if request.method == "POST" else None
     form = type_["form"](donnees, instance=instance, user=request.user)
-    autres_form = AutreInfosForm(donnees, instance=autres)
+    autres_form = AutreInfosForm(donnees, instance=autres, user=request.user)
 
     if request.method == "POST" and form.is_valid() and autres_form.is_valid():
         with transaction.atomic():

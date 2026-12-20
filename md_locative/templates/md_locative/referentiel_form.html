@@ -1,0 +1,8 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}{% if element %}Modifier : {{ ref.singulier }}{% else %}Nouveau : {{ ref.singulier }}{% endif %}{% endblock %}
+{% block fil %}{% url ref.liste as liste_url %}{% fil_ariane etape1=ref.pluriel url1=ref.liste %}{% if element %}Modifier{% else %}Nouveau{% endif %}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{% if element %}Modifier : {{ ref.singulier }}{% else %}Nouveau : {{ ref.singulier }}{% endif %}</h1>
+{% url ref.liste as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer" retour_url=retour legende="Désignation" %}
+{% endblock %}
