@@ -123,10 +123,10 @@ class StructureDeLaCoqueTests(PageDeLAgence):
         self.assertNotIn("data-coque-menu", html)
         self.assertIn('<main id="contenu"', html)
 
-    def test_the_wordmark_is_the_provisional_typographic_signature_with_a_decorative_pictogram(self):
+    def test_the_brand_is_a_named_link_wrapping_the_xxl_kit_component(self):
         html = self.page(self.gerant)
-        self.assertRegex(html, r'<a class="marque"[^>]*>\s*<svg class="icone marque__pictogramme"[^>]*aria-hidden="true"')
-        self.assertIn("XXL-LOCKIMMO", html)
+        self.assertRegex(html, r'<a class="marque marque--xxl"[^>]*aria-label="XXL-LOCKIMMO, accueil"[^>]*>\s*<span class="xxl-brand">')
+        self.assertIn("xxl/header-dark.svg", html)
 
 
 class ScriptsDeLaCoqueTests(SimpleTestCase):
