@@ -35,6 +35,7 @@ Statuts : `OUVERTE` (décision ou travail attendu). Mise à jour : 2026-12-03. L
 | D-SAAS-12 | ~~résolue~~ Masquage récursif des secrets dans les dictionnaires et listes des journaux | fait |
 | D-SAAS-9 | Les métriques sont par processus | agrégation côté collecteur |
 
+| D-IAM-3 | **Propriété des fiches par compte, non par agence** : empêche plusieurs agences par utilisateur (IAM-3) et explique D-IAM-8. Correction unique pour les deux : colonne `organisation` sur les modèles métier, reprise des données (D3 : aucune donnée de production à conserver), filtres réécrits sur l'agence | ouverte, **décision requise** (taille : plusieurs dizaines de modèles et de migrations) |
 | D-IAM-8 | **Listes de choix qui montrent des valeurs d'une autre agence** (trouvé par la matrice IAM-8, 2026-12-20) : les formulaires d'ajout de mandat, projet de mandat, opération comptable diverse, dossier de travaux et demande de devis proposent les biens, types de bail et modules **de toutes les agences** (tables de référence sans propriétaire en base). Seul le nom s'affiche, rien n'est lisible ni modifiable ailleurs (les fiches restent isolées). **Correction = ajouter un propriétaire à ces tables** (migration, choix à faire : par agence ou référentiel commun nettoyé) | ouverte ; bornée par `EXPOSITIONS_CONNUES` dans `tests/test_balayage_inter_comptes.py` |
 
 ## Qualité et gouvernance
