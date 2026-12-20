@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants referentiels %}
 {% block titre %}{{ ref.pluriel }}{% endblock %}
 {% block fil %}{% fil_ariane %}{{ ref.pluriel }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -13,10 +13,10 @@
     <thead><tr><th scope="col">Désignation</th><th scope="col">Actions</th></tr></thead>
     <tbody>{% for e in elements %}
       <tr>
-        <th scope="row">{{ e.designation }}</th>
+        <th scope="row">{{ e|libelle_du_referentiel:ref.champ }}</th>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url ref.modification e.pk %}" aria-label="Modifier : {{ e.designation }}">Modifier</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url ref.suppression e.pk %}" aria-label="Supprimer : {{ e.designation }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url ref.modification e.pk %}" aria-label="Modifier : {{ e|libelle_du_referentiel:ref.champ }}">Modifier</a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url ref.suppression e.pk %}" aria-label="Supprimer : {{ e|libelle_du_referentiel:ref.champ }}">Supprimer</a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>

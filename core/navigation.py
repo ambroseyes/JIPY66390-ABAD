@@ -31,8 +31,8 @@ GROUPES = (
     Groupe("accueil", "Tableau de bord", "index_annones", icone="accueil"),
     Groupe("location", "Location", "index_reg", (
         Entree("mandats", "Mandats", "index_reg"), Entree("baux", "Baux", "liste_baux"),
-        Entree("locataires", "Locataires", "liste_locataires"), Entree("biens", "Biens", "liste_biens"), Entree("types_bail", "Types de bail", "liste_types_bail"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET")), icone="location"),
-    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"),), icone="travaux"),
+        Entree("locataires", "Locataires", "liste_locataires"), Entree("biens", "Biens", "liste_biens"), Entree("types_bail", "Types de bail", "liste_types_bail"), Entree("lieux", "Lieux", "liste_lieux"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET")), icone="location"),
+    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"), Entree("types_travaux", "Types de travaux", "liste_types_travaux")), icone="travaux"),
     Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable")), icone="finance"),
     Groupe("conformite_documents", "Conformité et documents", "liste_echeances_conformite", (
         Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED")), icone="conformite"),

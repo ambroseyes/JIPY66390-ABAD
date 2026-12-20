@@ -18,8 +18,10 @@ from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from core.pagination import paginer
 from core.pannes import sans_panne_de_base
 from core.services import organisation_de
-from md_locative.forms import BienForm, TypeBailForm
-from md_locative.models import FICHE_BIEN_LOCATIVE_locat, TYPE_BAIL
+from md_locative.forms import BienForm, LieuForm, TypeBailForm
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATION_locat, TYPE_BAIL
+from md_travaux.forms import TypeTravauxForm
+from md_travaux.models import FICHE_TYPE_TRAVAUX
 
 LOGIN = "accounts_login"
 sans_panne = sans_panne_de_base(logging.getLogger(__name__))
@@ -38,12 +40,13 @@ class Referentiel:
     modification: str
     suppression: str
     doublon: str
+    champ: str = "designation"      # colonne du libellé : `designation`, ou `name` pour les lieux
 
     def de_l_agence(self, user):
         organisation = organisation_de(user)
         if organisation is None:
             return self.modele.objects.none()
-        return self.modele.objects.filter(organisation=organisation).order_by("designation", "pk")
+        return self.modele.objects.filter(organisation=organisation).order_by(self.champ, "pk")
 
 
 BIEN = Referentiel(FICHE_BIEN_LOCATIVE_locat, BienForm, "biens", "bien", "Biens", "ce bien", "liste_biens", "add_bien", "modifier_bien",
@@ -78,7 +81,7 @@ def _formulaire(request, ref, element):
             with transaction.atomic():
                 enregistre.save()
         except IntegrityError:
-            form.add_error("designation", ref.doublon)                      # course entre deux envois : la contrainte de la base a refusé le doublon
+            form.add_error(ref.champ, ref.doublon)                      # course entre deux envois : la contrainte de la base a refusé le doublon
         else:
             messages.success(request, f"{ref.singulier.capitalize()} {'modifié' if element else 'enregistré'}.")
             return redirect(ref.liste)
@@ -138,5 +141,13 @@ def _vues(ref):
     return liste, ajouter, modifier, _suppression(ref)
 
 
+LIEU = Referentiel(FICHE_LOCATION_locat, LieuForm, "lieux", "lieu", "Lieux", "ce lieu", "liste_lieux", "add_lieu", "modifier_lieu", "supprimer_lieu",
+                   "Un lieu de votre agence porte déjà ce nom.", champ="name")
+TYPE_DE_TRAVAUX = Referentiel(FICHE_TYPE_TRAVAUX, TypeTravauxForm, "types_travaux", "type de travaux", "Types de travaux", "ce type de travaux", "liste_types_travaux",
+                              "add_type_travaux", "modifier_type_travaux", "supprimer_type_travaux", "Un type de travaux de votre agence porte déjà cette désignation.")
+
+
 liste_biens, add_bien, modifier_bien, SupprimerBien = _vues(BIEN)
 liste_types_bail, add_type_bail, modifier_type_bail, SupprimerTypeBail = _vues(TYPE_DE_BAIL)
+liste_lieux, add_lieu, modifier_lieu, SupprimerLieu = _vues(LIEU)
+liste_types_travaux, add_type_travaux, modifier_type_travaux, SupprimerTypeTravaux = _vues(TYPE_DE_TRAVAUX)

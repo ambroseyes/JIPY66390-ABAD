@@ -69,7 +69,8 @@ class PersonnesEtDoublonsTests(Base):
         self.assertEqual(self.anomalies("doublon_proprietaire"), [])
 
     def test_two_property_rows_with_the_same_name_both_used_by_the_agency_are_a_duplicate(self):
-        jumeau = make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="12 RUE des Lilas")
+        # Depuis B, deux biens de même nom ne coexistent plus dans une agence : le doublon qui reste est un bien ORPHELIN (sans agence, hérité de la reprise) que l'agence cite.
+        jumeau = make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="12 RUE des Lilas", organisation=None)
         self.dossier()
         self.dossier(bien=jumeau)
         (a,) = self.anomalies("doublon_bien")
@@ -77,7 +78,7 @@ class PersonnesEtDoublonsTests(Base):
         self.assertIn(str(jumeau.pk), a.detail)
 
     def test_a_same_named_property_used_only_by_another_agency_is_not_reported_to_me(self):
-        jumeau = make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="12 rue des lilas")
+        jumeau = make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="12 rue des lilas", organisation=None)        # orphelin hérité de la reprise
         self.dossier()
         self.dossier(owner=self.etranger, bien=jumeau)
         self.assertEqual(self.anomalies("doublon_bien"), [])

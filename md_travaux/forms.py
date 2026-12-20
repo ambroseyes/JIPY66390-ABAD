@@ -5,11 +5,20 @@ from core.services import organisation_de
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
-from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_PROPRIETAIRE_locat
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATION_locat, FICHE_PROPRIETAIRE_locat
 from md_reg.forms import appliquer_les_styles
-from md_travaux.models import FICHE_DOSSIER_TRAVAUX
+from md_locative.forms import FormulaireDeReferentiel
+from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_TYPE_TRAVAUX
 
 
+
+
+class TypeTravauxForm(FormulaireDeReferentiel):
+    message_doublon = "Un type de travaux de votre agence porte déjà cette désignation."
+
+    class Meta:
+        model = FICHE_TYPE_TRAVAUX
+        fields = ["designation"]
 
 
 class DossierTravauxForm(PerAccountUniqueMixin, forms.ModelForm):
@@ -40,6 +49,8 @@ class DossierTravauxForm(PerAccountUniqueMixin, forms.ModelForm):
         organisation = organisation_de(user) if user is not None else None
         biens = FICHE_BIEN_LOCATIVE_locat.objects.filter(Q(organisation=organisation) | Q(pk=self.instance.bien_id)) if organisation is not None else FICHE_BIEN_LOCATIVE_locat.objects.none()
         self.fields['bien'].queryset = biens        # la valeur déjà enregistrée reste proposée (bien resté sans agence par la reprise), sans exposer les autres
+        for champ, modele, enregistre in (('type_travaux', FICHE_TYPE_TRAVAUX, self.instance.type_travaux_id), ('location', FICHE_LOCATION_locat, self.instance.location_id)):
+            self.fields[champ].queryset = (modele.objects.filter(Q(organisation=organisation) | Q(pk=enregistre)) if organisation is not None else modele.objects.none())
 
     def clean_date_fin(self):
         date_deb = self.cleaned_data.get("date_deb")

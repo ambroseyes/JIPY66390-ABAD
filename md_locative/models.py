@@ -61,8 +61,12 @@ class FICHE_LOCATAIRE_locat(RattacheAUneAgence):  # noqa: N801 - nom historique 
     def __str__(self):
         return self.name
 
-class FICHE_LOCATION_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_LOCATION_locat(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
+    """Lieu (location) : référentiel PROPRE À UNE AGENCE (D-IAM-8), comme le bien."""
     name = models.CharField("Nom de la location", max_length=200)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("name"), "organisation", name="location_nom_unique_par_agence")]
 
     def __str__(self):
         return self.name

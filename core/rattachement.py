@@ -26,19 +26,21 @@ def reprise_de_migration(apps, schema_editor):
     rattacher_les_fiches(apps)
 
 
-REFERENTIELS = (("md_locative", "FICHE_BIEN_LOCATIVE_locat"), ("md_locative", "TYPE_BAIL"))
+REFERENTIELS_DE_B = (("md_locative", "FICHE_BIEN_LOCATIVE_locat"), ("md_locative", "TYPE_BAIL"))
+REFERENTIELS_DES_TRAVAUX = (("md_travaux", "FICHE_TYPE_TRAVAUX"), ("md_locative", "FICHE_LOCATION_locat"))
+REFERENTIELS = REFERENTIELS_DE_B + REFERENTIELS_DES_TRAVAUX
 # Fiche citante SANS colonne d'agence : l'agence est celle de sa fiche parente.
 AGENCE_PAR_LA_FICHE_PARENTE = {("md_reg", "FICHE_AUTRE_INFOS"): "projet_mandat__organisation_id"}
 
 
-def rattacher_les_referentiels(registre):
+def rattacher_les_referentiels(registre, referentiels=REFERENTIELS):
     """B : rattache un bien ou un type de bail à l'agence qui le cite, SEULEMENT si une seule agence le cite. Renvoie le nombre rattaché.
 
     Un référentiel cité par plusieurs agences, ou par aucune, reste sans agence : on ne choisit pas à la place de l'administrateur, et il reste invisible (jamais
     exposé à une agence qui n'en est pas propriétaire). Rejouable : seuls les référentiels sans agence sont examinés. Pas d'interception d'erreur : une panne interrompt la migration.
     """
     total = 0
-    for application, nom in REFERENTIELS:
+    for application, nom in referentiels:
         cible = registre.get_model(application, nom)
         agences = {}
         for modele in registre.get_models():
@@ -51,9 +53,10 @@ def rattacher_les_referentiels(registre):
                     for cible_id, organisation_id in modele._base_manager.filter(**{f"{champ.name}__isnull": False, f"{chemin.removesuffix('_id')}__isnull": False}) \
                             .values_list(champ.attname, chemin).distinct():
                         agences.setdefault(cible_id, set()).add(organisation_id)
-        sans_agence = dict(cible._base_manager.filter(organisation__isnull=True).values_list("pk", "designation"))
+        libelle = "designation" if "designation" in {f.name for f in cible._meta.get_fields()} else "name"
+        sans_agence = dict(cible._base_manager.filter(organisation__isnull=True).values_list("pk", libelle))
         # Désignations déjà prises par agence (insensible à la casse) : la contrainte d'unicité refuserait un second « Villa »/« villa » ; avant B, rien ne l'empêchait.
-        prises = {(o, d.lower()) for o, d in cible._base_manager.filter(organisation__isnull=False).values_list("organisation_id", "designation")}
+        prises = {(o, d.lower()) for o, d in cible._base_manager.filter(organisation__isnull=False).values_list("organisation_id", libelle)}
         for cible_id, organisations in sorted(agences.items()):
             if cible_id not in sans_agence or len(organisations) != 1:
                 continue
@@ -67,4 +70,8 @@ def rattacher_les_referentiels(registre):
 
 
 def reprise_des_referentiels(apps, schema_editor):
-    rattacher_les_referentiels(apps)
+    rattacher_les_referentiels(apps, REFERENTIELS_DE_B)      # migration 0013 : seuls les référentiels de B existent alors
+
+
+def reprise_des_referentiels_des_travaux(apps, schema_editor):
+    rattacher_les_referentiels(apps, REFERENTIELS_DES_TRAVAUX)
