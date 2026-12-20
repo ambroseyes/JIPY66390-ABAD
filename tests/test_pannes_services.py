@@ -43,7 +43,7 @@ class PannesDuGrandLivreTests(BaseGraphe):
 
     def test_every_write_service_turns_a_database_failure_into_a_readable_domain_error(self):
         ecriture = passer_ecriture(self.moi, self.journal, jour(6, 1), "x", self.lignes)
-        panne = mock.patch("md_cptable.grand_livre.utilisateurs_du_perimetre", side_effect=PANNE)
+        panne = mock.patch("md_cptable.grand_livre.fiches_de_l_agence", side_effect=PANNE)
         cas = {
             "ouvrir_periode": lambda: ouvrir_periode(self.moi, jour(1, 1, 2030), jour(12, 31, 2030)),
             "passer_ecriture": lambda: passer_ecriture(self.moi, self.journal, jour(6, 2), "y", self.lignes),
@@ -56,8 +56,8 @@ class PannesDuGrandLivreTests(BaseGraphe):
 
     def test_the_read_services_do_the_same(self):
         panne = mock.patch.object(LigneEcriture.objects, "filter", side_effect=PANNE)
-        self.verifier(lambda: balance([self.moi], jour(1, 1), jour(12, 31)), panne)
-        self.verifier(lambda: detail_du_compte([self.moi], self.banque, jour(1, 1), jour(12, 31)), panne)
+        self.verifier(lambda: balance(self.moi, jour(1, 1), jour(12, 31)), panne)
+        self.verifier(lambda: detail_du_compte(self.moi, self.banque, jour(1, 1), jour(12, 31)), panne)
 
     def test_a_failed_write_leaves_nothing_behind(self):
         with mock.patch("md_cptable.grand_livre._enregistrer", side_effect=PANNE), self.assertLogs("md_cptable.grand_livre", level="ERROR"):

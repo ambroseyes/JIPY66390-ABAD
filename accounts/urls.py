@@ -1,9 +1,8 @@
-from django.urls import path
 from django.contrib.auth import views as auth_views
+from django.urls import path
 
 from accounts import views
 from accounts.forms import UserPasswordConfirmForm, UserPasswordResetForm
-
 
 urlpatterns = [
     path('', views.accounts_login, name="accounts_login"),

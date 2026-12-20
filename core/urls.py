@@ -1,7 +1,14 @@
 from django.urls import path
 
-from core import health, views, views_graphe, views_maintenance, views_sessions, views_taches
-
+from core import (
+    health,
+    views,
+    views_agences,
+    views_graphe,
+    views_maintenance,
+    views_sessions,
+    views_taches,
+)
 from core.juridique import PAGES
 
 urlpatterns = [
@@ -15,6 +22,7 @@ urlpatterns = [
          name="equipe_revoquer_invitation"),
     path("XXL-IMMO/equipe/membres/<int:pk>/role/", views.equipe_changer_role, name="equipe_changer_role"),
     path("XXL-IMMO/equipe/membres/<int:pk>/desactiver/", views.equipe_desactiver_membre, name="equipe_desactiver_membre"),
+    path("XXL-IMMO/equipe/membres/<int:pk>/retirer/", views.equipe_retirer_membre, name="equipe_retirer_membre"),
     path("XXL-IMMO/equipe/membres/<int:pk>/reactiver/", views.equipe_reactiver_membre, name="equipe_reactiver_membre"),
     path("XXL-IMMO/graphe/", views_graphe.recherche, name="graphe_recherche"),
     path("XXL-IMMO/graphe/bien/<int:pk>/", views_graphe.fiche_bien, name="graphe_bien"),
@@ -23,6 +31,8 @@ urlpatterns = [
     path("XXL-IMMO/equipe/roles/", views.equipe_roles, name="equipe_roles"),
     path("XXL-IMMO/equipe/roles/<int:pk>/supprimer/", views.equipe_supprimer_role, name="equipe_supprimer_role"),
     path("XXL-IMMO/equipe/membres/<int:pk>/role-agence/", views.equipe_attribuer_role, name="equipe_attribuer_role"),
+    path("XXL-IMMO/mes-agences/", views_agences.liste, name="mes_agences"),
+    path("XXL-IMMO/mes-agences/<int:organisation_id>/choisir/", views_agences.choisir, name="mes_agences_choisir"),
     path("XXL-IMMO/mon-compte/sessions/", views_sessions.liste, name="sessions_liste"),
     path("XXL-IMMO/mon-compte/sessions/<int:pk>/fermer/", views_sessions.fermer, name="sessions_fermer"),
     path("XXL-IMMO/mon-compte/sessions/fermer-autres/", views_sessions.fermer_autres, name="sessions_fermer_autres"),

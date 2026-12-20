@@ -19,7 +19,12 @@ from django.utils import timezone
 from core.autonomie import Niveau, action_de, niveau_effectif
 from core.catalogue import DONNEES_ECRIRE, TACHES_VALIDER, TACHES_VALIDER_SENSIBLE
 from core.evenements import publier
-from core.machine import MachineAEtats, Transition, TransitionRefusee, effectuer_transition
+from core.machine import (
+    MachineAEtats,
+    Transition,
+    TransitionRefusee,
+    effectuer_transition,
+)
 from core.models import Tache
 from core.services import organisation_de
 
@@ -32,7 +37,7 @@ PRIORITE_URGENTE, PRIORITE_BASSE = 1, 4
 LONGUEUR_ERREUR = 100
 
 
-class VerificationEchouee(Exception):  # noqa: N818 - nom du domaine ; sa classe est l'erreur conservée sur la tâche
+class VerificationEchouee(Exception):
     """La clôture n'est pas acquise : l'action a tourné mais son résultat ne se vérifie pas."""
 
 

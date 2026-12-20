@@ -132,7 +132,7 @@ class ImmuabiliteEtExtourneTests(Base):
         self.assertEqual(extourne.extourne_de, ecriture)
         inverses = {(l.compte_id, l.debit, l.credit) for l in extourne.lignes.all()}
         self.assertEqual(inverses, {(self.banque.pk, D("0.00"), D("250.00")), (self.loyers.pk, D("250.00"), D("0.00"))})
-        net = balance([self.moi], jour(1, 1), jour(12, 31))
+        net = balance(self.moi, jour(1, 1), jour(12, 31))
         self.assertEqual([(l.compte, l.solde) for l in net.lignes], [(self.banque, D("0.00")), (self.loyers, D("0.00"))])
 
     def test_an_entry_is_reversed_once_only_and_a_reversal_is_not_reversed(self):
@@ -160,24 +160,24 @@ class BalanceTests(Base):
         a = self.ecrire("100.10", date=jour(2, 1))
         b = self.ecrire("49.90", date=jour(3, 1))
         self.ecrire("10.00", date=jour(11, 1))
-        resultat = balance([self.moi], jour(1, 1), jour(6, 30))
+        resultat = balance(self.moi, jour(1, 1), jour(6, 30))
         self.assertEqual((resultat.total_debit, resultat.total_credit), (D("150.00"), D("150.00")))
         self.assertTrue(resultat.equilibree)
         banque = next(l for l in resultat.lignes if l.compte == self.banque)
         self.assertEqual((banque.debit, banque.credit, banque.solde), (D("150.00"), D("0.00"), D("150.00")))
-        lignes = detail_du_compte([self.moi], self.banque, jour(1, 1), jour(6, 30))
+        lignes = detail_du_compte(self.moi, self.banque, jour(1, 1), jour(6, 30))
         self.assertEqual({l.ecriture_id for l in lignes}, {a.pk, b.pk})
         self.assertEqual(sum((l.debit for l in lignes), D("0")), banque.debit)
 
     def test_an_empty_period_has_a_balanced_zero_balance_and_an_inverted_one_is_refused(self):
-        resultat = balance([self.moi], jour(1, 1, 2030), jour(12, 31, 2030))
+        resultat = balance(self.moi, jour(1, 1, 2030), jour(12, 31, 2030))
         self.assertEqual((resultat.lignes, resultat.total_debit, resultat.equilibree), ((), D("0.00"), True))
         with self.assertRaises(EcritureRefuseeError):
-            balance([self.moi], jour(2, 1), jour(1, 1))
+            balance(self.moi, jour(2, 1), jour(1, 1))
 
     def test_another_agency_never_appears_in_the_balance(self):
         self.ecrire()
-        self.assertEqual(balance([self.etranger], jour(1, 1), jour(12, 31)).lignes, ())
+        self.assertEqual(balance(self.etranger, jour(1, 1), jour(12, 31)).lignes, ())
 
 
 class IsolationEtDroitsTests(Base):

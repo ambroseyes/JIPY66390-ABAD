@@ -31,9 +31,15 @@
       {% endif %}
       {% if membre.user.is_active %}
         {% if membre.user_id != request.user.pk %}
+          {% if membre.user_id in comptes_multi_agences %}
+          <form method="post" action="{% url 'equipe_retirer_membre' membre.pk %}" data-confirmer="Retirer {{ membre.user.email }} de votre agence ? Son compte et ses autres accès restent.">{% csrf_token %}
+            <button type="submit" class="bouton bouton--secondaire" aria-label="Retirer {{ membre.user.email }} de l'agence">Retirer de l'agence</button>
+          </form>
+          {% else %}
           <form method="post" action="{% url 'equipe_desactiver_membre' membre.pk %}" data-confirmer="Désactiver l'accès de {{ membre.user.email }} ?">{% csrf_token %}
             <button type="submit" class="bouton bouton--secondaire" aria-label="Désactiver l'accès de {{ membre.user.email }}">Désactiver l'accès</button>
           </form>
+          {% endif %}
         {% endif %}
       {% else %}
         <form method="post" action="{% url 'equipe_reactiver_membre' membre.pk %}">{% csrf_token %}

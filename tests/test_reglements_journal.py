@@ -171,7 +171,7 @@ class AnnulationTests(Base):
         rafraichie = self.rafraichi(echeance)
         self.assertEqual((rafraichie.montant_regle, rafraichie.date_dernier_reglement), (Decimal("0.00"), None))
         self.assertEqual(sorted(ligne.montant for ligne in lignes), [Decimal("80.00"), Decimal("120.00")])
-        self.assertEqual(rapprocher([self.moi]), ())
+        self.assertEqual(rapprocher(self.moi), ())
         with self.assertRaisesMessage(ReglementRefuseError, "Aucun règlement"):
             annuler_cumul(echeance.pk, self.moi)
 
@@ -180,11 +180,11 @@ class RapprochementTests(Base):
     def test_a_consistent_installment_has_no_gap(self):
         echeance = self.echeance("500.00")
         self.regler(echeance, Decimal("100.00"), "k")
-        self.assertEqual(rapprocher([self.moi]), ())
+        self.assertEqual(rapprocher(self.moi), ())
 
     def test_a_balance_older_than_the_journal_is_reported_as_such_and_never_invented(self):
         echeance = self.echeance("500.00", "200.00")
-        (ecart,) = rapprocher([self.moi])
+        (ecart,) = rapprocher(self.moi)
         self.assertEqual((ecart.echeance, ecart.cumul, ecart.journal, ecart.nature), (echeance, Decimal("200.00"), Decimal("0"), "anterieur"))
         self.assertEqual(MouvementLoyer.objects.count(), 0)
 
@@ -192,14 +192,14 @@ class RapprochementTests(Base):
         echeance = self.echeance("500.00")
         self.regler(echeance, Decimal("100.00"), "k")
         EcheanceLoyer.objects.filter(pk=echeance.pk).update(montant_regle=Decimal("150.00"))
-        (ecart,) = rapprocher([self.moi])
+        (ecart,) = rapprocher(self.moi)
         self.assertEqual((ecart.nature, ecart.cumul, ecart.journal), ("ecart", Decimal("150.00"), Decimal("100.00")))
 
     def test_only_the_perimeter_is_examined(self):
         make(EcheanceLoyer, self.etranger, bail=self.bail(owner=self.etranger), numero=1, montant=Decimal("9"), montant_regle=Decimal("9"),
              date_echeance=jour(1, 1))
-        self.assertEqual(rapprocher([self.moi]), ())
-        self.assertEqual(len(rapprocher([self.etranger])), 1)
+        self.assertEqual(rapprocher(self.moi), ())
+        self.assertEqual(len(rapprocher(self.etranger)), 1)
 
 
 class ReleveTests(Base):
@@ -209,23 +209,23 @@ class ReleveTests(Base):
         b = self.regler(echeance, Decimal("200.00"), "b", jour(12, 5)).mouvement
         annuler_reglement(b.pk, "erreur", self.moi)
         self.regler(echeance, Decimal("0.20"), "c", jour(11, 30))     # hors période
-        resultat = releve([self.moi], jour(12, 1), jour(12, 31))
+        resultat = releve(self.moi, jour(12, 1), jour(12, 31))
         self.assertEqual((resultat.encaisse, resultat.annule, resultat.net),
                          (Decimal("500.10"), Decimal("200.00"), Decimal("300.10")))
         self.assertEqual({ligne.pk for ligne in resultat.lignes}, {a.pk, b.pk, MouvementLoyer.objects.get(annule=b).pk})
         self.assertEqual(resultat.net, sum((l.montant if l.sens == MouvementLoyer.REGLEMENT else -l.montant for l in resultat.lignes), Decimal("0")))
 
     def test_an_empty_period_is_zero_and_an_inverted_period_is_refused(self):
-        resultat = releve([self.moi], jour(1, 1), jour(1, 31))
+        resultat = releve(self.moi, jour(1, 1), jour(1, 31))
         self.assertEqual((resultat.encaisse, resultat.annule, resultat.net, resultat.lignes), (Decimal("0.00"), Decimal("0.00"), Decimal("0.00"), ()))
         with self.assertRaises(ReglementRefuseError):
-            releve([self.moi], jour(2, 1), jour(1, 1))
+            releve(self.moi, jour(2, 1), jour(1, 1))
 
     def test_another_agency_never_appears(self):
         bail = self.bail(owner=self.etranger)
         echeance = make(EcheanceLoyer, self.etranger, bail=bail, numero=1, montant=Decimal("100"), date_echeance=jour(1, 1))
         enregistrer_reglement(echeance.pk, Decimal("100"), jour(12, 2), "k", self.etranger, AUJOURDHUI)
-        self.assertEqual(releve([self.moi], jour(12, 1), jour(12, 31)).lignes, ())
+        self.assertEqual(releve(self.moi, jour(12, 1), jour(12, 31)).lignes, ())
 
 
 class VuesTests(Base):

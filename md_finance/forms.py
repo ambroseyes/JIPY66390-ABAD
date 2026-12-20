@@ -1,7 +1,7 @@
 from django import forms
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
-from md_cptable.models import FICHE_COMPTE_COMPTABLE
+from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from core.lecture_valeurs import lire_montant_positif_ou_nul, lire_taux
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
@@ -95,8 +95,8 @@ class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
-        accounts = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(user))
-        owners = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(user))
+        accounts = FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__in=fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), user))
+        owners = fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), user)
         self.fields['proprio'].queryset = owners if user is not None else owners.none()
         for name in ('cpt_comptable_capital', 'cpt_comptable_interet',
                      'cpt_comptable_frais', 'cpt_comptable_assur_empr'):
@@ -142,7 +142,7 @@ class UpdateForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
-        loans = FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user))
+        loans = fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), user)
         self.fields['pret_immo'].queryset = loans if user is not None else loans.none()
         appliquer_les_styles(self)
 

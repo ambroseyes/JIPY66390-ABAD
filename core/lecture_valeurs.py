@@ -19,7 +19,7 @@ MOTIF_HORS_BORNES = "valeur hors des bornes"
 MOTIF_NEGATIF = "montant négatif"
 MOTIF_ABSENTE = "valeur absente"
 
-TAUX_MAXIMUM = Decimal("100")
+TAUX_MAXIMUM = Decimal(100)
 PAS_DU_TAUX = Decimal("0.001")
 PAS_DU_MONTANT = Decimal("0.01")
 IDENTIFIANTS_AFFICHES = 20

@@ -32,7 +32,7 @@ def _key(request, identifier):
 def is_locked(request, identifier):
     try:
         return cache.get(_key(request, identifier), 0) >= MAX_FAILURES
-    except Exception:  # noqa: BLE001 - tout backend de cache peut lever sa propre exception
+    except Exception:
         logger.exception("cache indisponible : limitation de connexion suspendue")
         return False
 
@@ -45,12 +45,12 @@ def record_failure(request, identifier):
             cache.incr(key)
         except ValueError:  # expiré entre add et incr
             cache.set(key, 1, LOCK_SECONDS)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("cache indisponible : échec de connexion non comptabilisé")
 
 
 def reset(request, identifier):
     try:
         cache.delete(_key(request, identifier))
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("cache indisponible : compteur de connexion non remis à zéro")

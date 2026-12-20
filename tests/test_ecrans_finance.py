@@ -140,6 +140,7 @@ class PanneReelleDeBaseTests(BaseEcrans):
         for cible, nom, _ in cas:
             with self.subTest(nom), mock.patch(cible) as objets, self.assertLogs(level="ERROR"):
                 objets.filter.side_effect = panne
+                objets.all.side_effect = panne   # le périmètre d'agence part de `.all()` : la panne doit se déclarer aussi par là
                 reponse = self.client.get(reverse(nom), PARAMETRES)
             self.assertContains(reponse, "momentanément indisponible")
             self.assertNotContains(reponse, "detail-secret-de-base")

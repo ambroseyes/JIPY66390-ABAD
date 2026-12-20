@@ -11,7 +11,7 @@ from django.db.models.functions import TruncMonth
 
 from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de
 from md_locative.models import MouvementLoyer
 
 MOIS_AFFICHES = 6
@@ -40,7 +40,7 @@ def encaissements_par_mois(user, aujourd_hui: date, droit_de_lecture_verifie: bo
         return ()
     debut = _debut_de_fenetre(aujourd_hui)
     signe = Case(When(sens=MouvementLoyer.ANNULATION, then=-F("montant")), default=F("montant"), output_field=DecimalField(max_digits=10, decimal_places=2))
-    totaux = dict(MouvementLoyer.objects.filter(user__in=utilisateurs_du_perimetre(user), date_valeur__gte=debut, date_valeur__lte=aujourd_hui)
+    totaux = dict(MouvementLoyer.objects.filter(perimetre_de(user).q, date_valeur__gte=debut, date_valeur__lte=aujourd_hui)
                   .annotate(mois=TruncMonth("date_valeur")).values("mois").annotate(total=Sum(signe)).values_list("mois", "total"))
     if not totaux:
         return ()

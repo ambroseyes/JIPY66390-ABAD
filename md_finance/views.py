@@ -10,7 +10,7 @@ from md_finance.forms import CalculPretForm, PretImmoForm, EcheanceForm, UpdateF
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from django.http import Http404
 from django.utils import timezone
 from core.pagination import paginer
@@ -26,7 +26,7 @@ LISTE_PRETS = ConfigurationListe(
     recherche=("code", "designation", "proprio__name"), ordre_par_defaut=("code", "pk"))
 
 def _prets_de_l_agence(request):
-    return FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+    return fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), request.user)
 
 
 def statut_de_l_echeance(echeance, aujourd_hui):
@@ -104,10 +104,7 @@ class UpdatePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, pret_id):
         try:
-            self.pret = FICHE_PRET_IMMOBILIER.objects.get(
-                id=pret_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.pret = fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), request.user).get(id=pret_id)
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
             raise Http404 from None
@@ -151,10 +148,7 @@ class DeletePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
 
     def get_model(self, request, pret_id):
         try:
-            self.pret = FICHE_PRET_IMMOBILIER.objects.get(
-                id=pret_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.pret = fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), request.user).get(id=pret_id)
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
             raise Http404 from None
@@ -179,10 +173,7 @@ class CreateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, pret_id):
         try:
-            self.pret = FICHE_PRET_IMMOBILIER.objects.get(
-                id = pret_id,
-                user__in=utilisateurs_du_perimetre(request.user),
-            )
+            self.pret = fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), request.user).get(id=pret_id)
             return self.pret
         except FICHE_PRET_IMMOBILIER.DoesNotExist:
             raise Http404 from None
@@ -224,10 +215,7 @@ class UpdateEcheancePretImmo(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, echean_id):
         try:
-            self.echeance = FICHE_ECHEANCE.objects.get(
-                id=echean_id,
-                pret_immo__user__in=utilisateurs_du_perimetre(request.user),
-            )
+            self.echeance = FICHE_ECHEANCE.objects.get(id=echean_id, pret_immo__in=fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), request.user))
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
             raise Http404 from None
@@ -272,10 +260,7 @@ class DeleteEcheancePretImmo(ConfirmDeleteMixin, TemplateResponseMixin, LoginReq
 
     def get_model(self, request, echean_id):
         try:
-            self.echeance = FICHE_ECHEANCE.objects.get(
-                id=echean_id,
-                pret_immo__user__in=utilisateurs_du_perimetre(request.user),
-            )
+            self.echeance = FICHE_ECHEANCE.objects.get(id=echean_id, pret_immo__in=fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), request.user))
             return self.echeance
         except FICHE_ECHEANCE.DoesNotExist:
             raise Http404 from None

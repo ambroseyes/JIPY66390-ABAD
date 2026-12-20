@@ -4,7 +4,11 @@ import time
 from django.urls import Resolver404, resolve
 
 from core import metriques
-from core.journalisation import assainir_identifiant, fixer_identifiant, oublier_identifiant
+from core.journalisation import (
+    assainir_identifiant,
+    fixer_identifiant,
+    oublier_identifiant,
+)
 
 
 def _nom_de_route(request) -> str:

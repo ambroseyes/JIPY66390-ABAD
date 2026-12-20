@@ -10,6 +10,6 @@ class MdGedConfig(AppConfig):
 
         def documents(organisation):
             from md_GED.models import FICHE_DOCUMENT
-            return FICHE_DOCUMENT.objects.filter(user__membre__organisation=organisation).count()
+            return FICHE_DOCUMENT.objects.filter(organisation=organisation).count()
 
         enregistrer_compteur("documents", documents)     # la facturation ne connaît pas la GED : c'est elle qui déclare son compteur

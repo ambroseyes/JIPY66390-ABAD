@@ -23,7 +23,7 @@ from md_cptable.models import (
 )
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from django.http import Http404
 from md_finance.models import FICHE_PRET_IMMOBILIER
 from core.pagination import paginer
@@ -107,7 +107,7 @@ class ListClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         etat = lire_etat(request, LISTE_CLASSES)
         self.context['etat_liste'] = etat
-        classe_cptables = paginer(request, appliquer(FICHE_CLASSE_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_CLASSES, etat))
+        classe_cptables = paginer(request, appliquer(fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), request.user), LISTE_CLASSES, etat))
         self.context['classe_cptables'] = classe_cptables
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -149,10 +149,7 @@ class UpdateClasseComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, classe_id):
         try:
-            self.classe = FICHE_CLASSE_COMPTABLE.objects.get(
-                id=classe_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.classe = fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), request.user).get(id=classe_id)
             return self.classe
         except FICHE_CLASSE_COMPTABLE.DoesNotExist:
             raise Http404 from None
@@ -194,10 +191,7 @@ class DeleteClasseComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequ
 
     def get_model(self, request, classe_id):
         try:
-            self.classe = FICHE_CLASSE_COMPTABLE.objects.get(
-                id=classe_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.classe = fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), request.user).get(id=classe_id)
             return self.classe
         except FICHE_CLASSE_COMPTABLE.DoesNotExist:
             raise Http404 from None
@@ -229,7 +223,7 @@ class ListCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/compte/list-compte.html"
 
     def get(self, request, *args, **kwoargs):
-        cptables = (FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__user__in=utilisateurs_du_perimetre(request.user))
+        cptables = (FICHE_COMPTE_COMPTABLE.objects.filter(classe_comptable__in=fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), request.user))
                     .select_related("classe_comptable"))
         etat = lire_etat(request, LISTE_COMPTES)
         self.context['etat_liste'] = etat
@@ -272,10 +266,7 @@ class UpdateCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, cpt_id):
         try:
-            self.cpt = FICHE_COMPTE_COMPTABLE.objects.get(
-                id=cpt_id,
-                classe_comptable__user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.cpt = FICHE_COMPTE_COMPTABLE.objects.get(id=cpt_id, classe_comptable__in=fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), request.user))
             return self.cpt
         except FICHE_COMPTE_COMPTABLE.DoesNotExist:
             raise Http404 from None
@@ -317,10 +308,7 @@ class DeleteCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequire
 
     def get_model(self, request, cpt_id):
         try:
-            self.cpt = FICHE_COMPTE_COMPTABLE.objects.get(
-                id=cpt_id,
-                classe_comptable__user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.cpt = FICHE_COMPTE_COMPTABLE.objects.get(id=cpt_id, classe_comptable__in=fiches_de_l_agence(FICHE_CLASSE_COMPTABLE.objects.all(), request.user))
             return self.cpt
         except FICHE_COMPTE_COMPTABLE.DoesNotExist:
             raise Http404 from None
@@ -359,7 +347,7 @@ class ListTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         etat = lire_etat(request, LISTE_TYPES)
         self.context['etat_liste'] = etat
-        typcptables = paginer(request, appliquer(FICHE_TYPE_COMPTABILITE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_TYPES, etat))
+        typcptables = paginer(request, appliquer(fiches_de_l_agence(FICHE_TYPE_COMPTABILITE.objects.all(), request.user), LISTE_TYPES, etat))
         self.context['typCptables'] = typcptables
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -402,10 +390,7 @@ class UpdateTypeCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, typcpt_id):
         try:
-            self.typcpt = FICHE_TYPE_COMPTABILITE.objects.get(
-                id=typcpt_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.typcpt = fiches_de_l_agence(FICHE_TYPE_COMPTABILITE.objects.all(), request.user).get(id=typcpt_id)
             return self.typcpt
         except FICHE_TYPE_COMPTABILITE.DoesNotExist:
             raise Http404 from None
@@ -447,10 +432,7 @@ class DeleteTypeCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginReq
 
     def get_model(self, request, typcpt_id):
         try:
-            self.typcpt = FICHE_TYPE_COMPTABILITE.objects.get(
-                id=typcpt_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.typcpt = fiches_de_l_agence(FICHE_TYPE_COMPTABILITE.objects.all(), request.user).get(id=typcpt_id)
             return self.typcpt
         except FICHE_TYPE_COMPTABILITE.DoesNotExist:
             raise Http404 from None
@@ -474,7 +456,7 @@ class ListJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         etat = lire_etat(request, LISTE_JOURNAUX)
         self.context['etat_liste'] = etat
-        journals = paginer(request, appliquer(FICHE_JOURNAL_COMPTABLE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_JOURNAUX, etat))
+        journals = paginer(request, appliquer(fiches_de_l_agence(FICHE_JOURNAL_COMPTABLE.objects.all(), request.user), LISTE_JOURNAUX, etat))
         self.context['journals'] = journals
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -517,10 +499,7 @@ class UpdateJournalCptComptable(TemplateResponseMixin, LoginRequiredMixin, View)
 
     def get_model(self, request, journal_id):
         try:
-            self.journal = FICHE_JOURNAL_COMPTABLE.objects.get(
-                id=journal_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.journal = fiches_de_l_agence(FICHE_JOURNAL_COMPTABLE.objects.all(), request.user).get(id=journal_id)
             return self.journal
         except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
             raise Http404 from None
@@ -562,10 +541,7 @@ class DeleteJournalCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, Login
 
     def get_model(self, request, journal_id):
         try:
-            self.journal = FICHE_JOURNAL_COMPTABLE.objects.get(
-                id=journal_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.journal = fiches_de_l_agence(FICHE_JOURNAL_COMPTABLE.objects.all(), request.user).get(id=journal_id)
             return self.journal
         except FICHE_JOURNAL_COMPTABLE.DoesNotExist:
             raise Http404 from None
@@ -599,7 +575,7 @@ class ListOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
     template_name = "md_cptable/pages/opero-diverse/list-od.html"
 
     def get(self, request, *args, **kwoargs):
-        ods = (OPERATION_DIVERSE.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+        ods = (fiches_de_l_agence(OPERATION_DIVERSE.objects.all(), request.user)
                .select_related("compte_cptable", "proprio", "journal"))
         etat = lire_etat(request, LISTE_OD)
         self.context['etat_liste'] = etat
@@ -645,10 +621,7 @@ class UpdateOdComptable(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, od_id):
         try:
-            self.od = OPERATION_DIVERSE.objects.get(
-                id=od_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.od = fiches_de_l_agence(OPERATION_DIVERSE.objects.all(), request.user).get(id=od_id)
             return self.od
         except OPERATION_DIVERSE.DoesNotExist:
             raise Http404 from None
@@ -690,10 +663,7 @@ class DeleteOdCptComptable(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
 
     def get_model(self, request, od_id):
         try:
-            self.od = OPERATION_DIVERSE.objects.get(
-                id=od_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.od = fiches_de_l_agence(OPERATION_DIVERSE.objects.all(), request.user).get(id=od_id)
             return self.od
         except OPERATION_DIVERSE.DoesNotExist:
             raise Http404 from None
@@ -716,7 +686,7 @@ class ListAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
     def get(self, request, *args, **kwoargs):
         etat = lire_etat(request, LISTE_API)
         self.context['etat_liste'] = etat
-        api_bancs = paginer(request, appliquer(FICHE_PAIEMENT_CARTE_BANCAIRE.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_API, etat))
+        api_bancs = paginer(request, appliquer(fiches_de_l_agence(FICHE_PAIEMENT_CARTE_BANCAIRE.objects.all(), request.user), LISTE_API, etat))
         self.context['api_bancs'] = api_bancs
         self.context['nav_actif'] = NAV_COMPTABILITE
         return render(request, self.template_name, self.context)
@@ -759,10 +729,7 @@ class UpdateAPIs(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, api_id):
         try:
-            self.api = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.get(
-                id=api_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.api = fiches_de_l_agence(FICHE_PAIEMENT_CARTE_BANCAIRE.objects.all(), request.user).get(id=api_id)
             return self.api
         except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
             raise Http404 from None
@@ -807,10 +774,7 @@ class DeleteAPIs(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMixin, 
 
     def get_model(self, request, api_id):
         try:
-            self.api = FICHE_PAIEMENT_CARTE_BANCAIRE.objects.get(
-                id=api_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.api = fiches_de_l_agence(FICHE_PAIEMENT_CARTE_BANCAIRE.objects.all(), request.user).get(id=api_id)
             return self.api
         except FICHE_PAIEMENT_CARTE_BANCAIRE.DoesNotExist:
             raise Http404 from None

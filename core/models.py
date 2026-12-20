@@ -42,19 +42,25 @@ class RattacheAUneAgence(models.Model):
 
     def save(self, *args, **kwargs):
         # Une panne de base sur cette recherche remonte telle quelle : mieux vaut un enregistrement refusé qu'une fiche créée sans agence.
-        # À REVOIR à l'incrément C3 : avec plusieurs agences par compte, `.first()` ne suffira plus (il faudra l'agence active).
+        # Agence ACTIVE de l'auteur quand il est connu en mémoire (`user.agence_active_id`) ; sinon sa plus ancienne adhésion.
         if self._state.adding and self.organisation_id is None and getattr(self, "user_id", None) is not None:
-            self.organisation_id = Membre.objects.filter(user_id=self.user_id).values_list("organisation_id", flat=True).first()
+            from core.agence_active import adhesion_active
+            auteur = self._state.fields_cache.get("user")        # l'auteur déjà en mémoire (vue) porte son agence active ; sinon, sa plus ancienne adhésion
+            adhesions = adhesion_active(auteur) if auteur is not None else Membre.objects.filter(user_id=self.user_id).order_by("pk")
+            self.organisation_id = adhesions.values_list("organisation_id", flat=True).first()
         super().save(*args, **kwargs)
 
 
 class Membre(models.Model):
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE, related_name="membres")
-    # OneToOne : une agence par utilisateur (D2).
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="membre")
+    # IAM-3 (C3) : un compte peut appartenir à plusieurs agences (une adhésion par agence) ; `user.membre` désigne l'adhésion de l'agence ACTIVE.
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="adhesions", related_query_name="membre")
     role = models.CharField("Rôle", max_length=20, choices=Role.choices, default=Role.COLLABORATEUR)
     # IAM-2 : rôle propre à l'agence, par-dessus un rôle système de repli (lecture seule). Vide : le rôle système fait foi.
     role_agence = models.ForeignKey("RoleDefini", null=True, blank=True, on_delete=models.SET_NULL, related_name="membres_porteurs")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "organisation"], name="membre_une_adhesion_par_agence")]
 
     def __str__(self):
         return f"{self.user} — {self.get_role_display()} — {self.organisation}"

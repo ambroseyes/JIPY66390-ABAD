@@ -9,7 +9,7 @@ from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from core.pagination import paginer
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from audit.models import Action
 from audit.services import record
 from django.utils.text import slugify
@@ -26,11 +26,11 @@ LOGIN = "accounts_login"
 LISTE_CLASSEURS = ConfigurationListe(colonnes={"nom": "name", "documents": "nombre_de_documents"}, recherche=("name",), ordre_par_defaut=("name", "pk"))
 
 def _mes_classeurs(request):
-    return FICHE_CLASSEUR.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+    return fiches_de_l_agence(FICHE_CLASSEUR.objects.all(), request.user)
 
 
 def _mes_documents(request):
-    return FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related("classeur", "proprietaire")
+    return fiches_de_l_agence(FICHE_DOCUMENT.objects.all(), request.user).select_related("classeur", "proprietaire")
 
 
 def _supprimer_le_fichier(document):

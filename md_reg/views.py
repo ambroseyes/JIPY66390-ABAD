@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from accounts.utility.cascade import LIBELLE_CASCADE, texte_cascade
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from django.views.decorators.http import require_http_methods
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
@@ -45,7 +45,7 @@ LISTE_PROPRIETAIRES = ConfigurationListe(
 
 def _registre(request, est_mandat):
     """Les mandats (ou les projets) du compte connecté, et seulement les siens."""
-    ses_dossiers = FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related("proprio_mandat")
+    ses_dossiers = fiches_de_l_agence(FICHE_PROJET_MANDAT.objects.all(), request.user).select_related("proprio_mandat")
     if est_mandat:
         return ses_dossiers.filter(is_mandat=True)
     return ses_dossiers.filter(Q(is_mandat=False) | Q(is_mandat__isnull=True))
@@ -64,7 +64,7 @@ def index_md_reg(request):
         "nb_mandats": mandats.count(),
         "nb_expires": mandats.filter(date_fin__lt=date.today()).count(),
         "nb_projets": _registre(request, False).count(),
-        "nb_proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).count(),
+        "nb_proprietaires": fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), request.user).count(),
     })
 
 
@@ -214,7 +214,7 @@ def liste_proprietaires(request):
     etat = lire_etat(request, LISTE_PROPRIETAIRES)
     return render(request, "md_registre/proprietaires.html", {
         "nav_actif": "mandats", "etat_liste": etat,
-        "proprietaires": paginer(request, appliquer(FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_PROPRIETAIRES, etat)),
+        "proprietaires": paginer(request, appliquer(fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), request.user), LISTE_PROPRIETAIRES, etat)),
     })
 
 

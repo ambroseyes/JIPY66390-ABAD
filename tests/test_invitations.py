@@ -110,10 +110,11 @@ class SendingTests(Base):
                 self.assertEqual(self.invite(email=email, role=role).status_code, 200)
         self.assertEqual((Invitation.objects.count(), len(mail.outbox)), (0, 0))
 
-    def test_an_address_that_already_has_an_account_is_refused(self):
+    def test_an_address_that_already_has_an_account_can_be_invited_to_another_agency(self):
+        """IAM-3 : l'ancienne règle « une adresse qui a déjà un compte est refusée » est levée (voir tests/test_invitation_compte_existant.py)."""
         User.objects.create_user("deja", INVITED)
-        self.assertEqual(self.invite().status_code, 200)
-        self.assertEqual((Invitation.objects.count(), len(mail.outbox)), (0, 0))
+        self.assertEqual(self.invite().status_code, 302)
+        self.assertEqual((Invitation.objects.count(), len(mail.outbox)), (1, 1))
 
     def test_inviting_again_invalidates_the_previous_link(self):
         self.invite()

@@ -7,9 +7,17 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from core.demo import comptabilite, gestion
-from core.demo.personas import (ADMINISTRATEUR, AGENCE_PRINCIPALE, AGENCE_TEMOIN, COLLABORATEUR, DOMAINE, GERANT,
-                                GERANT_TEMOIN, PERSONAS)
 from core.demo.outils import obtenir
+from core.demo.personas import (
+    ADMINISTRATEUR,
+    AGENCE_PRINCIPALE,
+    AGENCE_TEMOIN,
+    COLLABORATEUR,
+    DOMAINE,
+    GERANT,
+    GERANT_TEMOIN,
+    PERSONAS,
+)
 from core.models import Membre, Organisation
 
 LONGUEUR_MINIMALE_MOT_DE_PASSE_CHOISI = 12

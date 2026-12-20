@@ -3,7 +3,6 @@
 import django.core.validators
 from django.db import migrations, models
 
-
 LONGUEUR_SIRET = 14
 
 

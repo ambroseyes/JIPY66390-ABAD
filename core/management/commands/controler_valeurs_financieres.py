@@ -12,7 +12,13 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, connection
 
-from core.lecture_valeurs import Colonne, analyser, lire_montant_positif_ou_nul, lire_taux, resume_des_anomalies
+from core.lecture_valeurs import (
+    Colonne,
+    analyser,
+    lire_montant_positif_ou_nul,
+    lire_taux,
+    resume_des_anomalies,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +37,7 @@ def lire_la_table(modele, colonnes):
     champs = ", ".join(nom(modele._meta.get_field(c.nom).column) for c in colonnes)
     cle = nom(modele._meta.pk.column)
     with connection.cursor() as curseur:
-        curseur.execute(f"SELECT {cle}, {champs} FROM {nom(modele._meta.db_table)} ORDER BY {cle}")   # noqa: S608 - noms issus des modèles
+        curseur.execute(f"SELECT {cle}, {champs} FROM {nom(modele._meta.db_table)} ORDER BY {cle}")
         return curseur.fetchall()
 
 

@@ -11,7 +11,6 @@ from django.db.migrations.executor import MigrationExecutor
 from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
-
 from redis.exceptions import RedisError
 
 from core.metriques import rendre_prometheus

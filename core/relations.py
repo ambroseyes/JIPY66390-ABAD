@@ -18,11 +18,16 @@ from decimal import Decimal
 
 from django.db.models import Q
 
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de
 from md_finance.models import FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
-from md_locative.models import FICHE_BIEN_LOCATIVE_locat
-from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_INTERVENTION, FICHE_ORDRE_SERVICE, FICHE_SINISTRE
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_PROPRIETAIRE_locat
+from md_travaux.models import (
+    FICHE_DOSSIER_TRAVAUX,
+    FICHE_INTERVENTION,
+    FICHE_ORDRE_SERVICE,
+    FICHE_SINISTRE,
+)
 
 # Hypothèse métier à confirmer : « travaux en attente » = dossiers en prévision ou en attente (pas en cours, pas terminés).
 STATUTS_TRAVAUX_EN_ATTENTE = ("prevision", "en_attente")
@@ -70,23 +75,21 @@ def _evenement(date, categorie, libelle, statut, fiche):
 
 def _ordres_de_service(perimetre, bien):
     """Ordres de service d'un bien : l'ordre ET ses deux parents doivent appartenir à l'agence (refus par défaut)."""
-    return FICHE_ORDRE_SERVICE.objects.filter(
-        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien),
-        user__in=perimetre, dossier_travaux__user__in=perimetre, sinistre__user__in=perimetre)
+    return FICHE_ORDRE_SERVICE.objects.filter(perimetre.q, perimetre.via("dossier_travaux"), perimetre.via("sinistre"), 
+        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien))
 
 
 def _evenements_des_travaux(perimetre, bien):
-    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(bien=bien, user__in=perimetre):
+    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien=bien):
         yield _evenement(dossier.date_deb, TRAVAUX_DEBUT, dossier.designation, dossier.statut, dossier)
         yield _evenement(dossier.date_fin, TRAVAUX_FIN, dossier.designation, dossier.statut, dossier)
-    for sinistre in FICHE_SINISTRE.objects.filter(bien=bien, user__in=perimetre):
+    for sinistre in FICHE_SINISTRE.objects.filter(perimetre.q, bien=bien):
         yield _evenement(sinistre.date, SINISTRE, sinistre.designation, sinistre.statut, sinistre)
 
 
 def _evenements_des_interventions(perimetre, bien):
-    interventions = FICHE_INTERVENTION.objects.filter(
-        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien) | Q(lieu_interv_bien=bien),
-        dossier_travaux__user__in=perimetre, sinistre__user__in=perimetre)
+    interventions = FICHE_INTERVENTION.objects.filter(perimetre.via("dossier_travaux"), perimetre.via("sinistre"), 
+        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien) | Q(lieu_interv_bien=bien))
     for intervention in interventions:
         yield _evenement(intervention.date_interv, INTERVENTION, (intervention.description or "")[:LIBELLE_COURT],
                          intervention.statut, intervention)
@@ -95,7 +98,7 @@ def _evenements_des_interventions(perimetre, bien):
 def _evenements_des_ordres_et_prets(perimetre, bien):
     for ordre in _ordres_de_service(perimetre, bien):
         yield _evenement(ordre.date_creation, ORDRE_DE_SERVICE, ordre.designation, "", ordre)
-    for pret in FICHE_PRET_IMMOBILIER.objects.filter(bien=bien, user__in=perimetre):
+    for pret in FICHE_PRET_IMMOBILIER.objects.filter(perimetre.q, bien=bien):
         yield _evenement(pret.date_pret, PRET, pret.designation, "", pret)
 
 
@@ -103,7 +106,7 @@ def chronologie_du_bien(user, bien) -> tuple:
     """Faits connus sur `bien`, du plus ancien au plus récent, limités aux fiches de l'agence de `user`. Vide si rien n'est visible."""
     if bien is None:
         return ()
-    perimetre = utilisateurs_du_perimetre(user)
+    perimetre = perimetre_de(user)
     evenements = [*_evenements_des_travaux(perimetre, bien),
                   *_evenements_des_interventions(perimetre, bien),
                   *_evenements_des_ordres_et_prets(perimetre, bien)]
@@ -114,14 +117,14 @@ def cout_des_ordres_de_service(user, bien) -> Decimal:
     """Somme exacte (décimale, deux décimales) des ordres de service d'un bien visibles par l'agence de `user` ; zéro s'il n'y en a pas."""
     if bien is None:
         return Decimal("0.00")
-    montants = _ordres_de_service(utilisateurs_du_perimetre(user), bien).values_list("montant_os", flat=True)
+    montants = _ordres_de_service(perimetre_de(user), bien).values_list("montant_os", flat=True)
     return sum(montants, Decimal("0.00")).quantize(CENTIMES)
 
 
 def travaux_en_attente(user) -> list:
     """[(bien, [dossiers…])] des dossiers de travaux en attente de l'agence, par bien ; un dossier sans bien n'est attribué à aucun."""
     dossiers = (FICHE_DOSSIER_TRAVAUX.objects
-                .filter(user__in=utilisateurs_du_perimetre(user), statut__in=STATUTS_TRAVAUX_EN_ATTENTE, bien__isnull=False)
+                .filter(perimetre_de(user).q, statut__in=STATUTS_TRAVAUX_EN_ATTENTE, bien__isnull=False)
                 .select_related("bien").order_by("bien_id", "pk"))
     groupes = {}
     for dossier in dossiers:
@@ -138,14 +141,14 @@ def _biens_cites_avec_le_proprietaire(perimetre, proprietaire):
         ("document", FICHE_DOCUMENT.objects.filter(proprietaire=proprietaire)),
     )
     for nom, fiches in sources:
-        for bien_id in fiches.filter(user__in=perimetre, bien__isnull=False).values_list("bien_id", flat=True):
+        for bien_id in fiches.filter(perimetre.q, bien__isnull=False).values_list("bien_id", flat=True):
             yield nom, bien_id
 
 
 def biens_lies_au_proprietaire(user, proprietaire) -> list:
     """Biens DÉDUITS de fiches de l'agence qui citent ce propriétaire (voir les limites en tête de module). Vide hors périmètre."""
-    perimetre = utilisateurs_du_perimetre(user)
-    if proprietaire is None or proprietaire.user_id is None or not perimetre.filter(pk=proprietaire.user_id).exists():
+    perimetre = perimetre_de(user)
+    if proprietaire is None or not FICHE_PROPRIETAIRE_locat.objects.filter(perimetre.q, pk=proprietaire.pk).exists():
         return []
     par_bien = {}
     for source, bien_id in _biens_cites_avec_le_proprietaire(perimetre, proprietaire):

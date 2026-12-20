@@ -20,7 +20,7 @@ from core.autorisation import peut
 from core.evenements import TYPE_VALIDE, publier
 
 
-class TransitionRefusee(Exception):  # noqa: N818 - nom du domaine : toutes les erreurs ci-dessous en héritent
+class TransitionRefusee(Exception):
     """Une transition demandée n'est pas permise."""
 
 

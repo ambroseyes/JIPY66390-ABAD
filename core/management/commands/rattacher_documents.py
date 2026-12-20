@@ -18,7 +18,8 @@ from django.db import IntegrityError, transaction
 from audit.models import Action
 from audit.services import record
 from core.invitations import normaliser
-from core.scope import utilisateurs_du_perimetre
+from core.models import RattacheAUneAgence
+from core.scope import perimetre_de, utilisateurs_du_perimetre
 from md_GED.models import FICHE_DOCUMENT
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,13 @@ logger = logging.getLogger(__name__)
 LIENS_VERIFIABLES = ("classeur", "proprietaire", "bail", "copropriete")
 # Liens sans compte (bien, contact, immeuble, autre utilisateur) : rien à vérifier, la décision reste humaine.
 LIENS_NON_VERIFIABLES = ("bien", "contact", "immeuble", "autre_user")
+
+
+def _de_la_meme_agence(objet, compte, comptes_autorises):
+    """Le lien appartient-il à l'agence de `compte` ? Colonne d'agence si le modèle en a une, sinon l'ancien contrôle par comptes."""
+    if isinstance(objet, RattacheAUneAgence):
+        return type(objet).objects.filter(perimetre_de(compte).q, pk=objet.pk).exists()
+    return getattr(objet, "user_id", None) in comptes_autorises
 
 
 def _liens_du_document(document):
@@ -79,9 +87,9 @@ class Command(BaseCommand):
         if len(comptes) != 1:
             raise CommandError("Aucun compte unique ne correspond à cette adresse : rien n'a été changé.")
         compte = comptes[0]
-        autorises = set(utilisateurs_du_perimetre(compte).values_list("pk", flat=True))
+        autorises = set(utilisateurs_du_perimetre(compte).values_list("pk", flat=True))   # liens sans colonne d'agence : ancien contrôle par comptes
         for nom, objet in _liens_du_document(document):
-            if nom in LIENS_VERIFIABLES and objet.user_id not in autorises:
+            if nom in LIENS_VERIFIABLES and not _de_la_meme_agence(objet, compte, autorises):
                 raise CommandError(f"Le lien « {nom} » n°{objet.pk} appartient à une autre agence que ce compte : "
                                    "rattachement refusé, rien n'a été changé.")
         try:

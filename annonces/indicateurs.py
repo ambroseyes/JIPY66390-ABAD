@@ -16,7 +16,7 @@ from core.catalogue import DONNEES_LIRE
 from core.graphe import biens_visibles
 from core.qualite_donnees import HAUTE, analyser_qualite
 from core.recherche import baux_arrivant_a_echeance, biens_sans_document
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX, FICHE_SINISTRE
 
@@ -45,13 +45,13 @@ def _niveau_si_positif(valeur, niveau):
 
 
 def _loyers(perimetre, aujourd_hui):
-    en_retard = EcheanceLoyer.objects.filter(user__in=perimetre, date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
-    restant = sum((montant - regle for montant, regle in en_retard.values_list("montant", "montant_regle")), Decimal("0")).quantize(CENTIMES)
+    en_retard = EcheanceLoyer.objects.filter(perimetre.q, date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
+    restant = sum((montant - regle for montant, regle in en_retard.values_list("montant", "montant_regle")), Decimal(0)).quantize(CENTIMES)
     nombre = en_retard.count()
-    ce_mois = EcheanceLoyer.objects.filter(user__in=perimetre, date_dernier_reglement__year=aujourd_hui.year,
+    ce_mois = EcheanceLoyer.objects.filter(perimetre.q, date_dernier_reglement__year=aujourd_hui.year,
                                            date_dernier_reglement__month=aujourd_hui.month)
     regles = ce_mois.values_list("montant_regle", flat=True)
-    total_regle = sum(regles, Decimal("0")).quantize(CENTIMES)
+    total_regle = sum(regles, Decimal(0)).quantize(CENTIMES)
     return (
         Indicateur("loyers_en_retard", "Loyers en retard", nombre, f"{_pluriel(nombre, 'échéance passée non soldée', 'échéances passées non soldées')}",
                    reverse("liste_relances"), _niveau_si_positif(nombre, ALERTE), restant),
@@ -63,13 +63,13 @@ def construire_indicateurs(user, aujourd_hui) -> tuple:
     """Les indicateurs de l'agence de `user` à la date `aujourd_hui`. Rien sans agence ni droit de lecture."""
     if not peut(user, DONNEES_LIRE):
         return ()
-    perimetre = utilisateurs_du_perimetre(user)
+    perimetre = perimetre_de(user)
     biens = biens_visibles(user).count()
-    en_cours = FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre, date_debut__lte=aujourd_hui) \
+    en_cours = FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q, date_debut__lte=aujourd_hui) \
         .filter(Q(date_fin__isnull=True) | Q(date_fin__gte=aujourd_hui)).count()
     a_echeance = len(baux_arrivant_a_echeance(user, aujourd_hui, HORIZON_BAUX_JOURS))
-    sinistres = FICHE_SINISTRE.objects.filter(user__in=perimetre, statut="ouvert").count()
-    en_retard = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, date_fin__lt=aujourd_hui).exclude(statut="terminee").count()
+    sinistres = FICHE_SINISTRE.objects.filter(perimetre.q, statut="ouvert").count()
+    en_retard = FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, date_fin__lt=aujourd_hui).exclude(statut="terminee").count()
     anomalies = sum(1 for anomalie in analyser_qualite(user, aujourd_hui) if anomalie.gravite == HAUTE)
     sans_document = len(biens_sans_document(user))
     retard, regles = _loyers(perimetre, aujourd_hui)

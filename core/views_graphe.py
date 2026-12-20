@@ -14,13 +14,25 @@ from django.views.decorators.http import require_http_methods
 
 from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
-from core.graphe import CONFIRMEE, SUGGEREE, bien_visible, chronologie_etendue, relations_du_bien
+from core.graphe import (
+    CONFIRMEE,
+    SUGGEREE,
+    bien_visible,
+    chronologie_etendue,
+    relations_du_bien,
+)
 from core.http import forbidden
 from core.qualite_donnees import analyser_qualite
-from core.recherche import (baux_arrivant_a_echeance, biens_avec_incidents_recurrents, biens_du_prestataire, biens_sans_document,
-                            fournisseurs_de_l_agence, rechercher)
+from core.recherche import (
+    baux_arrivant_a_echeance,
+    biens_avec_incidents_recurrents,
+    biens_du_prestataire,
+    biens_sans_document,
+    fournisseurs_de_l_agence,
+    rechercher,
+)
 from core.relations import cout_des_ordres_de_service
-from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_FOURNISSEUR
+from md_locative.models import FICHE_FOURNISSEUR, FICHE_BIEN_LOCATIVE_locat
 
 LOGIN = "accounts_login"
 JOURS_PAR_DEFAUT, JOURS_MAXIMUM = 90, 3650

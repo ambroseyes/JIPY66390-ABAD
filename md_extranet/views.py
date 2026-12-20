@@ -19,7 +19,7 @@ from md_extranet.models import FICHE_EXTRANET
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from django.http import Http404, HttpResponse
 from core.pagination import paginer
 from core.listes import ConfigurationListe, appliquer, lire_etat
@@ -62,7 +62,7 @@ class ListExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         etat = lire_etat(request, LISTE_EXTRANET)
-        extranets = paginer(request, appliquer(FICHE_EXTRANET.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_EXTRANET, etat))
+        extranets = paginer(request, appliquer(fiches_de_l_agence(FICHE_EXTRANET.objects.all(), request.user), LISTE_EXTRANET, etat))
         self.context['etat_liste'] = etat
         self.context['nav_actif'] = NAV_EXTRANET
         self.context['extranets'] = extranets
@@ -105,10 +105,7 @@ class UpdateExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, extra_id):
         try:
-            self.extranet = FICHE_EXTRANET.objects.get(
-                id=extra_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.extranet = fiches_de_l_agence(FICHE_EXTRANET.objects.all(), request.user).get(id=extra_id)
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
             raise Http404 from None
@@ -151,10 +148,7 @@ class DeleteExtranet(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequiredMix
 
     def get_model(self, request, extra_id):
         try:
-            self.extranet = FICHE_EXTRANET.objects.get(
-                id=extra_id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.extranet = fiches_de_l_agence(FICHE_EXTRANET.objects.all(), request.user).get(id=extra_id)
             return self.extranet
         except FICHE_EXTRANET.DoesNotExist:
             raise Http404 from None
@@ -183,16 +177,14 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     def get_model(self, request, user_id):
         try:
             # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
-            self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id, user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.user = fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), request.user).get(id=user_id)
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
             raise Http404 from None
 
     def get(self, request, *args, **kwargs):
         #self.extranet = FICHE_EXTRANET.objects.first()
-        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__user__in=utilisateurs_du_perimetre(request.user))
+        proprios = FICHE_PROPRIETAIRE_locat.objects.filter(extranet_infos__extranet__in=fiches_de_l_agence(FICHE_EXTRANET.objects.all(), request.user))
         self.context['nav_actif'] = NAV_EXTRANET
         self.context['proprios'] = proprios
         return render(request, self.template_name, self.context)
@@ -216,9 +208,7 @@ class DesinscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
     def get_model(self, request, user_id):
         try:
             # Le propriétaire doit appartenir au compte connecté : jamais d'accès par le seul identifiant.
-            self.user = FICHE_PROPRIETAIRE_locat.objects.get(
-                id=user_id, user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.user = fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), request.user).get(id=user_id)
             return self.user
         except FICHE_PROPRIETAIRE_locat.DoesNotExist:
             raise Http404 from None
