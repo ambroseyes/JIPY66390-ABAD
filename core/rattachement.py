@@ -5,7 +5,11 @@ APPLICATIONS_EXCLUES = frozenset({"auth", "contenttypes", "sessions", "admin", "
 
 
 def rattacher_les_fiches(registre):
-    """Renvoie le nombre de fiches rattachées. `registre` : `django.apps.apps` ou le registre historique d'une migration."""
+    """Renvoie le nombre de fiches rattachées. `registre` : `django.apps.apps` ou le registre historique d'une migration.
+
+    Aucune erreur n'est interceptée, volontairement : appelée par la migration, une panne de base doit l'interrompre (transaction annulée, rien d'à moitié rattaché)
+    et non passer sous silence. Seules les fiches DÉJÀ sans agence sont touchées, donc un rejeu est sans effet.
+    """
     membre = registre.get_model("core", "Membre")
     agence_de_l_auteur = Subquery(membre.objects.filter(user_id=OuterRef("user_id")).values("organisation_id")[:1])
     total = 0
