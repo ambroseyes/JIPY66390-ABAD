@@ -19,6 +19,16 @@
         </select>
         <button type="submit" class="bouton bouton--secondaire" aria-label="Changer le rôle de {{ membre.user.email }}">Changer le rôle</button>
       </form>
+      {% if roles_agence and membre.role != "gerant" %}
+      <form method="post" action="{% url 'equipe_attribuer_role' membre.pk %}">{% csrf_token %}
+        <label class="visuellement-cache" for="role-agence-{{ membre.pk }}">Rôle d'agence de {{ membre.user.email }}</label>
+        <select name="role_agence" id="role-agence-{{ membre.pk }}" class="champ champ--auto">
+          <option value="">Aucun (rôle système)</option>
+          {% for r in roles_agence %}<option value="{{ r.pk }}"{% if r.pk == membre.role_agence_id %} selected{% endif %}>{{ r.nom }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="bouton bouton--secondaire" aria-label="Attribuer un rôle d'agence à {{ membre.user.email }}">Attribuer</button>
+      </form>
+      {% endif %}
       {% if membre.user.is_active %}
         {% if membre.user_id != request.user.pk %}
           <form method="post" action="{% url 'equipe_desactiver_membre' membre.pk %}" data-confirmer="Désactiver l'accès de {{ membre.user.email }} ?">{% csrf_token %}
@@ -34,6 +44,7 @@
   {% endfor %}
 </div>
 
+<p><a href="{% url 'equipe_roles' %}">Gérer les rôles d'agence</a></p>
 <div class="carte">
   <h2>Invitations en attente</h2>
   {% for invitation in invitations %}

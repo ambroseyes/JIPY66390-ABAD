@@ -33,6 +33,8 @@ class Membre(models.Model):
     # OneToOne : une agence par utilisateur (D2).
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="membre")
     role = models.CharField("Rôle", max_length=20, choices=Role.choices, default=Role.COLLABORATEUR)
+    # IAM-2 : rôle propre à l'agence, par-dessus un rôle système de repli (lecture seule). Vide : le rôle système fait foi.
+    role_agence = models.ForeignKey("RoleDefini", null=True, blank=True, on_delete=models.SET_NULL, related_name="membres_porteurs")
 
     def __str__(self):
         return f"{self.user} — {self.get_role_display()} — {self.organisation}"
