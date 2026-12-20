@@ -99,14 +99,14 @@ class DesignTokenTests(SimpleTestCase):
         self.assertLess(luminance(self.sombre["fond"]), 0.1)
         self.assertGreater(luminance(self.sombre["texte"]), 0.6)
 
-    def test_the_light_palette_is_the_v2_palette(self):
-        """Direction « UI Premium V2 » : émeraude pour les actions, forêt pour l'en-tête, surfaces blanches sur fond blanc cassé, texte vert très sombre."""
-        attendu = {"primaire": "#14694A", "primaire-survol": "#0C5037", "entete": "#123E2D", "fond": "#F7F9F8", "surface": "#FFFFFF",
-                   "texte": "#172520", "texte-secondaire": "#52635B", "teinte": "#E5F3EB", "surface-douce": "#F1F5F2", "sur-primaire": "#FFFFFF"}
+    def test_the_light_palette_is_the_europe_palette(self):
+        """Charte « Europe » : vert action pour les actions, pétrole pour l'en-tête, surfaces blanches sur fond brume, texte nuit."""
+        attendu = {"primaire": "#006B54", "primaire-survol": "#00523F", "entete": "#004961", "fond": "#EFF5F6", "surface": "#FFFFFF",
+                   "texte": "#062536", "texte-secondaire": "#476271", "teinte": "#D6EDE7", "surface-douce": "#E3ECEE", "sur-primaire": "#FFFFFF"}
         self.assertEqual({k: self.clair[k].upper() for k in attendu}, attendu)
 
-    def test_the_dark_palette_is_the_v2_dark_palette_not_an_inversion_of_the_light_one(self):
-        attendu = {"fond": "#101915", "surface": "#17231D", "texte": "#EEF5EF", "primaire": "#8BD5AC", "surface-douce": "#202F27", "teinte": "#213B2C"}
+    def test_the_dark_palette_is_the_night_palette_not_an_inversion_of_the_light_one(self):
+        attendu = {"fond": "#062536", "surface": "#163D4E", "texte": "#EFF5F6", "primaire": "#20DBAE", "surface-douce": "#1E4A5E", "teinte": "#0F4F5A"}
         self.assertEqual({k: self.sombre[k].upper() for k in attendu}, attendu)
 
     def test_the_spacing_radius_and_motion_scales_exist(self):
