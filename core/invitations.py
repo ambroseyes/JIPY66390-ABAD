@@ -13,9 +13,9 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from core.models import INVITABLE_ROLES, VALIDITE_INVITATION, Invitation, Membre
 from core.politiques import verifier_invitation
 from core.scope import verrouiller_agence
-from core.models import INVITABLE_ROLES, VALIDITE_INVITATION, Invitation, Membre
 
 TAILLE_MAX_JETON = 100
 

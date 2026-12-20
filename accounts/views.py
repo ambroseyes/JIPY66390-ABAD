@@ -1,34 +1,39 @@
 import logging
 import smtplib
 
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 from django.core.mail import BadHeaderError
 from django.db import DataError, IntegrityError, transaction
-from django.views.decorators.http import require_POST
 from django.shortcuts import redirect, render
-from django.contrib.auth import login, logout, authenticate
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
+from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateResponseMixin, View
-from accounts.utility.function import send_email_login
 
-
+from accounts.acceptation_cgu import (
+    MESSAGE_CASE,
+    CguRequise,
+    lire_acceptation,
+    reponse_inscription_fermee,
+)
 from accounts.forms import (
-    LoginForm, 
-    UserEntrepriseForm, 
-    UserEtablissementForm, 
-    UserParticularForm, 
-    UserForm
+    LoginForm,
+    UserEntrepriseForm,
+    UserEtablissementForm,
+    UserForm,
+    UserParticularForm,
+)
+from accounts.utility import login_throttle
+from accounts.utility.function import send_email_login
+from accounts.utility.public_signup import (
+    InscriptionPubliqueRequise,
+    inscription_publique_requise,
 )
 from accounts.utility.request_context import request_context
-from accounts.utility.public_signup import InscriptionPubliqueRequise, inscription_publique_requise
-from accounts.acceptation_cgu import MESSAGE_CASE, CguRequise, lire_acceptation, reponse_inscription_fermee
-from core.acceptations import AcceptationRefusee, enregistrer_acceptation
-from core.models import AcceptationJuridique, DocumentJuridique
-from accounts.utility import login_throttle
 from audit.models import Action, Resultat
 from audit.services import record
-
-
+from core.acceptations import AcceptationRefusee, enregistrer_acceptation
+from core.models import AcceptationJuridique, DocumentJuridique
 
 
 @inscription_publique_requise

@@ -1,9 +1,12 @@
 from django.contrib import admin
 
-from accounts.models import (ConditionUser, EntrepriseUserImmo, 
-                            EtablissementUserImmo, 
-                            UserImmoNoPro, Module)
-                    
+from accounts.models import (
+                            ConditionUser,
+                            EntrepriseUserImmo,
+                            EtablissementUserImmo,
+                            Module,
+                            UserImmoNoPro,
+)
 
 admin.site.register(EntrepriseUserImmo)
 admin.site.register(EtablissementUserImmo)

@@ -14,8 +14,8 @@ from django.template.base import token_kwargs
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import format_html
-from django.utils.text import slugify
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 
 from core.etats import NIVEAUX, niveau_de
 from core.navigation import NAVIGATIONS_LOCALES
@@ -59,7 +59,7 @@ class FilArianeNode(template.Node):
         valeurs = {nom: expression.resolve(context) for nom, expression in self.parametres.items()}
         rendu = render_to_string("composants/fil_ariane.html", {
             "accueil_url": reverse(URL_ACCUEIL), "etapes": self._etapes(valeurs), "courant": self.nodelist.render(context)})
-        return mark_safe(rendu.strip())  # noqa: S308 - sortie d'un gabarit Django : déjà échappée
+        return mark_safe(rendu.strip())
 
 
 @register.tag
@@ -141,7 +141,7 @@ class SectionFormulaireNode(template.Node):
         rendu = render_to_string("composants/section_formulaire.html", {
             "titre": titre, "aide": valeurs.get("aide", ""), "facultatif": bool(valeurs.get("facultatif")), "scindee": bool(valeurs.get("scindee")),
             "identifiant": valeurs.get("id") or slugify(titre), "corps": self.nodelist.render(context)})
-        return mark_safe(rendu.strip())  # noqa: S308 - sortie d'un gabarit Django : déjà échappée
+        return mark_safe(rendu.strip())
 
 
 @register.tag

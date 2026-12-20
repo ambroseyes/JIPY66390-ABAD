@@ -5,7 +5,7 @@ un doublon du même compte irait jusqu'à la base et finirait en erreur 500. Ce 
 avec un message sur le champ concerné. La base garantit l'unicité par compte (contrainte
 (user, champ)) ; le formulaire l'étend à l'organisation : un collègue ne crée pas le même code.
 """
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de
 
 
 class PerAccountUniqueMixin:
@@ -25,7 +25,7 @@ class PerAccountUniqueMixin:
             value = cleaned.get(name)
             if value in (None, ""):
                 continue
-            others = model.objects.filter(user__in=utilisateurs_du_perimetre(self.user), **{name: value}).exclude(pk=self.instance.pk)
+            others = model.objects.filter(perimetre_de(self.user).q, **{name: value}).exclude(pk=self.instance.pk)
             if others.exists():
                 self.add_error(name, self.duplicate_message)
         return cleaned

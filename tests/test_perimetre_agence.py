@@ -55,3 +55,46 @@ class FichesDeLAgenceTests(TestCase):
         make(FICHE_CLASSEUR, self.alice, name="a")
         with self.assertNumQueries(1):
             list(fiches_de_l_agence(FICHE_CLASSEUR.objects.all(), self.alice))
+
+
+class PerimetreAgenceTests(FichesDeLAgenceTests):
+    """`perimetre_de(user)` : même règle que `fiches_de_l_agence`, sous forme de conditions réutilisables (`.q`) et traversant un lien (`.via`)."""
+
+    def test_the_condition_selects_the_same_records_as_the_helper(self):
+        from core.scope import perimetre_de
+
+        make(FICHE_CLASSEUR, self.alice, name="a")
+        make(FICHE_CLASSEUR, self.bob, name="c")
+        make(FICHE_CLASSEUR, self.seul, name="s")
+        for utilisateur in (self.alice, self.bob, self.seul, AnonymousUser(), None):
+            with self.subTest(utilisateur=str(utilisateur)):
+                attendu = sorted(fiches_de_l_agence(FICHE_CLASSEUR.objects.all(), utilisateur).values_list("name", flat=True))
+                obtenu = sorted(FICHE_CLASSEUR.objects.filter(perimetre_de(utilisateur).q).values_list("name", flat=True))
+                self.assertEqual(obtenu, attendu)
+
+    def test_the_condition_crosses_a_relation(self):
+        from core.scope import perimetre_de
+        from md_GED.models import FICHE_DOCUMENT
+
+        classeur_a = make(FICHE_CLASSEUR, self.alice, name="ca")
+        classeur_b = make(FICHE_CLASSEUR, self.bob, name="cb")
+        make(FICHE_DOCUMENT, self.alice, name="da", classeur=classeur_a)
+        make(FICHE_DOCUMENT, self.bob, name="db", classeur=classeur_b)
+        noms = sorted(FICHE_DOCUMENT.objects.filter(perimetre_de(self.alice).via("classeur")).values_list("name", flat=True))
+        self.assertEqual(noms, ["da"])
+
+    def test_the_perimeter_keeps_its_user(self):
+        from core.scope import perimetre_de
+
+        self.assertEqual(perimetre_de(self.alice).user, self.alice)
+
+
+class PerimetreDUneAgenceTests(FichesDeLAgenceTests):
+    def test_an_agency_perimeter_needs_no_signed_in_person(self):
+        from core.scope import perimetre_de_l_agence
+
+        make(FICHE_CLASSEUR, self.alice, name="a")
+        make(FICHE_CLASSEUR, self.alain, name="b")
+        make(FICHE_CLASSEUR, self.bob, name="c")
+        noms = sorted(FICHE_CLASSEUR.objects.filter(perimetre_de_l_agence(self.agence).q).values_list("name", flat=True))
+        self.assertEqual(noms, ["a", "b"])

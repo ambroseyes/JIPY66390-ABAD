@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from django.db.models import F, Q
 
 from core.graphe import _est_connecte, biens_visibles, normaliser
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de
 from md_finance.models import FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
 from md_locative.models import FICHE_CONTRAT_BAIL_locat, FICHE_PROPRIETAIRE_locat
@@ -55,22 +55,22 @@ def _doublons(code, gravite, fiches, cle, libelle, raison):
 
 def _rattachements(perimetre, bien_noms):
     resultats = []
-    for bail in FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre):
+    for bail in FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q):
         if normaliser(bail.adresse_du_bien) not in bien_noms:
             resultats.append(_anomalie("contrat_sans_bien", HAUTE, bail, bail.designation, "Aucun bien de l'agence ne porte l'adresse de ce bail."))
     sans_rattachement = Q(bien__isnull=True, copropriete__isnull=True, proprietaire__isnull=True, contact__isnull=True, bail__isnull=True,
                           immeuble__isnull=True, echeance_conformite__isnull=True, autre_user__isnull=True)
-    for document in FICHE_DOCUMENT.objects.filter(sans_rattachement, user__in=perimetre):
+    for document in FICHE_DOCUMENT.objects.filter(perimetre.q, sans_rattachement):
         resultats.append(_anomalie("document_orphelin", MOYENNE, document, document.name, "Document rattaché à aucun bien, contrat ou personne."))
-    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, bien__isnull=True):
+    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien__isnull=True):
         resultats.append(_anomalie("dossier_sans_bien", MOYENNE, dossier, dossier.designation, "Dossier de travaux sans bien."))
-    for pret in FICHE_PRET_IMMOBILIER.objects.filter(user__in=perimetre, bien__isnull=True, immeuble__isnull=True, copropriete__isnull=True):
+    for pret in FICHE_PRET_IMMOBILIER.objects.filter(perimetre.q, bien__isnull=True, immeuble__isnull=True, copropriete__isnull=True):
         resultats.append(_anomalie("pret_sans_rattachement", MOYENNE, pret, pret.designation, "Prêt sans bien, immeuble ni copropriété."))
     return resultats
 
 
 def _personnes(perimetre):
-    proprietaires = list(FICHE_PROPRIETAIRE_locat.objects.filter(user__in=perimetre))
+    proprietaires = list(FICHE_PROPRIETAIRE_locat.objects.filter(perimetre.q))
     resultats = [_anomalie("proprietaire_incomplet", MOYENNE, proprietaire, proprietaire.name, "Aucune adresse postale renseignée.")
                  for proprietaire in proprietaires if not (proprietaire.adress or "").strip()]
     resultats += _doublons("doublon_proprietaire", MOYENNE, proprietaires, lambda proprietaire: proprietaire.name, lambda proprietaire: proprietaire.name, "Même nom pour plusieurs propriétaires")
@@ -79,21 +79,21 @@ def _personnes(perimetre):
 
 def _coherence(perimetre, aujourd_hui):
     resultats = []
-    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, date_fin__lt=F("date_deb")):
+    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, date_fin__lt=F("date_deb")):
         resultats.append(_anomalie("dates_incoherentes", HAUTE, dossier, dossier.designation, "Dossier de travaux qui finit avant de commencer."))
-    for mandat in FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre, date_fin__lt=F("date_deb")):
+    for mandat in FICHE_PROJET_MANDAT.objects.filter(perimetre.q, date_fin__lt=F("date_deb")):
         resultats.append(_anomalie("dates_incoherentes", HAUTE, mandat, mandat.numero_projet_mandat, "Mandat qui finit avant de commencer."))
-    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, statut="terminee", date_fin__gt=aujourd_hui):
+    for dossier in FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, statut="terminee", date_fin__gt=aujourd_hui):
         resultats.append(_anomalie("statut_contradictoire", MOYENNE, dossier, dossier.designation, "Dossier terminé dont la date de fin est à venir."))
     return resultats
 
 
 def _references(perimetre):
-    resultats = _doublons("reference_en_double", HAUTE, FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre),
+    resultats = _doublons("reference_en_double", HAUTE, FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q),
                           lambda dossier: dossier.reference_travaux, lambda dossier: dossier.reference_travaux, "Référence de travaux utilisée plusieurs fois")
-    resultats += _doublons("reference_en_double", HAUTE, FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre),
+    resultats += _doublons("reference_en_double", HAUTE, FICHE_PROJET_MANDAT.objects.filter(perimetre.q),
                            lambda mandat: mandat.numero_projet_mandat, lambda mandat: mandat.numero_projet_mandat, "Numéro de mandat utilisé plusieurs fois")
-    resultats += _doublons("reference_en_double", HAUTE, FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre),
+    resultats += _doublons("reference_en_double", HAUTE, FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q),
                            lambda bail: bail.designation, lambda bail: bail.designation, "Référence de bail utilisée plusieurs fois")
     return resultats
 
@@ -103,7 +103,7 @@ def analyser_qualite(user, aujourd_hui=None) -> tuple:
     if not _est_connecte(user):
         return ()
     aujourd_hui = aujourd_hui or datetime.date.today()
-    perimetre = utilisateurs_du_perimetre(user)
+    perimetre = perimetre_de(user)
     biens = list(biens_visibles(user))
     bien_noms = {normaliser(bien.designation) for bien in biens}
     anomalies = [*_rattachements(perimetre, bien_noms), *_personnes(perimetre), *_coherence(perimetre, aujourd_hui), *_references(perimetre),

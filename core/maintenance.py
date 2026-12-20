@@ -16,11 +16,10 @@ import statistics
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.contrib.auth import get_user_model
 from django.db.models import Q
 
 from core.graphe import _est_connecte
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de, perimetre_de_l_agence
 from md_travaux.models import (
     FICHE_DOSSIER_TRAVAUX,
     FICHE_INTERVENTION,
@@ -118,7 +117,7 @@ def _recurrences(perimetre, aujourd_hui):
     debut = aujourd_hui - datetime.timedelta(days=FENETRE_JOURS)
     periode = (debut, aujourd_hui)
     alertes, groupes = [], {}
-    sinistres = FICHE_SINISTRE.objects.filter(user__in=perimetre, date__gte=debut, date__lte=aujourd_hui).select_related("bien", "type_incident")
+    sinistres = FICHE_SINISTRE.objects.filter(perimetre.q, date__gte=debut, date__lte=aujourd_hui).select_related("bien", "type_incident")
     for sinistre in sinistres:
         groupes.setdefault((sinistre.bien_id, sinistre.type_incident_id), []).append(sinistre)
     for (bien_id, type_id), liste in groupes.items():
@@ -131,7 +130,7 @@ def _recurrences(perimetre, aujourd_hui):
                           ("Seuil de récurrence (hypothèse)", str(SEUIL_RECURRENCE))),
                 donnees=[_ref(sinistre) for sinistre in liste], periode=periode, suite="inspection",
                 action="Faire inspecter le bien pour trouver la cause commune avant un nouvel incident."))
-    dossiers = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, bien__isnull=False, date_deb__gte=debut, date_deb__lte=aujourd_hui) \
+    dossiers = FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien__isnull=False, date_deb__gte=debut, date_deb__lte=aujourd_hui) \
         .select_related("bien", "type_travaux")
     groupes = {}
     for dossier in dossiers:
@@ -155,7 +154,7 @@ def _niveau_retard(jours):
 
 def _retards(perimetre, aujourd_hui):
     alertes = []
-    en_retard = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, date_fin__lt=aujourd_hui).exclude(statut="terminee") \
+    en_retard = FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, date_fin__lt=aujourd_hui).exclude(statut="terminee") \
         .select_related("bien", "type_travaux")
     for dossier in en_retard:
         jours = (aujourd_hui - dossier.date_fin).days
@@ -164,8 +163,8 @@ def _retards(perimetre, aujourd_hui):
             categorie=dossier.type_travaux.designation, facteurs=(("Jours de retard", str(jours)), ("Fin prévue", f"{dossier.date_fin:%d/%m/%Y}"), ("Statut", dossier.statut)),
             donnees=[_ref(dossier)], periode=(dossier.date_fin, aujourd_hui), suite="tache",
             action="Contacter l'intervenant, fixer une nouvelle date ou clore le dossier."))
-    interventions = FICHE_INTERVENTION.objects.filter(
-        dossier_travaux__user__in=perimetre, sinistre__user__in=perimetre, statut__in=STATUTS_INTERVENTION_OUVERTE, date_interv__lt=aujourd_hui) \
+    interventions = FICHE_INTERVENTION.objects.filter(perimetre.via("dossier_travaux"), perimetre.via("sinistre"), 
+        statut__in=STATUTS_INTERVENTION_OUVERTE, date_interv__lt=aujourd_hui) \
         .select_related("dossier_travaux__bien", "sinistre__bien", "lieu_interv_bien")
     for intervention in interventions:
         jours = (aujourd_hui - intervention.date_interv).days
@@ -179,7 +178,7 @@ def _retards(perimetre, aujourd_hui):
 
 
 def _ordres(perimetre):
-    return FICHE_ORDRE_SERVICE.objects.filter(user__in=perimetre, dossier_travaux__user__in=perimetre, sinistre__user__in=perimetre) \
+    return FICHE_ORDRE_SERVICE.objects.filter(perimetre.q, perimetre.via("dossier_travaux"), perimetre.via("sinistre")) \
         .select_related("dossier_travaux__bien", "sinistre__bien")
 
 
@@ -217,7 +216,7 @@ def _statistiques(perimetre, aujourd_hui):
                     confiance=_confiance_statistique(len(ordres), "ordres de service"),
                     limites="Compare seulement aux ordres de service de l'agence, sans tenir compte de la nature des travaux.",
                     action="Vérifier le devis et la facture correspondants avant paiement."))
-    termines = list(FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=perimetre, statut="terminee").select_related("bien"))
+    termines = list(FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, statut="terminee").select_related("bien"))
     durees = [(dossier.date_fin - dossier.date_deb).days for dossier in termines]
     seuil = _seuil_tukey(durees, "délais anormaux", "dossiers terminés")
     if isinstance(seuil, Insuffisant):
@@ -246,14 +245,14 @@ def evaluer(user, aujourd_hui) -> Evaluation:
     """Alertes et manques de données de l'agence de `user`. Rien pour un utilisateur absent ou anonyme."""
     if not _est_connecte(user):
         return Evaluation((), (), NON_EVALUABLE)
-    return _evaluer(utilisateurs_du_perimetre(user), aujourd_hui)
+    return _evaluer(perimetre_de(user), aujourd_hui)
 
 
 def evaluer_organisation(organisation, aujourd_hui) -> Evaluation:
     """Alertes d'une agence, sans utilisateur courant : sert à vérifier la clôture d'une tâche (recalcul). Rien si l'agence est absente."""
     if organisation is None:
         return Evaluation((), (), NON_EVALUABLE)
-    return _evaluer(get_user_model().objects.filter(membre__organisation=organisation), aujourd_hui)
+    return _evaluer(perimetre_de_l_agence(organisation), aujourd_hui)
 
 
 def niveau_par_bien(alertes) -> dict:
@@ -270,7 +269,7 @@ def prevision_budget(user, bien, aujourd_hui):
     manque = Insuffisant("budget annuel", 0, MINIMUM_ANNEES, "Historique insuffisant : aucune prévision n'est faite.")
     if bien is None or not _est_connecte(user):
         return manque
-    ordres = _ordres(utilisateurs_du_perimetre(user)).filter(Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien),
+    ordres = _ordres(perimetre_de(user)).filter(Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien),
                                                               date_creation__year__lt=aujourd_hui.year)
     totaux, nombre = {}, 0
     for ordre in ordres:

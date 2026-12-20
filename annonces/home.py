@@ -3,8 +3,6 @@
 Rien n'est inventé : chaque ligne vient d'une donnée réelle, et la phrase rassurante
 n'apparaît que si aucune échéance n'est en retard ni proche.
 """
-from annonces.encaissements import encaissements_par_mois
-from annonces.indicateurs import construire_indicateurs
 import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -13,14 +11,16 @@ from django.db import DatabaseError
 from django.db.models import F, Min
 from django.urls import reverse
 
+from annonces.encaissements import encaissements_par_mois
+from annonces.indicateurs import construire_indicateurs
 from core.autorisation import role_et_permissions
 from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE, EQUIPE_GERER
 from core.models import Role
-from core.scope import utilisateurs_du_perimetre
+from core.scope import perimetre_de
 from md_conformite.models import EcheanceConformite
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
-from md_locative.models import FICHE_CONTRAT_BAIL_locat, EcheanceLoyer, RelanceLoyer
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, RelanceLoyer
 from md_reg.models import FICHE_PROJET_MANDAT
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
@@ -90,7 +90,7 @@ def _jours(n):
 
 
 def _mandats(user, today, horizon):
-    mandats = FICHE_PROJET_MANDAT.objects.filter(user__in=utilisateurs_du_perimetre(user), is_mandat=True)
+    mandats = FICHE_PROJET_MANDAT.objects.filter(perimetre_de(user).q, is_mandat=True)
     url = reverse("liste_mandat")
     urgentes, a_preparer = [], []
 
@@ -114,7 +114,7 @@ def _mandats(user, today, horizon):
 
 
 def _echeances_de_pret(user, today, horizon):
-    echeances = FICHE_ECHEANCE.objects.filter(pret_immo__user__in=utilisateurs_du_perimetre(user), is_regle=False)
+    echeances = FICHE_ECHEANCE.objects.filter(perimetre_de(user).via("pret_immo"), is_regle=False)
     url = reverse("list_prets")
     urgentes, a_preparer = [], []
 
@@ -133,13 +133,13 @@ def _echeances_de_pret(user, today, horizon):
         a_preparer.append(Ligne(
             _pluriel(n, "échéance de prêt à régler", "échéances de prêt à régler") + f" d'ici {HORIZON_JOURS} jours",
             f"La prochaine est le {prochaine:%d/%m/%Y}.", url, "Voir les prêts"))
-    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(user__in=utilisateurs_du_perimetre(user)).count()
+    return urgentes, a_preparer, FICHE_PRET_IMMOBILIER.objects.filter(perimetre_de(user).q).count()
 
 
 def _loyers(user, today, horizon):
     """Loyers impayés (échéance passée, règlement nul ou partiel) et loyers à encaisser d'ici l'horizon."""
-    perimetre = utilisateurs_du_perimetre(user)
-    non_regles = EcheanceLoyer.objects.filter(user__in=perimetre, montant_regle__lt=F("montant"))
+    perimetre = perimetre_de(user)
+    non_regles = EcheanceLoyer.objects.filter(perimetre.q, montant_regle__lt=F("montant"))
     url = reverse("liste_baux")
     urgentes, a_preparer = [], []
 
@@ -152,8 +152,8 @@ def _loyers(user, today, horizon):
             f"Le plus ancien date de {_jours((today - plus_ancien).days)}.", reverse("liste_relances"), "Préparer les relances"))
 
     # Phase 7 : propositions automatiques de relance qu'aucune personne n'a encore relues (et dont le loyer est toujours en retard).
-    n = RelanceLoyer.objects.filter(
-        user__in=perimetre, statut=RelanceLoyer.STATUT_BROUILLON, proposee_automatiquement=True, validee_le__isnull=True,
+    n = RelanceLoyer.objects.filter(perimetre.q, 
+        statut=RelanceLoyer.STATUT_BROUILLON, proposee_automatiquement=True, validee_le__isnull=True,
         echeance__date_echeance__lt=today, echeance__montant_regle__lt=F("echeance__montant")).count()
     if n:
         a_preparer.append(Ligne(
@@ -169,11 +169,11 @@ def _loyers(user, today, horizon):
         a_preparer.append(Ligne(
             _pluriel(n, "loyer à encaisser", "loyers à encaisser") + f" d'ici {HORIZON_JOURS} jours",
             f"Le prochain est dû le {prochain:%d/%m/%Y}.", url, "Voir les baux"))
-    return urgentes, a_preparer, FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre).count()
+    return urgentes, a_preparer, FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q).count()
 
 
 def _travaux(user, today, horizon):
-    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(user), fin_travaux=False).exclude(statut="terminee")
+    en_cours = FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre_de(user).q, fin_travaux=False).exclude(statut="terminee")
     url = reverse("liste_dossier_travaux")
     urgentes, a_preparer = [], []
 
@@ -200,7 +200,7 @@ def _conformite(user, today, horizon):
 
     Fail-closed : aucun texte ne dit qu'une obligation est remplie ; seules les échéances saisies à la main sont comptées.
     """
-    a_faire = EcheanceConformite.objects.filter(user__in=utilisateurs_du_perimetre(user), statut=EcheanceConformite.A_FAIRE)
+    a_faire = EcheanceConformite.objects.filter(perimetre_de(user).q, statut=EcheanceConformite.A_FAIRE)
     url = reverse("liste_echeances_conformite")
     urgentes, a_preparer = [], []
 
@@ -254,11 +254,11 @@ def construire_accueil(user, today=None):
         suivis += n
 
     documents = tuple(
-        FICHE_DOCUMENT.objects.filter(user__in=utilisateurs_du_perimetre(user)).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
-    perimetre = utilisateurs_du_perimetre(user)
+        FICHE_DOCUMENT.objects.filter(perimetre_de(user).q).order_by("-id").values_list("name", flat=True)[:DOCUMENTS_RECENTS_MAX])
+    perimetre = perimetre_de(user)
     a_des_donnees = bool(
-        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre).exists()
-        or EcheanceConformite.objects.filter(user__in=perimetre).exists())
+        suivis or documents or FICHE_PROJET_MANDAT.objects.filter(perimetre.q).exists()
+        or EcheanceConformite.objects.filter(perimetre.q).exists())
 
     indicateurs, encaissements, indicateurs_disponibles = _indicateurs_ou_rien(user, today)
 

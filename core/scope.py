@@ -5,6 +5,8 @@ schéma : tant qu'une agence n'a qu'un membre, le comportement est celui de l'an
 Le périmètre est explicite dans chaque requête (`user__in=utilisateurs_du_perimetre(request.user)`),
 jamais caché dans un middleware.
 """
+from dataclasses import dataclass
+
 from django.contrib.auth import get_user_model
 from django.db.models import Q, Subquery
 
@@ -43,13 +45,43 @@ def verrouiller_agence(agence_ou_utilisateur):
     return Organisation.objects.select_for_update().get(pk=organisation_id)
 
 
+@dataclass(frozen=True)
+class PerimetreAgence:
+    """Les fiches de l'agence de `user`, sous forme de conditions de filtre réutilisables (IAM-3, C2).
+
+    `.q` : condition sur le modèle lui-même ; `.via("lien")` : la même condition à travers un lien (ex. `dossier_travaux`). Même règle partout : anonyme, rien ;
+    compte sans agence, ses seules fiches ; sinon les fiches de son agence. L'agence est une sous-requête : construire le périmètre ne coûte aucune requête.
+    """
+
+    user: object = None
+    organisation: object = None   # périmètre d'une agence entière, sans personne connectée (recalcul d'une alerte par le moteur de tâches)
+
+    def via(self, lien: str = "") -> Q:
+        prefixe = f"{lien}__" if lien else ""
+        if self.organisation is not None:
+            return Q(**{f"{prefixe}organisation": self.organisation})
+        if self.user is None or not getattr(self.user, "is_authenticated", False):
+            return Q(pk__in=[])
+        agence = Subquery(Membre.objects.filter(user=self.user).values("organisation_id")[:1])
+        return Q(**{f"{prefixe}organisation_id": agence}) | Q(**{f"{prefixe}user": self.user, f"{prefixe}organisation__isnull": True})
+
+    @property
+    def q(self) -> Q:
+        return self.via()
+
+
+def perimetre_de(user) -> PerimetreAgence:
+    return PerimetreAgence(user=user)
+
+
+def perimetre_de_l_agence(organisation) -> PerimetreAgence:
+    return PerimetreAgence(organisation=organisation)
+
+
 def fiches_de_l_agence(fiches, user):
     """Fiches de `fiches` qui appartiennent à l'agence de `user` (IAM-3, C2) : filtre sur la colonne `organisation` des fiches, non plus sur leurs auteurs.
 
-    Mêmes cas qu'`utilisateurs_du_perimetre` : anonyme, rien ; compte sans agence, seulement ses propres fiches ; l'agence est une sous-requête (aucune recherche
-    préalable). Différence voulue : une fiche reste à l'agence qui l'a créée si son auteur en change. Le modèle de `fiches` doit hériter de `RattacheAUneAgence`.
+    Différence voulue avec l'ancien périmètre par comptes : une fiche reste à l'agence qui l'a créée si son auteur en change. Le modèle de `fiches` doit hériter
+    de `RattacheAUneAgence`.
     """
-    if user is None or not getattr(user, "is_authenticated", False):
-        return fiches.none()
-    agence = Subquery(Membre.objects.filter(user=user).values("organisation_id")[:1])
-    return fiches.filter(Q(organisation_id=agence) | Q(user=user, organisation__isnull=True))
+    return fiches.filter(perimetre_de(user).q)

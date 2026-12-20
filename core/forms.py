@@ -1,9 +1,9 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from core.mot_de_passe import aide_nouveau_mot_de_passe
 from core.invitations import adresse_deja_utilisee, normaliser
 from core.models import INVITABLE_ROLES, Role
+from core.mot_de_passe import aide_nouveau_mot_de_passe
 
 
 class InvitationForm(forms.Form):

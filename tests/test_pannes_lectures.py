@@ -56,7 +56,7 @@ class ServicesEnPanneTests(BaseGraphe):
             for nom, appel in services.items():
                 with self.subTest(service=f"{module}.{nom}"):
                     appel()  # sans panne, l'appel fonctionne : le test ne se trompe pas de cible
-                    with mock.patch(f"{module}.utilisateurs_du_perimetre", side_effect=DatabaseError(MARQUEUR_DE_PANNE)), \
+                    with mock.patch(f"{module}.perimetre_de", side_effect=DatabaseError(MARQUEUR_DE_PANNE)), \
                             self.assertRaises(DatabaseError):
                         appel()
                     verifies += 1

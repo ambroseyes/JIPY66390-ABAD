@@ -8,7 +8,7 @@ import json
 import logging
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 _IDENTIFIANT = contextvars.ContextVar("requete_id", default="-")
 IDENTIFIANT_VALIDE = re.compile(r"\A[A-Za-z0-9_-]{8,64}\Z")
@@ -52,7 +52,7 @@ class FormatJson(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         ligne = {
-            "horodatage": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(timespec="milliseconds"),
+            "horodatage": datetime.fromtimestamp(record.created, tz=UTC).isoformat(timespec="milliseconds"),
             "niveau": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

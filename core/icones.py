@@ -27,4 +27,4 @@ ICONES = {
 def svg(nom: str, classe: str = "") -> str:
     """Le `<svg>` décoratif du pictogramme `nom` (KeyError si inconnu : un nom faux se voit dès les tests, pas en production)."""
     return format_html('<svg class="icone{}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{}</svg>',
-                       f" {classe}" if classe else "", mark_safe(ICONES[nom]))  # noqa: S308 - tracés constants ci-dessus
+                       f" {classe}" if classe else "", mark_safe(ICONES[nom]))

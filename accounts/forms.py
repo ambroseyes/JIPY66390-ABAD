@@ -1,10 +1,9 @@
 import re
 
-
 from django import forms
-from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
+from django.contrib.auth.password_validation import validate_password
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 from core.mot_de_passe import aide_nouveau_mot_de_passe
@@ -52,7 +51,7 @@ class LoginForm(HabillageAcces, forms.Form):
 
 class UserPasswordResetForm(HabillageAcces, PasswordResetForm):
     def __init__(self, *args, **kwargs):
-        super(UserPasswordResetForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
     email = forms.CharField(
         label="E-mail", 
         widget=forms.EmailInput(

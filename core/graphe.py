@@ -18,15 +18,37 @@ from dataclasses import dataclass
 
 from django.db.models import Q
 
-from core.relations import (BAIL_DEBUT, BAIL_FIN, MANDAT_DEBUT, MANDAT_FIN, ORDRE_DES_CATEGORIES, PAIEMENT, Evenement, _evenement,
-                            _ordres_de_service, chronologie_du_bien)
-from core.scope import utilisateurs_du_perimetre
+from core.relations import (
+    BAIL_DEBUT,
+    BAIL_FIN,
+    MANDAT_DEBUT,
+    MANDAT_FIN,
+    ORDRE_DES_CATEGORIES,
+    PAIEMENT,
+    Evenement,
+    _evenement,
+    _ordres_de_service,
+    chronologie_du_bien,
+)
+from core.scope import perimetre_de
 from md_finance.models import FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
-from md_locative.models import EcheanceLoyer, FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, FICHE_PROPRIETAIRE_locat
+from md_locative.models import (
+    EcheanceLoyer,
+    FICHE_BIEN_LOCATIVE_locat,
+    FICHE_CONTRAT_BAIL_locat,
+    FICHE_LOCATAIRE_locat,
+    FICHE_PROPRIETAIRE_locat,
+)
 from md_reg.models import FICHE_PROJET_MANDAT
-from md_travaux.models import (FICHE_AUTRE_INFOS, FICHE_DEMANDE_AVIS_TRAVAUX, FICHE_DOSSIER_TRAVAUX, FICHE_INTERVENTION,
-                               FICHE_PROPOSITION_TRAVAUX, FICHE_SINISTRE)
+from md_travaux.models import (
+    FICHE_AUTRE_INFOS,
+    FICHE_DEMANDE_AVIS_TRAVAUX,
+    FICHE_DOSSIER_TRAVAUX,
+    FICHE_INTERVENTION,
+    FICHE_PROPOSITION_TRAVAUX,
+    FICHE_SINISTRE,
+)
 
 CONFIRMEE, SUGGEREE = "confirmee", "suggeree"
 TYPES_SUGGERES = frozenset({"proprietaire", "bail", "locataire", "mandat"})
@@ -69,13 +91,13 @@ def _est_connecte(user):
 
 def biens_visibles(user):
     """Biens cités par au moins une fiche de l'agence (dossier, sinistre, prêt, document, lieu d'intervention)."""
-    p = utilisateurs_du_perimetre(user)
+    perimetre = perimetre_de(user)
     cites = (
-        Q(pk__in=FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=p, bien__isnull=False).values("bien_id"))
-        | Q(pk__in=FICHE_SINISTRE.objects.filter(user__in=p).values("bien_id"))
-        | Q(pk__in=FICHE_PRET_IMMOBILIER.objects.filter(user__in=p, bien__isnull=False).values("bien_id"))
-        | Q(pk__in=FICHE_DOCUMENT.objects.filter(user__in=p, bien__isnull=False).values("bien_id"))
-        | Q(pk__in=FICHE_INTERVENTION.objects.filter(dossier_travaux__user__in=p, sinistre__user__in=p, lieu_interv_bien__isnull=False)
+        Q(pk__in=FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
+        | Q(pk__in=FICHE_SINISTRE.objects.filter(perimetre.q).values("bien_id"))
+        | Q(pk__in=FICHE_PRET_IMMOBILIER.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
+        | Q(pk__in=FICHE_DOCUMENT.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
+        | Q(pk__in=FICHE_INTERVENTION.objects.filter(perimetre.via("dossier_travaux"), perimetre.via("sinistre"), lieu_interv_bien__isnull=False)
             .values("lieu_interv_bien_id")))
     return FICHE_BIEN_LOCATIVE_locat.objects.filter(cites).order_by("pk")
 
@@ -91,10 +113,10 @@ def _relation(type_, fiche, libelle, statut, source, cible_libelle=None):
 
 def _confirmees_simples(perimetre, bien):
     """(relations, fiches) des liens stockés directement du bien : dossiers, sinistres, prêts, documents."""
-    dossiers = list(FICHE_DOSSIER_TRAVAUX.objects.filter(bien=bien, user__in=perimetre))
-    sinistres = list(FICHE_SINISTRE.objects.filter(bien=bien, user__in=perimetre))
-    prets = list(FICHE_PRET_IMMOBILIER.objects.filter(bien=bien, user__in=perimetre))
-    documents = list(FICHE_DOCUMENT.objects.filter(bien=bien, user__in=perimetre))
+    dossiers = list(FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien=bien))
+    sinistres = list(FICHE_SINISTRE.objects.filter(perimetre.q, bien=bien))
+    prets = list(FICHE_PRET_IMMOBILIER.objects.filter(perimetre.q, bien=bien))
+    documents = list(FICHE_DOCUMENT.objects.filter(perimetre.q, bien=bien))
     relations = [
         *(_relation("dossier_travaux", dossier, dossier.designation, CONFIRMEE, "dossier de travaux rattaché au bien") for dossier in dossiers),
         *(_relation("sinistre", sinistre, sinistre.designation, CONFIRMEE, "sinistre rattaché au bien") for sinistre in sinistres),
@@ -107,29 +129,27 @@ def _confirmees_simples(perimetre, bien):
 def _confirmees_des_travaux(perimetre, bien):
     """Interventions, ordres, devis, demandes d'avis et prestataires atteints par les dossiers et sinistres du bien (parents dans l'agence)."""
     relations = []
-    interventions = FICHE_INTERVENTION.objects.filter(
-        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien) | Q(lieu_interv_bien=bien),
-        dossier_travaux__user__in=perimetre, sinistre__user__in=perimetre)
+    interventions = FICHE_INTERVENTION.objects.filter(perimetre.via("dossier_travaux"), perimetre.via("sinistre"), 
+        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien) | Q(lieu_interv_bien=bien))
     relations += [_relation("intervention", intervention, (intervention.description or "")[:LIBELLE_COURT], CONFIRMEE, "intervention d'un dossier ou sinistre du bien")
                   for intervention in interventions]
     relations += [_relation("ordre_de_service", ordre, ordre.designation, CONFIRMEE, "ordre de service d'un dossier ou sinistre du bien")
                   for ordre in _ordres_de_service(perimetre, bien)]
     prestataires = {}
     for modele, type_, source in ((FICHE_PROPOSITION_TRAVAUX, "devis", SOURCE_DEVIS), (FICHE_DEMANDE_AVIS_TRAVAUX, "demande_avis", SOURCE_AVIS)):
-        for fiche in modele.objects.filter(dossier_travaux__bien=bien, dossier_travaux__user__in=perimetre).select_related("fournisseur"):
+        for fiche in modele.objects.filter(perimetre.via("dossier_travaux"), dossier_travaux__bien=bien).select_related("fournisseur"):
             libelle = getattr(fiche, "reference_devis", None) or getattr(fiche, "libelle", "")
             relations.append(_relation(type_, fiche, libelle, CONFIRMEE, "document de consultation d'un dossier de travaux du bien"))
             prestataires[(fiche.fournisseur_id, source)] = fiche.fournisseur
-    artisans = FICHE_AUTRE_INFOS.objects.filter(
-        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien),
-        dossier_travaux__user__in=perimetre, sinistre__user__in=perimetre).select_related("artisan")
+    artisans = FICHE_AUTRE_INFOS.objects.filter(perimetre.via("dossier_travaux"), perimetre.via("sinistre"), 
+        Q(dossier_travaux__bien=bien) | Q(sinistre__bien=bien)).select_related("artisan")
     for fiche in artisans:
         prestataires[(fiche.artisan_id, SOURCE_ARTISAN)] = fiche.artisan
     relations += [_relation("prestataire", f, f.name, CONFIRMEE, source) for (_, source), f in prestataires.items()]
     return relations
 
 
-def _proprietaires_cites(ids_perimetre, fiches):
+def _proprietaires_cites(perimetre, fiches):
     """Propriétaires de l'agence cités par les fiches liées au bien : {id: sources}. Un propriétaire d'une autre agence n'est jamais révélé."""
     dossiers, sinistres, prets, documents = fiches
     sources = {}
@@ -138,7 +158,7 @@ def _proprietaires_cites(ids_perimetre, fiches):
         for identifiant in cites:
             if identifiant is not None:
                 sources.setdefault(identifiant, set()).add(nom)
-    proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(pk__in=sources, user_id__in=ids_perimetre)
+    proprietaires = FICHE_PROPRIETAIRE_locat.objects.filter(perimetre.q, pk__in=sources)
     return [(proprietaire, sources[proprietaire.pk]) for proprietaire in proprietaires]
 
 
@@ -147,21 +167,21 @@ def _suggestions_par_adresse(perimetre, bien):
     cible = normaliser(bien.designation)
     if not cible:
         return [], []
-    baux = [bail for bail in FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=perimetre).select_related("locataire")
+    baux = [bail for bail in FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q).select_related("locataire")
             if normaliser(bail.adresse_du_bien) == cible]
-    mandats = [mandat for mandat in FICHE_PROJET_MANDAT.objects.filter(user__in=perimetre) if normaliser(mandat.adress_mandat) == cible]
+    mandats = [mandat for mandat in FICHE_PROJET_MANDAT.objects.filter(perimetre.q) if normaliser(mandat.adress_mandat) == cible]
     return baux, mandats
 
 
-def _suggerees(perimetre, ids_perimetre, bien, fiches):
+def _suggerees(perimetre, bien, fiches):
     relations = []
-    for proprietaire, sources in _proprietaires_cites(ids_perimetre, fiches):
+    for proprietaire, sources in _proprietaires_cites(perimetre, fiches):
         relations.append(_relation("proprietaire", proprietaire, proprietaire.name, SUGGEREE, "cité par : " + ", ".join(sorted(sources))))
     baux, mandats = _suggestions_par_adresse(perimetre, bien)
     for bail in baux:
         relations.append(_relation("bail", bail, bail.designation, SUGGEREE, SOURCE_BAIL))
         locataire = bail.locataire
-        if locataire is not None and locataire.user_id in ids_perimetre:
+        if locataire is not None and FICHE_LOCATAIRE_locat.objects.filter(perimetre.q, pk=locataire.pk).exists():
             relations.append(_relation("locataire", locataire, locataire.name, SUGGEREE, f"locataire du bail « {bail.designation} » (relation suggérée)"))
     relations += [_relation("mandat", mandat, mandat.numero_projet_mandat, SUGGEREE, SOURCE_MANDAT) for mandat in mandats]
     return relations
@@ -171,10 +191,9 @@ def relations_du_bien(user, bien) -> tuple:
     """Relations du bien, les confirmées d'abord. Vide pour un utilisateur absent ou anonyme, ou si aucune fiche de l'agence ne le cite."""
     if bien is None or not _est_connecte(user):
         return ()
-    perimetre = utilisateurs_du_perimetre(user)
-    ids_perimetre = set(perimetre.values_list("pk", flat=True))
+    perimetre = perimetre_de(user)
     simples, fiches = _confirmees_simples(perimetre, bien)
-    relations = [*simples, *_confirmees_des_travaux(perimetre, bien), *_suggerees(perimetre, ids_perimetre, bien, fiches)]
+    relations = [*simples, *_confirmees_des_travaux(perimetre, bien), *_suggerees(perimetre, bien, fiches)]
     return tuple(sorted(relations, key=lambda relation: (relation.statut != CONFIRMEE, relation.type, int(relation.cible_id), relation.source)))
 
 
@@ -186,7 +205,7 @@ def chronologie_etendue(user, bien) -> tuple:
     stockes = chronologie_du_bien(user, bien)
     if bien is None or not _est_connecte(user):
         return stockes
-    perimetre = utilisateurs_du_perimetre(user)
+    perimetre = perimetre_de(user)
     baux, mandats = _suggestions_par_adresse(perimetre, bien)
     evenements = [Evenement(evenement.date, evenement.categorie, evenement.libelle, evenement.statut, evenement.objet, evenement.identifiant, CONFIRMEE) for evenement in stockes]
     for bail in baux:
@@ -196,7 +215,7 @@ def chronologie_etendue(user, bien) -> tuple:
     for mandat in mandats:
         for categorie, date in ((MANDAT_DEBUT, mandat.date_deb), (MANDAT_FIN, mandat.date_fin)):
             evenements.append(_evenement_suggere(date, categorie, mandat.numero_projet_mandat, mandat))
-    reglements = EcheanceLoyer.objects.filter(bail__in=[bail.pk for bail in baux], user__in=perimetre, date_dernier_reglement__isnull=False)
+    reglements = EcheanceLoyer.objects.filter(perimetre.q, bail__in=[bail.pk for bail in baux], date_dernier_reglement__isnull=False)
     evenements += [_evenement_suggere(reglement.date_dernier_reglement, PAIEMENT, f"Règlement de loyer ({reglement.montant_regle} €)", reglement) for reglement in reglements]
     return tuple(sorted(evenements, key=lambda evenement: (evenement.date, ORDRE_DES_CATEGORIES.index(evenement.categorie), evenement.identifiant)))
 

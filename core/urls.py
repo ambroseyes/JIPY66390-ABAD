@@ -1,7 +1,13 @@
 from django.urls import path
 
-from core import health, views, views_graphe, views_maintenance, views_sessions, views_taches
-
+from core import (
+    health,
+    views,
+    views_graphe,
+    views_maintenance,
+    views_sessions,
+    views_taches,
+)
 from core.juridique import PAGES
 
 urlpatterns = [

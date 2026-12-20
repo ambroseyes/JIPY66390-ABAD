@@ -4,8 +4,14 @@ import secrets
 from decimal import Decimal
 
 from core.demo.outils import aujourdhui, dans, obtenir
-from md_cptable.models import (FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE,
-                               FICHE_PAIEMENT_CARTE_BANCAIRE, FICHE_TYPE_COMPTABILITE, OPERATION_DIVERSE)
+from md_cptable.models import (
+    FICHE_CLASSE_COMPTABLE,
+    FICHE_COMPTE_COMPTABLE,
+    FICHE_JOURNAL_COMPTABLE,
+    FICHE_PAIEMENT_CARTE_BANCAIRE,
+    FICHE_TYPE_COMPTABILITE,
+    OPERATION_DIVERSE,
+)
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 
 CLASSES = ("Classe 1 – Comptes de capitaux", "Classe 2 – Immobilisations", "Classe 4 – Comptes de tiers",
