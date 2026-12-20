@@ -41,3 +41,15 @@ def verrouiller_agence(agence_ou_utilisateur):
     if organisation_id is None:
         return None
     return Organisation.objects.select_for_update().get(pk=organisation_id)
+
+
+def fiches_de_l_agence(fiches, user):
+    """Fiches de `fiches` qui appartiennent à l'agence de `user` (IAM-3, C2) : filtre sur la colonne `organisation` des fiches, non plus sur leurs auteurs.
+
+    Mêmes cas qu'`utilisateurs_du_perimetre` : anonyme, rien ; compte sans agence, seulement ses propres fiches ; l'agence est une sous-requête (aucune recherche
+    préalable). Différence voulue : une fiche reste à l'agence qui l'a créée si son auteur en change. Le modèle de `fiches` doit hériter de `RattacheAUneAgence`.
+    """
+    if user is None or not getattr(user, "is_authenticated", False):
+        return fiches.none()
+    agence = Subquery(Membre.objects.filter(user=user).values("organisation_id")[:1])
+    return fiches.filter(Q(organisation_id=agence) | Q(user=user, organisation__isnull=True))

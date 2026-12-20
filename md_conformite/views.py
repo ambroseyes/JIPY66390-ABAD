@@ -21,7 +21,7 @@ from audit.models import Action
 from audit.services import record
 from core.listes import ConfigurationListe, appliquer, lire_etat
 from core.pagination import paginer
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from md_conformite.autonomie import cloturer_taches_de
 from md_conformite.forms import (
     EcheanceConformiteForm,
@@ -46,7 +46,7 @@ OBJET_TYPE = "md_conformite.echeanceconformite"
 
 
 def _echeances_de_l_agence(request):
-    return EcheanceConformite.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+    return fiches_de_l_agence(EcheanceConformite.objects.all(), request.user)
 
 
 def _echeance_verrouillee(request, pk):

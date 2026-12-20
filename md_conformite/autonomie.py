@@ -38,7 +38,7 @@ def _echeance_de(tache):
         identifiant = int(tache.objet_id)
     except ValueError:
         return None
-    return EcheanceConformite.objects.filter(pk=identifiant, user__membre__organisation=tache.organisation).first()
+    return EcheanceConformite.objects.filter(pk=identifiant, organisation=tache.organisation).first()
 
 
 def verifier_cloture(tache):
