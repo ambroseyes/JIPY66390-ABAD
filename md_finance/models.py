@@ -8,6 +8,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_IMMEUBLE_locat, FICHE_PROPRIETAIRE_locat
 from md_syndic.models import FICHE_COPROPRIETE
+from core.models import RattacheAUneAgence
 
 # Plus grand entier que la base stocke dans une colonne entière (4 octets) : au-delà, PostgreSQL répond par une erreur.
 ENTIER_MAX_EN_BASE = 2**31 - 1
@@ -18,7 +19,7 @@ MONTANT_DU_PRET_MINIMUM = MinValueValidator(Decimal("0.01"))
 
 
 
-class FICHE_PRET_IMMOBILIER(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_PRET_IMMOBILIER(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     #============================= COMPTABILITÉ ===========================================================================
     cpt_comptable_capital = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
         on_delete=models.RESTRICT, 

@@ -14,6 +14,7 @@ from md_locative.models import (
     FICHE_PROPRIETAIRE_locat
 )
 from md_syndic.models import FICHE_COPROPRIETE
+from core.models import RattacheAUneAgence
 
 
 
@@ -173,7 +174,7 @@ class FICHE_TYPE_INCIDENT(models.Model):  # noqa: N801 - nom historique de modè
 
 
 
-class FICHE_SINISTRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_SINISTRE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     STATUTS = (
         ('ouvert','Ouvert'),
         ('fermer','Fermé/Cloturé'),
@@ -322,7 +323,7 @@ class FICHE_INTERVENTION(models.Model):  # noqa: N801 - nom historique de modèl
 
 
 
-class FICHE_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_ORDRE_SERVICE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date_creation = models.DateField(
         "Date de création", 
         auto_now=False, 
@@ -403,7 +404,7 @@ class FICHE_ORDRE_SERVICE(models.Model):  # noqa: N801 - nom historique de modè
 
 
 
-class FICHE_DOSSIER_TRAVAUX(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_DOSSIER_TRAVAUX(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     STATUTS = (
         ('prevision','Prévision'),
         ('en_attente','En attente'),

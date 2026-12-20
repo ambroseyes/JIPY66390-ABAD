@@ -28,6 +28,24 @@ class Organisation(models.Model):
         return self.nom
 
 
+class RattacheAUneAgence(models.Model):
+    """Fiche métier possédée par une AGENCE (IAM-3). `organisation` est posée à la création depuis l'agence de l'auteur (`user`) ; vide si l'auteur n'en a pas.
+
+    Étape additive : les filtres lisent encore l'auteur (`core.scope`) ; ils passeront à l'agence aux incréments suivants. Jamais écrasée si elle est fournie.
+    ATTENTION : `bulk_create` n'appelle pas `save` : l'appelant fournit alors `organisation` lui-même.
+    """
+
+    organisation = models.ForeignKey("core.Organisation", null=True, blank=True, editable=False, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.organisation_id is None and getattr(self, "user_id", None) is not None:
+            self.organisation_id = Membre.objects.filter(user_id=self.user_id).values_list("organisation_id", flat=True).first()
+        super().save(*args, **kwargs)
+
+
 class Membre(models.Model):
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE, related_name="membres")
     # OneToOne : une agence par utilisateur (D2).
