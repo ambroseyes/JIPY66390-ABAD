@@ -1,0 +1,15 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Autonomie des actions{% endblock %}
+{% block fil %}{% fil_ariane etape1="Tâches" url1="taches_liste" %}Autonomie{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Autonomie des actions</h1>
+<p>Chaque agence peut seulement BAISSER le niveau d'une action, jamais dépasser son plafond (fixé par son risque).</p>
+{% for ligne in lignes %}
+<div class="carte"><h2>{{ ligne.libelle }}</h2><p><code>{{ ligne.code }}</code> · niveau actuel : <strong>{{ ligne.effectif }}</strong> · plafond : {{ ligne.plafond }}</p>
+  {% if peut_configurer %}<form method="post" class="actions">{% csrf_token %}<input type="hidden" name="code" value="{{ ligne.code }}">
+    <label class="visuellement-cache" for="niveau-{{ forloop.counter }}">Niveau de {{ ligne.libelle }}</label>
+    <select name="niveau" id="niveau-{{ forloop.counter }}" class="champ champ--auto">{% for valeur, libelle in ligne.niveaux %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}</select>
+    <button class="bouton bouton--secondaire" type="submit">Enregistrer</button></form>{% endif %}</div>
+{% empty %}<div class="carte"><p>Aucune action n'est déclarée.</p></div>{% endfor %}
+{% endblock %}

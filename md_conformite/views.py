@@ -19,13 +19,19 @@ from django.views.decorators.http import require_http_methods
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from audit.models import Action
 from audit.services import record
+from core.listes import ConfigurationListe, appliquer, lire_etat
+from core.pagination import paginer
 from core.scope import utilisateurs_du_perimetre
-from md_conformite.forms import EcheanceConformiteForm, LienRegleForm, PieceEcheanceForm, RealisationForm
+from md_conformite.autonomie import cloturer_taches_de
+from md_conformite.forms import (
+    EcheanceConformiteForm,
+    LienRegleForm,
+    PieceEcheanceForm,
+    RealisationForm,
+)
 from md_conformite.models import EcheanceConformite
 from md_conformite.moteur import Etat, evaluer, regles_proposables
 from md_conformite.suite import annoncer_suite, creer_suivante
-from core.listes import ConfigurationListe, appliquer, lire_etat
-from core.pagination import paginer
 
 logger = logging.getLogger(__name__)
 LOGIN = "accounts_login"
@@ -206,6 +212,7 @@ def marquer_echeance_faite(request, pk):
         echeance.statut, echeance.date_realisation = EcheanceConformite.FAIT, form.cleaned_data["date_realisation"]
         echeance.save(update_fields=["statut", "date_realisation", "modifie_le"])
         suite = creer_suivante(request.user, echeance, timezone.localdate())  # même transaction, même verrou
+    cloturer_taches_de(request.user, echeance)  # AUTO-7 : secondaire, ne bloque jamais l'échéance
     _journaliser(request, echeance, "faite")
     messages.success(request, "Échéance marquée comme faite.")
     annoncer_suite(request, suite)

@@ -10,17 +10,30 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
+from django.urls import reverse
 
 from core import evenements
 from core.machine import GardeRefusee, PermissionRefusee
-from core.models import EvenementMetier, LivraisonEvenement, Membre, Organisation, Role, Tache
+from core.models import (
+    EvenementMetier,
+    LivraisonEvenement,
+    Membre,
+    Organisation,
+    Role,
+    Tache,
+)
 from core.taches import acquitter, annuler, executer_taches
-from md_conformite.autonomie import ACTION_SUIVRE, DELAI_PREAVIS_JOURS, EVENEMENT_APPROCHE, detecter_echeances
+from md_conformite.autonomie import (
+    ACTION_SUIVRE,
+    DELAI_PREAVIS_JOURS,
+    EVENEMENT_APPROCHE,
+    detecter_echeances,
+)
 from md_conformite.models import EcheanceConformite
 from tests.factories import make
 
 AUJOURDHUI = datetime.date(2026, 12, 1)
-MAINTENANT = datetime.datetime(2026, 12, 1, 9, 0, tzinfo=datetime.timezone.utc)
+MAINTENANT = datetime.datetime(2026, 12, 1, 9, 0, tzinfo=datetime.UTC)
 
 
 def membre(nom, role, agence):
@@ -191,3 +204,53 @@ class CommandesTests(Base):
             cle="e1", niveau="semi_automatique", statut="echouee", echeance_validation=MAINTENANT, execution_prevue_le=MAINTENANT)
         with self.assertRaisesMessage(CommandError, "1 tâche"):
             call_command("executer_taches", stdout=io.StringIO())
+
+
+class ClotureAutomatiqueTests(Base):
+    """AUTO-7 : marquer une échéance « faite » clôt sa tâche de suivi, par le même chemin vérifié que « Marquer comme traitée »."""
+
+    def setUp(self):
+        super().setUp()
+        self.echeance_ouverte = self.echeance(5)
+        detecter_echeances(AUJOURDHUI)
+        (self.tache,) = list(self.flux())
+        self.client.force_login(self.collab)
+
+    def marquer(self, echeance=None, user=None):
+        if user:
+            self.client.force_login(user)
+        return self.client.post(reverse("marquer_echeance_faite", args=[(echeance or self.echeance_ouverte).pk]),
+                                {"date_realisation": AUJOURDHUI.isoformat()})
+
+    def test_marking_the_deadline_done_closes_its_follow_up_task(self):
+        self.assertEqual(self.tache.statut, "proposee")
+        self.marquer()
+        self.tache.refresh_from_db()
+        self.assertEqual(self.tache.statut, "terminee")
+
+    def test_the_task_of_another_deadline_stays_open(self):
+        autre = self.echeance(6)
+        detecter_echeances(AUJOURDHUI)
+        self.flux()
+        self.marquer(autre)
+        self.tache.refresh_from_db()
+        self.assertEqual(self.tache.statut, "proposee")
+
+    def test_a_reopened_deadline_does_not_resurrect_the_closed_task_and_marking_twice_is_harmless(self):
+        self.marquer()
+        self.client.post(reverse("rouvrir_echeance_conformite", args=[self.echeance_ouverte.pk]))
+        self.tache.refresh_from_db()
+        self.assertEqual(self.tache.statut, "terminee")
+        self.assertEqual(self.marquer().status_code, 302)
+
+    def test_a_refused_closure_never_blocks_marking_the_deadline_done(self):
+        from unittest import mock
+
+        from core.machine import GardeRefusee
+
+        with mock.patch("md_conformite.autonomie.acquitter", side_effect=GardeRefusee("non")):
+            self.marquer()
+        self.echeance_ouverte.refresh_from_db()
+        self.assertEqual(self.echeance_ouverte.statut, "fait")
+        self.tache.refresh_from_db()
+        self.assertEqual(self.tache.statut, "proposee")

@@ -38,7 +38,7 @@ GROUPES = (
         Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED")), icone="conformite"),
     Groupe("analyse", "Analyse", "graphe_recherche", (
         Entree("recherche", "Recherche", "graphe_recherche"), Entree("qualite", "Qualité des données", "graphe_qualite"),
-        Entree("contexte", "Recherches ciblées", "graphe_contexte"), Entree("maintenance", "Maintenance", "maintenance_tableau")), icone="analyse"),
+        Entree("contexte", "Recherches ciblées", "graphe_contexte"), Entree("maintenance", "Maintenance", "maintenance_tableau"), Entree("taches", "Tâches", "taches_liste")), icone="analyse"),
 )
 UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte", "compte"), Entree("equipe", "Équipe", "equipe_membres", "equipe"),
                Entree("aide", "Aide", "aide", "aide"))
