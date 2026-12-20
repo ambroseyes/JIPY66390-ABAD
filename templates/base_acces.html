@@ -9,13 +9,18 @@
   <script src="{% static 'js/coque-init.js' %}"></script>
   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+  <link rel="stylesheet" href="{% static 'xxl/brand.css' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'xxl/icon-32.png' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'xxl/icon.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'xxl/icon-180.png' %}">
+  <link rel="manifest" href="{% static 'xxl/manifest.json' %}">
 </head>
 <body class="page-acces">
   <a class="lien-evitement" href="#contenu">Aller au contenu</a>
   {% if demo_mode %}<p class="bandeau-demo" role="status">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
 
   <header class="acces-barre">
-    <a class="marque" href="{% url 'accounts_login' %}" aria-label="XXL-LOCKIMMO, connexion">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-LOCKIMMO</span></a>
+    <a class="marque marque--xxl" href="{% url 'accounts_login' %}" aria-label="XXL-LOCKIMMO, connexion">{% include "xxl_brand.html" %}</a>
     <nav class="acces-barre__liens" aria-label="Accès au compte">
       <a class="lien-seul" href="{% url 'accounts_login' %}">Connexion</a>
       {% if public_signup %}<a class="lien-seul" href="{% url 'accounts_register_index' %}">Créer un compte</a>{% endif %}
