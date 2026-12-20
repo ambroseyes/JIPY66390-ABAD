@@ -4,10 +4,12 @@ Tout est calculé par `core.maintenance` : la vue n'ajoute aucune règle, elle f
 niveau, et l'absence d'alerte n'est jamais une garantie.
 """
 import datetime
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.db import DatabaseError
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -19,8 +21,10 @@ from core.machine import TransitionRefusee
 from core.maintenance import ATTENTION, ELEVE, INFORMATION, evaluer
 from core.maintenance_taches import proposer_depuis_alerte, taches_de_maintenance
 from core.pagination import LIGNES_PAR_PAGE, paginer
+from core.pannes import MESSAGE_INDISPONIBLE
 from core.views_graphe import lecture_seule
 
+logger = logging.getLogger(__name__)
 LIBELLES_NIVEAUX = ((ELEVE, "Élevé"), (ATTENTION, "Attention"), (INFORMATION, "Information"))
 TACHES_AFFICHEES = 20
 NIVEAUX = frozenset(niveau for niveau, _ in LIBELLES_NIVEAUX)
@@ -51,7 +55,11 @@ def _ecriture_requise(vue):
     def enveloppe(request, *args, **kwargs):
         if not peut(request.user, DONNEES_ECRIRE):
             return forbidden(request, "Votre rôle ne permet pas de créer ou de clore une tâche.")
-        return vue(request, *args, **kwargs)
+        try:
+            return vue(request, *args, **kwargs)
+        except DatabaseError:
+            logger.exception("maintenance : base de données indisponible")
+            return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
     enveloppe.__name__ = vue.__name__
     return enveloppe
 
@@ -59,7 +67,7 @@ def _ecriture_requise(vue):
 @_ecriture_requise
 def creer_tache(request):
     try:
-        _tache, creee = proposer_depuis_alerte(request.user, request.POST.get("code", ""), request.POST.get("cle", ""), aujourd_hui_=aujourd_hui())
+        _tache, creee = proposer_depuis_alerte(request.user, request.POST.get("code", ""), request.POST.get("cle", ""), date_du_jour=aujourd_hui())
     except LookupError:
         raise Http404 from None
     messages.success(request, "Tâche créée." if creee else "Une tâche existe déjà pour cette alerte.")

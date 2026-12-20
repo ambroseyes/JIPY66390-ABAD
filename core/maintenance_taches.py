@@ -45,11 +45,11 @@ def enregistrer():
                                  handler=None, verifier=verifier_cloture))
 
 
-def proposer_depuis_alerte(user, code, cle, *, maintenant=None, aujourd_hui_=None):
+def proposer_depuis_alerte(user, code, cle, *, maintenant=None, date_du_jour=None):
     """(tâche, créée) pour l'alerte (`code`, `cle`) de l'agence de `user` ; LookupError si elle n'existe pas (ou est celle d'une autre agence)."""
     if len(code) > CODE_MAXIMUM or len(cle) > CLE_MAXIMUM:
         raise LookupError("alerte inconnue")
-    evaluation = evaluer(user, aujourd_hui_ or aujourd_hui())
+    evaluation = evaluer(user, date_du_jour or aujourd_hui())
     alerte = next((a for a in evaluation.alertes if a.code == code and a.cle == cle), None)
     organisation = organisation_de(user)
     if alerte is None or organisation is None:

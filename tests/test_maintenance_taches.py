@@ -167,3 +167,14 @@ class VuesTests(Base):
         self.client.force_login(self.moi)
         self.assertEqual(self.client.get(url).status_code, 405)
 
+
+
+class PanneDeBaseTests(Base):
+    def test_a_database_outage_gives_a_503_not_a_traceback(self):
+        from django.db import DatabaseError
+
+        self.client.force_login(self.moi)
+        with mock.patch("core.views_maintenance.proposer_depuis_alerte", side_effect=DatabaseError("hors service")):
+            reponse = self.client.post(reverse("maintenance_creer_tache"), self.donnees())
+        self.assertEqual((reponse.status_code, reponse["Retry-After"]), (503, "30"))
+        self.assertNotIn("hors service", reponse.content.decode())
