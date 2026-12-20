@@ -126,7 +126,7 @@ class StaticAnalysisInCiTests(unittest.TestCase):
 
     def test_both_workflow_jobs_install_the_development_requirements(self):
         text = WORKFLOW.read_text(encoding="utf-8")
-        self.assertEqual(text.count("-r requirements-dev.txt"), 2, "les deux jobs qui lancent ci.sh doivent installer ruff")
+        self.assertEqual(text.count("pip install -r requirements.txt -r requirements-dev.txt"), 2, "les deux jobs qui lancent ci.sh doivent installer ruff")
 
 
 class LintScopeTests(unittest.TestCase):
@@ -256,3 +256,27 @@ class CoverageStepFailureReportingTests(unittest.TestCase):
         self.assertEqual(resultat.returncode, 2)
         self.assertIn("seuil", resultat.stderr)
         self.assertNotIn("impossible", resultat.stderr)
+
+
+class SupplyChainAndMergedCoverageTests(unittest.TestCase):
+    """QA-4 et QA-6 : audit des dépendances de développement, typage en simple avertissement, couverture fusionnée des deux jobs."""
+
+    def setUp(self):
+        self.workflow = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_both_requirement_files_are_audited_for_known_vulnerabilities(self):
+        self.assertIn("pip-audit -r requirements.txt", self.workflow)
+        self.assertIn("pip-audit -r requirements-dev.txt", self.workflow)
+
+    def test_typing_is_only_a_warning_and_never_blocks_a_merge(self):
+        bloc = self.workflow[self.workflow.index("  typage:"):]
+        self.assertIn("continue-on-error: true", bloc.split("\n  couverture")[0])
+        self.assertIn("mypy", bloc)
+
+    def test_the_script_keeps_the_coverage_data_file_with_the_reports(self):
+        self.assertRegex(SCRIPT.read_text(encoding="utf-8"), r'cp "\$COVERAGE_FILE" "\$REPORTS/coverage\.data"')
+
+    def test_a_job_merges_the_sqlite_and_postgresql_coverage_and_applies_the_threshold(self):
+        bloc = self.workflow[self.workflow.index("  couverture-fusionnee:"):]
+        for attendu in ("needs: [tests, tests-postgresql]", "if: always()", "couverture-sqlite", "couverture-postgresql", "coverage combine", "coverage report"):
+            self.assertIn(attendu, bloc)
