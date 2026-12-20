@@ -45,9 +45,9 @@ APPLICATIONS_EXCLUES = {"audit", "sessions", "admin", "contenttypes", "auth", "s
 # Modèles écartés du balayage : une connexion (`force_login` compris) y écrit par construction, sans rapport avec un identifiant d'adresse.
 # L'isolation des sessions a ses propres tests (tests/test_sessions_utilisateur.py : une session d'autrui est un 404).
 MODELES_EXCLUS = {"core.SessionUtilisateur"}
-# IAM-8 : pages sans identifiant dont les LISTES DE CHOIX montrent des valeurs d'une autre agence, parce que ces tables de référence n'ont pas de
-# propriétaire en base (voir le commentaire de `DossierTravauxForm` et docs/DETTES_TECHNIQUES.md D-IAM-8). Exposition CONNUE et bornée : cette liste
-# doit rester exactement celle-ci (une page de plus fait échouer le test ; une page corrigée aussi, pour qu'on la retire d'ici).
+# IAM-8 (décision A, 2026-12-20) : ces formulaires listent des RÉFÉRENTIELS PARTAGÉS (biens, types de bail, modules) tenus par l'administration ; l'application
+# n'a aucun écran pour en créer, donc aucune agence n'en est propriétaire. Seul le nom s'affiche ; les fiches restent isolées. Liste ACCEPTÉE et fermée :
+# une page de plus fait échouer le test (nouvelle exposition à examiner) ; une page corrigée aussi (la retirer d'ici). Voir docs/DETTES_TECHNIQUES.md D-IAM-8.
 EXPOSITIONS_CONNUES = frozenset({
     "XXL-IMMO/md_reg/mandat/ajouter", "XXL-IMMO/md_reg/projet-mandat/ajouter", "XXL-IMMO/md_cptable/od-comptable/ajouter",
     "XXL-IMMO/md_travaux/dossiers-travaux/ajouter", "XXL-IMMO/md_travaux/demandes-devis/ajouter"})
