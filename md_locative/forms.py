@@ -3,7 +3,7 @@ from core.concurrence import ControleDeConcurrence
 from django import forms
 from django.utils import timezone
 
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 import datetime
 import re
 from decimal import Decimal
@@ -37,7 +37,7 @@ class LocataireForm(ControleDeConcurrence, forms.ModelForm):
         email = (self.cleaned_data.get("email") or "").strip()
         if not email or self.user is None:
             return email
-        doublons = FICHE_LOCATAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(self.user), email__iexact=email)
+        doublons = fiches_de_l_agence(FICHE_LOCATAIRE_locat.objects.filter(email__iexact=email), self.user)
         if doublons.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Un locataire de votre agence a déjà cette adresse e-mail.")
         return email
@@ -58,12 +58,11 @@ class BailForm(ControleDeConcurrence, forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        perimetre = utilisateurs_du_perimetre(user) if user is not None else []
-        locataires = FICHE_LOCATAIRE_locat.objects.filter(user__in=perimetre).order_by("name")
+        locataires = fiches_de_l_agence(FICHE_LOCATAIRE_locat.objects.all(), user).order_by("name")
         self.fields["locataire"].queryset = locataires
         self.fields["locataire"].required = True
         self.fields["colocataires"].queryset = locataires
-        self.fields["proprietaire"].queryset = FICHE_PROPRIETAIRE_locat.objects.filter(user__in=perimetre).order_by("name")
+        self.fields["proprietaire"].queryset = fiches_de_l_agence(FICHE_PROPRIETAIRE_locat.objects.all(), user).order_by("name")
         self.fields["date_debut"].required = True
         self.fields["charges_mensuelles"].required = False
         self.fields["depot_garantie"].required = False
@@ -73,8 +72,7 @@ class BailForm(ControleDeConcurrence, forms.ModelForm):
         """Référence unique dans l'agence, casse ignorée (la contrainte de la base ne couvre que le compte)."""
         reference = (self.cleaned_data.get("designation") or "").strip()
         if reference and self.user is not None:
-            doublons = FICHE_CONTRAT_BAIL_locat.objects.filter(
-                user__in=utilisateurs_du_perimetre(self.user), designation__iexact=reference)
+            doublons = fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.filter(designation__iexact=reference), self.user)
             if doublons.exclude(pk=self.instance.pk).exists():
                 raise forms.ValidationError("Un bail de votre agence a déjà cette référence.")
         return reference

@@ -7,7 +7,6 @@ from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
 from core.http import forbidden
 from core.periode import lire_periode
-from core.scope import utilisateurs_du_perimetre
 from md_locative.reglements import ReglementRefuseError, rapprocher, releve
 
 
@@ -20,7 +19,7 @@ def releve_reglements(request):
     resultat = None
     if erreur is None:
         try:
-            resultat = releve(utilisateurs_du_perimetre(request.user), debut, fin)
+            resultat = releve(request.user, debut, fin)
         except ReglementRefuseError as refus:
             erreur = str(refus)
     return render(request, "md_locative/releve_reglements.html", {"releve": resultat, "debut": debut, "fin": fin, "erreur": erreur})
@@ -33,7 +32,7 @@ def rapprochement_reglements(request):
         return forbidden(request)
     ecarts, erreur = (), None
     try:
-        ecarts = rapprocher(utilisateurs_du_perimetre(request.user))
+        ecarts = rapprocher(request.user)
     except ReglementRefuseError as refus:
         erreur = str(refus)
     return render(request, "md_locative/rapprochement_reglements.html", {"ecarts": ecarts, "erreur": erreur})

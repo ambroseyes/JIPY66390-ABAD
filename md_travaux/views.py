@@ -8,7 +8,7 @@ from md_travaux.forms import DossierTravauxForm
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 from accounts.utility.request_context import request_context
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from django.http import Http404
 from core.pagination import paginer
 from core.listes import ConfigurationListe, appliquer, lire_etat
@@ -37,7 +37,7 @@ class ListDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
         etat = lire_etat(request, LISTE_TRAVAUX)
         self.context['etat_liste'] = etat
         self.context['travaux'] = paginer(request, appliquer(
-            FICHE_DOSSIER_TRAVAUX.objects.filter(user__in=utilisateurs_du_perimetre(request.user)), LISTE_TRAVAUX, etat))
+            fiches_de_l_agence(FICHE_DOSSIER_TRAVAUX.objects.all(), request.user), LISTE_TRAVAUX, etat))
         return render(request, self.template_name, self.context)
 
 
@@ -78,10 +78,7 @@ class UpdateDossierTravaux(TemplateResponseMixin, LoginRequiredMixin, View):
 
     def get_model(self, request, id):
         try:
-            self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
-                id=id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.d_travo = fiches_de_l_agence(FICHE_DOSSIER_TRAVAUX.objects.all(), request.user).get(id=id)
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
             raise Http404 from None
@@ -121,10 +118,7 @@ class DeleteDossierTravaux(ConfirmDeleteMixin, TemplateResponseMixin, LoginRequi
 
     def get_model(self, request, id):
         try:
-            self.d_travo = FICHE_DOSSIER_TRAVAUX.objects.get(
-                id=id,
-                user__in=utilisateurs_du_perimetre(request.user)
-            )
+            self.d_travo = fiches_de_l_agence(FICHE_DOSSIER_TRAVAUX.objects.all(), request.user).get(id=id)
             return self.d_travo
         except FICHE_DOSSIER_TRAVAUX.DoesNotExist:
             raise Http404 from None

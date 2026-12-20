@@ -12,7 +12,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 
 from core.pannes import traduire_panne_de_base
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from md_locative.models import EcheanceLoyer, MouvementLoyer, ReglementRefuseError
 
 __all__ = ["ReglementRefuseError", "Resultat", "Ecart", "Releve", "enregistrer_reglement", "annuler_reglement", "annuler_cumul", "rapprocher", "releve"]
@@ -72,7 +72,7 @@ def _cle_valide(cle):
 def _echeance_verrouillee(echeance_pk, auteur):
     """L'échéance, verrouillée, si elle appartient à l'agence de `auteur` ; sinon « introuvable » (aucune fuite sur l'existence d'une autre agence)."""
     try:
-        return EcheanceLoyer.objects.select_for_update().get(pk=echeance_pk, user__in=utilisateurs_du_perimetre(auteur))
+        return fiches_de_l_agence(EcheanceLoyer.objects.select_for_update(), auteur).get(pk=echeance_pk)
     except EcheanceLoyer.DoesNotExist:
         raise ReglementRefuseError("Échéance introuvable.") from None
 
@@ -130,7 +130,7 @@ def annuler_reglement(mouvement_pk, motif, auteur) -> MouvementLoyer:
     motif = _motif_valide(motif)
     with transaction.atomic():
         try:
-            echeance_id = (MouvementLoyer.objects.filter(echeance__user__in=utilisateurs_du_perimetre(auteur))
+            echeance_id = (MouvementLoyer.objects.filter(echeance__in=fiches_de_l_agence(EcheanceLoyer.objects.all(), auteur))
                            .values_list("echeance_id", flat=True).get(pk=mouvement_pk))
         except MouvementLoyer.DoesNotExist:
             raise ReglementRefuseError("Mouvement introuvable.") from None
@@ -171,21 +171,21 @@ def _net(sens, montant):
 
 
 @panne_de_base
-def rapprocher(utilisateurs) -> tuple:
-    """Compare, pour chaque échéance du périmètre, le cumul au net du journal. Lecture seule ; ne corrige jamais rien.
+def rapprocher(user) -> tuple:
+    """Compare, pour chaque échéance de l'agence de `user`, le cumul au net du journal. Lecture seule ; ne corrige jamais rien.
 
     `anterieur` : aucune ligne de journal, un cumul non nul (réglé avant le journal : non justifiable, non inventé).
     `ecart` : des lignes existent et leur net diffère du cumul (à examiner par une personne).
     """
     net_par_echeance, avec_lignes = {}, set()
-    for echeance_id, sens, montant, annule_id in (MouvementLoyer.objects.filter(echeance__user__in=utilisateurs)
+    for echeance_id, sens, montant, annule_id in (MouvementLoyer.objects.filter(echeance__in=fiches_de_l_agence(EcheanceLoyer.objects.all(), user))
                                                   .values_list("echeance_id", "sens", "montant", "annule_id")):
         avec_lignes.add(echeance_id)
         if sens == MouvementLoyer.ANNULATION and annule_id is None:
             continue   # efface le solde antérieur au journal : ce solde n'y figurait pas, l'effacement n'y change rien
         net_par_echeance[echeance_id] = net_par_echeance.get(echeance_id, Decimal("0")) + _net(sens, montant)
     ecarts = []
-    for echeance in EcheanceLoyer.objects.filter(user__in=utilisateurs).select_related("bail").order_by("bail_id", "numero"):
+    for echeance in fiches_de_l_agence(EcheanceLoyer.objects.all(), user).select_related("bail").order_by("bail_id", "numero"):
         journal = net_par_echeance.get(echeance.pk, Decimal("0"))
         if echeance.montant_regle == journal:
             continue
@@ -195,11 +195,11 @@ def rapprocher(utilisateurs) -> tuple:
 
 
 @panne_de_base
-def releve(utilisateurs, debut: date, fin: date) -> Releve:
+def releve(user, debut: date, fin: date) -> Releve:
     """Encaissé, annulé et net entre deux dates de valeur (bornes comprises) ; `lignes` est exactement ce qui compose ces trois chiffres."""
     if debut > fin:
         raise ReglementRefuseError("La période est inversée : le début suit la fin.")
-    lignes = tuple(MouvementLoyer.objects.filter(echeance__user__in=utilisateurs, date_valeur__range=(debut, fin))
+    lignes = tuple(MouvementLoyer.objects.filter(echeance__in=fiches_de_l_agence(EcheanceLoyer.objects.all(), user), date_valeur__range=(debut, fin))
                    .select_related("echeance__bail").order_by("date_valeur", "pk"))
     encaisse = sum((m.montant for m in lignes if m.sens == MouvementLoyer.REGLEMENT), Decimal("0.00"))
     annule = sum((m.montant for m in lignes if m.sens == MouvementLoyer.ANNULATION), Decimal("0.00"))

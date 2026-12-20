@@ -16,7 +16,7 @@ from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from md_GED.models import FICHE_DOCUMENT
 from django.conf import settings
 
@@ -40,7 +40,7 @@ DUPLICATE_MESSAGE = "Un locataire de votre agence a déjà cette adresse e-mail.
 
 
 def _locataires_de_l_agence(request):
-    return FICHE_LOCATAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+    return fiches_de_l_agence(FICHE_LOCATAIRE_locat.objects.all(), request.user)
 
 
 @login_required(login_url=LOGIN)
@@ -133,7 +133,7 @@ class SupprimerLocataire(ConfirmDeleteMixin, LoginRequiredMixin, View):
 
 # -- baux -----------------------------------------------------------------------------------------------------------
 def _baux_de_l_agence(request):
-    return FICHE_CONTRAT_BAIL_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+    return fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.all(), request.user)
 
 
 @login_required(login_url=LOGIN)
@@ -272,7 +272,7 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
 
 # -- loyers ---------------------------------------------------------------------------------------------------------
 def _echeances_de_l_agence(request):
-    return EcheanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user))
+    return fiches_de_l_agence(EcheanceLoyer.objects.all(), request.user)
 
 
 @login_required(login_url=LOGIN)
@@ -397,7 +397,7 @@ class SupprimerReglement(ConfirmDeleteMixin, LoginRequiredMixin, View):
 
 # -- relances de loyers impayés -------------------------------------------------------------------------------------
 def _relances_de_l_agence(request):
-    return RelanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).select_related(
+    return fiches_de_l_agence(RelanceLoyer.objects.all(), request.user).select_related(
         "echeance__bail__locataire", "echeance__bail__proprietaire")
 
 
@@ -405,8 +405,7 @@ def _relances_de_l_agence(request):
 def liste_relances(request):
     """Les loyers en retard de l'agence, avec l'état de chaque niveau de relance et ce qu'on peut faire ensuite."""
     aujourd_hui = timezone.localdate()
-    echeances = (EcheanceLoyer.objects.filter(user__in=utilisateurs_du_perimetre(request.user),
-                                              date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
+    echeances = (fiches_de_l_agence(EcheanceLoyer.objects.all(), request.user).filter(date_echeance__lt=aujourd_hui, montant_regle__lt=F("montant"))
                  .select_related("bail__locataire").prefetch_related("relances").order_by("date_echeance", "pk"))
     page = paginer(request, echeances)
     lignes = []
