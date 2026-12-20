@@ -103,7 +103,7 @@ def rattacher_les_referentiels(registre, referentiels=REFERENTIELS):
     return total
 
 
-def reprise_des_referentiels(apps, schema_editor):
+def reprise_des_referentiels_de_b(apps, schema_editor):
     rattacher_les_referentiels(apps, REFERENTIELS_DE_B)      # migration 0013 : seuls les référentiels de B existent alors
 
 
