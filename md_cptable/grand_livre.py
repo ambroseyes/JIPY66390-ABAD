@@ -16,7 +16,7 @@ from django.utils import timezone
 from core.autorisation import peut
 from core.catalogue import COMPTA_CLOTURER, DONNEES_ECRIRE
 from core.pannes import traduire_panne_de_base
-from core.scope import utilisateurs_du_perimetre, verrouiller_agence
+from core.scope import fiches_de_l_agence, verrouiller_agence
 from md_cptable.models import (EcritureComptable, EcritureRefuseeError, FICHE_COMPTE_COMPTABLE, FICHE_JOURNAL_COMPTABLE, LigneEcriture,
                                PeriodeComptable)
 
@@ -98,15 +98,14 @@ def ouvrir_periode(auteur, debut: date, fin: date) -> PeriodeComptable:
         raise EcritureRefuseeError("La période est inversée : le début suit la fin.")
     with transaction.atomic():
         verrouiller_agence(auteur)       # D-FIN-9 : deux ouvertures simultanées ne se croisent plus
-        existantes = PeriodeComptable.objects.filter(user__in=utilisateurs_du_perimetre(auteur), debut__lte=fin, fin__gte=debut)
+        existantes = fiches_de_l_agence(PeriodeComptable.objects.filter(debut__lte=fin, fin__gte=debut), auteur)
         if existantes.exists():
             raise EcritureRefuseeError("Cette période chevauche une période existante de l'agence.")
         return PeriodeComptable.objects.create(user=auteur, debut=debut, fin=fin)
 
 
 def _periode_ouverte(auteur, date_ecriture):
-    periode = PeriodeComptable.objects.select_for_update().filter(
-        user__in=utilisateurs_du_perimetre(auteur), debut__lte=date_ecriture, fin__gte=date_ecriture).first()
+    periode = fiches_de_l_agence(PeriodeComptable.objects.select_for_update().filter(debut__lte=date_ecriture, fin__gte=date_ecriture), auteur).first()
     if periode is None:
         raise EcritureRefuseeError("Aucune période comptable ne couvre cette date : ouvrez d'abord la période.")
     if periode.statut == PeriodeComptable.CLOTUREE:
@@ -132,16 +131,15 @@ def passer_ecriture(auteur, journal, date_ecriture: date, libelle, lignes, ref_p
     if len(cle) > LONGUEUR_CLE_MAX:
         raise EcritureRefuseeError("Cette clé d'idempotence est trop longue.")
     lignes = _lignes_valides(lignes)
-    perimetre = utilisateurs_du_perimetre(auteur)
-    if not FICHE_JOURNAL_COMPTABLE.objects.filter(pk=getattr(journal, "pk", None), user__in=perimetre).exists():
+    if not fiches_de_l_agence(FICHE_JOURNAL_COMPTABLE.objects.filter(pk=getattr(journal, "pk", None)), auteur).exists():
         raise EcritureRefuseeError("Ce journal n'appartient pas à votre agence.")
     comptes = {compte.pk for compte, _, _ in lignes}
-    if FICHE_COMPTE_COMPTABLE.objects.filter(pk__in=comptes, user__in=perimetre).count() != len(comptes):
+    if fiches_de_l_agence(FICHE_COMPTE_COMPTABLE.objects.filter(pk__in=comptes), auteur).count() != len(comptes):
         raise EcritureRefuseeError("Un compte de l'écriture n'appartient pas à votre agence.")
     with transaction.atomic():
         FICHE_JOURNAL_COMPTABLE.objects.select_for_update().get(pk=journal.pk)    # sérialise la numérotation du journal
         if cle:
-            existante = EcritureComptable.objects.filter(user__in=perimetre, cle_idempotence=cle).first()
+            existante = fiches_de_l_agence(EcritureComptable.objects.filter(cle_idempotence=cle), auteur).first()
             if existante is not None:
                 demandees = sorted((compte.pk, debit, credit) for compte, debit, credit in lignes)
                 enregistrees = sorted(existante.lignes.values_list("compte_id", "debit", "credit"))
@@ -159,7 +157,7 @@ def extourner(auteur, ecriture_pk, date_ecriture: date, motif) -> EcritureCompta
     _exiger(auteur, DONNEES_ECRIRE)
     motif = _texte(motif, "motif", LONGUEUR_MOTIF_MAX)
     with transaction.atomic():
-        visible = EcritureComptable.objects.filter(pk=ecriture_pk, user__in=utilisateurs_du_perimetre(auteur)).values_list("journal_id", flat=True).first()
+        visible = fiches_de_l_agence(EcritureComptable.objects.filter(pk=ecriture_pk), auteur).values_list("journal_id", flat=True).first()
         if visible is None:
             raise EcritureRefuseeError("Écriture introuvable.")
         FICHE_JOURNAL_COMPTABLE.objects.select_for_update().get(pk=visible)       # même verrou que passer_ecriture : numérotation sérialisée
@@ -179,7 +177,7 @@ def cloturer_periode(auteur, periode_pk) -> PeriodeComptable:
     """Clôture une période (gérant) après avoir vérifié que ses écritures s'équilibrent ; irréversible dans cette version."""
     _exiger(auteur, COMPTA_CLOTURER)
     with transaction.atomic():
-        periode = PeriodeComptable.objects.select_for_update().filter(pk=periode_pk, user__in=utilisateurs_du_perimetre(auteur)).first()
+        periode = fiches_de_l_agence(PeriodeComptable.objects.select_for_update().filter(pk=periode_pk), auteur).first()
         if periode is None:
             raise EcritureRefuseeError("Période introuvable.")
         if periode.statut == PeriodeComptable.CLOTUREE:
@@ -193,12 +191,12 @@ def cloturer_periode(auteur, periode_pk) -> PeriodeComptable:
 
 
 @panne_de_base
-def balance(utilisateurs, debut: date, fin: date) -> Balance:
+def balance(user, debut: date, fin: date) -> Balance:
     """Balance par compte entre deux dates d'écriture (bornes comprises) ; lecture seule. `detail_du_compte` donne les lignes de chaque chiffre."""
     if debut > fin:
         raise EcritureRefuseeError("La période est inversée : le début suit la fin.")
     cumuls = {}
-    lignes = (LigneEcriture.objects.filter(ecriture__user__in=utilisateurs, ecriture__date_ecriture__range=(debut, fin))
+    lignes = (LigneEcriture.objects.filter(ecriture__in=fiches_de_l_agence(EcritureComptable.objects.all(), user), ecriture__date_ecriture__range=(debut, fin))
               .select_related("compte"))
     for ligne in lignes:
         debit, credit = cumuls.get(ligne.compte, (ZERO, ZERO))
@@ -209,7 +207,7 @@ def balance(utilisateurs, debut: date, fin: date) -> Balance:
 
 
 @panne_de_base
-def detail_du_compte(utilisateurs, compte, debut: date, fin: date) -> tuple:
+def detail_du_compte(user, compte, debut: date, fin: date) -> tuple:
     """Les lignes d'écriture qui composent le débit et le crédit d'un compte sur la période : l'explication d'un chiffre de la balance."""
-    return tuple(LigneEcriture.objects.filter(ecriture__user__in=utilisateurs, compte=compte, ecriture__date_ecriture__range=(debut, fin))
+    return tuple(LigneEcriture.objects.filter(ecriture__in=fiches_de_l_agence(EcritureComptable.objects.all(), user), compte=compte, ecriture__date_ecriture__range=(debut, fin))
                  .select_related("ecriture").order_by("ecriture__date_ecriture", "pk"))

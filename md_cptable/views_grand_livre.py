@@ -12,7 +12,7 @@ from core.catalogue import DONNEES_LIRE
 from core.http import forbidden
 from core.pannes import MESSAGE_INDISPONIBLE
 from core.periode import lire_periode
-from core.scope import utilisateurs_du_perimetre
+from core.scope import fiches_de_l_agence
 from md_cptable.grand_livre import EcritureRefuseeError, balance, detail_du_compte
 from md_cptable.models import FICHE_COMPTE_COMPTABLE
 
@@ -29,7 +29,7 @@ def grand_livre(request):
     resultat = None
     if erreur is None:
         try:
-            resultat = balance(utilisateurs_du_perimetre(request.user), debut, fin)
+            resultat = balance(request.user, debut, fin)
         except EcritureRefuseeError as refus:
             erreur = str(refus)
     return render(request, "md_cptable/pages/grand_livre/balance.html", {"balance": resultat, "debut": debut, "fin": fin, "erreur": erreur})
@@ -40,9 +40,8 @@ def grand_livre(request):
 def detail_compte(request, compte_id):
     if not peut(request.user, DONNEES_LIRE):
         return forbidden(request)
-    perimetre = utilisateurs_du_perimetre(request.user)
     try:
-        compte = FICHE_COMPTE_COMPTABLE.objects.filter(pk=compte_id, user__in=perimetre).first()
+        compte = fiches_de_l_agence(FICHE_COMPTE_COMPTABLE.objects.filter(pk=compte_id), request.user).first()
     except DatabaseError:
         logger.exception("détail de compte : base de données indisponible")
         return render(request, "md_cptable/pages/grand_livre/detail.html",
@@ -53,7 +52,7 @@ def detail_compte(request, compte_id):
     lignes = ()
     if erreur is None:
         try:
-            lignes = detail_du_compte(perimetre, compte, debut, fin)
+            lignes = detail_du_compte(request.user, compte, debut, fin)
         except EcritureRefuseeError as refus:
             erreur = str(refus)
     return render(request, "md_cptable/pages/grand_livre/detail.html",
