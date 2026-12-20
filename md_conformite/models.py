@@ -8,9 +8,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
+from core.models import RattacheAUneAgence
 
 
-class EcheanceConformite(models.Model):
+class EcheanceConformite(RattacheAUneAgence):
     A_FAIRE, FAIT = "a_faire", "fait"
     STATUTS = [(A_FAIRE, "À faire"), (FAIT, "Fait")]
     # Libellés affichés : « Fait » dit qu'une échéance SAISIE est faite, jamais que l'obligation est remplie.

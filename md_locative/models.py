@@ -5,11 +5,12 @@ from django.contrib.auth.models import User
 
 from core.immuable import ImmuabiliteError, ModeleImmuable
 from md_extranet.models import FICHE_EXTRANET
+from core.models import RattacheAUneAgence
 
 
         
 
-class FICHE_PROPRIETAIRE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_PROPRIETAIRE_locat(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -33,7 +34,7 @@ class FICHE_PROPRIETAIRE_locat(models.Model):  # noqa: N801 - nom historique : t
 
 
 
-class FICHE_LOCATAIRE_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_LOCATAIRE_locat(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -107,7 +108,7 @@ class FICHE_IMMEUBLE_locat(models.Model):  # noqa: N801 - nom historique : table
 
 
 
-class FICHE_CONTRAT_BAIL_locat(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_CONTRAT_BAIL_locat(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
     """Un bail : un locataire principal, des colocataires facultatifs, une période et un loyer.
 
     Hypothèses de départ (aucun entretien client) : le bien est décrit en texte libre, la nature est une liste fixe,
@@ -169,7 +170,7 @@ class FICHE_CONTRAT_BAIL_locat(models.Model):  # noqa: N801 - nom historique : t
 
 
 
-class EcheanceLoyer(models.Model):
+class EcheanceLoyer(RattacheAUneAgence):
     """Un mois de loyer d'un bail : ce qui est dû (loyer + charges à la génération) et ce qui a été réglé.
 
     Hypothèses de départ (aucun entretien client) : règlement partiel autorisé, trop-perçu refusé ; seul le cumul
@@ -229,7 +230,7 @@ class ReglementRefuseError(ImmuabiliteError):
     """Un règlement ou une annulation refusé, avec son motif lisible (jamais une valeur de donnée personnelle)."""
 
 
-class MouvementLoyer(ModeleImmuable):
+class MouvementLoyer(RattacheAUneAgence, ModeleImmuable):
     """Une ligne immuable du journal des règlements d'une échéance : un règlement (+) ou une annulation (−).
 
     Le cumul `EcheanceLoyer.montant_regle` reste la lecture rapide ; ce journal en est la preuve. Un règlement ne se modifie ni ne se
@@ -269,7 +270,7 @@ class MouvementLoyer(ModeleImmuable):
         return f"{self.get_sens_display()} de {self.montant} € le {self.date_valeur}"
 
 
-class RelanceLoyer(models.Model):
+class RelanceLoyer(RattacheAUneAgence):
     """Une relance (brouillon puis envoyée) pour un mois de loyer en retard : deux niveaux au plus, un par mois.
 
     Hypothèses de départ (aucun entretien client, aucune validation juridique) : rappel amiable puis second rappel, sans
@@ -322,7 +323,7 @@ class RelanceLoyer(models.Model):
 
 
 
-class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_INFOS_PROPRIETAIRE_EXTRANET(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
     proprietaire = models.OneToOneField(
         FICHE_PROPRIETAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -346,7 +347,7 @@ class FICHE_INFOS_PROPRIETAIRE_EXTRANET(models.Model):  # noqa: N801 - nom histo
         return f"Extranet du propriétaire -- {self.proprietaire}"
 
 
-class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_INFOS_LOCATAIRE_EXTRANET(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
     locataire = models.OneToOneField(
         FICHE_LOCATAIRE_locat, 
         on_delete=models.CASCADE, 
@@ -370,7 +371,7 @@ class FICHE_INFOS_LOCATAIRE_EXTRANET(models.Model):  # noqa: N801 - nom historiq
         return f"Extranet du locataire -- {self.locataire}"
 
 
-class FICHE_INFOS_CONTACT_EXTRANET(models.Model):  # noqa: N801 - nom historique : table et migrations en dépendent
+class FICHE_INFOS_CONTACT_EXTRANET(RattacheAUneAgence):  # noqa: N801 - nom historique : table et migrations en dépendent
     contact = models.OneToOneField(FICHE_CONTACT_locat, 
         on_delete=models.CASCADE, related_name='extranet_infos')
     extranet = models.ForeignKey(FICHE_EXTRANET, on_delete=models.CASCADE, 

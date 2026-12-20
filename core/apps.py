@@ -12,4 +12,7 @@ class CoreConfig(AppConfig):
         from core.catalogue import assurer_catalogue
 
         # Après chaque migrate (et chaque vidage de base des tests) : permissions et rôles système présents.
+        from core import maintenance_taches
+
+        maintenance_taches.enregistrer()  # action « traiter une alerte de maintenance » (MAINT-2b)
         post_migrate.connect(assurer_catalogue, sender=self, dispatch_uid="core.assurer_catalogue")

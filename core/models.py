@@ -28,14 +28,50 @@ class Organisation(models.Model):
         return self.nom
 
 
+class RattacheAUneAgence(models.Model):
+    """Fiche métier possédée par une AGENCE (IAM-3). `organisation` est posée à la création depuis l'agence de l'auteur (`user`) ; vide si l'auteur n'en a pas.
+
+    Étape additive : les filtres lisent encore l'auteur (`core.scope`) ; ils passeront à l'agence aux incréments suivants. Jamais écrasée si elle est fournie.
+    ATTENTION : `bulk_create` n'appelle pas `save` : l'appelant fournit alors `organisation` lui-même.
+    """
+
+    organisation = models.ForeignKey("core.Organisation", null=True, blank=True, editable=False, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        # Une panne de base sur cette recherche remonte telle quelle : mieux vaut un enregistrement refusé qu'une fiche créée sans agence.
+        # À REVOIR à l'incrément C3 : avec plusieurs agences par compte, `.first()` ne suffira plus (il faudra l'agence active).
+        if self._state.adding and self.organisation_id is None and getattr(self, "user_id", None) is not None:
+            self.organisation_id = Membre.objects.filter(user_id=self.user_id).values_list("organisation_id", flat=True).first()
+        super().save(*args, **kwargs)
+
+
 class Membre(models.Model):
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE, related_name="membres")
     # OneToOne : une agence par utilisateur (D2).
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="membre")
     role = models.CharField("Rôle", max_length=20, choices=Role.choices, default=Role.COLLABORATEUR)
+    # IAM-2 : rôle propre à l'agence, par-dessus un rôle système de repli (lecture seule). Vide : le rôle système fait foi.
+    role_agence = models.ForeignKey("RoleDefini", null=True, blank=True, on_delete=models.SET_NULL, related_name="membres_porteurs")
 
     def __str__(self):
         return f"{self.user} — {self.get_role_display()} — {self.organisation}"
+
+
+class SessionUtilisateur(models.Model):
+    """Une session ouverte par un utilisateur (IAM-6) : de quoi la lister et la fermer. La clé est un secret : jamais affichée ni journalisée.
+
+    Aucune adresse IP ni agent navigateur n'est conservé (minimisation) : seule la date d'ouverture l'est.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sessions_ouvertes")
+    session_key = models.CharField(max_length=40, unique=True)
+    cree_le = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-cree_le", "pk"]
 
 
 # Rôles qu'une invitation peut accorder : jamais « gérant » (une promotion est une action distincte).

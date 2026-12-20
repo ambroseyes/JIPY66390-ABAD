@@ -63,6 +63,10 @@ STATUT_SEUIL=0
 STATUT_RAPPORTS=0
 "$PYTHON" -m coverage report || STATUT_SEUIL=$?
 "$PYTHON" -m coverage xml -o "$REPORTS/coverage.xml" || STATUT_RAPPORTS=$?
+# Les données brutes sont conservées pour que la CI fusionne la mesure SQLite et la mesure PostgreSQL (QA-6).
+if [ -f "$COVERAGE_FILE" ]; then
+    cp "$COVERAGE_FILE" "$REPORTS/coverage.data" || STATUT_RAPPORTS=$?
+fi
 "$PYTHON" -m coverage html -d "$REPORTS/html" || STATUT_RAPPORTS=$?
 if [ "$STATUT_SEUIL" -ne 0 ]; then
     echo "CI : couverture sous le seuil de pyproject.toml (ou aucune mesure)." >&2

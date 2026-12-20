@@ -43,7 +43,7 @@ def generer_echeances(bail, aujourd_hui=None):
         if date_echeance > horizon:
             break
         if rang + 1 not in numeros_pris:
-            manquantes.append(EcheanceLoyer(user=bail.user, bail=bail, numero=rang + 1,
+            manquantes.append(EcheanceLoyer(user=bail.user, organisation_id=bail.organisation_id, bail=bail, numero=rang + 1,
                                             date_echeance=date_echeance, montant=loyer + charges,
                                             loyer=loyer, charges=charges))
     EcheanceLoyer.objects.bulk_create(manquantes, ignore_conflicts=True)

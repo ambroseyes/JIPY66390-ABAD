@@ -9,17 +9,21 @@
 « Fait » dit qu'une échéance SAISIE est faite, jamais que l'obligation est remplie (voir `EcheanceConformite`). L'action est classée à risque
 juridique : elle ne pourrait jamais être automatique, même avec un exécuteur.
 """
+import logging
 from datetime import timedelta
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 
 from core.autonomie import ActionDef, Niveau, Risque, enregistrer_action
 from core.declencheurs import declencher
 from core.evenements import publier
-from core.models import EvenementMetier
+from core.machine import TransitionRefusee
+from core.models import EvenementMetier, Tache
 from core.services import organisation_de
+from core.taches import acquitter
 from md_conformite.models import EcheanceConformite
 
+logger = logging.getLogger(__name__)
 ACTION_SUIVRE = "conformite.suivre_echeance"
 EVENEMENT_APPROCHE = "echeance_conformite.approche.v1"
 # Hypothèse métier à confirmer : on prévient 30 jours avant l'échéance.
@@ -80,3 +84,27 @@ def detecter_echeances(aujourd_hui, horizon_jours=DELAI_PREAVIS_JOURS):
                     charge={"cle": cle, "jours": (echeance.date_echeance - aujourd_hui).days})
             annoncees += 1
     return annoncees
+
+
+def cloturer_taches_de(user, echeance):
+    """AUTO-7 : après « faite », clôt les tâches ouvertes de suivi de cette échéance, par `acquitter` (la clôture est vérifiée sur la fiche réelle).
+
+    Secondaire : un refus du moteur ou une panne ne doivent JAMAIS empêcher de marquer l'échéance faite ; on journalise et la tâche reste ouverte.
+    Renvoie le nombre de tâches closes.
+    """
+    organisation = organisation_de(user)
+    if organisation is None:
+        return 0
+    closes = 0
+    try:
+        ouvertes = Tache.objects.filter(organisation=organisation, code_action=ACTION_SUIVRE, objet_type=echeance._meta.label_lower,
+                                        objet_id=str(echeance.pk), statut__in=("proposee", "escaladee"))
+        for tache in ouvertes:
+            try:
+                acquitter(user, tache)
+                closes += 1
+            except TransitionRefusee:
+                logger.warning("tâche %s : clôture automatique refusée", tache.pk)
+    except DatabaseError:
+        logger.exception("clôture automatique des tâches de l'échéance %s impossible", echeance.pk)
+    return closes

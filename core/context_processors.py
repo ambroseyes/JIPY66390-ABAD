@@ -16,9 +16,15 @@ def droit_de_suppression(request):
 
     Les gabarits ne proposent la suppression qu'à lui, pour qu'aucun lien affiché ne mène à un refus.
     """
-    from core.models import Role  # import tardif : le modèle dépend de l'application, pas l'inverse
+    from core.models import (
+        Role,  # import tardif : le modèle dépend de l'application, pas l'inverse
+    )
     # Visiteur anonyme, requête sans utilisateur ou compte sans agence (RelatedObjectDoesNotExist est un AttributeError) : pas de membre.
     membre = getattr(getattr(request, "user", None), "membre", None)
+    if membre is not None and membre.role_agence_id is not None:  # IAM-2 : un rôle d'agence peut déléguer la suppression
+        from core.autorisation import role_et_permissions
+        from core.catalogue import DONNEES_SUPPRIMER
+        return {"peut_supprimer": DONNEES_SUPPRIMER in role_et_permissions(request.user)[1]}
     return {"peut_supprimer": membre is not None and membre.role == Role.GERANT}
 
 
@@ -33,6 +39,9 @@ def droits_d_ecriture(request):
     if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
         return {"peut_ecrire": False}
     membre = getattr(user, "membre", None)          # RelatedObjectDoesNotExist est un AttributeError : pas de membre
+    if membre is not None and membre.role_agence_id is not None:  # IAM-2 : les permissions viennent du rôle d'agence
+        from core.autorisation import role_et_permissions
+        return {"peut_ecrire": DONNEES_ECRIRE in role_et_permissions(user)[1]}
     return {"peut_ecrire": membre is not None and DONNEES_ECRIRE in permissions_du_role_systeme(membre.role)}
 
 

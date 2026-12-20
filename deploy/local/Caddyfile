@@ -2,6 +2,8 @@
 # tant que cette autorité n'est pas approuvée : voir docs/ops/DEPLOIEMENT_LOCAL.md (scripts/local.sh certificat).
 {
 	auto_https disable_redirects
+	# Accès par adresse IP : le client n'envoie pas de SNI, Caddy sert alors le certificat de LOCAL_HOST.
+	default_sni {$LOCAL_HOST:localhost}
 }
 
 {$LOCAL_HOST:localhost} {

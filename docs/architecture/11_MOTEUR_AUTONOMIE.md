@@ -57,7 +57,7 @@ stateDiagram-v2
 | Annulation | **Oui** : avant exécution ; une tâche **en cours** ne s'annule pas | `annuler` |
 | Reprise | **Oui** : tâche échouée (`reprendre`), annulée ou refusée (`rouvrir`), tâche bloquée après arrêt du processus (`recuperer_bloquees`) | `core/taches.py` |
 | API | **Non** : aucune API de tâches ; les fonctions de service sont l'API interne | attend IAM-7 |
-| Interface de gestion | **Non** : aucun écran ; les tâches ne se voient que par l'administration Django ou la base | AUTO-2 |
+| Interface de gestion | **Non** : aucun écran ; les tâches ne se voient que par l'administration Django ou la base | AUTO-2 | interface de gestion : `/XXL-IMMO/taches/` (liste paginée, filtre d'état, valider / refuser / acquitter / annuler / rouvrir / reprendre) et `/XXL-IMMO/taches/autonomie/` (niveaux, gérant seulement, jamais au-dessus du plafond) ; droits et gardes du moteur, refus montrés en message | **TESTED** (`tests/test_taches_interface.py`, 13) |
 
 ## 4. Les trois scénarios
 
@@ -115,6 +115,6 @@ Contrôle : 85 tests spécifiques (`tests/test_autonomie_politique.py` 17, `test
 | AUTO-4 | notifications (abonné aux événements d'escalade et d'échec) | NOT_STARTED, **décision requise** |
 | AUTO-5 | scénario « travaux » (demande, devis, validation, budget, clôture) | NOT_STARTED, règles à définir avec le métier |
 | AUTO-6 | scénario « incident » | BLOCKED : canal de saisie et cadre IA |
-| AUTO-7 | clôture automatique d'une tâche quand l'échéance est marquée faite (branchement LIFE-2) | NOT_STARTED |
+| AUTO-7 | « Marquer faite » clôt les tâches ouvertes de suivi de l'échéance (`cloturer_taches_de`), par `acquitter` donc clôture vérifiée ; secondaire : un refus ou une panne ne bloquent jamais l'échéance (journalisé). Pas de branchement par événement : LIFE-2 n'existe pas | **TESTED** (4 tests) |
 
 **Décisions nécessaires** : (1) le **canal de notification** (courriel, interne) et **qui** est « responsable » : aujourd'hui une tâche n'a pas de responsable, seulement une agence ; (2) l'horizon de 30 jours et le seuil d'urgence de 7 jours ; (3) comment un locataire signale un incident ; (4) où exécuter les commandes planifiées.

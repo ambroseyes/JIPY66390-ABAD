@@ -1,0 +1,7 @@
+XXL-LOCKIMMO — UI Premium V2
+
+Décompresser l’archive puis ouvrir index.html dans un navigateur. Les six maquettes utilisent les ressources locales assets/ ; aucun serveur n’est requis pour le rendu. Pour tester la persistance du thème avec une origine HTTP stable, on peut aussi servir ce dossier via un serveur statique local, par exemple python -m http.server 8000 depuis ce dossier.
+
+Les prototypes sont des exemples d’interface, pas une application connectée. Toutes les données sont fictives. Aucun compte, contrat, consentement réel ni mise à jour de base de données n’est enregistré. Le sélecteur de permissions est uniquement démonstratif. La charte proposée, le pictogramme provisoire et les icônes sociales illustratives devront être harmonisés avec les ressources officielles. Le prompt contient les règles de mise en œuvre sur le dépôt réel.
+
+Consulter VERIFICATION-MAQUETTES.txt pour les contrôles réellement exécutés et leurs limites.

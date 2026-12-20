@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from core import sessions
 from core.services import creer_organisation_pour
 
 
@@ -14,3 +16,16 @@ def organisation_du_nouveau_compte(sender, instance, created, raw=False, **kwarg
     """
     if created and not raw and not getattr(instance, "sans_agence_automatique", False):
         creer_organisation_pour(instance)
+
+
+@receiver(user_logged_in, dispatch_uid="core_session_ouverte")
+def session_ouverte(sender, request, user, **kwargs):
+    """IAM-6 : la session qui vient de s'ouvrir est notée pour pouvoir être listée et fermée."""
+    if request is not None and getattr(request, "session", None) is not None:
+        sessions.enregistrer(user, request.session.session_key)
+
+
+@receiver(user_logged_out, dispatch_uid="core_session_fermee")
+def session_fermee(sender, request, user, **kwargs):
+    if request is not None and getattr(request, "session", None) is not None:
+        sessions.oublier(request.session.session_key)

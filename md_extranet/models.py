@@ -2,10 +2,11 @@ from django.db import models
 from django.contrib.auth.models import User
 
 from md_extranet.telephone import TELEPHONE_INTERNATIONAL
+from core.models import RattacheAUneAgence
 
 
 
-class FICHE_EXTRANET(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_EXTRANET(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, 
         on_delete=models.CASCADE, 
         verbose_name="Autheur", 

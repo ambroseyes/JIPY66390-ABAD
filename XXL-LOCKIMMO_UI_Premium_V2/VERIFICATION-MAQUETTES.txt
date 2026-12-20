@@ -1,0 +1,21 @@
+Vérification locale Chromium/Playwright
+OK — 01-inscription : affichage bureau sans débordement
+OK — 02-nouvelles-cgu : affichage bureau sans débordement
+OK — 03-cookies : affichage bureau sans débordement
+OK — 04-lecture-seule : affichage bureau sans débordement
+OK — 05-apparence : affichage bureau sans débordement
+OK — 06-pied-de-page : affichage bureau sans débordement
+OK — Inscription : case non cochée, activation du bouton, visibilité du mot de passe
+OK — CGU : consentement explicite, confirmation locale, parcours de refus
+OK — Cookies : personnalisation, refus, modification du choix
+OK — Fiche : lecture seule, édition simulée, annulation
+OK — Thèmes : sombre, synchronisation avec le système
+OK — Pied de page : simulation de masquage des réseaux non configurés
+OK — 01-inscription : affichage mobile 390 px sans débordement
+OK — 02-nouvelles-cgu : affichage mobile 390 px sans débordement
+OK — 03-cookies : affichage mobile 390 px sans débordement
+OK — 04-lecture-seule : affichage mobile 390 px sans débordement
+OK — 05-apparence : affichage mobile 390 px sans débordement
+OK — 06-pied-de-page : affichage mobile 390 px sans débordement
+
+Aucune erreur JavaScript détectée pendant ces tests. Rendu local avec ressources intégrées pour le test ; navigation fichier et persistance après rechargement non vérifiées (navigation bloquée dans ce navigateur). Aucun test backend, audit exhaustif WCAG ou mesure de performance en production.

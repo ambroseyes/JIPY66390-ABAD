@@ -423,6 +423,9 @@ fieldset[disabled] .case { cursor: default; }
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--espace-4); }
 .chiffre { font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
 .carte--danger { border-left: 6px solid var(--couleur-danger); }
+.modale { max-width: min(28rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--couleur-bordure); border-left: 6px solid var(--couleur-danger); border-radius: 8px; background: var(--couleur-surface); color: var(--couleur-texte); }
+.modale::backdrop { background: var(--couleur-texte); opacity: 0.45; }
+.modale__question { margin: 0 0 1rem; font-weight: 600; }
 /* Bouton désactivé : bouton `disabled` ou lien `aria-disabled="true"` ; pas d'opacité, le texte garde son contraste (grisé par les jetons) */
 .bouton:disabled, .bouton[aria-disabled="true"] {
   background: var(--couleur-fond); border-color: var(--couleur-bordure); color: var(--couleur-texte-secondaire); cursor: not-allowed; pointer-events: none;

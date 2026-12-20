@@ -4,6 +4,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 from md_locative.models import (TYPE_BAIL, FICHE_PROPRIETAIRE_locat)
+from core.models import RattacheAUneAgence
 
 TAUX = dict(max_digits=6, decimal_places=3, null=True, blank=True, db_index=True,
             validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))])
@@ -13,7 +14,7 @@ HONORAIRE = dict(max_digits=12, decimal_places=2, null=True, blank=True, db_inde
 
 
 
-class FICHE_PROJET_MANDAT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_PROJET_MANDAT(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     numero_projet_mandat = models.CharField(
         "Numéro du projet de mandat", 
         max_length=200, 

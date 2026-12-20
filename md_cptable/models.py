@@ -7,11 +7,12 @@ from accounts.models import Module
 from core.immuable import ImmuabiliteError, ModeleImmuable
 
 from md_locative.models import FICHE_PROPRIETAIRE_locat
+from core.models import RattacheAUneAgence
 
 MONTANT_MINIMUM = Decimal("0.01")   # un centime : un montant nul n'est pas une opération
 
 
-class FICHE_COMPTE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_COMPTE_COMPTABLE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     classe_comptable = models.ForeignKey(
         'FICHE_CLASSE_COMPTABLE', on_delete=models.RESTRICT)
     # Rattachement direct à l'agence, recopié de la classe (voir save) : permet de contraindre le code et la
@@ -44,7 +45,7 @@ class FICHE_COMPTE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de mo
         return f"Compte {self.code} {self.designation}"
 
 
-class FICHE_CLASSE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_CLASSE_COMPTABLE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     designation = models.CharField(
@@ -62,7 +63,7 @@ class FICHE_CLASSE_COMPTABLE(models.Model):  # noqa: N801 - nom historique de mo
         return f"{self.designation}"
 
 
-class FICHE_TYPE_COMPTABILITE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_TYPE_COMPTABILITE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     designation = models.CharField(
@@ -80,7 +81,7 @@ class FICHE_TYPE_COMPTABILITE(models.Model):  # noqa: N801 - nom historique de m
         return f"Type de comptabilité --- {self.designation}"
 
 
-class FICHE_JOURNAL_COMPTABLE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_JOURNAL_COMPTABLE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     code = models.PositiveIntegerField(
@@ -104,7 +105,7 @@ class FICHE_JOURNAL_COMPTABLE(models.Model):  # noqa: N801 - nom historique de m
         return f"journal : {self.designation}"
 
 
-class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_PAIEMENT_CARTE_BANCAIRE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     cle_public = models.CharField("Clé public", max_length=200,
@@ -118,7 +119,7 @@ class FICHE_PAIEMENT_CARTE_BANCAIRE(models.Model):  # noqa: N801 - nom historiqu
 
 
 
-class OPERATION_DIVERSE(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class OPERATION_DIVERSE(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              verbose_name="Autheur", db_index=True)
     compte_cptable = models.ForeignKey(FICHE_COMPTE_COMPTABLE, 
@@ -173,7 +174,7 @@ class EcritureRefuseeError(ImmuabiliteError):
     """Une écriture, une période ou une clôture refusée, avec son motif lisible (jamais une valeur de donnée personnelle)."""
 
 
-class PeriodeComptable(models.Model):
+class PeriodeComptable(RattacheAUneAgence):
     """Une période d'exercice d'une agence : on n'écrit que dans une période ouverte ; une période clôturée ne se rouvre pas (décision à prendre)."""
     OUVERTE, CLOTUREE = "ouverte", "cloturee"
     STATUTS = [(OUVERTE, "Ouverte"), (CLOTUREE, "Clôturée")]
@@ -197,7 +198,7 @@ class PeriodeComptable(models.Model):
         return f"période {self.debut} → {self.fin} ({self.get_statut_display()})"
 
 
-class EcritureComptable(ModeleImmuable):
+class EcritureComptable(RattacheAUneAgence, ModeleImmuable):
     """L'en-tête immuable d'une écriture équilibrée ; une correction est une écriture d'extourne liée (une seule fois)."""
     erreur_immuabilite = EcritureRefuseeError
 

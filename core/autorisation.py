@@ -12,12 +12,14 @@ def peut(user: AbstractBaseUser | None, permission: str, organisation=None) -> b
     """Vrai si le rôle de `user` accorde `permission` ; avec `organisation` (instance ou identifiant), seulement dans cette agence."""
     if user is None or not getattr(user, "is_authenticated", False) or not user.is_active or not permission:
         return False
-    membre = Membre.objects.filter(user=user).values_list("organisation_id", "role").first()
+    membre = Membre.objects.filter(user=user).values_list("organisation_id", "role", "role_agence_id").first()
     if membre is None:
         return False
-    organisation_id, role = membre
+    organisation_id, role, role_agence_id = membre
     if organisation is not None and getattr(organisation, "pk", organisation) != organisation_id:
         return False
+    if role_agence_id is not None:  # IAM-2 : le rôle d'agence fait foi, à condition d'être bien celui de CETTE agence (sinon : refus)
+        return RoleDefini.objects.filter(pk=role_agence_id, organisation_id=organisation_id, systeme=False, permissions__code=permission).exists()
     return RoleDefini.objects.filter(organisation__isnull=True, code=role, permissions__code=permission).exists()
 
 
@@ -32,6 +34,9 @@ def role_et_permissions(user: AbstractBaseUser | None) -> tuple[str | None, froz
     role = membre.role if membre is not None else None
     if role is None:
         return None, frozenset()
+    if membre.role_agence_id is not None:
+        codes = RoleDefini.objects.filter(pk=membre.role_agence_id, organisation_id=membre.organisation_id, systeme=False).values_list("permissions__code", flat=True)
+        return role, frozenset(code for code in codes if code)
     codes = RoleDefini.objects.filter(organisation__isnull=True, code=role).values_list("permissions__code", flat=True)
     return role, frozenset(code for code in codes if code)
 

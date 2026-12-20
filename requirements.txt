@@ -42,6 +42,8 @@ psycopg-binary==3.3.9 ; implementation_name != 'pypy'
     # via psycopg
 python-dateutil==2.9.0.post0
     # via botocore
+redis==8.2.0
+    # via xxl-webdesign-django
 reportlab==5.1.0
     # via xxl-webdesign-django
 s3transfer==0.19.3

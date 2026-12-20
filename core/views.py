@@ -2,35 +2,44 @@
 import logging
 from smtplib import SMTPException
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.conf import settings
 from django.db import DatabaseError
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from audit.models import Action
 from audit.services import record
-from core import invitations, members
+from core import invitations, members, roles_agence
 from core.forms import AcceptationForm, InvitationForm, RoleForm
 from core.http import forbidden
-from core.pannes import MESSAGE_INDISPONIBLE
-from core.politiques import InvitationRefuseeError
-from core.models import Invitation, Membre, Role, VALIDITE_INVITATION
+from core.models import (
+    VALIDITE_INVITATION,
+    Invitation,
+    Membre,
+    Permission,
+    Role,
+    RoleDefini,
+)
+from core.pannes import MESSAGE_INDISPONIBLE, sans_panne_de_base
 from core.permissions import gerant_requis
+from core.politiques import InvitationRefuseeError
 from core.services import organisation_de
 
 logger = logging.getLogger(__name__)
+sans_panne = sans_panne_de_base(logger)
 
 
 def _page_equipe(request, form, status=200, erreur=None):
     organisation = organisation_de(request.user)
     return render(request, "core/equipe.html", {
         "nav_actif": "equipe", "organisation": organisation, "form": form, "erreur": erreur, "roles": Role.choices,
+        "roles_agence": RoleDefini.objects.filter(organisation=organisation, systeme=False).order_by("nom"),
         "membres": Membre.objects.filter(organisation=organisation).select_related("user").order_by("id"),
         "invitations": Invitation.objects.filter(organisation=organisation).en_attente(),
     }, status=status)
@@ -202,3 +211,56 @@ def document_juridique(request, type):
         "document": document, "libelle": page.libelle, "blocs": vers_blocs(document.contenu) if document else [],
         "est_brouillon": document is not None and not document.est_publie})
 
+
+
+@sans_panne
+@gerant_requis
+@require_http_methods(["GET", "POST"])
+def equipe_roles(request):
+    """Rôles d'agence : liste et création (IAM-2). Les refus du service sont dits en message, rien n'est contourné."""
+    organisation = organisation_de(request.user)
+    if request.method == "POST":
+        try:
+            roles_agence.creer(request.user, request.POST.get("nom", ""), request.POST.getlist("permissions"))
+        except roles_agence.RoleRefuse as refus:
+            messages.error(request, str(refus))
+        else:
+            messages.success(request, "Rôle créé.")
+        return redirect("equipe_roles")
+    return render(request, "core/equipe_roles.html", {
+        "nav_actif": "equipe", "roles": RoleDefini.objects.filter(organisation=organisation).prefetch_related("permissions", "membres_porteurs"),
+        "delegables": Permission.objects.filter(code__in=roles_agence.PERMISSIONS_DELEGABLES).order_by("code")})
+
+
+@sans_panne
+@gerant_requis
+@require_POST
+def equipe_supprimer_role(request, pk):
+    role = get_object_or_404(RoleDefini, pk=pk, organisation=organisation_de(request.user), systeme=False)
+    try:
+        roles_agence.supprimer(request.user, role)
+    except roles_agence.RoleRefuse as refus:
+        messages.error(request, str(refus))
+    else:
+        messages.success(request, "Rôle supprimé : ses membres repassent en lecture seule.")
+    return redirect("equipe_roles")
+
+
+@sans_panne
+@gerant_requis
+@require_POST
+def equipe_attribuer_role(request, pk):
+    membre = _membre_de_mon_agence(request, pk)
+    choisi = request.POST.get("role_agence", "")
+    role = None
+    if choisi:
+        role = get_object_or_404(RoleDefini, pk=choisi if choisi.isdigit() else 0, organisation=organisation_de(request.user), systeme=False)
+    try:
+        roles_agence.attribuer(request.user, membre, role)
+    except roles_agence.RoleRefuse as refus:
+        messages.error(request, str(refus))
+    else:
+        record(Action.ROLE_MODIFIE, request=request, objet_type="membre", objet_id=membre.pk,
+               details={"nouveau_role": role.code if role else Role.LECTURE_SEULE.value, "role_agence": bool(role)})
+        messages.success(request, "Rôle attribué.")
+    return redirect("equipe_membres")

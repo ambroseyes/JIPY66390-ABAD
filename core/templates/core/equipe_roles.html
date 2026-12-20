@@ -1,0 +1,22 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Rôles de l'agence{% endblock %}
+{% block fil %}{% fil_ariane etape1="Équipe" url1="equipe_membres" %}Rôles{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Rôles de l'agence</h1>
+<p>Composez un rôle à partir de permissions déléguables. La gestion de l'équipe, les tâches sensibles et l'autonomie restent au gérant. Supprimer un rôle ramène ses membres en lecture seule.</p>
+{% for role in roles %}
+<div class="carte"><h2>{{ role.nom }}</h2>
+  <p>{% for permission in role.permissions.all %}{{ permission.libelle|default:permission.code }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  <p>{{ role.membres_porteurs.count }} membre(s)</p>
+  <form method="post" action="{% url 'equipe_supprimer_role' role.pk %}" class="actions" data-confirmer="Supprimer le rôle {{ role.nom }} ? Ses membres repasseront en lecture seule.">{% csrf_token %}<button class="bouton bouton--danger" type="submit">Supprimer le rôle</button></form></div>
+{% empty %}<div class="carte"><p>Aucun rôle d'agence défini.</p></div>{% endfor %}
+<div class="carte"><h2>Créer un rôle</h2>
+  <form method="post">{% csrf_token %}
+    <div class="champ-groupe"><label for="role-nom">Nom du rôle</label><input id="role-nom" class="champ" name="nom" maxlength="100" required></div>
+    <fieldset class="sans-cadre"><legend>Permissions</legend>
+      {% for permission in delegables %}<label><input type="checkbox" name="permissions" value="{{ permission.code }}"{% if permission.code == "donnees.lire" %} checked{% endif %}> {{ permission.libelle|default:permission.code }}</label><br>{% endfor %}
+    </fieldset>
+    <div class="actions"><button class="bouton" type="submit">Créer le rôle</button></div>
+  </form></div>
+{% endblock %}

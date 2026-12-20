@@ -7,10 +7,11 @@ from md_locative.models import (FICHE_BIEN_LOCATIVE_locat, FICHE_CONTACT_locat,
 from md_syndic.models import FICHE_COPROPRIETE
 from md_GED.storage import chemin_document, stockage_prive
 from md_GED.validators import valider_fichier
+from core.models import RattacheAUneAgence
 
 
 
-class FICHE_CLASSEUR(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_CLASSEUR(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(
         User, on_delete=models.CASCADE,
         verbose_name="Autheur", 
@@ -41,7 +42,7 @@ class FICHE_AUTRE_USER(models.Model):  # noqa: N801 - nom historique de modèle 
 
 
 
-class FICHE_DOCUMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
+class FICHE_DOCUMENT(RattacheAUneAgence):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,

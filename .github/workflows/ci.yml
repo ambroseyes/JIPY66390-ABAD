@@ -40,6 +40,8 @@ jobs:
       # Audit des vulnérabilités connues des dépendances épinglées (SEC-17).
       - run: python -m pip install pip-audit
       - run: pip-audit -r requirements.txt
+      # Les dépendances de développement (outillage de la CI) sont auditées aussi (QA-4).
+      - run: pip-audit -r requirements-dev.txt
 
   tests-postgresql:
     # La production visée est PostgreSQL : la suite complète doit y passer aussi (les déclencheurs d'audit y diffèrent).
@@ -81,3 +83,39 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  typage:
+    # QA-4 : le typage est un AVERTISSEMENT (jamais bloquant) sur les modules récents. mypy n'est pas épinglé : ce job ne protège rien, il informe.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt mypy
+      - run: python -m mypy --ignore-missing-imports --follow-imports=silent core/maintenance.py core/maintenance_taches.py core/taches.py core/machine.py
+
+  couverture-fusionnee:
+    # QA-6 : la couverture mesurée sur SQLite et sur PostgreSQL est fusionnée ; le seuil de pyproject.toml s'applique au total.
+    needs: [tests, tests-postgresql]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: couverture-sqlite
+          path: fusion/sqlite
+      - uses: actions/download-artifact@v4
+        with:
+          name: couverture-postgresql
+          path: fusion/postgresql
+      - run: python -m coverage combine --keep fusion/sqlite/coverage.data fusion/postgresql/coverage.data
+      - run: python -m coverage report

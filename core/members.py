@@ -6,6 +6,7 @@ l'agence et la piste d'audit garde son acteur. Une agence garde toujours au moin
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
+from core import sessions
 from core.models import Membre, Role
 
 
@@ -40,8 +41,8 @@ def changer_role(membre_id, nouveau_role):
         return None
     if _est_gerant_actif(cible) and nouveau_role != Role.GERANT and _autres_gerants_actifs(membres, cible) == 0:
         raise DernierGerantError()
-    ancien, cible.role = cible.role, nouveau_role
-    cible.save(update_fields=["role"])
+    ancien, cible.role, cible.role_agence = cible.role, nouveau_role, None  # IAM-2 : choisir un rôle système efface le rôle d'agence
+    cible.save(update_fields=["role", "role_agence"])
     return ancien, nouveau_role
 
 
@@ -58,6 +59,7 @@ def desactiver(membre_id, acteur):
     if _est_gerant_actif(cible) and _autres_gerants_actifs(membres, cible) == 0:
         raise DernierGerantError()
     get_user_model().objects.filter(pk=cible.user_id).update(is_active=False)
+    sessions.fermer_toutes(cible.user)  # IAM-6 : révocation immédiate, sans attendre la prochaine requête de l'appareil
     return True
 
 

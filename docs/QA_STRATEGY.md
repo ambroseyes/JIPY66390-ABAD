@@ -94,8 +94,8 @@ Un test est **critique** si son échec signifie une fuite de données, une élé
 | # | Incrément | Statut |
 |---|---|---|
 | QA-1 | mesure de couverture, seuil mesuré, rapports en CI, cette stratégie, matrice de risques, liste des tests critiques | **TESTED** (`tests/test_ci_contract.py` : 7 tests ajoutés, rouges avant) |
-| QA-2 | combler `md_travaux/views.py` (demande de devis, modification de dossier) : tests de règle, pas de route | NOT_STARTED |
+| QA-2 | combler `md_travaux/views.py` : modification de dossier (6 tests, `tests/test_travaux_dossier_modification.py`) | **TESTED** |
 | QA-3 | protection de `master` : exiger les trois jobs | NOT_STARTED, **décision requise** |
-| QA-4 | `pip-audit` aussi sur `requirements-dev.txt` ; mypy en avertissement sur les modules nouveaux | NOT_STARTED |
+| QA-4 | `pip-audit` aussi sur `requirements-dev.txt` ; job `typage` (mypy, `continue-on-error`) sur 4 modules | **TESTED** (contrat du workflow) ; **NOT VERIFIED** : la CI distante ne démarre pas (D-GOV-5), mypy non exécuté ici, non épinglé |
 | QA-5 | E2E Playwright sur trois parcours | NOT_STARTED, **décision requise** (navigateur en CI) |
-| QA-6 | couverture mesurée aussi sur le job PostgreSQL (fusion des deux rapports) | NOT_STARTED |
+| QA-6 | `ci.sh` conserve `coverage.data` ; job `couverture-fusionnee` (`coverage combine` des deux artefacts, seuil appliqué au total) | **TESTED** (contrat) ; **NOT VERIFIED** (jamais exécuté, D-GOV-5) |

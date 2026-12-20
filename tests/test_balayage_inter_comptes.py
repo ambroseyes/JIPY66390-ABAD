@@ -42,13 +42,26 @@ VALEURS_IMPOSEES = {                       # contraintes de la base que la fabri
 }
 CONVERTISSEURS_ENTIERS = {"int"}
 APPLICATIONS_EXCLUES = {"audit", "sessions", "admin", "contenttypes", "auth", "staticfiles", "messages"}
+# Modèles écartés du balayage : une connexion (`force_login` compris) y écrit par construction, sans rapport avec un identifiant d'adresse.
+# L'isolation des sessions a ses propres tests (tests/test_sessions_utilisateur.py : une session d'autrui est un 404).
+MODELES_EXCLUS = {"core.SessionUtilisateur"}
+# IAM-8 (décision A, 2026-12-20) : ces formulaires listent des RÉFÉRENTIELS PARTAGÉS (biens, types de bail, modules) tenus par l'administration ; l'application
+# n'a aucun écran pour en créer, donc aucune agence n'en est propriétaire. Seul le nom s'affiche ; les fiches restent isolées. Liste ACCEPTÉE et fermée :
+# une page de plus fait échouer le test (nouvelle exposition à examiner) ; une page corrigée aussi (la retirer d'ici). Voir docs/DETTES_TECHNIQUES.md D-IAM-8.
+EXPOSITIONS_CONNUES = frozenset({
+    "XXL-IMMO/md_reg/mandat/ajouter", "XXL-IMMO/md_reg/projet-mandat/ajouter", "XXL-IMMO/md_cptable/od-comptable/ajouter",
+    "XXL-IMMO/md_travaux/dossiers-travaux/ajouter", "XXL-IMMO/md_travaux/demandes-devis/ajouter"})
+# Inscriptions fermées volontairement (503) tant qu'aucune version des conditions n'est publiée (LEG-10) : ce n'est pas une panne.
+INSCRIPTIONS_FERMEES = frozenset({"creation-comptes/", "creer-comptes/particulier", "creer-comptes/pro", "creer-comptes/entreprise"})
 MARQUEUR = re.compile(r"marqueur\d+|u\d+@x\.fr")
 PARAMETRE = re.compile(r"<(?:(?P<convertisseur>\w+):)?(?P<nom>\w+)>")
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix="xxl-balayage-media-")
 
 
-def routes_a_parametres():
-    """(modèle d'adresse, [(convertisseur, nom)]) pour chaque route, et le nombre de routes à expression régulière ignorées."""
+def routes_a_parametres(*, sans_parametre=False):
+    """(modèle d'adresse, [(convertisseur, nom)]) pour chaque route, et le nombre de routes à expression régulière ignorées.
+
+    `sans_parametre=True` : les routes SANS paramètre à la place (pages de liste, tableaux de bord, recherche…), pour la matrice complète (IAM-8)."""
     trouvees, ignorees = [], 0
 
     def parcourir(motifs, prefixe=""):
@@ -65,7 +78,7 @@ def routes_a_parametres():
                     continue
                 adresse = prefixe + str(motif.pattern)
                 parametres = [(m.group("convertisseur") or "str", m.group("nom")) for m in PARAMETRE.finditer(adresse)]
-                if parametres:
+                if bool(parametres) != sans_parametre:
                     trouvees.append((adresse, parametres))
 
     parcourir(get_resolver().url_patterns)
@@ -75,7 +88,7 @@ def routes_a_parametres():
 def modeles_de_l_application():
     racine = str(settings.BASE_DIR)
     return [m for m in apps.get_models()
-            if m._meta.app_label not in APPLICATIONS_EXCLUES and str(Path(apps.get_app_config(m._meta.app_label).path)).startswith(racine)]
+            if m._meta.app_label not in APPLICATIONS_EXCLUES and m._meta.label not in MODELES_EXCLUS and str(Path(apps.get_app_config(m._meta.app_label).path)).startswith(racine)]
 
 
 def contenu_des_tables(modeles):
@@ -197,6 +210,35 @@ class BalayageInterComptesTests(TestCase):
     def test_a_visitor_changes_nothing_by_identifier(self):
         self.assertEqual(self.balayer(self.client, "post"), [])
         self.assertEqual(mail.outbox, [])
+
+    # --- IAM-8 : les routes SANS identifiant (listes, recherche, tableaux de bord) ne montrent rien d'une autre agence -------------------
+
+    def test_pages_without_identifier_show_nothing_of_another_agency(self):
+        routes, _ = routes_a_parametres(sans_parametre=True)
+        self.assertGreater(len(routes), 80, "la matrice doit couvrir l'essentiel des pages sans identifiant")
+        self.client.force_login(self.bob)
+        fuites, erreurs = [], []
+        for adresse, _ in routes:
+            if "admin" in adresse or "logout" in adresse or "deconnexion" in adresse:
+                continue
+            with transaction.atomic():
+                reponse = self.client.get("/" + adresse, follow=False)
+                if reponse.status_code >= 500 and adresse not in INSCRIPTIONS_FERMEES:
+                    erreurs.append(f"GET /{adresse} : {reponse.status_code}")
+                if not getattr(reponse, "streaming", False):
+                    trouves = sorted(set(MARQUEUR.findall(reponse.content.decode("utf-8", "replace"))) & self.marqueurs)
+                    if trouves:
+                        fuites.append(adresse)
+                transaction.set_rollback(True)
+        self.assertEqual(erreurs, [])
+        self.assertEqual(frozenset(fuites), EXPOSITIONS_CONNUES, "une exposition nouvelle (ou corrigée) : mettre à jour EXPOSITIONS_CONNUES et la dette D-IAM-8")
+
+    def test_the_detector_sees_alice_data_on_pages_without_identifier_when_she_asks(self):
+        routes, _ = routes_a_parametres(sans_parametre=True)
+        self.client.force_login(self.alice)
+        vues = sum(1 for adresse, _ in routes if "admin" not in adresse and "logout" not in adresse and "deconnexion" not in adresse
+                   and set(MARQUEUR.findall(self.client.get("/" + adresse).content.decode("utf-8", "replace"))) & self.marqueurs)
+        self.assertGreater(vues, 5, "sans cela, une page vide passerait pour sûre")
 
     # --- cas limites : identifiants qui n'existent pas (zéro, très grand) ------------------------------------------------
 
