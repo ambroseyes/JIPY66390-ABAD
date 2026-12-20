@@ -136,15 +136,21 @@ class ReprisesTests(Base):
         sans.refresh_from_db()
         self.assertEqual(sans.organisation, self.a)
 
-    def test_a_good_cited_by_two_agencies_or_by_none_stays_without_agency(self):
+    def test_a_good_cited_by_two_agencies_is_split_one_copy_each_and_by_none_it_stays_without_agency(self):
         partage = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Partagé")
-        make(FICHE_DOCUMENT, self.alice, bien=partage)
-        make(FICHE_DOCUMENT, self.bob, bien=partage)
+        doc_a = make(FICHE_DOCUMENT, self.alice, bien=partage)
+        doc_b = make(FICHE_DOCUMENT, self.bob, bien=partage)
         orphelin = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Orphelin")
         rattacher_les_referentiels(apps)
-        partage.refresh_from_db()
+        doc_a.refresh_from_db()
+        doc_b.refresh_from_db()
         orphelin.refresh_from_db()
-        self.assertEqual((partage.organisation, orphelin.organisation), (None, None))
+        self.assertEqual((doc_a.bien.designation, doc_a.bien.organisation), ("Partagé", self.a))        # chaque agence garde SA copie, ses fiches la suivent
+        self.assertEqual((doc_b.bien.designation, doc_b.bien.organisation), ("Partagé", self.b))
+        self.assertNotEqual(doc_a.bien_id, doc_b.bien_id)
+        self.assertFalse(FICHE_BIEN_LOCATIVE_locat.objects.filter(pk=partage.pk).exists())             # l'original, devenu inutile, disparaît
+        self.assertIsNone(orphelin.organisation)                                                          # cité par personne : rien à décider
+        self.assertEqual(rattacher_les_referentiels(apps), 0)                                             # rejouable
 
     def test_a_good_without_agency_is_visible_to_nobody_and_the_backfill_replays_cleanly(self):
         FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Sans agence")
@@ -229,13 +235,14 @@ class CasLimitesTests(Base):
 
 
 class ReprisesViaLaFicheParenteTests(Base):
-    def test_a_lease_type_cited_through_the_parent_mandate_of_two_agencies_stays_without_agency(self):
+    def test_a_lease_type_cited_through_the_parent_mandate_of_two_agencies_is_split(self):
         partage = TYPE_BAIL.objects.create(designation="Partagé")
-        make(FICHE_AUTRE_INFOS, self.alice, type_bail=partage)
-        make(FICHE_AUTRE_INFOS, self.bob, type_bail=partage)
+        infos_a = make(FICHE_AUTRE_INFOS, self.alice, type_bail=partage)
+        infos_b = make(FICHE_AUTRE_INFOS, self.bob, type_bail=partage)
         rattacher_les_referentiels(apps)
-        partage.refresh_from_db()
-        self.assertIsNone(partage.organisation)
+        infos_a.refresh_from_db()
+        infos_b.refresh_from_db()
+        self.assertEqual((infos_a.type_bail.organisation, infos_b.type_bail.organisation), (self.a, self.b))
 
     def test_the_first_replay_attaches_and_the_second_does_nothing(self):
         libre = TYPE_BAIL.objects.create(designation="Cité")
@@ -251,16 +258,19 @@ class CasDeLaReprise(Base):
         deux = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="MAISON")
         make(FICHE_DOCUMENT, self.alice, bien=un)
         make(FICHE_DOCUMENT, self.alice, bien=deux)
-        self.assertEqual(rattacher_les_referentiels(apps), 1)          # un seul est rattaché ; l'autre reste sans agence, sans erreur
-        un.refresh_from_db()
-        deux.refresh_from_db()
-        self.assertEqual(sorted(str(x.organisation_id is not None) for x in (un, deux)), ["False", "True"])
+        self.assertEqual(rattacher_les_referentiels(apps), 2)          # le premier est rattaché, le second fusionné avec lui, sans erreur d'unicité
+        documents = FICHE_DOCUMENT.objects.filter(bien__designation__iexact="maison")
+        self.assertEqual({d.bien_id for d in documents}, {FICHE_BIEN_LOCATIVE_locat.objects.get(designation="Maison").pk})
+        self.assertEqual(FICHE_BIEN_LOCATIVE_locat.objects.filter(designation__iexact="maison").count(), 1)
 
-    def test_a_name_already_taken_in_the_agency_blocks_the_attachment(self):
-        FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Maison", organisation=self.a)
+    def test_a_name_already_taken_in_the_agency_merges_into_the_existing_element(self):
+        existant = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Maison", organisation=self.a)
         autre = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="maison")
-        make(FICHE_DOCUMENT, self.alice, bien=autre)
-        self.assertEqual(rattacher_les_referentiels(apps), 0)
+        document = make(FICHE_DOCUMENT, self.alice, bien=autre)
+        self.assertEqual(rattacher_les_referentiels(apps), 1)
+        document.refresh_from_db()
+        self.assertEqual(document.bien_id, existant.pk)
+        self.assertFalse(FICHE_BIEN_LOCATIVE_locat.objects.filter(pk=autre.pk).exists())
 
     def test_the_migration_declares_the_migrations_of_the_citing_applications(self):
         from importlib import import_module
