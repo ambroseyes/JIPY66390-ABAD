@@ -1,0 +1,7 @@
+{% extends 'base_acces.html' %}
+{% block titre %}Rejoindre {{ organisation.nom }}{% endblock %}
+{% block content %}
+<h1>Rejoignez l'agence {{ organisation.nom }}</h1>
+<p class="intro">Un compte existe déjà pour l'adresse invitée. Connectez-vous avec cette adresse, puis rouvrez le lien de l'invitation pour confirmer.</p>
+<div class="actions"><a class="bouton" href="{% url 'accounts_login' %}">Se connecter</a></div>
+{% endblock %}

@@ -8,6 +8,7 @@ from django.db.models import Subquery
 
 from core.models import Membre
 
+CLE_SESSION_AGENCE = "agence_active_id"      # clé de session : l'agence choisie par la personne
 ATTRIBUT = "agence_active_id"
 CACHE = "_adhesion_active"
 

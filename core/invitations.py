@@ -1,8 +1,8 @@
 """Invitation par e-mail avec jeton à usage unique (décision D10).
 
 Le jeton (256 bits) n'est jamais conservé : seul son hachage SHA-256 l'est. La personne invitée choisit son
-propre mot de passe ; aucun mot de passe ne circule par e-mail. Un compte appartient à une seule agence (D2) :
-une adresse qui a déjà un compte ne peut pas être invitée.
+propre mot de passe ; aucun mot de passe ne circule par e-mail. Un compte peut appartenir à plusieurs agences (IAM-3) : une adresse qui a déjà un compte
+peut être invitée dans une autre agence ; elle seule accepte, connectée avec la même adresse. Une adresse déjà membre de l'agence n'est pas ré-invitée.
 """
 import hashlib
 import secrets
@@ -28,6 +28,14 @@ class AdresseDejaUtiliseeError(Exception):
     pass
 
 
+class DejaMembreError(Exception):
+    """Cette adresse est déjà membre de l'agence : rien à inviter."""
+
+
+class AutreAdresseError(Exception):
+    """L'invitation est destinée à une autre adresse que celle du compte connecté."""
+
+
 def hacher(jeton):
     return hashlib.sha256(jeton.encode("utf-8")).hexdigest()
 
@@ -46,8 +54,8 @@ def inviter(*, organisation, email, role, invite_par):
     email = normaliser(email)
     if role not in {r.value for r in INVITABLE_ROLES}:
         raise ValueError(f"Rôle non invitable : {role!r}")
-    if adresse_deja_utilisee(email):
-        raise AdresseDejaUtiliseeError(email)
+    if Membre.objects.filter(organisation=organisation).filter(Q(user__email__iexact=email) | Q(user__username__iexact=email)).exists():
+        raise DejaMembreError(email)
     jeton = secrets.token_urlsafe(32)
     now = timezone.now()
     with transaction.atomic():
@@ -65,6 +73,25 @@ def trouver_valide(jeton):
         return None
     invitation = Invitation.objects.select_related("organisation").filter(jeton_hash=hacher(jeton)).first()
     return invitation if invitation is not None and invitation.est_valide() else None
+
+
+def accepter_pour_compte_existant(jeton, user):
+    """Ajoute l'agence invitante aux agences de `user` (connecté avec l'adresse invitée) ; renvoie (adhésion, invitation).
+
+    Le jeton n'est consommé que si l'adresse correspond : une autre adresse connectée n'invalide pas l'invitation du vrai destinataire.
+    """
+    with transaction.atomic():
+        invitation = trouver_valide(jeton)
+        if invitation is None:
+            raise InvitationInvalideError()
+        if normaliser(user.email) != invitation.email and normaliser(user.get_username()) != invitation.email:
+            raise AutreAdresseError()
+        consommee = Invitation.objects.filter(pk=invitation.pk, utilisee_le__isnull=True, revoquee_le__isnull=True) \
+            .update(utilisee_le=timezone.now())
+        if not consommee:
+            raise InvitationInvalideError()
+        adhesion, _ = Membre.objects.get_or_create(user=user, organisation=invitation.organisation, defaults={"role": invitation.role})
+    return adhesion, invitation
 
 
 def accepter(jeton, *, prenom, mot_de_passe):

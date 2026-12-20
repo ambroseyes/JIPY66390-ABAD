@@ -16,7 +16,7 @@ from django.utils.functional import SimpleLazyObject
 
 from audit.models import Action, Resultat
 from audit.services import record
-from core.agence_active import activer
+from core.agence_active import CLE_SESSION_AGENCE, activer
 from core.autorisation import peut
 from core.catalogue import DONNEES_ECRIRE, DONNEES_SUPPRIMER
 from core.http import forbidden
@@ -66,8 +66,6 @@ class RolesMiddleware:
                             "lecture_seule", match.url_name)
         return self.get_response(request)
 
-
-CLE_SESSION_AGENCE = "agence_active_id"
 
 
 class AgenceActiveMiddleware:

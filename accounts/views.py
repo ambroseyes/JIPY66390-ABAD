@@ -33,7 +33,8 @@ from accounts.utility.request_context import request_context
 from audit.models import Action, Resultat
 from audit.services import record
 from core.acceptations import AcceptationRefusee, enregistrer_acceptation
-from core.models import AcceptationJuridique, DocumentJuridique
+from core.agence_active import CLE_SESSION_AGENCE
+from core.models import AcceptationJuridique, DocumentJuridique, Membre
 
 
 @inscription_publique_requise
@@ -88,7 +89,10 @@ def accounts_login(request):
             if user is not None:
                 login_throttle.reset(request, cd['email'])
                 login(request, user)
+                request.session.pop(CLE_SESSION_AGENCE, None)     # IAM-3 : un choix d'agence d'une session précédente n'est jamais repris
                 record(Action.CONNEXION, request=request, user=user)
+                if Membre.objects.filter(user=user).count() > 1:
+                    return redirect('mes_agences')              # plusieurs agences : l'utilisateur choisit où travailler
                 return redirect('index_annones')
             else:
                 login_throttle.record_failure(request, cd['email'])

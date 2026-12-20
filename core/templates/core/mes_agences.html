@@ -1,0 +1,12 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Mes agences{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Mes agences{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Mes agences</h1>
+<p>Votre compte appartient à {{ adhesions|length }} agence{{ adhesions|length|pluralize }}. Vous travaillez dans une seule à la fois : les fiches, les droits et le rôle affichés sont ceux de l'agence active.</p>
+<ul class="liste-simple">{% for a in adhesions %}
+  <li class="carte"><strong>{{ a.organisation.nom }}</strong> — {{ a.role }}{% if a.active %} — <strong>agence active</strong>{% else %}
+    <form method="post" action="{% url 'mes_agences_choisir' a.organisation.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit" aria-label="Travailler dans l'agence {{ a.organisation.nom }}">Travailler dans cette agence</button></form>{% endif %}</li>
+{% empty %}<li class="carte">Aucune agence.</li>{% endfor %}</ul>
+{% endblock %}

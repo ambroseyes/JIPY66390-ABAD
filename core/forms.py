@@ -1,7 +1,6 @@
 from django import forms
-from django.core.exceptions import ValidationError
 
-from core.invitations import adresse_deja_utilisee, normaliser
+from core.invitations import normaliser
 from core.models import INVITABLE_ROLES, Role
 from core.mot_de_passe import aide_nouveau_mot_de_passe
 
@@ -16,10 +15,8 @@ class InvitationForm(forms.Form):
             field.widget.attrs["class"] = "champ"        # style de la charte : hauteur de 44 px, lisible en mode sombre
 
     def clean_email(self):
-        email = normaliser(self.cleaned_data["email"])
-        if adresse_deja_utilisee(email):
-            raise ValidationError("Cette adresse a déjà un compte : une personne n'appartient qu'à une seule agence.")
-        return email
+        # IAM-3 : une adresse qui a déjà un compte peut être invitée dans une autre agence ; `invitations.inviter` refuse seulement un compte déjà membre.
+        return normaliser(self.cleaned_data["email"])
 
 
 class AcceptationForm(forms.Form):

@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from audit.models import Action
 from audit.services import record
 from core import invitations, members, roles_agence
+from core.agence_active import CLE_SESSION_AGENCE
 from core.forms import AcceptationForm, InvitationForm, RoleForm
 from core.http import forbidden
 from core.models import (
@@ -35,12 +36,19 @@ logger = logging.getLogger(__name__)
 sans_panne = sans_panne_de_base(logger)
 
 
+def _comptes_multi_agences(organisation):
+    """Identifiants des comptes de l'agence qui appartiennent aussi à une autre agence."""
+    return set(Membre.objects.filter(user__in=Membre.objects.filter(organisation=organisation).values("user_id"))
+               .exclude(organisation=organisation).values_list("user_id", flat=True))
+
+
 def _page_equipe(request, form, status=200, erreur=None):
     organisation = organisation_de(request.user)
     return render(request, "core/equipe.html", {
         "nav_actif": "equipe", "organisation": organisation, "form": form, "erreur": erreur, "roles": Role.choices,
         "roles_agence": RoleDefini.objects.filter(organisation=organisation, systeme=False).order_by("nom"),
         "membres": Membre.objects.filter(organisation=organisation).select_related("user").order_by("id"),
+        "comptes_multi_agences": _comptes_multi_agences(organisation),
         "invitations": Invitation.objects.filter(organisation=organisation).en_attente(),
     }, status=status)
 
@@ -79,6 +87,9 @@ def equipe_inviter(request):
     except InvitationRefuseeError as refus:
         form.add_error(None, str(refus))
         return _page_equipe(request, form)
+    except invitations.DejaMembreError:
+        form.add_error(None, "Cette personne est déjà membre de votre agence.")
+        return _page_equipe(request, form)
     except DatabaseError:
         logger.exception("invitation : base de données indisponible")
         # Réponse minimale : la page d'équipe interroge elle aussi la base, qui est justement indisponible.
@@ -106,6 +117,8 @@ def equipe_revoquer_invitation(request, pk):
     return redirect("equipe_membres")
 
 
+MESSAGE_PLUSIEURS_AGENCES = ("Ce compte appartient à plusieurs agences : le désactiver couperait aussi les autres. "
+                             "Retirez-le de votre agence : il garde son compte et ses autres accès.")
 MESSAGE_DERNIER_GERANT = "Impossible : ce membre est le dernier gérant actif de l'agence. Nommez d'abord un autre gérant."
 
 
@@ -146,9 +159,31 @@ def equipe_desactiver_membre(request, pk):
         return _page_equipe(request, InvitationForm(), erreur="Vous ne pouvez pas désactiver votre propre accès.")
     except members.DernierGerantError:
         return _page_equipe(request, InvitationForm(), erreur=MESSAGE_DERNIER_GERANT)
+    except members.CompteMultiAgenceError:
+        messages.error(request, MESSAGE_PLUSIEURS_AGENCES)
+        return redirect("equipe_membres")
     if changed:
         record(Action.MEMBRE_DESACTIVE, request=request, objet_type="membre", objet_id=membre.pk)
         messages.success(request, "Accès désactivé : le compte et les fiches de ce membre sont conservés.")
+    return redirect("equipe_membres")
+
+
+@sans_panne
+@gerant_requis
+@require_POST
+def equipe_retirer_membre(request, pk):
+    membre = _membre_de_mon_agence(request, pk)
+    try:
+        organisation = members.retirer(membre.pk, acteur=request.user)
+    except Membre.DoesNotExist:
+        raise Http404 from None
+    except members.AutoDesactivationError:
+        return _page_equipe(request, InvitationForm(), erreur="Vous ne pouvez pas vous retirer vous-même de l'agence.")
+    except members.DernierGerantError:
+        return _page_equipe(request, InvitationForm(), erreur=MESSAGE_DERNIER_GERANT)
+    record(Action.MEMBRE_DESACTIVE, request=request, objet_type="membre", objet_id=membre.pk,
+           details={"retire_de_l_agence": organisation.pk})
+    messages.success(request, "Membre retiré de l'agence : son compte et ses autres accès sont conservés.")
     return redirect("equipe_membres")
 
 
@@ -166,16 +201,38 @@ def equipe_reactiver_membre(request, pk):
     return redirect("equipe_membres")
 
 
+@sans_panne
+def _accepter_connecte(request, jeton, invitation):
+    """Un compte connecté rejoint l'agence invitante : seulement avec l'adresse invitée, et seulement s'il confirme (POST)."""
+    adresse = invitations.normaliser(request.user.email) or invitations.normaliser(request.user.get_username())
+    if adresse != invitation.email:
+        return forbidden(request, "Cette invitation est destinée à une autre adresse. Déconnectez-vous puis ouvrez le lien avec la bonne adresse.")
+    if request.method != "POST":
+        return render(request, "core/rejoindre_agence.html", {"organisation": invitation.organisation, "role": invitation.get_role_display()})
+    try:
+        adhesion, acceptee = invitations.accepter_pour_compte_existant(jeton, request.user)
+    except invitations.InvitationInvalideError:
+        return _invitation_invalide(request)
+    except invitations.AutreAdresseError:
+        return forbidden(request, "Cette invitation est destinée à une autre adresse.")
+    request.session[CLE_SESSION_AGENCE] = adhesion.organisation_id
+    record(Action.INVITATION_ACCEPTEE, request=request, objet_type="invitation", objet_id=acceptee.pk, details={"role": acceptee.role, "compte_existant": True})
+    messages.success(request, f"Vous avez rejoint l'agence {adhesion.organisation.nom}.")
+    return redirect("index_annones")
+
+
 def _invitation_invalide(request):
     return render(request, "core/invitation_invalide.html", status=404)
 
 
 def equipe_accepter_invitation(request, jeton):
-    if request.user.is_authenticated:
-        return forbidden(request, "Déconnectez-vous pour accepter une invitation.")
     invitation = invitations.trouver_valide(jeton)
     if invitation is None:
         return _invitation_invalide(request)
+    if request.user.is_authenticated:
+        return _accepter_connecte(request, jeton, invitation)
+    if invitations.adresse_deja_utilisee(invitation.email):
+        return render(request, "core/accepter_invitation_connexion.html", {"organisation": invitation.organisation})
     if request.method != "POST":
         return render(request, "core/accepter_invitation.html",
                       {"form": AcceptationForm(), "organisation": invitation.organisation})
