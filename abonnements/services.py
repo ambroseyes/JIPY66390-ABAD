@@ -18,7 +18,7 @@ from core.pannes import traduire_panne_de_base
 from core.politiques import InvitationRefuseeError
 
 __all__ = ["AbonnementRefuseError", "QuotaDepasseError", "souscrire_essai", "changer_statut", "acces", "fonctionnalite_active",
-           "verifier_quota", "garde_invitation"]
+           "verifier_quota", "garde_invitation", "date_du_jour", "verifier_depot"]
 
 journal = logging.getLogger(__name__)
 panne_de_base = traduire_panne_de_base(AbonnementRefuseError, journal)
@@ -70,8 +70,28 @@ def changer_statut(abonnement_pk, vers: str, auteur, motif) -> Abonnement:
         return abonnement
 
 
+def date_du_jour() -> datetime.date:
+    return timezone.localdate()
+
+
+def _appliquer_transition(abonnement_pk) -> Abonnement:
+    """Fait entrer en vigueur la descente de formule planifiée, une fois le préavis écoulé. Idempotent, verrouillé ; aucune donnée métier n'est touchée."""
+    with transaction.atomic():
+        abonnement = Abonnement.objects.select_for_update().select_related("plan", "plan_suivant").get(pk=abonnement_pk)
+        if abonnement.plan_suivant_id is None or abonnement.plan_suivant_le > date_du_jour():
+            return abonnement
+        EvenementAbonnement.objects.create(abonnement=abonnement, de_statut=abonnement.statut, vers_statut=abonnement.statut, auteur=None,
+                                           motif=f"fin du préavis : formule {abonnement.plan.code} → {abonnement.plan_suivant.code}"[:200])
+        abonnement.plan, abonnement.plan_suivant, abonnement.plan_suivant_le = abonnement.plan_suivant, None, None
+        abonnement.save(update_fields=["plan", "plan_suivant", "plan_suivant_le"])
+        return abonnement
+
+
 def _abonnement(organisation):
-    return Abonnement.objects.select_related("plan").filter(organisation=organisation).first()
+    abonnement = Abonnement.objects.select_related("plan").filter(organisation=organisation).first()
+    if abonnement is not None and abonnement.plan_suivant_le is not None and abonnement.plan_suivant_le <= date_du_jour():
+        return _appliquer_transition(abonnement.pk)
+    return abonnement
 
 
 def _niveau_essai_implicite(cree_le, aujourd_hui: datetime.date) -> str:
@@ -132,6 +152,14 @@ def verifier_quota(organisation, ressource: str, en_plus: int = 1) -> None:
         return
     if compteur(organisation) + en_plus > quota.limite:
         raise QuotaDepasseError(f"Le quota de {ressource} de votre plan ({quota.limite}) serait dépassé.")
+
+
+def verifier_depot(organisation, octets: int) -> None:
+    """Un nouveau document de `octets` octets : refuse si le quota de documents ou de stockage (Mo, arrondi au Mo supérieur) serait dépassé. Lecture et téléchargement ne sont jamais concernés."""
+    if organisation is None:
+        return
+    verifier_quota(organisation, "documents", en_plus=1)
+    verifier_quota(organisation, "stockage_mo", en_plus=-(-octets // (1024 * 1024)))
 
 
 def garde_invitation(organisation) -> None:

@@ -8,7 +8,9 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from abonnements.services import AbonnementRefuseError, verifier_depot
 from core.pagination import paginer
+from core.services import organisation_de
 from core.scope import fiches_de_l_agence
 from audit.models import Action
 from audit.services import record
@@ -126,12 +128,25 @@ def liste_documents(request):
         "nav_actif": "documents", "documents": paginer(request, _mes_documents(request).order_by("-id"))})
 
 
+def _depot_permis(form, instance, user) -> bool:
+    """Quotas de l'offre (documents, stockage) vérifiés au dépôt d'un NOUVEAU document ; un refus s'affiche dans le formulaire, rien n'est stocké."""
+    fichier = form.cleaned_data.get("fichier")
+    if instance is not None or fichier is None:
+        return True
+    try:
+        verifier_depot(organisation_de(user), fichier.size)
+    except AbonnementRefuseError as refus:
+        form.add_error(None, str(refus))
+        return False
+    return True
+
+
 def _formulaire_document(request, instance):
     ancien_fichier = instance.fichier.name if instance else None
     donnees = request.POST if request.method == "POST" else None
     form = DocumentGDForm(donnees, request.FILES if donnees is not None else None,
                           instance=instance, user=request.user)
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and _depot_permis(form, instance, request.user):
         document = form.save(commit=False)
         if instance is None:
             document.user = request.user
