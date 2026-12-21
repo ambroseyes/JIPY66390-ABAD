@@ -6,6 +6,7 @@ le constat validé ne change plus, les réserves restent visibles et rien n'est 
 import io
 import shutil
 import tempfile
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -222,3 +223,62 @@ class EntreeEtEdlTests(BaseEdl):
         edl = EtatDesLieux.objects.get(bail=resume.entree.bail)
         self.assertEqual((edl.type, edl.etat, edl.date_constat, EtatDesLieux.objects.filter(bail=resume.entree.bail).count()), ("entree", "brouillon", jour(3, 1, 2026), 1))
         self.assertEqual(resume.entree.etapes.get(etape="etat_des_lieux").etat, "faite")
+
+
+class EcritureTardiveApresValidationTests(BaseEdl):
+    """D-R-02 : une écriture lue avant la validation ne passe jamais après elle (verrou + revérification)."""
+
+    def _perimee(self):
+        piece = self.piece()                     # lue quand l'état est encore un brouillon
+        self.tout_constater()
+        service.valider(self.moi, self.edl.pk)   # l'autre requête valide entre la lecture et l'écriture
+        return piece
+
+    def test_a_stale_piece_never_gets_a_constat_after_validation(self):
+        piece = self._perimee()
+        with mock.patch.object(service, "_piece", return_value=piece):
+            with self.assertRaises(service.EtatDesLieuxRefuse):
+                service.renseigner(self.moi, piece.pk, "degrade", "trop tard")
+        self.assertEqual(self.piece().constat, "bon")
+
+    def test_a_stale_edl_never_gets_a_piece_after_validation(self):
+        perimee = EtatDesLieux.objects.get(pk=self.edl.pk)
+        self.tout_constater()
+        service.valider(self.moi, self.edl.pk)
+        with mock.patch.object(service, "_edl", return_value=perimee):
+            with self.assertRaises(service.EtatDesLieuxRefuse):
+                service.ajouter_piece(self.moi, self.edl.pk, "Cave")
+        self.assertFalse(self.edl.pieces.filter(nom="Cave").exists())
+
+    def test_a_stale_piece_never_gets_a_photo_after_validation(self):
+        piece = self._perimee()
+        with mock.patch.object(service, "_piece", return_value=piece):
+            with self.assertRaises(service.EtatDesLieuxRefuse):
+                service.ajouter_photo(self.moi, piece.pk, "p.png", image())
+        self.assertEqual(PhotoEtatDesLieux.objects.count(), 0)
+
+
+class RobustesseDesEcransTests(BaseEdl):
+    """D-R-07 : réserve disparue = 404 ; taille contrôlée avant lecture ; erreurs typées."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.moi)
+
+    def test_lifting_an_unknown_reserve_is_a_404_through_a_typed_error(self):
+        self.assertTrue(issubclass(service.ReserveIntrouvable, service.EtatDesLieuxRefuse))
+        reponse = self.client.post(reverse("lever_reserve_etat_lieux", args=[999999]), {"l-motif": "ok"})
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_lifting_a_reserve_that_vanishes_after_the_service_refused_is_a_404_not_a_500(self):
+        with mock.patch.object(service, "lever_reserve", side_effect=service.EtatDesLieuxRefuse("Le motif de la levée est obligatoire.")):
+            reponse = self.client.post(reverse("lever_reserve_etat_lieux", args=[999999]), {"l-motif": ""})
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_an_oversized_photo_is_refused_by_the_form_from_its_declared_size(self):
+        from md_etat_lieu.forms import PhotoForm
+        fichier = SimpleUploadedFile("p.png", image())
+        with override_settings(GED_TAILLE_MAX_OCTETS=fichier.size - 1):
+            formulaire = PhotoForm({}, {"photo": fichier})
+            self.assertFalse(formulaire.is_valid())
+        self.assertIn("taille maximale", str(formulaire.errors["photo"]))

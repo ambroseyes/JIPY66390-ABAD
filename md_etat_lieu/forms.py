@@ -1,5 +1,6 @@
 """Formulaires de l'état des lieux (INV-11). Les règles restent dans `md_etat_lieu.service`."""
 from django import forms
+from django.conf import settings
 
 from md_etat_lieu.models import EtatDesLieux, PieceEtatDesLieux, ReserveEtatDesLieux
 from md_reg.forms import appliquer_les_styles
@@ -23,6 +24,13 @@ class PieceForm(_Styled):
 
 class PhotoForm(_Styled):
     photo = forms.FileField(label="Photo (PNG ou JPEG)", error_messages={"required": "Choisissez une photo."})
+
+    def clean_photo(self):
+        """La taille se contrôle sur `size` AVANT toute lecture en mémoire."""
+        fichier = self.cleaned_data["photo"]
+        if fichier.size > settings.GED_TAILLE_MAX_OCTETS:
+            raise forms.ValidationError(f"Le fichier dépasse la taille maximale de {settings.GED_TAILLE_MAX_OCTETS // (1024 * 1024)} Mo.")
+        return fichier
 
 
 class ReserveForm(_Styled):

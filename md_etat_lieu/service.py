@@ -35,6 +35,10 @@ class EtatDesLieuxRefuse(Exception):
     """Demande refusée ; le message est affichable (jamais de donnée personnelle)."""
 
 
+class ReserveIntrouvable(EtatDesLieuxRefuse):
+    """Réserve inconnue ou d'une autre agence (indiscernables)."""
+
+
 def _ecriture(user):
     if not peut(user, DONNEES_ECRIRE):
         raise PermissionRefusee("Vous n'avez pas le droit de modifier un état des lieux.")
@@ -88,6 +92,18 @@ def _brouillon(edl):
         raise EtatDesLieuxRefuse("Cet état des lieux est validé : le constat ne se modifie plus. Vous pouvez ajouter une réserve.")
 
 
+def _verrouiller(edl):
+    """Relit l'état des lieux sous verrou de ligne (à appeler dans `transaction.atomic()`) : l'état vu par l'appelant peut être périmé."""
+    return EtatDesLieux.objects.select_related("bail").select_for_update(of=("self",)).get(pk=edl.pk)
+
+
+def _verrouiller_brouillon(edl):
+    """Verrouille puis exige le brouillon : aucune écriture ne passe après la validation."""
+    frais = _verrouiller(edl)
+    _brouillon(frais)
+    return frais
+
+
 def preparer(user, bail_pk, type_edl, date_constat):
     """(état des lieux, créé) : ouvre le brouillon d'un bail pour ce type, ou retrouve celui qui existe (rejouable). Les pièces viennent du référentiel
     d'éléments de l'agence ; aucun constat n'est pré-rempli."""
@@ -112,27 +128,32 @@ def preparer(user, bail_pk, type_edl, date_constat):
 
 def ajouter_piece(user, edl_pk, nom):
     _ecriture(user)
-    edl = _edl(user, edl_pk)
-    _brouillon(edl)
+    lu = _edl(user, edl_pk)
     nom = (nom or "").strip()
     if not nom or len(nom) > LONGUEUR_NOM:
+        _brouillon(lu)
         raise EtatDesLieuxRefuse(f"Le nom de la pièce est obligatoire ({LONGUEUR_NOM} caractères au plus).")
-    if edl.pieces.filter(nom__iexact=nom).exists():
-        raise EtatDesLieuxRefuse("Cette pièce existe déjà dans cet état des lieux.")
-    return PieceEtatDesLieux.objects.create(edl=edl, nom=nom, ordre=edl.pieces.count())
+    with transaction.atomic():
+        edl = _verrouiller_brouillon(lu)
+        if edl.pieces.filter(nom__iexact=nom).exists():
+            raise EtatDesLieuxRefuse("Cette pièce existe déjà dans cet état des lieux.")
+        return PieceEtatDesLieux.objects.create(edl=edl, nom=nom, ordre=edl.pieces.count())
 
 
 def renseigner(user, piece_pk, constat, observation=""):
     """Saisit le constat d'une pièce (par une personne). `constat` vide : la pièce redevient « à constater »."""
     _ecriture(user)
     piece = _piece(user, piece_pk)
-    _brouillon(piece.edl)
     if constat not in {c for c, _ in PieceEtatDesLieux.CONSTATS}:
+        _brouillon(piece.edl)
         raise EtatDesLieuxRefuse("Constat inconnu.")
     if len(observation or "") > LONGUEUR_TEXTE:
+        _brouillon(piece.edl)
         raise EtatDesLieuxRefuse(f"Les observations ne peuvent pas dépasser {LONGUEUR_TEXTE} caractères.")
-    piece.constat, piece.observation = constat, (observation or "").strip()
-    piece.save(update_fields=["constat", "observation"])
+    with transaction.atomic():
+        _verrouiller_brouillon(piece.edl)
+        piece.constat, piece.observation = constat, (observation or "").strip()
+        piece.save(update_fields=["constat", "observation"])
     return piece
 
 
@@ -148,11 +169,12 @@ def ajouter_photo(user, piece_pk, nom, octets):
     if format_ not in FORMATS_PHOTO:
         raise EtatDesLieuxRefuse("Une photo est au format PNG ou JPEG.")
     empreinte = hashlib.sha256(octets).hexdigest()
-    existante = piece.photos.filter(empreinte=empreinte).first()
-    if existante is not None:
-        return existante, False
     try:
         with transaction.atomic():
+            _verrouiller_brouillon(piece.edl)
+            existante = piece.photos.filter(empreinte=empreinte).first()
+            if existante is not None:
+                return existante, False
             photo = PhotoEtatDesLieux(piece=piece, format=format_, taille=len(octets), empreinte=empreinte, ajoutee_par=user)
             photo.fichier.save(f"photo.{format_}", ContentFile(octets), save=False)
             photo.save()
@@ -186,7 +208,7 @@ def lever_reserve(user, reserve_pk, motif):
     reserve = ReserveEtatDesLieux.objects.select_related("piece__edl").filter(
         pk=reserve_pk, piece__edl__in=fiches_de_l_agence(EtatDesLieux.objects.all(), user)).first()
     if reserve is None:
-        raise EtatDesLieuxRefuse("Réserve introuvable.")
+        raise ReserveIntrouvable("Réserve introuvable.")
     motif = (motif or "").strip()
     if not motif or len(motif) > MOTIF_MAX:
         raise EtatDesLieuxRefuse("Le motif de la levée est obligatoire.")
@@ -197,9 +219,11 @@ def lever_reserve(user, reserve_pk, motif):
 
 def valider(user, edl_pk):
     """Valide l'état des lieux (machine) : toutes les pièces constatées ; les réserves ouvertes restent visibles et exportées."""
-    edl = _edl(user, edl_pk)
-    effectuer_transition(MACHINE_EDL, edl, "etat", "valider", user=user, organisation=edl.organisation, contexte={"acteur": user},
-                         charge={"bail": edl.bail_id, "type": edl.type})
+    lu = _edl(user, edl_pk)
+    with transaction.atomic():
+        edl = _verrouiller(lu)       # revérifie l'état et les pièces sous le même verrou que les écritures
+        effectuer_transition(MACHINE_EDL, edl, "etat", "valider", user=user, organisation=edl.organisation, contexte={"acteur": user},
+                             charge={"bail": edl.bail_id, "type": edl.type})
     return _edl(user, edl_pk)
 
 

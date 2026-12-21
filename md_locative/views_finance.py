@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotFound
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -20,7 +20,7 @@ from md_locative.export_releve import csv_du_releve, xlsx_du_releve
 from md_locative.export_releve_pdf import pdf_du_releve
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, MouvementLoyer
 from md_locative.releve_devises import totaux_par_devise
-from md_locative.reglements import ReglementRefuseError, rapprocher, releve
+from md_locative.reglements import BailIntrouvable, ReglementRefuseError, ReleveInvalide, rapprocher, releve
 from md_locative.tresorerie import previsionnel
 from core.scope import fiches_de_l_agence
 
@@ -95,7 +95,11 @@ def _releve_ou_refus(request):
         return None, HttpResponseBadRequest(erreur, content_type="text/plain; charset=utf-8")
     try:
         return releve(request.user, debut, fin, bail_pk=bail_pk, sens=sens), None
-    except ReglementRefuseError as refus:
+    except BailIntrouvable as refus:
+        return None, HttpResponseNotFound(str(refus), content_type="text/plain; charset=utf-8")
+    except ReleveInvalide as refus:
+        return None, HttpResponseBadRequest(str(refus), content_type="text/plain; charset=utf-8")
+    except ReglementRefuseError as refus:   # vraie panne (base indisponible) : à réessayer
         return None, HttpResponse(str(refus), status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
 
 

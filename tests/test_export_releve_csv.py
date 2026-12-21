@@ -14,6 +14,7 @@ from core.pannes import MESSAGE_INDISPONIBLE
 from md_locative.models import EcheanceLoyer
 from md_locative.reglements import (
     ReglementRefuseError,
+    ReleveInvalide,
     annuler_reglement,
     enregistrer_reglement,
     releve,
@@ -152,6 +153,27 @@ class ErreursTests(BaseExport):
             reponse = self.client.get(reverse(URL), PERIODE)
         self.assertEqual(reponse.status_code, 503)
         self.assertIn("momentanément indisponible", reponse.content.decode())
+
+
+class EntreeInvalideDuServiceTests(BaseExport):
+    """D-R-06 : une entrée invalide qui atteint le service n'est jamais présentée comme une panne (503)."""
+
+    def test_the_service_raises_a_distinct_error_for_an_inverted_period_and_an_unknown_nature(self):
+        for appel in ({"debut": jour(12, 31, 2026), "fin": jour(1, 1, 2026)}, {"debut": jour(1, 1, 2026), "fin": jour(12, 31, 2026), "sens": "x"}):
+            with self.assertRaises(ReleveInvalide):
+                releve(self.moi, **appel)
+
+    def test_an_invalid_input_raised_by_the_service_is_a_400_without_retry_after(self):
+        with mock.patch("md_locative.views_finance.releve", side_effect=ReleveInvalide("La période est inversée : le début suit la fin.")):
+            reponse = self.client.get(reverse(URL), PERIODE)
+        self.assertEqual(reponse.status_code, 400)
+        self.assertNotIn("Retry-After", reponse.headers)
+
+    def test_an_unknown_lease_is_a_404_without_retry_after(self):
+        reponse = self.client.get(reverse(URL), {**PERIODE, "bail": 999999})
+        self.assertEqual(reponse.status_code, 404)
+        self.assertNotIn("Retry-After", reponse.headers)
+        self.assertIn("Bail introuvable", reponse.content.decode())
 
 
 class EncodageTests(BaseExport):
