@@ -67,7 +67,7 @@ class ParcoursInscriptionTests(TestCase):
 
     def test_wrong_credentials_show_an_understandable_message(self):
         reponse = self.client.post(reverse("accounts_login"), {"email": "inconnu@exemple.test", "password": "mauvais-Mot2Passe!"}, follow=True)
-        self.assertContains(reponse, "Données incorrectes")
+        self.assertContains(reponse, "Adresse e-mail ou mot de passe incorrect")
 
     def test_incomplete_or_invalid_submissions_create_nothing_and_explain_why(self):
         sans_case = {cle: valeur for cle, valeur in donnees_acceptation(self.cgu).items() if cle != "accepte_cgu"}

@@ -1,5 +1,7 @@
 {# Identifiants de connexion communs aux trois inscriptions ; `avec_nom` ajoute prénom et nom (particulier). #}
 {% if avec_nom %}{% include "champ_formulaire.html" with field=form.prenom %}{% include "champ_formulaire.html" with field=form.nom %}{% endif %}
 {% include "champ_formulaire.html" with field=form.email %}
+{% if form.email_deja_utilise %}<p class="message message--info" role="note">Cette adresse est déjà utilisée : <a class="lien-seul" href="{% url 'accounts_login' %}">connectez-vous</a>, ou <a class="lien-seul" href="{% url 'password_reset' %}">réinitialisez votre mot de passe</a> si vous l'avez oublié.</p>{% endif %}
 {% include "champ_formulaire.html" with field=form.password %}
+<p class="aide-champ" data-force-mdp hidden>Force du mot de passe : <meter min="0" max="4" low="2" high="3" optimum="4" value="0" aria-label="Force du mot de passe"></meter> <span data-force-texte role="status"></span> <span>(indication seulement : les règles ci-dessus font foi)</span></p>
 {% include "champ_formulaire.html" with field=form.password2 %}

@@ -13,3 +13,10 @@
   outline: 1px solid var(--couleur-bordure, transparent);
   outline-offset: -1px;
 }
+
+/* Choix du type de compte : icône du kit, intitulés de liste et liste d'usages (le gabarit de carte vient de serenity.css). */
+.types-compte__icone { color: var(--couleur-primaire); line-height: 0; }
+.types-compte__type > p { flex: 0 0 auto; }
+.types-compte__type > .types-compte__titre-liste { font-weight: 600; }
+.types-compte__type > .bouton--secondaire { margin-top: auto; }   /* les boutons restent alignés en bas de carte, quelle que soit la longueur des textes */
+.types-compte__liste { margin: 0; padding-left: var(--espace-5); }
