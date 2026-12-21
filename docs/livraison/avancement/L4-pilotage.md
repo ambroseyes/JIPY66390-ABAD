@@ -1,0 +1,19 @@
+# Avancement L4 — pilotage
+
+Révision de départ : `ff6236d` (branche `livraison/l4-pilotage`, issue de `livraison/v2-premium`). États : à faire · existant à vérifier · en cours · implémenté à tester · vérifié · bloqué externe.
+Tests ciblés uniquement (jamais la suite complète). Horloge : les services reçoivent `aujourd_hui`/les périodes en paramètre ; les vues lisent `timezone.localdate()` (`core.horloge` n'existe pas dans ce dépôt).
+
+| ID | État initial | Source | Action | Dépendance | Preuve | Résultat | Prochaine tâche |
+|---|---|---|---|---|---|---|---|
+| INV-02 rentabilité | **Absent** : aucun `md_locative/rentabilite.py` ni écran ; seul un brouillon de test hors dépôt (analyse d'une période, pas de comparaison) | mandat §6B | Développé : `md_locative/rentabilite.py` (taux d'encaissement par période, pont en euros exact entre deux périodes, vacance indicative), vue `variation_rentabilite` (`/md_locative/reglements/rentabilite/`), menu Finance | Échéances, journal `MouvementLoyer`, baux | `tests/test_pilote_rentabilite.py` (19) | **vérifié** pour le taux d'encaissement. Pas un rendement sur valeur : aucune valeur d'acquisition (D-L4-01) | Rendement sur valeur quand le prix d'acquisition sera saisi |
+| INV-18 simulation de portefeuille | Existant partiel : `md_finance/simulation.py` = prêt seul | mandat §6B | Développé : `md_finance/simulation_portefeuille.py` (achat, cession, financement, travaux, vacance ; calcul pur), formulaire GET, vue `simulation_portefeuille` (`/md_finance/simulation-portefeuille/`), menu Finance ; réutilise `simuler_pret` | `simulation.py` | `tests/test_pilote_simulation_portefeuille.py` (20) dont : zéro requête, aucun import du grand livre ni de l'ORM, compteurs écritures/lignes/périodes/mouvements/échéances/prêts inchangés après service et écran, POST refusé | **vérifié** (hypothèses saisies, indicatif) | Préremplir les hypothèses de base depuis la trésorerie (lecture seule) |
+| INV-19 exports | Existant partiel : CSV et XLSX du relevé (L1) sans PDF, sans filtres, EUR implicite | `export_releve.py`, `views_finance.py` | Complété : PDF (`export_releve_pdf.py`, route `releve.pdf`), filtres bail et nature lus UNE fois (`lire_filtres`) pour écran et trois exports, liens d'export portant les filtres, totaux par devise (`releve_devises.py`), colonne « Devise » | Journal des règlements | `tests/test_pilote_export_parite.py` (14) + tests CSV/XLSX existants inchangés (verts) | **vérifié** pour le relevé mensuel en euros ; séparation EUR/CHF **vérifiée au niveau des écrivains** seulement : aucun champ devise en base (D-L4-02) | Champ devise du bail (migration validée) |
+| Automatisations contrôlées | Aucune ne repose sur `core/autonomie.py` dans ce lot | mandat §6B | Aucune développée : rien dans INV-02/18/19 n'est une action envoyée ou exécutée ; toutes sont en lecture seule | `core/autonomie.py` | — | **documenté, non développé** (aucun envoi autonome) | Si une alerte de seuil est voulue : action déclarée via `enregistrer_action`, niveau ASSISTÉ |
+
+## Chaînes de preuve
+
+| Exigence | Route | Rôle | Scénario | Assertion | Résultat |
+|---|---|---|---|---|---|
+| INV-02 | `variation_rentabilite` | lecture (collaborateur, lecteur) ; autre agence | deux trimestres, mars réglé en avril | Σ facteurs = Δ encaissé ; résidu de dates de valeur = 1520,00 ; taux nul → « division par zéro évitée » ; autre agence : aucun montant | OK |
+| INV-18 | `simulation_portefeuille` | lecture ; POST interdit | scénario complet (vacance + travaux) | flux 16 800,00 ; compteurs d'écritures inchangés | OK |
+| INV-19 | `releve_reglements` + `_csv` `_xlsx` `_pdf` | lecture ; autre agence | juin, 2 baux, annulation, centimes, filtres bail/nature | mêmes lignes et mêmes totaux au centime dans les 4 sorties ; bail d'une autre agence refusé (503/« introuvable ») | OK |

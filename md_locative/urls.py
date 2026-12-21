@@ -1,13 +1,15 @@
 from django.urls import path
 
-from md_locative import views, views_finance, views_ocr, views_solde
+from md_locative import views, views_finance, views_ocr, views_pilotage, views_solde
 from md_locative import views_referentiels as ref
 
 urlpatterns = [
     path('reglements/releve/', views_finance.releve_reglements, name='releve_reglements'),
     path('reglements/releve.csv', views_finance.releve_reglements_csv, name='releve_reglements_csv'),
     path('reglements/releve.xlsx', views_finance.releve_reglements_xlsx, name='releve_reglements_xlsx'),
+    path('reglements/releve.pdf', views_finance.releve_reglements_pdf, name='releve_reglements_pdf'),
     path('reglements/tresorerie/', views_finance.tresorerie_previsionnelle, name='tresorerie_previsionnelle'),
+    path('reglements/rentabilite/', views_pilotage.variation_rentabilite, name='variation_rentabilite'),
     path('reglements/rapprochement/', views_finance.rapprochement_reglements, name='rapprochement_reglements'),
     path('biens/', ref.liste_biens, name='liste_biens'),
     path('biens/ajouter', ref.add_bien, name='add_bien'),

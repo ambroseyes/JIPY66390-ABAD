@@ -1,0 +1,37 @@
+{% extends "base_app.html" %}
+{% block titre %}Simuler un portefeuille{% endblock %}
+{% block content %}
+<h1>Simuler un portefeuille</h1>
+<p class="intro">Projection indicative de trésorerie avec des scénarios d'achat, de cession, de financement, de travaux et de vacance. Les hypothèses sont celles que vous saisissez : rien n'est lu dans le grand livre et <strong>Aucune écriture comptable</strong> n'est créée. Montants en euros.</p>
+{% include "composants/formulaire.html" with form=form methode="get" bouton="Simuler" legende="Hypothèses de la simulation" %}
+{% if resultat %}
+<section class="section" id="resultat-simulation" aria-labelledby="titre-resultat">
+  <h2 class="section__titre" id="titre-resultat">Résultats</h2>
+  <dl class="resume">
+    <dt>Flux net cumulé sur {{ resultat.hypotheses.horizon_mois }} mois</dt><dd><strong>{{ resultat.flux_total|floatformat:"2g" }} €</strong></dd>
+    <dt>dont portefeuille actuel sans scénario</dt><dd>{{ resultat.flux_base_total|floatformat:"2g" }} €</dd>
+    <dt>Trésorerie cumulée la plus basse</dt><dd>{{ resultat.tresorerie_minimale|floatformat:"2g" }} €</dd>
+  </dl>
+  {% if resultat.impacts %}
+  <div class="tableau-defilant" role="region" tabindex="0" aria-label="Impact par scénario">
+    <table class="tableau">
+      <caption class="visuellement-cache">Impact de chaque scénario sur le flux cumulé</caption>
+      <thead><tr><th scope="col">Scénario</th><th scope="col">Impact sur le flux</th><th scope="col">Dette restante en fin d'horizon</th></tr></thead>
+      <tbody>{% for i in resultat.impacts %}<tr><th scope="row">{{ i.libelle }}</th><td>{{ i.flux_total|floatformat:"2g" }} €</td><td>{{ i.dette_residuelle|floatformat:"2g" }} €</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+  <details class="section">
+    <summary class="lien-seul">Voir la projection mois par mois</summary>
+    <div class="tableau-defilant" role="region" tabindex="0" aria-label="Projection mensuelle">
+      <table class="tableau">
+        <caption class="visuellement-cache">Flux mensuels simulés</caption>
+        <thead><tr><th scope="col">Mois</th><th scope="col">Loyers</th><th scope="col">Charges</th><th scope="col">Mensualités</th><th scope="col">Opérations</th><th scope="col">Flux net</th><th scope="col">Cumul</th></tr></thead>
+        <tbody>{% for m in resultat.mois %}<tr><th scope="row">{{ m.numero }}</th><td>{{ m.loyers|floatformat:"2g" }} €</td><td>{{ m.charges|floatformat:"2g" }} €</td><td>{{ m.mensualites|floatformat:"2g" }} €</td><td>{{ m.operations|floatformat:"2g" }} €</td><td>{{ m.flux_net|floatformat:"2g" }} €</td><td>{{ m.cumul|floatformat:"2g" }} €</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </details>
+  <ul>{% for a in resultat.avertissements %}<li class="aide-champ">{{ a }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

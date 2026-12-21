@@ -2,6 +2,8 @@
 import logging
 from decimal import Decimal, InvalidOperation
 
+from urllib.parse import urlencode
+
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
@@ -15,13 +17,37 @@ from core.http import forbidden
 from core.models import Organisation
 from core.periode import lire_periode
 from md_locative.export_releve import csv_du_releve, xlsx_du_releve
-from md_locative.models import FICHE_BIEN_LOCATIVE_locat
+from md_locative.export_releve_pdf import pdf_du_releve
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, MouvementLoyer
+from md_locative.releve_devises import totaux_par_devise
 from md_locative.reglements import ReglementRefuseError, rapprocher, releve
 from md_locative.tresorerie import previsionnel
+from core.scope import fiches_de_l_agence
 
 journal = logging.getLogger(__name__)
 TYPE_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MESSAGE_EXPORT_IMPOSSIBLE = "Ce relevé ne peut pas être exporté dans ce format : une valeur enregistrée n'y est pas écrivable. Rien n'a été modifié ; contactez le support."
+
+
+SENS_VALIDES = {MouvementLoyer.REGLEMENT, MouvementLoyer.ANNULATION}
+
+
+def lire_filtres(parametres):
+    """`(bail_pk, sens, erreur)` : les filtres du relevé, communs à l'écran et aux trois exports (une seule lecture, donc un seul périmètre)."""
+    brut_bail, sens = (parametres.get("bail") or "").strip(), (parametres.get("sens") or "").strip() or None
+    if sens is not None and sens not in SENS_VALIDES:
+        return None, None, "La nature de mouvement demandée est inconnue."
+    if brut_bail and not brut_bail.isdigit():
+        return None, None, "Ce filtre de bail ne correspond à rien dans votre agence."
+    return (int(brut_bail) if brut_bail else None), sens, None
+
+
+def _parametres_actifs(request):
+    """Les filtres du relevé tels que l'écran les a reçus, pour que les liens d'export reprennent exactement le même périmètre."""
+    debut, fin, _ = lire_periode(request.GET)
+    actifs = {"debut": debut.isoformat(), "fin": fin.isoformat()}
+    actifs.update({nom: request.GET[nom] for nom in ("bail", "sens") if request.GET.get(nom)})
+    return urlencode(actifs)
 
 
 @login_required(login_url="accounts_login")
@@ -30,13 +56,19 @@ def releve_reglements(request):
     if not peut(request.user, DONNEES_LIRE):
         return forbidden(request)
     debut, fin, erreur = lire_periode(request.GET)
-    resultat = None
+    bail_pk, sens, erreur_filtre = lire_filtres(request.GET)
+    erreur = erreur or erreur_filtre
+    resultat, totaux = None, ()
     if erreur is None:
         try:
-            resultat = releve(request.user, debut, fin)
+            resultat = releve(request.user, debut, fin, bail_pk=bail_pk, sens=sens)
+            totaux = totaux_par_devise(resultat)
         except ReglementRefuseError as refus:
             erreur = str(refus)
-    return render(request, "md_locative/releve_reglements.html", {"releve": resultat, "debut": debut, "fin": fin, "erreur": erreur})
+    baux = fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.all(), request.user).order_by("designation")
+    return render(request, "md_locative/releve_reglements.html", {
+        "releve": resultat, "totaux": totaux, "debut": debut, "fin": fin, "erreur": erreur, "baux": baux, "bail_choisi": request.GET.get("bail", ""),
+        "sens_choisi": request.GET.get("sens", ""), "parametres": _parametres_actifs(request)})
 
 
 @login_required(login_url="accounts_login")
@@ -57,10 +89,12 @@ def _releve_ou_refus(request):
     if not peut(request.user, DONNEES_LIRE):
         return None, forbidden(request)
     debut, fin, erreur = lire_periode(request.GET)
+    bail_pk, sens, erreur_filtre = lire_filtres(request.GET)
+    erreur = erreur or erreur_filtre
     if erreur is not None:
         return None, HttpResponseBadRequest(erreur, content_type="text/plain; charset=utf-8")
     try:
-        return releve(request.user, debut, fin), None
+        return releve(request.user, debut, fin, bail_pk=bail_pk, sens=sens), None
     except ReglementRefuseError as refus:
         return None, HttpResponse(str(refus), status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
 
@@ -92,6 +126,14 @@ def releve_reglements_xlsx(request):
     """Le même relevé, en classeur Excel : montants en nombres, dates en dates."""
     resultat, refus = _releve_ou_refus(request)
     return refus or _telechargement(request, resultat, xlsx_du_releve, TYPE_XLSX, "xlsx")
+
+
+@login_required(login_url="accounts_login")
+@require_GET
+def releve_reglements_pdf(request):
+    """Le même relevé, en PDF : mêmes lignes et mêmes totaux par devise que l'écran, le CSV et le XLSX."""
+    resultat, refus = _releve_ou_refus(request)
+    return refus or _telechargement(request, resultat, pdf_du_releve, "application/pdf", "pdf")
 
 
 def _entier(valeur):

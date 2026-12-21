@@ -13,7 +13,7 @@ from django.db import transaction
 
 from core.pannes import traduire_panne_de_base
 from core.scope import fiches_de_l_agence
-from md_locative.models import EcheanceLoyer, MouvementLoyer, ReglementRefuseError
+from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, MouvementLoyer, ReglementRefuseError
 
 __all__ = ["ReglementRefuseError", "Resultat", "Ecart", "Releve", "enregistrer_reglement", "annuler_reglement", "annuler_cumul", "rapprocher", "releve"]
 
@@ -195,12 +195,24 @@ def rapprocher(user) -> tuple:
 
 
 @panne_de_base
-def releve(user, debut: date, fin: date) -> Releve:
-    """Encaissé, annulé et net entre deux dates de valeur (bornes comprises) ; `lignes` est exactement ce qui compose ces trois chiffres."""
+def releve(user, debut: date, fin: date, *, bail_pk=None, sens=None) -> Releve:
+    """Encaissé, annulé et net entre deux dates de valeur (bornes comprises) ; `lignes` est exactement ce qui compose ces trois chiffres.
+
+    Filtres facultatifs, appliqués avant tout total : `bail_pk` (un bail de l'agence, sinon « introuvable ») et `sens` (règlement ou annulation).
+    """
     if debut > fin:
         raise ReglementRefuseError("La période est inversée : le début suit la fin.")
-    lignes = tuple(MouvementLoyer.objects.filter(echeance__in=fiches_de_l_agence(EcheanceLoyer.objects.all(), user), date_valeur__range=(debut, fin))
-                   .select_related("echeance__bail").order_by("date_valeur", "pk"))
+    if sens not in (None, MouvementLoyer.REGLEMENT, MouvementLoyer.ANNULATION):
+        raise ReglementRefuseError("Nature de mouvement inconnue.")
+    echeances = fiches_de_l_agence(EcheanceLoyer.objects.all(), user)
+    if bail_pk is not None:
+        echeances = echeances.filter(bail_id=bail_pk)
+        if not echeances.exists() and not fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.filter(pk=bail_pk), user).exists():
+            raise ReglementRefuseError("Bail introuvable.")
+    mouvements = MouvementLoyer.objects.filter(echeance__in=echeances, date_valeur__range=(debut, fin))
+    if sens is not None:
+        mouvements = mouvements.filter(sens=sens)
+    lignes = tuple(mouvements.select_related("echeance__bail").order_by("date_valeur", "pk"))
     encaisse = sum((m.montant for m in lignes if m.sens == MouvementLoyer.REGLEMENT), Decimal("0.00"))
     annule = sum((m.montant for m in lignes if m.sens == MouvementLoyer.ANNULATION), Decimal("0.00"))
     return Releve(encaisse=encaisse, annule=annule, net=encaisse - annule, lignes=lignes)
