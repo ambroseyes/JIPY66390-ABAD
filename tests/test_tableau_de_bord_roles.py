@@ -47,7 +47,7 @@ class EtatVideSelonLeRoleTests(RolesBase):
         for utilisateur in (self.gerant, self.collab):
             with self.subTest(utilisateur.username):
                 html = self.accueil(utilisateur)
-                for nom in ("add_mandat_reg", "add_dossier_travaux", "add_docGD"):
+                for nom in ("add_mandat_reg", "add_bien", "add_docGD"):
                     self.assertIn(reverse(nom), html)
 
     def test_a_read_only_member_is_never_invited_to_create_what_the_server_would_refuse(self):

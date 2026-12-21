@@ -70,6 +70,16 @@ class OrchestrationTests(BaseEntree):
         self.assertEqual((EntreeLocataire.objects.count(), FICHE_CONTRAT_BAIL_locat.objects.filter(designation="Bail Entrée").count(),
                           EcheanceLoyer.objects.filter(bail=premiere.entree.bail).count()), (1, 1, 12))
 
+    def test_a_stale_entry_never_creates_a_second_lease_when_a_concurrent_request_already_did(self):
+        entree._branchements.clear()
+        premiere = self.ouvrir().entree
+        perimee = EntreeLocataire.objects.get(pk=premiere.pk)
+        EntreeLocataire.objects.filter(pk=premiere.pk).update(bail=None)
+        perimee = EntreeLocataire.objects.get(pk=premiere.pk)          # vue avant la création du bail
+        EntreeLocataire.objects.filter(pk=premiere.pk).update(bail=premiere.bail)  # l'autre requête vient de l'écrire
+        entree._etape_bail(perimee, self.moi)
+        self.assertEqual(FICHE_CONTRAT_BAIL_locat.objects.filter(designation="Bail Entrée").count(), 1)
+
     def test_an_interruption_in_the_middle_of_the_lease_creation_leaves_nothing_then_resumes_once(self):
         original = FICHE_CONTRAT_BAIL_locat.save
 

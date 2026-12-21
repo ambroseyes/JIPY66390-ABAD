@@ -166,10 +166,12 @@ def _etape_bail(entree, _user):
     if entree.bail_id is not None:
         return
     with transaction.atomic():
-        bail = _creer_bail(entree.donnees, entree)
-        bail.save()
-        bail.colocataires.set(entree.donnees.get("colocataires") or [])
-        EntreeLocataire.objects.filter(pk=entree.pk, bail__isnull=True).update(bail=bail)
+        verrouillee = EntreeLocataire.objects.select_for_update().get(pk=entree.pk)   # une requête concurrente a pu créer le bail depuis notre lecture
+        if verrouillee.bail_id is None:
+            bail = _creer_bail(verrouillee.donnees, verrouillee)
+            bail.save()
+            bail.colocataires.set(verrouillee.donnees.get("colocataires") or [])
+            EntreeLocataire.objects.filter(pk=verrouillee.pk).update(bail=bail)
     entree.refresh_from_db()
 
 
