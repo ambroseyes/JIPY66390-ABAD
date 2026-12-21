@@ -1,0 +1,82 @@
+{% extends "base_app.html" %}
+{% load composants xxl_icons offre %}
+{% block titre %}Offre et abonnement{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Offre et abonnement{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{% xxl_icon "plan" size=32 %} <span>Offre et abonnement</span></h1>
+
+{% if erreur %}<div class="carte carte--danger" role="alert"><p>{{ erreur }}</p></div>{% endif %}
+
+<section class="carte" aria-labelledby="offre-actuelle">
+  <h2 id="offre-actuelle">{% xxl_icon "agence" size=24 %} Votre offre actuelle</h2>
+  {% if plan_actuel %}
+    <p><strong>{{ plan_actuel.nom }}</strong> · {{ plan_actuel.prix_mensuel }} € par mois · statut : {{ abonnement.get_statut_display }}{% if abonnement.essai_fin %} (essai jusqu'au {{ abonnement.essai_fin|date:"d/m/Y" }}){% endif %}</p>
+    {% if abonnement.plan_suivant %}<p class="badge badge--info">Passage à « {{ abonnement.plan_suivant.nom }} » le {{ abonnement.plan_suivant_le|date:"d/m/Y" }} (période de transition).</p>{% endif %}
+  {% else %}
+    <p>Votre agence n'a pas encore choisi de formule : elle profite de la période d'essai par défaut. Choisissez une formule ci-dessous.</p>
+  {% endif %}
+  {% if lignes %}
+  <h3>{% xxl_icon "tableau" size=20 %} Consommation</h3>
+  <ul class="liste-simple" aria-label="Consommation par rapport aux limites">{% for l in lignes %}
+    <li><span>{{ l.libelle }}</span> : <strong>{{ l.consommation }} / {{ l.limite }}</strong>
+      {% if l.depassee %}{% badge_etat "Limite dépassée : création bloquée, données conservées" niveau="danger" %}{% endif %}
+      <progress max="{{ l.limite }}" value="{{ l.consommation }}" aria-label="{{ l.libelle }}">{{ l.consommation }} / {{ l.limite }}</progress></li>
+  {% endfor %}</ul>
+  {% endif %}
+</section>
+
+{% if abonnement and peut_changer %}
+<section class="carte" aria-labelledby="cycle">
+  <h2 id="cycle">Résiliation et renouvellement</h2>
+  {% if abonnement.statut == "resilie" %}
+    <p>Votre abonnement est résilié : vos données restent consultables en lecture seule. Le renouvellement rouvre l'accès ; aucun paiement n'est effectué par cette opération.</p>
+    <form method="post" action="{% url 'offre_renouveler' %}">{% csrf_token %}<label><input type="checkbox" name="confirmer" value="1" required> Je confirme le renouvellement.</label>
+      <button class="bouton" type="submit">{% xxl_icon "valider" size=20 %} Renouveler l'abonnement</button></form>
+  {% else %}
+    <p>Résilier ne supprime aucune donnée : l'agence passe en lecture seule et l'historique est conservé.</p>
+    <form method="post" action="{% url 'offre_resilier' %}">{% csrf_token %}<label><input type="checkbox" name="confirmer" value="1" required> Je confirme la résiliation de l'abonnement.</label>
+      <button class="bouton bouton--secondaire" type="submit">Résilier l'abonnement</button></form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section aria-labelledby="formules">
+  <h2 id="formules">Formules disponibles</h2>
+  {% if not fournisseur_connecte %}<p class="carte"><strong>Information :</strong> aucun système de paiement n'est connecté. Aucun paiement n'est effectué ni simulé : un montant éventuel est seulement enregistré « à régler ».</p>{% endif %}
+  <ul class="liste-simple">{% for p in plans %}
+    <li class="carte"{% if plan_actuel and p.pk == plan_actuel.pk %} aria-current="true"{% endif %}>
+      <h3>{{ p.nom }} — {{ p.prix_mensuel }} € / mois</h3>
+      {% if plan_actuel and p.pk == plan_actuel.pk %}<p class="badge badge--info">Formule actuelle</p>
+      {% else %}<a class="bouton bouton--secondaire" href="{% url 'offre_abonnement' %}?cible={{ p.code }}" aria-label="Comparer avec la formule {{ p.nom }}">Comparer</a>{% endif %}
+    </li>{% endfor %}
+  </ul>
+</section>
+
+{% if cible and evaluation %}
+<section class="carte" aria-labelledby="comparaison">
+  <h2 id="comparaison">{% xxl_icon "changer-agence" size=24 %} {% if evaluation.sens == "montee" %}Passer à{% else %}Descendre vers{% endif %} « {{ cible.nom }} »</h2>
+  <dl>
+    <dt>Situation actuelle</dt><dd>{% if plan_actuel %}{{ plan_actuel.nom }} ({{ plan_actuel.prix_mensuel }} €/mois){% else %}Essai par défaut{% endif %}</dd>
+    <dt>Situation future</dt><dd>{{ cible.nom }} ({{ cible.prix_mensuel }} €/mois), effective le {{ evaluation.effectif_le|date:"d/m/Y" }}{% if evaluation.transition %} — la formule actuelle reste en vigueur jusqu'à cette date (période de transition){% endif %}</dd>
+    <dt>Limites</dt><dd><ul>{% for ressource, limite in evaluation.nouvelles_limites.items %}<li>{{ ressource|libelle_ressource }} : {% if limite is None %}illimité{% else %}{{ limite }}{% endif %}</li>{% endfor %}</ul></dd>
+    {% if evaluation.fonctionnalites_activees %}<dt>Nouvelles fonctionnalités</dt><dd>{% for f in evaluation.fonctionnalites_activees %}{{ f|libelle_fonctionnalite }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% if evaluation.fonctionnalites_desactivees %}<dt>Fonctionnalités qui ne seront plus disponibles</dt><dd>{% for f in evaluation.fonctionnalites_desactivees %}{{ f|libelle_fonctionnalite }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% if evaluation.depassements %}<dt>Limitations</dt><dd><ul>{% for d in evaluation.depassements %}<li>{{ d.ressource|libelle_ressource }} : {{ d.consommation }} utilisés pour {{ d.limite }} autorisés — au-delà, les créations seront bloquées.</li>{% endfor %}</ul></dd>{% endif %}
+    <dt>Conséquences sur vos données</dt><dd>Votre agence conserve ses données : aucune donnée n'est supprimée, tout reste lisible. Seules les créations au-delà d'une limite sont bloquées.</dd>
+    <dt>Coût</dt><dd>{% if evaluation.reglement == "a_regler" %}<strong>À régler : {{ evaluation.frais }} €</strong> (prorata du mois en cours). Aucun paiement n'est effectué par cette opération.{% else %}Aucun frais dû.{% endif %}</dd>
+  </dl>
+  {% if not evaluation.eligible %}
+    <div class="carte carte--danger" role="alert">{% for m in evaluation.motifs_refus %}<p>{{ m }}</p>{% endfor %}</div>
+  {% elif peut_changer %}
+    {% if confirmation_manquante %}<p class="carte carte--danger" role="alert">Cochez la case de confirmation pour appliquer ce changement.</p>{% endif %}
+    <form method="post" action="{% url 'offre_changer' %}">{% csrf_token %}
+      <input type="hidden" name="cible" value="{{ cible.code }}"><input type="hidden" name="cle" value="{{ cle }}">
+      <label><input type="checkbox" name="confirmer" value="1" required> Je confirme le passage à la formule {{ cible.nom }}{% if evaluation.reglement == "a_regler" %} et je prends note du montant à régler{% endif %}.</label>
+      <button class="bouton" type="submit">{% xxl_icon "valider" size=20 %} Confirmer le changement</button>
+    </form>
+  {% else %}
+    <p>Seul le gérant de l'agence peut changer de formule.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

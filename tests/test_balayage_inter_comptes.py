@@ -44,7 +44,8 @@ CONVERTISSEURS_ENTIERS = {"int"}
 APPLICATIONS_EXCLUES = {"audit", "sessions", "admin", "contenttypes", "auth", "staticfiles", "messages"}
 # Modèles écartés du balayage : une connexion (`force_login` compris) y écrit par construction, sans rapport avec un identifiant d'adresse.
 # L'isolation des sessions a ses propres tests (tests/test_sessions_utilisateur.py : une session d'autrui est un 404).
-MODELES_EXCLUS = {"core.SessionUtilisateur"}
+# Catalogue d'offres : commun à toutes les agences par conception (même liste pour tous), ce n'est pas une donnée d'agence.
+MODELES_EXCLUS = {"core.SessionUtilisateur", "abonnements.Plan"}
 # IAM-8 : le formulaire d'opération comptable liste les MODULES (accounts.Module) : le catalogue payant de la PLATEFORME (nom, prix, activation), commun à toutes les agences
 # par construction, donc pas une donnée d'agence. Seul le nom s'affiche. Décision D-IAM-8 (2026-12-21) : exposition ACCEPTÉE et bornée par cette liste. Les biens, types de bail,
 # types de travaux et lieux, eux, sont par agence (B puis D-IAM-8) : leurs pages ont été retirées d'ici. Seul le nom s'affiche ; les fiches restent isolées. Liste ACCEPTÉE et fermée :
