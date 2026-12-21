@@ -90,11 +90,12 @@ def _est_connecte(user):
     return user is not None and getattr(user, "is_authenticated", False)
 
 
-def biens_visibles(user):
+def biens_visibles(user, *, avec_propres=True):
     """Biens de l'agence, et biens cités par au moins une de ses fiches (dossier, sinistre, prêt, document, lieu d'intervention)."""
     perimetre = perimetre_de(user)
+    propres = Q(organisation_id=agence_active_en_sous_requete(user)) if avec_propres else Q(pk__in=[])   # un bien appartient à une agence : le sien est visible sans fiche qui le cite
     cites = (
-        Q(organisation_id=agence_active_en_sous_requete(user))   # un bien appartient à une agence : le sien est visible même sans fiche qui le cite
+        propres
         | Q(pk__in=FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
         | Q(pk__in=FICHE_SINISTRE.objects.filter(perimetre.q).values("bien_id"))
         | Q(pk__in=FICHE_PRET_IMMOBILIER.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))

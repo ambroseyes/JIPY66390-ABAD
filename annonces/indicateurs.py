@@ -64,7 +64,7 @@ def construire_indicateurs(user, aujourd_hui) -> tuple:
     if not peut(user, DONNEES_LIRE):
         return ()
     perimetre = perimetre_de(user)
-    biens = biens_visibles(user).count()
+    biens = biens_visibles(user, avec_propres=False).count()   # « suivis » = cités par une fiche (indicateur validé)
     en_cours = FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q, date_debut__lte=aujourd_hui) \
         .filter(Q(date_fin__isnull=True) | Q(date_fin__gte=aujourd_hui)).count()
     a_echeance = len(baux_arrivant_a_echeance(user, aujourd_hui, HORIZON_BAUX_JOURS))
