@@ -28,7 +28,7 @@ from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LO
 from core.pagination import paginer
 from md_locative.reglements import LONGUEUR_CLE_MAX, ReglementRefuseError, annuler_cumul
 from md_locative.reglements import enregistrer_reglement as enregistrer_reglement_du_journal
-from md_locative import relance_assistee
+from md_locative import cycle_bail, relance_assistee
 from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
                                   RelanceNonValideeError, contenu_pdf_relance, eligibilite,
                                   envoyer_par_email, rediger_relance, verifier)
@@ -151,7 +151,10 @@ def liste_baux(request):
 @require_GET
 def detail_bail(request, pk):
     bail = get_object_or_404(_baux_de_l_agence(request).select_related("locataire", "proprietaire").prefetch_related("colocataires"), pk=pk)
-    return render(request, "md_locative/bail_detail.html", {"nav_actif": "baux", "bail": bail, "statut": bail.statut(timezone.localdate())})
+    return render(request, "md_locative/bail_detail.html", {
+        "nav_actif": "baux", "bail": bail, "statut": bail.statut(timezone.localdate()),
+        "operations": [(nom, cycle_bail.LIBELLES[nom]) for nom in cycle_bail.operations_possibles(bail)],
+        "historique": bail.historique.select_related("acteur")})
 
 
 def _generer(bail):
@@ -200,7 +203,11 @@ def add_bail(request):
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
 def modifier_bail(request, pk):
-    return _formulaire_bail(request, get_object_or_404(_baux_de_l_agence(request), pk=pk))
+    bail = get_object_or_404(_baux_de_l_agence(request), pk=pk)
+    if not cycle_bail.modifiable_a_la_main(bail):
+        messages.error(request, "Ce bail n'est plus en vigueur : il ne se modifie plus par ce formulaire. Utilisez les opérations du cycle de vie du bail.")
+        return redirect("detail_bail", pk=bail.pk)
+    return _formulaire_bail(request, bail)
 
 
 def _reglements_du_bail(bail):

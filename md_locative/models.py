@@ -154,6 +154,12 @@ class FICHE_CONTRAT_BAIL_locat(RattacheAUneAgence):  # noqa: N801 - nom historiq
     loyer_mensuel = models.DecimalField("Loyer mensuel (€)", max_digits=10, decimal_places=2, default=0)
     charges_mensuelles = models.DecimalField("Charges mensuelles (€)", max_digits=10, decimal_places=2, default=0)
     depot_garantie = models.DecimalField("Dépôt de garantie (€)", max_digits=10, decimal_places=2, default=0)
+    # INV-06 : cycle de vie explicite (machine `md_locative.cycle_bail`), en plus du statut calculé par les dates. Jamais modifiés à la main.
+    ETAT_EN_VIGUEUR, ETAT_SORTI, ETAT_DEPOT_RESTITUE, ETAT_ARCHIVE = "en_vigueur", "sorti", "depot_restitue", "archive"
+    ETATS_CYCLE = [(ETAT_EN_VIGUEUR, "En vigueur"), (ETAT_SORTI, "Locataire sorti"), (ETAT_DEPOT_RESTITUE, "Dépôt de garantie restitué"),
+                   (ETAT_ARCHIVE, "Archivé")]
+    etat_cycle = models.CharField("Étape du cycle de vie", max_length=20, choices=ETATS_CYCLE, default=ETAT_EN_VIGUEUR, editable=False)
+    date_sortie = models.DateField("Date de sortie du locataire", null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [
@@ -469,6 +475,33 @@ class FICHE_INFOS_CONTACT_EXTRANET(RattacheAUneAgence):  # noqa: N801 - nom hist
         return f"Extranet du contact -- {self.contact}"
 
 
+class HistoriqueBail(RattacheAUneAgence, ModeleImmuable):
+    """Une ligne immuable du cycle de vie d'un bail (INV-06) : avenant, renouvellement, sortie, restitution du dépôt, archivage.
 
+    Conserve les valeurs d'AVANT et d'APRÈS (texte : montants en décimal, dates ISO) : l'historique ne se réécrit jamais, une erreur se corrige par
+    une nouvelle ligne. `cle_idempotence` rend l'enregistrement rejouable sans doublon. La restitution du dépôt n'enregistre QUE la décision : aucun
+    mouvement bancaire ni écriture comptable n'en découle.
+    """
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="historique", verbose_name="Bail")
+    transition = models.CharField("Opération", max_length=30)
+    etat_avant = models.CharField("Étape avant", max_length=20)
+    etat_apres = models.CharField("Étape après", max_length=20)
+    date_effet = models.DateField("Date d'effet")
+    motif = models.CharField("Motif", max_length=300, blank=True, default="")
+    avant = models.JSONField("Valeurs avant", default=dict)
+    apres = models.JSONField("Valeurs après", default=dict)
+    montant_restitue = models.DecimalField("Dépôt restitué (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    montant_retenu = models.DecimalField("Dépôt retenu (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    cle_idempotence = models.CharField("Clé d'idempotence", max_length=100, blank=True, default="")
+    acteur = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", verbose_name="Enregistré par")
+    cree_le = models.DateTimeField("Enregistré le", auto_now_add=True)
 
+    class Meta:
+        ordering = ["cree_le", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["bail", "cle_idempotence"], condition=~models.Q(cle_idempotence=""),
+                                    name="historique_bail_cle_unique_par_bail"),
+        ]
 
+    def __str__(self):
+        return f"{self.transition} du {self.date_effet} ({self.bail_id})"

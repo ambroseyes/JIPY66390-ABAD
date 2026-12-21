@@ -23,10 +23,16 @@
   <dt>Charges mensuelles</dt><dd>{{ bail.charges_mensuelles }} €</dd>
   <dt>Dépôt de garantie</dt><dd>{{ bail.depot_garantie }} €</dd>
 </dl>
+<h2>Cycle de vie</h2>
+<p>Étape : <strong>{{ bail.get_etat_cycle_display }}</strong>{% if bail.date_sortie %} · sortie le {{ bail.date_sortie|date:"d/m/Y" }}{% endif %}</p>
+{% if peut_ecrire and operations %}<div class="actions">{% for nom, libelle in operations %}<a class="bouton bouton--secondaire" href="{% url 'operation_bail' bail.pk nom %}"><span>{{ libelle }}</span></a>{% endfor %}</div>{% endif %}
+{% if historique %}<table class="tableau"><caption>Historique du bail</caption><thead><tr><th scope="col">Date d'effet</th><th scope="col">Opération</th><th scope="col">Motif</th><th scope="col">Par</th></tr></thead><tbody>
+{% for h in historique %}<tr><td>{{ h.date_effet|date:"d/m/Y" }}</td><td>{{ h.transition }}{% if h.montant_restitue is not None %} · restitué {{ h.montant_restitue }} €, retenu {{ h.montant_retenu }} €{% endif %}</td><td>{{ h.motif|default:"—" }}</td><td>{{ h.acteur }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Aucune opération enregistrée.</p>{% endif %}
 <div class="actions">
   <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' bail.pk %}">{% xxl_icon "loyer" size=20 %}<span>Voir les loyers</span></a>
   {% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'depot_bail' bail.pk %}">{% xxl_icon "importer" size=20 %}<span>Déposer le bail (PDF ou scan)</span></a>{% endif %}
-  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le bail</span></a>{% endif %}
+  {% if peut_ecrire and bail.etat_cycle == "en_vigueur" %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le bail</span></a>{% endif %}
   <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">{% xxl_icon "retour" size=20 %}<span>Retour aux baux</span></a>
 </div>
 {% endblock %}
