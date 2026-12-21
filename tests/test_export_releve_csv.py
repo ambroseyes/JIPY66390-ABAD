@@ -154,6 +154,19 @@ class ErreursTests(BaseExport):
         self.assertIn("momentanément indisponible", reponse.content.decode())
 
 
+class EncodageTests(BaseExport):
+    def test_a_value_that_cannot_be_encoded_is_a_readable_500_and_is_logged(self):
+        impossible = UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed")
+        with mock.patch("md_locative.views_finance.csv_du_releve", side_effect=impossible), \
+                self.assertLogs("md_locative.views_finance", level="ERROR") as journal:
+            reponse = self.client.get(reverse(URL), PERIODE)
+        self.assertEqual(reponse.status_code, 500)
+        self.assertEqual(reponse["Content-Type"], "text/plain; charset=utf-8")
+        self.assertIn("ne peut pas être exporté", reponse.content.decode())
+        self.assertNotIn("surrogates", reponse.content.decode(), "aucun détail technique dans la réponse")
+        self.assertTrue(any("surrogates" in ligne for ligne in journal.output), "le détail va au journal")
+
+
 class LienTests(BaseExport):
     def test_the_screen_offers_the_export_for_the_displayed_period(self):
         reponse = self.client.get(reverse("releve_reglements"), PERIODE)

@@ -1,4 +1,6 @@
 """Écrans en lecture seule du journal des règlements : relevé sur une période et rapprochement avec les cumuls (D-FIN-6)."""
+import logging
+
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
@@ -10,6 +12,9 @@ from core.http import forbidden
 from core.periode import lire_periode
 from md_locative.export_releve import csv_du_releve
 from md_locative.reglements import ReglementRefuseError, rapprocher, releve
+
+journal = logging.getLogger(__name__)
+MESSAGE_EXPORT_IMPOSSIBLE = "Ce relevé ne peut pas être exporté : une valeur enregistrée n'est pas encodable. Rien n'a été modifié ; contactez le support."
 
 
 @login_required(login_url="accounts_login")
@@ -53,6 +58,11 @@ def releve_reglements_csv(request):
         resultat = releve(request.user, debut, fin)
     except ReglementRefuseError as refus:
         return HttpResponse(str(refus), status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
-    reponse = HttpResponse(csv_du_releve(resultat), content_type="text/csv; charset=utf-8")
+    try:
+        contenu = csv_du_releve(resultat)
+    except UnicodeEncodeError:
+        journal.exception("Export CSV du relevé impossible : valeur non encodable en UTF-8 (agence de l'utilisateur %s)", request.user.pk)
+        return HttpResponse(MESSAGE_EXPORT_IMPOSSIBLE, status=500, content_type="text/plain; charset=utf-8")
+    reponse = HttpResponse(contenu, content_type="text/csv; charset=utf-8")
     reponse["Content-Disposition"] = f'attachment; filename="releve-reglements-{debut.isoformat()}-{fin.isoformat()}.csv"'
     return reponse
