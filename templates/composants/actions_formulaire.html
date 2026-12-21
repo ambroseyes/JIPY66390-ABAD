@@ -1,11 +1,11 @@
 {% comment %}
 Actions d'un formulaire (FormActions) : l'action principale d'abord (un seul bouton d'envoi, libellé = la tâche), puis l'action secondaire (annuler / retour), puis,
 à l'écart, l'action destructrice (un lien vers une page de confirmation, jamais un envoi direct).
-   `bouton` ; facultatifs : `retour_url`, `retour_libelle` (« Annuler »), `destructif_url` + `destructif_libelle` (affichée seulement avec `peut_supprimer`), `methode`.
+   `bouton` ; facultatifs : `icones` (True : icône du catalogue devant « Enregistrer » (valider) et « Annuler » (fermer, ou retour si `retour_libelle` est donné) ; décoratives, le texte reste affiché ; sans lui le balisage est celui d'origine), `retour_url`, `retour_libelle` (« Annuler »), `destructif_url` + `destructif_libelle` (affichée seulement avec `peut_supprimer`), `methode`.
 Le bouton d'envoi d'un formulaire POST n'est offert qu'à qui peut enregistrer (`peut_ecrire`, refus par défaut). Seules les pages d'accès (visiteur sans compte : connexion, inscription, mot de passe), où aucun droit ne s'applique, passent `acces=True`.
 {% endcomment %}
-<div class="actions-formulaire">
-  {% if peut_ecrire or methode == "get" or acces %}<button class="bouton" type="submit">{{ bouton }}</button>{% endif %}
-  {% if retour_url %}<a class="bouton bouton--secondaire" href="{{ retour_url }}">{{ retour_libelle|default:"Annuler" }}</a>{% endif %}
+{% load xxl_icons %}<div class="actions-formulaire">
+  {% if peut_ecrire or methode == "get" or acces %}<button class="bouton" type="submit">{% if icones %}{% xxl_icon "valider" size=20 %}<span>{{ bouton }}</span>{% else %}{{ bouton }}{% endif %}</button>{% endif %}
+  {% if retour_url %}<a class="bouton bouton--secondaire" href="{{ retour_url }}">{% if icones %}{% xxl_icon retour_libelle|yesno:"retour,fermer" size=20 %}<span>{{ retour_libelle|default:"Annuler" }}</span>{% else %}{{ retour_libelle|default:"Annuler" }}{% endif %}</a>{% endif %}
   {% if destructif_url and peut_supprimer %}<a class="bouton bouton--danger-discret" href="{{ destructif_url }}">{{ destructif_libelle|default:"Supprimer" }}</a>{% endif %}
 </div>

@@ -1,8 +1,8 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}{% if element %}Modifier : {{ ref.singulier }}{% else %}Nouveau : {{ ref.singulier }}{% endif %}{% endblock %}
 {% block fil %}{% fil_ariane etape1=ref.pluriel url1=ref.liste %}{% if element %}Modifier{% else %}Nouveau{% endif %}{% endfil_ariane %}{% endblock %}
 {% block content %}
-<h1>{% if element %}Modifier : {{ ref.singulier }}{% else %}Nouveau : {{ ref.singulier }}{% endif %}</h1>
-{% url ref.liste as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer" retour_url=retour legende="Désignation" %}
+<h1{% if ref.icone %} class="xxl-icon-label xxl-icon-label--titre"{% endif %}>{% if ref.icone %}{% xxl_icon ref.icone size=40 %}<span>{% endif %}{% if element %}Modifier : {{ ref.singulier }}{% else %}Nouveau : {{ ref.singulier }}{% endif %}{% if ref.icone %}</span>{% endif %}</h1>
+{% url ref.liste as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer" retour_url=retour legende="Désignation" icones=True %}
 {% endblock %}

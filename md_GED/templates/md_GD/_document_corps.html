@@ -1,4 +1,4 @@
-{% load composants %}{% section_formulaire titre="Document" aide="Le fichier, son classeur et, si besoin, le propriétaire concerné." id="document" %}
+{% load composants %}{% section_formulaire titre="Document" aide="Le fichier, son classeur et, si besoin, le propriétaire concerné." id="document" icone="fichier" %}
 {% load xxl_icons %}
   {% include "champ_formulaire.html" with field=form.name %}
   {% if instance %}<p class="aide-champ">Fichier actuel conservé si vous n'en choisissez pas de nouveau.</p>{% endif %}

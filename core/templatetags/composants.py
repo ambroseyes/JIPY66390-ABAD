@@ -127,7 +127,7 @@ def badge_etat(libelle, niveau: str | None = None):
     return format_html('<span class="badge badge--{}">{}</span>', niveau or niveau_de(str(libelle)), libelle)
 
 
-PARAMETRES_SECTION = {"titre", "aide", "facultatif", "scindee", "id"}
+PARAMETRES_SECTION = {"titre", "aide", "facultatif", "scindee", "id", "icone"}
 
 
 class SectionFormulaireNode(template.Node):
@@ -140,13 +140,13 @@ class SectionFormulaireNode(template.Node):
         titre = str(valeurs["titre"])
         rendu = render_to_string("composants/section_formulaire.html", {
             "titre": titre, "aide": valeurs.get("aide", ""), "facultatif": bool(valeurs.get("facultatif")), "scindee": bool(valeurs.get("scindee")),
-            "identifiant": valeurs.get("id") or slugify(titre), "corps": self.nodelist.render(context)})
+            "identifiant": valeurs.get("id") or slugify(titre), "icone": valeurs.get("icone") or "", "corps": self.nodelist.render(context)})
         return mark_safe(rendu.strip())
 
 
 @register.tag
 def section_formulaire(parser, token):
-    """`{% section_formulaire titre="…" [aide="…"] [facultatif=True] [scindee=True] [id="…"] %}…champs…{% endsection_formulaire %}` : un groupe nommé de champs
+    """`{% section_formulaire titre="…" [aide="…"] [facultatif=True] [scindee=True] [id="…"] [icone="id-du-catalogue"] %}…champs…{% endsection_formulaire %}` : un groupe nommé de champs
     (titre = tâche ou thème, aide discrète, mention « (facultatif) » en toutes lettres). `scindee` place le titre à côté des champs sur grand écran.
     `id` rend le titre unique quand deux sections portent le même titre. Un appel mal formé est refusé à la compilation du gabarit."""
     morceaux = token.split_contents()[1:]
