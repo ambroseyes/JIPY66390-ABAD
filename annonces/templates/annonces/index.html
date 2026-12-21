@@ -11,13 +11,22 @@
 {% if a.etat == "vide" %}
   {% if a.profil.peut_ecrire %}
   <p class="intro">Vous n'avez pas encore enregistré de mandat. Commençons simplement : vous pourrez compléter les informations progressivement.</p>
-  <div class="actions">
-    <a class="bouton" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>
-    <a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>
-    <a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter des documents</a>
-  </div>
   {% else %}
   <p class="intro">Votre agence n'a encore rien enregistré. Les mandats, dossiers de travaux et documents apparaîtront ici dès qu'un membre de l'équipe les aura créés.</p>
+  {% endif %}
+  {% if a.premiers_pas %}
+  <section class="section" aria-labelledby="titre-premiers-pas">
+    <h2 class="section__titre" id="titre-premiers-pas">{{ a.premiers_pas.titre }}</h2>
+    <p class="intro">{{ a.premiers_pas.introduction }}</p>
+    <ol class="liste-simple carte premiers-pas">
+      {% for etape in a.premiers_pas.etapes %}
+      <li class="ligne">
+        <div class="ligne__texte"><strong>{% if etape.icone %}{% xxl_icon etape.icone size=20 %} {% endif %}{{ etape.titre }}</strong><span class="ligne__detail">{{ etape.detail }}</span></div>
+        {% if etape.faite %}<span class="badge badge--succes">Fait</span>{% else %}<a class="bouton{% if not forloop.first %} bouton--secondaire{% endif %}" href="{% url etape.url_name %}">{{ etape.action }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
   {% endif %}
   <p><a class="lien-seul" href="{% url 'aide' %}">Besoin d'aide pour démarrer ?</a></p>
 
