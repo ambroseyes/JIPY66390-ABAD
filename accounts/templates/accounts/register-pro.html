@@ -1,12 +1,13 @@
 {% extends 'base_acces.html' %}
-{% load composants %}
+{% load composants static %}
 
 {% block titre %}Créer un compte professionnel{% endblock %}
 
 {% block content %}
 <p class="etape">Étape 2 sur 2</p>
 <h1>Créez votre compte professionnel</h1>
-<p class="intro">Les champs marqués « obligatoire » sont nécessaires pour créer votre compte.</p>
+{% include "accounts/_type_choisi.html" with type_libelle="professionnel" %}
+<p class="intro">Moins de cinq minutes. Les champs marqués « obligatoire » sont nécessaires pour créer votre compte ; le reste pourra être complété plus tard depuis « Mon compte ».</p>
 
 {% include "messages_app.html" %}
 {% include "composants/resume_erreurs.html" %}
@@ -35,3 +36,5 @@
   {% include "composants/actions_formulaire.html" with bouton="Créer mon compte" acces=True retour_url=choix_url retour_libelle="Changer de type de compte" %}
 </form>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/mot-de-passe-force.js' %}" defer></script>{% endblock %}

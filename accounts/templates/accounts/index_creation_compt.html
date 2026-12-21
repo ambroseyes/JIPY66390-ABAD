@@ -1,5 +1,5 @@
 {% extends 'base_acces.html' %}
-{% load static %}
+{% load static xxl_icons %}
 
 {% block titre %}Choisir un type de compte{% endblock %}
 
@@ -10,26 +10,58 @@
 <h1>Choisissez votre type de compte</h1>
 <p class="intro">Êtes-vous un particulier, un établissement ou une entreprise ? Sélectionnez le type de compte pour continuer l'inscription.</p>
 
+<p class="aide-champ">Tous les types de compte donnent accès au même logiciel. Le type choisi détermine les informations demandées à l'inscription et les premières étapes proposées dans votre espace. Vous pourrez le faire évoluer plus tard depuis « Mon compte ».</p>
+
 <div class="types-compte">
   <section class="carte types-compte__type" aria-labelledby="type-particulier">
+    <span class="types-compte__icone">{% xxl_icon "maison" size=40 %}</span>
     <h2 id="type-particulier">Particulier</h2>
-    <p>Créez un compte particulier et gérez vos biens.</p>
+    <p>Vous gérez votre propre patrimoine : un logement ou quelques biens, sans société ni numéro d'immatriculation.</p>
+    <p class="types-compte__titre-liste">Principaux usages</p>
+    <ul class="types-compte__liste">
+      <li>Suivre vos biens, vos locataires et vos baux</li>
+      <li>Garder vos documents au même endroit</li>
+      <li>Ne pas manquer une échéance de conformité</li>
+    </ul>
+    <p class="types-compte__titre-liste">À l'inscription</p>
+    <p>Nom, prénom, adresse e-mail et coordonnées.</p>
     <button type="button" class="bouton bouton--secondaire" id="modal-particulier" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte particulier">Détails</button>
     <a class="bouton" href="{% url 'accounts_register_particulier' %}">Créer un compte particulier</a>
   </section>
   <section class="carte types-compte__type" aria-labelledby="type-pro">
+    <span class="types-compte__icone">{% xxl_icon "agence" size=40 %}</span>
     <h2 id="type-pro">Professionnel</h2>
-    <p>Créez un compte professionnel. Centralisez et optimisez la gestion des biens de vos clients.</p>
+    <p>Vous gérez des biens pour le compte de clients, au sein d'un établissement (agence, cabinet) identifié par un numéro SIREN.</p>
+    <p class="types-compte__titre-liste">Principaux usages</p>
+    <ul class="types-compte__liste">
+      <li>Suivre vos mandats de gestion</li>
+      <li>Tenir les baux, les locataires et les relances de loyers</li>
+      <li>Ouvrir un espace aux propriétaires de vos clients</li>
+      <li>Suivre les travaux et les échéances de conformité</li>
+    </ul>
+    <p class="types-compte__titre-liste">À l'inscription</p>
+    <p>Numéro SIREN, nom de l'établissement et de son représentant, coordonnées.</p>
     <button type="button" class="bouton bouton--secondaire" id="modal-pro" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte professionnel">Détails</button>
     <a class="bouton" href="{% url 'accounts_register_pro' %}">Créer un compte professionnel</a>
   </section>
   <section class="carte types-compte__type" aria-labelledby="type-entrep">
+    <span class="types-compte__icone">{% xxl_icon "immeuble" size=40 %}</span>
     <h2 id="type-entrep">Entreprise</h2>
-    <p>Créez un compte entreprise. Administrez les biens de vos clients, vos vendeurs et toutes vos parties prenantes.</p>
+    <p>Vous administrez les biens de vos clients avec une équipe, au nom d'une société identifiée par un numéro SIRET.</p>
+    <p class="types-compte__titre-liste">Principaux usages</p>
+    <ul class="types-compte__liste">
+      <li>Inviter votre équipe et répartir les droits</li>
+      <li>Piloter mandats, baux et travaux</li>
+      <li>Suivre la finance : prêts, comptabilité, trésorerie</li>
+      <li>Analyser la qualité de vos données</li>
+    </ul>
+    <p class="types-compte__titre-liste">À l'inscription</p>
+    <p>Numéro SIRET, nom de l'entreprise et de son représentant, coordonnées.</p>
     <button type="button" class="bouton bouton--secondaire" id="modal-entrep" aria-haspopup="dialog" aria-controls="modal-footer" aria-label="Détails du compte entreprise">Détails</button>
     <a class="bouton" href="{% url 'accounts_register_entrep' %}">Créer un compte entreprise</a>
   </section>
 </div>
+<p class="acces__alternative">Vous avez déjà un compte ? <a class="lien-seul" href="{% url 'accounts_login' %}">Se connecter</a></p>
 {% endblock %}
 
 {% block dialogues %}

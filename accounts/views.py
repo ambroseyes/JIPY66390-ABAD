@@ -47,6 +47,12 @@ def accounts_register_index(request):
 
 logger = logging.getLogger(__name__)
 
+# Après l'inscription on arrive sur la page de connexion (pas sur un formulaire d'inscription vide) : l'étape suivante est de se connecter.
+MESSAGE_COMPTE_CREE = "Votre compte {type} est créé. Connectez-vous avec votre adresse e-mail et votre mot de passe."
+MESSAGE_IDENTIFIANTS_INCORRECTS = (
+    "Adresse e-mail ou mot de passe incorrect. Vérifiez votre saisie, ou utilisez « Mot de passe oublié ? » pour en choisir un nouveau."
+)
+
 
 def _creer_compte(request, form_user, form, acceptation):
     """Crée l'utilisateur, son profil ET la preuve d'acceptation des CGU dans UNE transaction (jamais d'utilisateur sans profil ni sans preuve),
@@ -99,7 +105,7 @@ def accounts_login(request):
                 login_throttle.record_failure(request, cd['email'])
                 # Ni l'identifiant saisi ni le mot de passe ne sont conservés : acteur inconnu, adresse seulement.
                 record(Action.CONNEXION, request=request, resultat=Resultat.ECHEC)
-                messages.error(request, "Données incorrectes")
+                messages.error(request, MESSAGE_IDENTIFIANTS_INCORRECTS)
                 redirect('accounts_login')
     else:
         form = LoginForm()
@@ -142,9 +148,9 @@ class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, Templa
                 messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
             messages.success(
                 request, 
-                "Votre compte <b>PARTICULIER</b>  a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
+                MESSAGE_COMPTE_CREE.format(type="particulier")
             )
-            return redirect('accounts_register_particulier')
+            return redirect('accounts_login')
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -187,10 +193,9 @@ class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateRes
                 messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
             messages.success(
                 request, 
-                "Votre compte <b>ENTREPRISE</b> a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
+                MESSAGE_COMPTE_CREE.format(type="entreprise")
             )
-
-            return redirect('accounts_register_entrep')
+            return redirect('accounts_login')
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
@@ -232,9 +237,9 @@ class AccountsRegisterPro(InscriptionPubliqueRequise, CguRequise, TemplateRespon
                 messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
             messages.success(
                 request, 
-                "Votre compte <b>PRO</b> a été crée avec succès<br> <b>Merci de vous connecter</b>"
+                MESSAGE_COMPTE_CREE.format(type="professionnel")
             )
-            return redirect('accounts_register_pro')
+            return redirect('accounts_login')
 
         self.context['form'] = form
         return render(request, self.template_name, self.context)
