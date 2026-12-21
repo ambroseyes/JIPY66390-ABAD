@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     'md_locative.apps.MdLocativeConfig',
     'md_conformite.apps.MdConformiteConfig',
     'abonnements.apps.AbonnementsConfig',
+    'identites.apps.IdentitesConfig',
 ]
 
 
