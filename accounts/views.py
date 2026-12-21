@@ -34,7 +34,8 @@ from audit.models import Action, Resultat
 from audit.services import record
 from core.acceptations import AcceptationRefusee, enregistrer_acceptation
 from core.agence_active import CLE_SESSION_AGENCE
-from core.models import AcceptationJuridique, DocumentJuridique, Membre
+from core.models import AcceptationJuridique, DocumentJuridique, Membre, TypeCompte
+from identites.type_compte import appliquer as poser_type_compte
 from profils.sections import sections_du_compte
 
 
@@ -48,7 +49,7 @@ def accounts_register_index(request):
 logger = logging.getLogger(__name__)
 
 
-def _creer_compte(request, form_user, form, acceptation):
+def _creer_compte(request, form_user, form, acceptation, type_compte=''):
     """Crée l'utilisateur, son profil ET la preuve d'acceptation des CGU dans UNE transaction (jamais d'utilisateur sans profil ni sans preuve),
     puis envoie l'e-mail. `AcceptationRefusee` annule tout : ni compte ni preuve.
 
@@ -64,6 +65,7 @@ def _creer_compte(request, form_user, form, acceptation):
         profil.user = new_user
         profil.save()
         enregistrer_acceptation(new_user, contexte=AcceptationJuridique.SIGNUP, **acceptation)
+        poser_type_compte(new_user, type_compte)
     try:
         send_email_login(request, new_user)
     except (OSError, smtplib.SMTPException, BadHeaderError):
@@ -108,6 +110,7 @@ def accounts_login(request):
 
 
 class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
+    type_compte = TypeCompte.PERSONNEL.value
     form = UserParticularForm
     form_user = UserForm
     context = request_context
@@ -130,7 +133,7 @@ class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, Templa
             return self.conflit(request, form)
         if formulaires_valides and acceptation:
             try:
-                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation)
+                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation, self.type_compte)
             except AcceptationRefusee:
                 return self.conflit(request, form)
             except (IntegrityError, DataError):
@@ -152,6 +155,7 @@ class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, Templa
 
 
 class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
+    type_compte = TypeCompte.ENTREPRISE.value
     form = UserEntrepriseForm
     form_user = UserForm
     context = request_context
@@ -175,7 +179,7 @@ class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateRes
             return self.conflit(request, form)
         if formulaires_valides and acceptation:
             try:
-                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation)
+                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation, self.type_compte)
             except AcceptationRefusee:
                 return self.conflit(request, form)
             except (IntegrityError, DataError):
@@ -197,6 +201,7 @@ class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateRes
 
 
 class AccountsRegisterPro(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
+    type_compte = TypeCompte.PROFESSIONNEL.value
     form = UserEtablissementForm
     form_user = UserForm
     context = request_context
@@ -220,7 +225,7 @@ class AccountsRegisterPro(InscriptionPubliqueRequise, CguRequise, TemplateRespon
             return self.conflit(request, form)
         if formulaires_valides and acceptation:
             try:
-                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation)
+                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation, self.type_compte)
             except AcceptationRefusee:
                 return self.conflit(request, form)
             except (IntegrityError, DataError):

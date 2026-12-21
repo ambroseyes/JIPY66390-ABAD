@@ -8,6 +8,7 @@
 <form action="{% url 'identites_inscription' %}" method="post" novalidate class="formulaire">
   {% csrf_token %}
   <p>{% if profil.prenom or profil.nom %}<strong>{{ profil.prenom }} {{ profil.nom }}</strong><br>{% endif %}{% if profil.email %}{{ profil.email }}{% endif %}</p>
+  {% if type_compte %}<p>Type de compte : <strong>{{ type_compte }}</strong></p>{% endif %}
   {% include "accounts/_acceptation_cgu.html" %}
   {% url 'accounts_login' as login_url %}
   {% include "composants/actions_formulaire.html" with bouton="Créer mon compte" acces=True retour_url=login_url retour_libelle="Annuler" %}
