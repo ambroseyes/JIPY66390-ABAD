@@ -32,8 +32,8 @@ class CsrfProtectionTests(TestCase):
             client.raise_request_exception = False
             for route in routes:
                 response = client.get("/" + route)
-                if response.status_code != 200:
-                    continue
+                if response.status_code != 200 or "text/html" not in response["Content-Type"]:
+                    continue  # un export (CSV, Excel) n'a pas de formulaire : on ne décode que les pages HTML
                 for form in re.findall(r"<form\b[^>]*>.*?</form>", response.content.decode(), flags=re.S):
                     opening = re.match(r"<form\b[^>]*>", form).group(0)
                     if re.search(r'method=["\']?post', opening, flags=re.I):
