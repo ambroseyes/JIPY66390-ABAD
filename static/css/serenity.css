@@ -215,7 +215,7 @@ html { scroll-padding-top: 5rem; }
 .barre-laterale__fermer { display: none; }
 .agence { display: flex; align-items: center; gap: var(--espace-3); margin: 0; padding: var(--espace-3); background: var(--couleur-surface-douce); border-radius: var(--rayon-champ); color: var(--couleur-texte); font-size: 0.875rem; font-weight: 600; min-width: 0; }
 .agence__pastille { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 0.5rem; background: var(--couleur-surface); color: var(--couleur-primaire); font-weight: 700; }
-.agence__nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agence__nom { min-width: 0; overflow-wrap: anywhere; }                            /* le nom de l'agence passe à la ligne : jamais coupé (mesuré : 179 px sur 296) */
 .barre-laterale nav { display: flex; flex-direction: column; gap: var(--espace-1); }
 .barre-laterale__titre { margin: var(--espace-3) var(--espace-3) var(--espace-1); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--couleur-discret); }
 .barre-laterale__titre:first-child { margin-top: 0; }
@@ -385,6 +385,10 @@ details[open] > summary.lien-seul::before { content: "\25BE"; }
   background: var(--couleur-surface); border: 1px solid var(--couleur-bordure-champ); border-radius: var(--rayon-champ);
   transition: border-color var(--duree-courte) ease, box-shadow var(--duree-courte) ease;
 }
+.champ-groupe > :is(input, select, textarea):not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=submit], [type=button], .champ) {
+  width: 100%; min-height: 2.875rem; padding: var(--espace-2) var(--espace-3); font: inherit; color: var(--couleur-texte);   /* un champ sans classe reste tapable (mesuré : 19 à 21 px de haut) */
+  background: var(--couleur-surface); border: 1px solid var(--couleur-bordure-champ); border-radius: var(--rayon-champ);
+}
 .champ:hover { border-color: var(--couleur-texte-secondaire); }
 .champ:focus-visible { border-color: var(--couleur-primaire); }
 textarea.champ { min-height: 6rem; resize: vertical; }
@@ -458,6 +462,7 @@ fieldset[disabled] .case { cursor: default; }
 .chiffre { font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
 .carte--danger { border-left: 6px solid var(--couleur-danger); }
 .modale { max-width: min(28rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--couleur-bordure); border-left: 6px solid var(--couleur-danger); border-radius: 8px; background: var(--couleur-surface); color: var(--couleur-texte); }
+.modale, .dialogue { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }   /* longue : elle défile, le fond reste immobile */
 .modale::backdrop { background: var(--couleur-texte); opacity: 0.45; }
 .modale__question { margin: 0 0 1rem; font-weight: 600; }
 /* Bouton désactivé : bouton `disabled` ou lien `aria-disabled="true"` ; pas d'opacité, le texte garde son contraste (grisé par les jetons) */
@@ -474,10 +479,14 @@ fieldset[disabled] .case { cursor: default; }
 .encaissements__barre { inline-size: 100%; min-inline-size: 6rem; block-size: 0.75rem; accent-color: var(--couleur-primaire); }
 .indicateurs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--espace-3); }
 .indicateur { margin: 0; }
+/* Liste de liens en ligne (filtres par état) : les liens atteignent la cible tactile minimale et passent à la ligne */
+.liste-inline { list-style: none; margin: 0 0 var(--espace-3); padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--espace-4); }
+.liste-inline li { display: flex; align-items: center; min-height: var(--cible-min); }
+.liste-inline a { display: inline-flex; align-items: center; min-height: var(--cible-min); }
 .indicateur a {
   display: flex; flex-direction: column; gap: var(--espace-1); height: 100%; min-height: var(--cible-min); padding: var(--espace-3) var(--espace-4);
   background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-left-width: 6px; border-radius: var(--rayon);
-  box-shadow: var(--ombre); color: var(--couleur-texte); text-decoration: none;
+  box-shadow: var(--ombre); color: var(--couleur-texte); text-decoration: none; overflow: hidden;   /* rien ne dépasse de la carte (mesuré : 8 px de défilement à 640 px) */
 }
 .indicateur a:hover { border-color: var(--couleur-primaire); }
 .indicateur--ok a { border-left-color: var(--couleur-succes); }
@@ -577,9 +586,10 @@ th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
   .js[data-menu-ouvert] .voile { display: block; position: fixed; inset: 0; z-index: 30; background: var(--couleur-texte); opacity: 0.45; }
   .barre-haute { flex-wrap: wrap; padding: var(--espace-2) var(--espace-3); gap: var(--espace-2); }
   .barre-haute__fil { flex: 1 1 0; }
-  .barre-haute .fil ol { flex-wrap: nowrap; overflow: hidden; }
-  .barre-haute .fil li { flex: none; }
-  .barre-haute .fil li:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barre-haute .fil ol { flex-wrap: wrap; }                                        /* le fil passe à la ligne : mesuré, la dernière miette était coupée à 21 px à 320 px */
+  .barre-haute .fil li { flex: 0 1 auto; min-width: 0; }                          /* chaque miette peut passer à la ligne : mesuré, « Échéances du prêt… » élargissait la page de 6 px à 320 px */
+  .barre-haute .fil li:last-child { overflow-wrap: anywhere; }
+  .barre-haute .fil li > a { overflow-wrap: anywhere; }
   .recherche-globale { order: 5; flex: 1 1 100%; }                                 /* sans `min-width: 0` le bouton sortirait de l'écran à 320 px */
   .recherche-globale .bouton span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .recherche-globale .bouton { width: var(--cible-min); padding: 0; }
@@ -589,6 +599,8 @@ th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
   .nav-locale li { flex: none; }
 }
 @media (max-width: 40rem) {
+  .dialogue { width: 100%; max-width: 100%; height: 100%; max-height: 100dvh; border-radius: 0; border-inline-width: 0; }   /* plein écran */
+  .modale { width: 100%; max-width: 100%; max-height: 100dvh; margin-block-end: 0; border-radius: var(--rayon) var(--rayon) 0 0; }   /* feuille ancrée en bas : boutons sous le pouce */
   h1 { font-size: 1.75rem; }
   .resume { grid-template-columns: minmax(0, 1fr); }
   .resume dd { margin-bottom: var(--espace-2); }

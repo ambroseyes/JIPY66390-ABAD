@@ -6,8 +6,8 @@
 <h1>États des lieux du bail {{ bail.designation }}</h1>
 <p>Chaque pièce est constatée par une personne : rien n'est rempli automatiquement.</p>
 {% if etats %}<ul>{% for e in etats %}<li><a class="lien-seul" href="{% url 'detail_etat_lieux' e.pk %}">{{ e }} — {{ e.date_constat|date:"d/m/Y" }} ({{ e.get_etat_display }})</a></li>{% endfor %}</ul>{% else %}<p>Aucun état des lieux pour ce bail.</p>{% endif %}
-{% if comparaison %}<table class="tableau"><caption>Comparaison entrée / sortie (écarts à examiner, sans conclusion automatique)</caption><thead><tr><th scope="col">Pièce</th><th scope="col">Entrée</th><th scope="col">Sortie</th><th scope="col">Résultat</th><th scope="col">Réserves ouvertes</th></tr></thead><tbody>
+{% if comparaison %}<div class="tableau-defilant" role="region" tabindex="0" aria-label="Comparaison entrée / sortie (écarts à examiner, sans conclusion automatique)"><table class="tableau"><caption>Comparaison entrée / sortie (écarts à examiner, sans conclusion automatique)</caption><thead><tr><th scope="col">Pièce</th><th scope="col">Entrée</th><th scope="col">Sortie</th><th scope="col">Résultat</th><th scope="col">Réserves ouvertes</th></tr></thead><tbody>
 {% for l in comparaison %}<tr><td>{{ l.piece }}</td><td>{{ l.constat_entree }}</td><td>{{ l.constat_sortie }}</td><td>{{ l.statut }}</td><td>{{ l.reserves_ouvertes }}</td></tr>{% endfor %}
-</tbody></table>{% endif %}
+</tbody></table></div>{% endif %}
 {% url 'detail_bail' bail.pk as retour %}{% include "composants/formulaire.html" with form=form bouton="Ouvrir l'état des lieux" retour_url=retour legende="Nouvel état des lieux" %}
 {% endblock %}

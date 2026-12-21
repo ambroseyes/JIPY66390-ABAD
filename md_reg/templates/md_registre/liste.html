@@ -9,7 +9,7 @@
 
 {% if objets or etat_liste.terme %}{% recherche_liste "Rechercher par numéro ou propriétaire" %}{% endif %}
 {% if objets %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="{{ type.pluriel }}">
   <table class="tableau">
     <caption class="visuellement-cache">{{ type.pluriel }}</caption>
     <thead><tr>

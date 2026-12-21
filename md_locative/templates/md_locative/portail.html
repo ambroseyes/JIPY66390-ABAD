@@ -14,9 +14,9 @@
     {% if acces.role == "proprietaire" %}<dt>Locataire</dt><dd>{{ lot.locataire_nom|default:"—" }}</dd><dt>Encaissé sur la période</dt><dd>{{ lot.encaisse }} €</dd><dt>Attendu sur la période</dt><dd>{{ lot.attendu }} €</dd>
     {% else %}<dt>Reste à payer sur la période</dt><dd>{{ lot.reste_a_payer }} €</dd>{% endif %}
   </dl>
-  {% if lot.echeances %}<table class="tableau"><caption>Échéances</caption><thead><tr><th scope="col">Date</th><th scope="col">Montant</th><th scope="col">Réglé</th><th scope="col">État</th></tr></thead><tbody>
+  {% if lot.echeances %}<div class="tableau-defilant" role="region" tabindex="0" aria-label="Échéances"><table class="tableau"><caption>Échéances</caption><thead><tr><th scope="col">Date</th><th scope="col">Montant</th><th scope="col">Réglé</th><th scope="col">État</th></tr></thead><tbody>
   {% for ligne in lot.echeances %}<tr><td>{{ ligne.echeance.date_echeance|date:"d/m/Y" }}</td><td>{{ ligne.echeance.montant }} €</td><td>{{ ligne.echeance.montant_regle }} €</td><td>{% badge_etat ligne.statut %}</td></tr>{% endfor %}
-  </tbody></table>{% else %}<p>Aucune échéance sur la période ouverte.</p>{% endif %}
+  </tbody></table></div>{% else %}<p>Aucune échéance sur la période ouverte.</p>{% endif %}
 </section>
 {% empty %}<p>Aucun lot n'est ouvert pour le moment.</p>{% endfor %}
 <h2>Documents</h2>
