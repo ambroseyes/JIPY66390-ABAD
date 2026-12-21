@@ -1,4 +1,6 @@
-const fs=require('fs'),write=fs.writeFileSync,out='../../static/xxl-icons/'
+const fs=require('fs'),out='../../static/xxl-icons/'
+// Une écriture qui échoue arrête la génération avec le fichier en cause, au lieu de laisser un catalogue ou un sprite à moitié écrit sans le dire.
+const write=(chemin,contenu)=>{try{fs.writeFileSync(chemin,contenu)}catch(e){console.error('build.cjs : écriture impossible de '+chemin+' ('+(e.code||e.message)+')');process.exit(1)}}
 const P='P',J='J',T='T',M='M',G='G',W='W',B='B'
 const color={P:'#004961',J:'#00BE92',T:'#007C70',M:'#AEF3DF',G:'#FFB949',W:'#FFFFFF',B:'#062536'}
 const p=(c,d)=>'<path fill="@'+c+'" fill-rule="evenodd" d="'+d+'"/>',r=(c,x,y,w,h,b=1)=>'<rect fill="@'+c+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+b+'"/>',o=(c,x,y,n)=>'<circle fill="@'+c+'" cx="'+x+'" cy="'+y+'" r="'+n+'"/>',l=(c,d,w=1.8)=>'<path fill="none" stroke="@'+c+'" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+w+'" d="'+d+'"/>'
