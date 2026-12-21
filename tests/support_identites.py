@@ -90,5 +90,6 @@ class FaussairePrestataire:
     def preparer(self, url_autorisation: str, **surcharges):
         """Simule l'utilisateur qui s'authentifie : lit nonce/state dans l'URL d'autorisation et prépare l'id_token signé qu'on renverra."""
         requete = {k: v[0] for k, v in parse_qs(urlsplit(url_autorisation).query).items()}
-        self.id_token_suivant = self.signer(self.claims(requete["nonce"], **surcharges))
+        nonce = surcharges.pop("nonce", requete["nonce"])
+        self.id_token_suivant = self.signer(self.claims(nonce, **surcharges))
         return requete
