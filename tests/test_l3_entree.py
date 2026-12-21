@@ -24,8 +24,9 @@ class BaseEntree(BaseGraphe):
         self.donnees = {"designation": "Bail Entrée", "nature": "habitation", "locataire": self.locataire_a.pk, "colocataires": [], "proprietaire": None,
                         "adresse_du_bien": "12 rue des Lilas", "date_debut": "2026-01-01", "date_fin": "2026-12-31", "loyer_mensuel": "900.00",
                         "charges_mensuelles": "50.00", "depot_garantie": "900.00"}
-        self.addCleanup(entree.debrancher, entree.ETAT_DES_LIEUX)
-        self.addCleanup(entree.debrancher, entree.ACCES_EXTERNE)
+        sauvegarde = dict(entree._branchements)
+        entree._branchements.clear()                      # chaque test choisit ses branchements
+        self.addCleanup(lambda: (entree._branchements.clear(), entree._branchements.update(sauvegarde)))
 
     def ouvrir(self, cle="entree-1", user=None):
         return entree.ouvrir(user or self.moi, cle=cle, locataire_pk=self.locataire_a.pk, donnees=self.donnees)

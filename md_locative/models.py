@@ -546,3 +546,58 @@ class EtapeEntree(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["entree", "etape"], name="etape_entree_unique")]
+
+
+class AccesExterne(RattacheAUneAgence):
+    """Accès d'une personne EXTÉRIEURE à l'agence (INV-16) : un locataire ou un propriétaire, jamais un membre de l'agence ni un prestataire (`md_extranet`).
+
+    Un lien à jeton unique (seul son hachage est conservé), révocable et expirant. Ce que le lien montre est borné par les `DroitAcces` (lot et période) et les
+    `DroitPiece` (documents un par un) ; le rôle fixe la nature des données. Chaque requête relit l'accès : une révocation agit à l'instant.
+    """
+    LOCATAIRE, PROPRIETAIRE = "locataire", "proprietaire"
+    ROLES = [(LOCATAIRE, "Locataire"), (PROPRIETAIRE, "Propriétaire")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="acces_externes_crees", editable=False, verbose_name="Créé par")
+    role = models.CharField("Rôle externe", max_length=12, choices=ROLES)
+    locataire = models.ForeignKey(FICHE_LOCATAIRE_locat, on_delete=models.PROTECT, null=True, blank=True, related_name="acces_externes")
+    proprietaire = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.PROTECT, null=True, blank=True, related_name="acces_externes")
+    email = models.EmailField("Adresse de la personne invitée")
+    jeton_hash = models.CharField(max_length=64, unique=True)
+    cle = models.CharField("Clé d'idempotence", max_length=100, blank=True, default="")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    expire_le = models.DateTimeField("Expire le")
+    revoque_le = models.DateTimeField("Révoqué le", null=True, blank=True)
+    derniere_utilisation_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(role="locataire", locataire__isnull=False, proprietaire__isnull=True)
+                           | models.Q(role="proprietaire", proprietaire__isnull=False, locataire__isnull=True)),
+                name="acces_externe_une_seule_partie_selon_le_role"),
+            models.UniqueConstraint(fields=["organisation", "cle"], condition=~models.Q(cle=""), name="acces_externe_cle_unique_par_agence"),
+        ]
+
+    def __str__(self):
+        return f"Accès {self.role} ({self.email})"
+
+
+class DroitAcces(models.Model):
+    """Un lot (ici : un bail) ouvert à un accès externe, éventuellement limité à une période (bornes comprises, vides : sans limite)."""
+    acces = models.ForeignKey(AccesExterne, on_delete=models.CASCADE, related_name="droits")
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="droits_acces")
+    periode_debut = models.DateField(null=True, blank=True)
+    periode_fin = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["acces", "bail"], name="droit_acces_unique_par_bail")]
+
+
+class DroitPiece(models.Model):
+    """Un document de la GED ouvert nommément à un accès externe : sans ligne ici, aucun document n'est téléchargeable."""
+    acces = models.ForeignKey(AccesExterne, on_delete=models.CASCADE, related_name="pieces")
+    document = models.ForeignKey("md_GED.FICHE_DOCUMENT", on_delete=models.CASCADE, related_name="droits_externes")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["acces", "document"], name="droit_piece_unique")]
