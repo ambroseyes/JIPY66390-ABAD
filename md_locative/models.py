@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from core.immuable import ImmuabiliteError, ModeleImmuable
 from md_extranet.models import FICHE_EXTRANET
 from core.models import RattacheAUneAgence
+from md_GED.storage import chemin_document, stockage_prive
 
 
         
@@ -331,6 +332,69 @@ class RelanceLoyer(RattacheAUneAgence):
 
     def __str__(self):
         return f"Relance {self.niveau} du loyer n°{self.echeance.numero}"
+
+
+#====================================================================================================================================
+#====================== L1 PILOTE (INV-05) : LECTURE D'UN BAIL DÉPOSÉ, VALEURS PROPOSÉES À VALIDER =================================
+#====================================================================================================================================
+class DepotBail(RattacheAUneAgence):
+    """Un PDF ou un scan de bail déposé dans le stockage privé, relié à un bail existant. Il ne modifie RIEN tant qu'une personne n'a pas confirmé un champ."""
+    DEPOSE, ANALYSE, MOTEUR_ABSENT, ECHEC = "depose", "analyse", "moteur_absent", "echec"
+    STATUTS = [(DEPOSE, "Déposé"), (ANALYSE, "Lu : valeurs à relire"), (MOTEUR_ABSENT, "Lecture automatique indisponible : saisie à faire"),
+               (ECHEC, "Lecture impossible")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="depots_bail", editable=False, verbose_name="Déposé par")
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="depots", verbose_name="Bail concerné")
+    fichier = models.FileField("Fichier du bail", upload_to=chemin_document, storage=stockage_prive)
+    nom_original = models.CharField("Nom d'origine", max_length=200)
+    format = models.CharField("Format", max_length=10)
+    taille = models.PositiveIntegerField("Taille (octets)")
+    empreinte = models.CharField("Empreinte SHA-256", max_length=64)
+    statut = models.CharField("État", max_length=20, choices=STATUTS, default=DEPOSE)
+    moteur = models.CharField("Moteur de lecture", max_length=40, blank=True, default="")
+    message = models.CharField("Message", max_length=300, blank=True, default="")
+    nombre_pages = models.PositiveSmallIntegerField("Pages lues", default=0)
+    cree_le = models.DateTimeField("Déposé le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cree_le", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["bail", "empreinte"], name="depot_bail_unique_par_bail_et_empreinte")]
+
+    def __str__(self):
+        return f"Dépôt « {self.nom_original} » du bail {self.bail_id}"
+
+
+class ChampBailExtrait(models.Model):
+    """Une valeur contractuelle PROPOSÉE (page et extrait source) ; elle ne devient définitive qu'après confirmation explicite, qui seule écrit le bail."""
+    PROPOSE, CONFIRME, REJETE = "propose", "confirme", "rejete"
+    STATUTS = [(PROPOSE, "À confirmer"), (CONFIRME, "Confirmé"), (REJETE, "Rejeté")]
+    SURE, INCERTAIN, ABSENT = "sure", "incertain", "absent"
+    CONFIANCES = [(SURE, "Lecture nette"), (INCERTAIN, "Incertain : à vérifier"), (ABSENT, "Non trouvé : à saisir")]
+
+    depot = models.ForeignKey(DepotBail, on_delete=models.CASCADE, related_name="champs")
+    champ = models.CharField("Champ du bail", max_length=30)
+    valeur_proposee = models.CharField("Valeur proposée", max_length=60, blank=True, default="")
+    page = models.PositiveSmallIntegerField("Page source", null=True, blank=True)
+    extrait = models.CharField("Extrait source", max_length=300, blank=True, default="")
+    confiance = models.CharField("Confiance", max_length=10, choices=CONFIANCES, default=ABSENT)
+    statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=PROPOSE)
+    valeur_confirmee = models.CharField("Valeur confirmée", max_length=60, blank=True, default="")
+    valeur_precedente = models.CharField("Valeur du bail avant confirmation", max_length=60, blank=True, default="")
+    confirme_par = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="+", editable=False)
+    confirme_le = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["depot", "champ"], name="champ_bail_extrait_unique_par_depot"),
+            models.CheckConstraint(
+                condition=models.Q(statut="propose") | models.Q(statut="rejete") | (models.Q(statut="confirme") & ~models.Q(valeur_confirmee="")
+                                                                                       & models.Q(confirme_par__isnull=False, confirme_le__isnull=False)),
+                name="champ_bail_extrait_confirme_est_valide"),
+        ]
+
+    def __str__(self):
+        return f"{self.champ} : {self.valeur_proposee or '—'} ({self.get_statut_display()})"
 
 
 #====================================================================================================================================

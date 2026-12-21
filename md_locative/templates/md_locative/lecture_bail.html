@@ -1,0 +1,31 @@
+{% extends "base_app.html" %}
+{% block titre %}Lecture du bail déposé{% endblock %}
+{% block content %}
+<h1>Lecture de « {{ depot.nom_original }} » — bail {{ depot.bail.designation }}</h1>
+<p><strong>{{ depot.get_statut_display }}</strong>{% if depot.moteur %} · moteur : {{ depot.moteur }}{% endif %} · {{ depot.nombre_pages }} page{{ depot.nombre_pages|pluralize }} lue{{ depot.nombre_pages|pluralize }} · <a href="{% url 'telecharger_depot_bail' depot.pk %}">Télécharger l'original</a></p>
+{% if depot.message %}<div class="message message--warning" role="note">{{ depot.message }}</div>{% endif %}
+<p>Aucune valeur n'est définitive : la colonne « Valeur actuelle du bail » ne change qu'après votre confirmation.</p>
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Valeurs proposées">
+  <table class="tableau">
+    <caption class="visuellement-cache">Valeurs proposées par la lecture</caption>
+    <thead><tr><th scope="col">Champ</th><th scope="col">Valeur actuelle du bail</th><th scope="col">Valeur proposée</th><th scope="col">Source</th><th scope="col">État</th><th scope="col">Action</th></tr></thead>
+    <tbody>{% for c, libelle, actuelle in champs %}
+      <tr>
+        <th scope="row">{{ libelle }}</th>
+        <td>{{ actuelle|default_if_none:"—" }}</td>
+        <td>{{ c.valeur_proposee|default:"—" }}</td>
+        <td>{% if c.page %}page {{ c.page }} : « {{ c.extrait }} »{% else %}—{% endif %}</td>
+        <td>{% if c.statut == "confirme" %}Confirmé le {{ c.confirme_le|date:"d/m/Y" }} (valeur {{ c.valeur_confirmee }}, avant : {{ c.valeur_precedente|default:"—" }}){% elif c.statut == "rejete" %}Rejeté{% else %}{{ c.get_confiance_display }}{% endif %}</td>
+        <td>{% if peut_ecrire and c.statut != "confirme" %}
+          <form method="post" action="{% url 'confirmer_champ_bail' c.pk %}" class="en-ligne">{% csrf_token %}
+            <label class="visuellement-cache" for="v{{ c.pk }}">Valeur à confirmer pour {{ libelle }}</label>
+            <input class="champ" id="v{{ c.pk }}" name="valeur" value="{{ c.valeur_proposee }}" inputmode="decimal">
+            <button class="bouton" type="submit">Confirmer</button>
+            <button class="bouton bouton--secondaire" type="submit" name="action" value="rejeter">Écarter</button>
+          </form>{% else %}—{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<p><a class="lien-seul" href="{% url 'detail_bail' depot.bail_id %}">Retour au bail</a></p>
+{% endblock %}
