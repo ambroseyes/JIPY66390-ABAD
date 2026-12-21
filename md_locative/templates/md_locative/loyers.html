@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Loyers du bail {{ bail.designation }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}Loyers de {{ bail.designation }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -10,7 +10,7 @@
 </div>
 {% if peut_ecrire %}<form method="post" action="{% url 'completer_echeancier' bail.pk %}" class="actions">
   {% csrf_token %}
-  <button class="bouton bouton--secondaire" type="submit">Ajouter les mois manquants</button>
+  <button class="bouton bouton--secondaire" type="submit">{% xxl_icon "ajouter" size=20 %}<span>Ajouter les mois manquants</span></button>
 </form>{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Échéancier de loyers du bail {{ bail.designation }}">
@@ -26,15 +26,15 @@
         <td>{{ e.reste_a_payer }} €</td>
         <td>{% badge_etat ligne.statut %}</td>
         <td><div class="tableau__actions">
-          {% if peut_ecrire and ligne.statut != 'Réglé' %}<a class="lien-seul" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">Enregistrer un règlement</a>{% endif %}
-          {% if ligne.statut == 'Réglé' %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Quittance (PDF) de l'échéance n°{{ e.numero }}">Quittance (PDF)</a>{% endif %}
-          {% if e.montant_regle %}{% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_reglement' e.pk %}" aria-label="Annuler le règlement de l'échéance n°{{ e.numero }}">Annuler le règlement</a>{% endif %}{% endif %}
+          {% if peut_ecrire and ligne.statut != 'Réglé' %}<a class="lien-seul action-ligne" href="{% url 'enregistrer_reglement' e.pk %}" aria-label="Enregistrer un règlement pour l'échéance n°{{ e.numero }}">{% xxl_icon "paiement" size=18 %}<span>Enregistrer un règlement</span></a>{% endif %}
+          {% if ligne.statut == 'Réglé' %}<a class="lien-seul action-ligne" href="{% url 'telecharger_quittance' e.pk %}" aria-label="Quittance (PDF) de l'échéance n°{{ e.numero }}">{% xxl_icon "telecharger" size=18 %}<span>Quittance (PDF)</span></a>{% endif %}
+          {% if e.montant_regle %}{% if peut_supprimer %}<a class="lien-seul action-ligne action-ligne--danger" href="{% url 'supprimer_reglement' e.pk %}" aria-label="Annuler le règlement de l'échéance n°{{ e.numero }}">{% xxl_icon "supprimer" size=18 %}<span>Annuler le règlement</span></a>{% endif %}{% endif %}
         </div></td>
       </tr>{% endwith %}{% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-{% include "composants/etat_vide.html" with titre="Aucune échéance de loyer pour ce bail." conseil="Elles sont créées avec le bail à partir de sa date de début ; « Ajouter les mois manquants » les génère si la date de début a été renseignée après coup." %}
+{% include "composants/etat_vide.html" with icone="loyer" titre="Aucune échéance de loyer pour ce bail." conseil="Elles sont créées avec le bail à partir de sa date de début ; « Ajouter les mois manquants » les génère si la date de début a été renseignée après coup." %}
 {% endif %}
 {% endblock %}

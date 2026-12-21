@@ -1,10 +1,10 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Locataires{% endblock %}
 {% block fil %}{% fil_ariane %}Locataires{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Locataires</h1>
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">Ajouter un locataire</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_locataire' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un locataire</span></a></div>{% endif %}
 {% if locataires %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des locataires">
   <table class="tableau">
@@ -18,8 +18,8 @@
         <td>{{ l.adress|default:"—" }}</td>
         <td>{% if l.nb_baux %}{{ l.nb_baux }} {{ l.nb_baux|pluralize:"bail,baux" }}{% else %}—{% endif %}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'modifier_locataire' l.pk %}" aria-label="Modifier le locataire {{ l.name }}">Modifier</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_locataire' l.pk %}" aria-label="Supprimer le locataire {{ l.name }}">Supprimer</a>{% endif %}
+          <a class="lien-seul action-ligne" href="{% url 'modifier_locataire' l.pk %}" aria-label="Modifier le locataire {{ l.name }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
+          {% if peut_supprimer %}<a class="lien-seul action-ligne action-ligne--danger" href="{% url 'supprimer_locataire' l.pk %}" aria-label="Supprimer le locataire {{ l.name }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -27,6 +27,6 @@
 </div>
 {% include "pagination.html" with page=locataires %}
 {% else %}
-{% url 'add_locataire' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun locataire enregistré pour le moment." conseil="Ajoutez le premier : seul son nom est obligatoire." action_url=etat_vide_url action_libelle="Ajouter mon premier locataire" %}
+{% url 'add_locataire' as etat_vide_url %}{% include "composants/etat_vide.html" with icone="locataire" action_icone="ajouter" titre="Aucun locataire enregistré pour le moment." conseil="Ajoutez le premier : seul son nom est obligatoire." action_url=etat_vide_url action_libelle="Ajouter mon premier locataire" %}
 {% endif %}
 {% endblock %}
