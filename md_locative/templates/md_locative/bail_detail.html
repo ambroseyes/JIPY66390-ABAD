@@ -25,6 +25,7 @@
 </dl>
 <div class="actions">
   <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' bail.pk %}">{% xxl_icon "loyer" size=20 %}<span>Voir les loyers</span></a>
+  {% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'depot_bail' bail.pk %}">{% xxl_icon "importer" size=20 %}<span>Déposer le bail (PDF ou scan)</span></a>{% endif %}
   {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le bail</span></a>{% endif %}
   <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">{% xxl_icon "retour" size=20 %}<span>Retour aux baux</span></a>
 </div>

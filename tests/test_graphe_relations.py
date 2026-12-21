@@ -166,15 +166,16 @@ class IsolationTests(BaseGraphe):
 
 
 class VisibiliteTests(BaseGraphe):
-    def test_a_property_is_visible_only_when_a_record_of_the_agency_cites_it(self):
-        inconnu = make(FICHE_BIEN_LOCATIVE_locat, self.moi)
-        self.assertFalse(bien_visible(self.moi, self.bien))
-        self.document(bien=self.bien)
+    def test_a_property_is_visible_to_its_own_agency_and_to_others_only_when_a_record_of_theirs_cites_it(self):
+        # L1 pilote : un bien appartient à une agence (référentiel B) ; le sien est visible sans fiche qui le cite, celui d'une autre ne l'est jamais sans citation.
+        etranger_bien = make(FICHE_BIEN_LOCATIVE_locat, self.etranger)
         self.assertTrue(bien_visible(self.moi, self.bien))
         self.assertTrue(bien_visible(self.collegue, self.bien))
         self.assertFalse(bien_visible(self.etranger, self.bien))
-        self.assertFalse(bien_visible(self.moi, inconnu))
+        self.assertFalse(bien_visible(self.moi, etranger_bien))
         self.assertEqual(list(biens_visibles(self.moi)), [self.bien])
+        self.document(owner=self.etranger, bien=self.bien)
+        self.assertTrue(bien_visible(self.etranger, self.bien), "cité par une fiche de son agence : relation historique conservée")
 
     def test_every_kind_of_record_makes_a_property_visible(self):
         for creer in (self.dossier, self.sinistre, self.pret):

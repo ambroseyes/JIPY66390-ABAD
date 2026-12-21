@@ -54,11 +54,11 @@ class AccesTests(Base):
 
 class FicheBienTests(Base):
     def test_an_unknown_unused_or_foreign_property_is_a_404_not_a_leak(self):
-        inutilise = make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="Villa secrète")
+        inutilise = make(FICHE_BIEN_LOCATIVE_locat, self.etranger, designation="Villa secrète")   # bien d'une autre agence, cité par personne
         self.dossier(owner=self.etranger)
         self.assertEqual(self.voir("graphe_bien", self.moi, IDENTIFIANT_INEXISTANT).status_code, 404)
-        self.assertEqual(self.voir("graphe_bien", self.moi, inutilise.pk).status_code, 404)
-        self.assertEqual(self.voir("graphe_bien", self.moi, self.bien.pk).status_code, 404, "cité seulement par une autre agence")
+        self.assertEqual(self.voir("graphe_bien", self.moi, inutilise.pk).status_code, 404, "bien d'une autre agence, jamais cité par la mienne")
+        self.assertEqual(self.voir("graphe_bien", self.moi, self.bien.pk).status_code, 200, "mon bien : visible même sans fiche qui le cite (L1)")
         self.assertEqual(self.voir("graphe_bien", self.etranger, self.bien.pk).status_code, 200)
 
     def test_the_page_separates_confirmed_from_suggested_and_says_why(self):

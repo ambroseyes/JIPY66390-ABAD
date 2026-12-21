@@ -7,6 +7,37 @@
 <p>Fiche contextuelle calculée sur les fiches de votre agence. Un lien est <strong>confirmé</strong> quand il est enregistré tel quel dans vos données ; il est <strong>suggéré</strong> quand il va au-delà de ce qui est enregistré. Aucune suggestion n'est enregistrée ni présentée comme un fait.</p>
 <p>Coût des ordres de service rattachés à ce bien : <strong>{{ cout|floatformat:2 }} €</strong>.</p>
 
+{% if situation %}
+<h2>Situation à 360°</h2>
+{% if situation.prochaine_action %}
+<div class="message message--info" role="note"><strong>Prochaine action : <a href="{{ situation.prochaine_action.url }}">{{ situation.prochaine_action.libelle }}</a></strong><br>{{ situation.prochaine_action.raison }}</div>
+{% else %}<p>Prochaine action : aucune en attente pour ce bien.</p>{% endif %}
+<dl class="liste-definitions">
+  <div><dt>Loyers dus (baux reliés par l'adresse)</dt><dd>{{ situation.du }} €</dd></div>
+  <div><dt>Réglé</dt><dd>{{ situation.regle }} €</dd></div>
+  <div><dt>Reste à payer</dt><dd>{{ situation.reste }} €</dd></div>
+  <div><dt>Dont arriéré (échu)</dt><dd>{{ situation.arriere }} €</dd></div>
+</dl>
+{% for sb in situation.baux %}
+<h3>Bail « {{ sb.bail.designation }} » — {{ sb.statut }}{% if sb.relation_suggeree %} <small>(relation suggérée par l'adresse)</small>{% endif %}</h3>
+{% if sb.echeances %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Échéances non soldées du bail {{ sb.bail.designation }}">
+  <table class="tableau">
+    <caption class="visuellement-cache">Échéances non soldées</caption>
+    <thead><tr><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col">Reste à payer</th><th scope="col">Origine du montant</th></tr></thead>
+    <tbody>{% for l in sb.echeances %}<tr><th scope="row">n°{{ l.echeance.numero }} — {{ l.echeance.date_echeance|date:"d/m/Y" }}</th><td>{{ l.statut }}</td><td>{{ l.reste }} €</td><td><a class="lien-seul" href="{{ l.url_explication }}">Pourquoi ce solde ?</a></td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% else %}<p>Aucune échéance non soldée.</p>{% endif %}
+{% empty %}<p>Aucun bail relié à ce bien par son adresse.</p>
+{% endfor %}
+<h3>Pièces et échéances de conformité</h3>
+{% if situation.conformite %}
+<ul>{% for c in situation.conformite %}<li><a href="{% url 'detail_echeance_conformite' c.echeance.pk %}">{{ c.echeance.intitule }}</a> — {{ c.statut }} ({{ c.echeance.date_echeance|date:"d/m/Y" }}), {{ c.nombre_pieces }} pièce{{ c.nombre_pieces|pluralize }}</li>{% endfor %}</ul>
+<p>Pièces : {% for p in situation.pieces %}<a href="{% url 'telecharger_docGD' p.document_id %}">{{ p.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+{% else %}<p>Aucune pièce de conformité n'est rattachée à ce bien. Une échéance de conformité sans pièce n'a pas de lien avec un bien : elle n'est pas affichée ici.</p>{% endif %}
+{% endif %}
+
 <h2>Relations confirmées</h2>
 {% if confirmees %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Relations confirmées">

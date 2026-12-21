@@ -31,9 +31,9 @@ GROUPES = (
     Groupe("accueil", "Tableau de bord", "index_annones", icone="tableau"),
     Groupe("location", "Location", "index_reg", (
         Entree("mandats", "Mandats", "index_reg", "signature"), Entree("baux", "Baux", "liste_baux", "bail"),
-        Entree("locataires", "Locataires", "liste_locataires", "locataire"), Entree("biens", "Biens", "liste_biens", "maison"), Entree("types_bail", "Types de bail", "liste_types_bail", "reglages"), Entree("lieux", "Lieux", "liste_lieux", "carte"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET", "extranet")), icone="cles"),
+        Entree("locataires", "Locataires", "liste_locataires", "locataire"), Entree("biens", "Biens", "liste_biens", "maison"), Entree("types_bail", "Types de bail", "liste_types_bail", "reglages"), Entree("lieux", "Lieux", "liste_lieux", "carte"), Entree("tresorerie_location", "Trésorerie prévisionnelle", "tresorerie_previsionnelle", "loyer"), Entree("relances", "Relances de loyers", "liste_relances", "impayes"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET", "extranet")), icone="cles"),
     Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX", "travaux"), Entree("types_travaux", "Types de travaux", "liste_types_travaux", "types-travaux")), icone="travaux"),
-    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets", "banque"), Entree("comptabilite", "Comptabilité", "index_md_comptable", "comptabilite")), icone="banque"),
+    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets", "banque"), Entree("comptabilite", "Comptabilité", "index_md_comptable", "comptabilite"), Entree("tresorerie", "Trésorerie prévisionnelle", "tresorerie_previsionnelle", "loyer"), Entree("reglements", "Relevé des règlements", "releve_reglements", "paiement"), Entree("rapprochement", "Rapprochement", "rapprochement_reglements", "rapprochement")), icone="banque"),
     Groupe("conformite_documents", "Conformité et documents", "liste_echeances_conformite", (
         Entree("conformite", "Conformité", "liste_echeances_conformite", "conformite"), Entree("documents", "Documents", "index_GED", "dossier")), icone="conformite"),
     Groupe("analyse", "Analyse", "graphe_recherche", (

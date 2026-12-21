@@ -1,0 +1,43 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Pourquoi ce solde a-t-il changé ?{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}Solde d'une échéance{% endfil_ariane %}{% endblock %}
+{% block content %}
+{% with e=explication.echeance %}
+<h1>Pourquoi ce solde a-t-il changé ?</h1>
+<p>Échéance n°{{ e.numero }} du {{ e.date_echeance|date:"d/m/Y" }} — bail <a href="{% url 'detail_bail' e.bail_id %}">{{ e.bail.designation }}</a>.</p>
+<p class="alerte {% if not explication.coherent %}alerte--attention{% endif %}" role="status"><strong>{{ explication.phrase }}</strong></p>
+<dl class="liste-definitions">
+  <div><dt>Montant dû</dt><dd>{{ explication.montant_du }} €</dd></div>
+  <div><dt>Réglé</dt><dd>{{ explication.regle }} €</dd></div>
+  <div><dt>Reste à payer</dt><dd>{{ explication.reste_a_payer }} €</dd></div>
+  <div><dt>Statut</dt><dd>{{ explication.statut }}</dd></div>
+</dl>
+<h2>Mouvements qui expliquent ce solde</h2>
+{% if explication.anterieur %}<p>Réglé avant l'existence du journal : <strong>{{ explication.anterieur }} €</strong> — aucun mouvement ne le justifie, il n'est pas reconstitué.</p>{% endif %}
+{% if explication.lignes %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Mouvements du journal">
+  <table class="tableau">
+    <caption class="visuellement-cache">Mouvements du journal de cette échéance</caption>
+    <thead><tr><th scope="col">Date de valeur</th><th scope="col">Mouvement</th><th scope="col">Effet</th><th scope="col">Reste à payer après</th><th scope="col">Justificatif</th></tr></thead>
+    <tbody>{% for ligne in explication.lignes %}{% with m=ligne.mouvement %}
+      <tr>
+        <th scope="row">{{ m.date_valeur|date:"d/m/Y" }}</th>
+        <td>{{ ligne.libelle }} de {{ m.montant }} €{% if m.motif %}<br><small>Motif : {{ m.motif }}</small>{% endif %}</td>
+        <td>{{ ligne.delta }} €</td>
+        <td>{{ ligne.reste_apres }} €</td>
+        <td>Mouvement n°{{ m.pk }}{% if m.cle_idempotence %}, référence « {{ m.cle_idempotence }} »{% endif %}<br><small>saisi par {{ m.saisi_par.get_username }} le {{ m.cree_le|date:"d/m/Y H:i" }}{% if m.annule_id %} · annule le mouvement n°{{ m.annule_id }}{% endif %}</small></td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif not explication.anterieur %}
+{% include "composants/etat_vide.html" with icone="valider" titre="Aucun mouvement enregistré." conseil="Dès qu'un règlement est enregistré, il apparaît ici avec son justificatif." %}
+{% endif %}
+<p>
+  {% if explication.regle %}<a class="lien-seul" href="{% url 'telecharger_quittance' e.pk %}">Quittance (PDF)</a> ·{% endif %}
+  <a class="lien-seul" href="{% url 'liste_loyers' e.bail_id %}">Tous les loyers du bail</a> ·
+  <a class="lien-seul" href="{% url 'rapprochement_reglements' %}">Rapprochement</a>
+</p>
+{% endwith %}
+{% endblock %}

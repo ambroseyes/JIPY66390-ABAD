@@ -1,18 +1,23 @@
 """Écrans en lecture seule du journal des règlements : relevé sur une période et rapprochement avec les cumuls (D-FIN-6)."""
 import logging
+from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 from openpyxl.utils.exceptions import IllegalCharacterError
 
 from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
 from core.http import forbidden
+from core.models import Organisation
 from core.periode import lire_periode
 from md_locative.export_releve import csv_du_releve, xlsx_du_releve
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat
 from md_locative.reglements import ReglementRefuseError, rapprocher, releve
+from md_locative.tresorerie import previsionnel
 
 journal = logging.getLogger(__name__)
 TYPE_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -87,3 +92,42 @@ def releve_reglements_xlsx(request):
     """Le même relevé, en classeur Excel : montants en nombres, dates en dates."""
     resultat, refus = _releve_ou_refus(request)
     return refus or _telechargement(request, resultat, xlsx_du_releve, TYPE_XLSX, "xlsx")
+
+
+def _entier(valeur):
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
+@login_required(login_url="accounts_login")
+@require_GET
+def tresorerie_previsionnelle(request):
+    """Trésorerie de loyers en lecture seule : encaissé, attendu, arriéré (+ recouvrement supposé sous hypothèse), filtrable par période, agence et bien."""
+    if not peut(request.user, DONNEES_LIRE):
+        return forbidden(request)
+    debut, fin, erreur = lire_periode(request.GET)
+    hypothese_brute = request.GET.get("hypothese", "").strip() or "0"
+    resultat, hypothese = None, Decimal("0")
+    try:
+        hypothese = Decimal(hypothese_brute.replace(",", "."))
+    except InvalidOperation:
+        erreur = erreur or "L'hypothèse de recouvrement doit être un pourcentage entre 0 et 100."
+    organisation = Organisation.objects.filter(pk=_entier(request.GET.get("agence"))).first() if request.GET.get("agence") else None
+    bien = FICHE_BIEN_LOCATIVE_locat.objects.filter(pk=_entier(request.GET.get("bien"))).first() if request.GET.get("bien") else None
+    if (request.GET.get("agence") and organisation is None) or (request.GET.get("bien") and bien is None):
+        erreur = erreur or "Ce filtre ne correspond à rien dans vos agences."
+    if erreur is None:
+        try:
+            resultat = previsionnel(request.user, debut, fin, timezone.localdate(), bien=bien, organisation=organisation,
+                                    hypothese_recouvrement=hypothese)
+        except ReglementRefuseError as refus:
+            erreur = str(refus)
+    agences = Organisation.objects.filter(membres__user=request.user).order_by("nom")
+    adhesion = getattr(request.user, "membre", None)
+    biens = (FICHE_BIEN_LOCATIVE_locat.objects.filter(organisation=adhesion.organisation).order_by("designation")
+             if adhesion is not None else FICHE_BIEN_LOCATIVE_locat.objects.none())
+    return render(request, "md_locative/tresorerie_previsionnelle.html", {
+        "nav_actif": "tresorerie", "t": resultat, "erreur": erreur, "debut": debut, "fin": fin, "hypothese": hypothese_brute,
+        "agences": agences, "biens": biens, "agence_choisie": request.GET.get("agence", ""), "bien_choisi": request.GET.get("bien", "")})
