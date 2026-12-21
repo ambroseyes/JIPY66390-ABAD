@@ -64,7 +64,8 @@ class HabillageAcces:
 
 
 MESSAGE_ADRESSE_INVALIDE = "Saisissez une adresse e-mail valide, par exemple nom@exemple.fr."
-MESSAGE_ADRESSE_UTILISEE = "Un compte existe déjà avec cette adresse e-mail."
+MESSAGE_ADRESSE_INDISPONIBLE = ("Cette adresse ne peut pas servir à créer un compte. Si elle est la vôtre, vous pouvez vous connecter "
+                                "ou utiliser « Mot de passe oublié » depuis la page de connexion.")
 
 
 class ChampsDeConnexion(forms.Form):
@@ -95,7 +96,7 @@ class ChampsDeConnexion(forms.Form):
             raise forms.ValidationError(MESSAGE_ADRESSE_INVALIDE, code="invalid") from None
         if User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
             self.email_deja_utilise = True
-            raise forms.ValidationError(MESSAGE_ADRESSE_UTILISEE, code="unique")
+            raise forms.ValidationError(MESSAGE_ADRESSE_INDISPONIBLE, code="unique")
         return email
 
     def clean_password2(self):
@@ -116,7 +117,7 @@ class UserForm(forms.ModelForm):
         """L'adresse identifie un compte sans tenir compte de la casse : « Bob@x » n'est pas un autre compte que « bob@x » (audit identité)."""
         email = (self.cleaned_data.get("email") or "").strip()
         if email and User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
-            raise forms.ValidationError(MESSAGE_ADRESSE_UTILISEE, code="unique")
+            raise forms.ValidationError(MESSAGE_ADRESSE_INDISPONIBLE, code="unique")
         return email
 
 class LoginForm(HabillageAcces, forms.Form):

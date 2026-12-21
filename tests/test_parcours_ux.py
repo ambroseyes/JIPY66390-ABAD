@@ -91,7 +91,7 @@ class FormulairesTests(TestCase):
         reponse = self.client.post(reverse("accounts_register_particulier"), autre)
         self.assertEqual(reponse.status_code, 200)
         self.assertEqual(User.objects.count(), 1)
-        self.assertContains(reponse, "Un compte existe déjà avec cette adresse e-mail.")
+        self.assertContains(reponse, "Cette adresse ne peut pas servir à créer un compte.")
         self.assertContains(reponse, "Cette adresse est déjà utilisée")
         self.assertContains(reponse, f'href="{reverse("accounts_login")}">connectez-vous</a>')
         self.assertContains(reponse, f'href="{reverse("password_reset")}">réinitialisez votre mot de passe</a>')
@@ -104,7 +104,7 @@ class FormulairesTests(TestCase):
                 User.objects.create_user(username=donnees["email"], email=donnees["email"], password=MOT_DE_PASSE)
                 reponse = self.client.post(reverse(nom), {**donnees, **donnees_acceptation(self.cgu)})
                 self.assertEqual(reponse.status_code, 200)
-                self.assertContains(reponse, "Un compte existe déjà avec cette adresse e-mail.")
+                self.assertContains(reponse, "Cette adresse ne peut pas servir à créer un compte.")
 
     def test_a_malformed_email_gets_a_clear_message_with_an_example(self):
         reponse = self.client.post(reverse("accounts_register_particulier"), {**PARTICULIER, **donnees_acceptation(self.cgu), "email": "pas-un-email"})
@@ -149,7 +149,7 @@ class ConnexionTests(TestCase):
         for email in ("a@exemple.test", "inconnu@exemple.test"):
             with self.subTest(email=email):
                 reponse = self.client.post(reverse("accounts_login"), {"email": email, "password": "Mauvais-Mot2Passe!"})
-                self.assertContains(reponse, "Adresse e-mail ou mot de passe incorrect.")
+                self.assertContains(reponse, "adresse e-mail ou mot de passe incorrect.")
                 self.assertContains(reponse, "Mot de passe oublié ?")
                 self.assertContains(reponse, f'href="{reverse("password_reset")}"')
 

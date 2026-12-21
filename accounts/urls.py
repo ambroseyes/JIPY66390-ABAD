@@ -3,6 +3,7 @@ from django.urls import path
 
 from accounts import views, views_reacceptation
 from accounts.forms import UserPasswordConfirmForm, UserPasswordResetForm
+from identites.limitation import LIMITE_ENTREE, limiter
 
 urlpatterns = [
     path('', views.accounts_login, name="accounts_login"),
@@ -40,10 +41,10 @@ urlpatterns = [
 
     path(
         'reinitialiser-mot-de-passe/',
-        auth_views.PasswordResetView.as_view(
+        limiter("recuperation", LIMITE_ENTREE)(auth_views.PasswordResetView.as_view(
             template_name="reset_password/password_reset_form.html",
             form_class=UserPasswordResetForm
-        ),
+        )),
         name='password_reset'
     ),
     path('reinitialiser-mot-de-passe/fait/',auth_views.PasswordResetDoneView.as_view(

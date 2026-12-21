@@ -14,7 +14,7 @@ from django.db.models import Q
 
 from core.acceptations import enregistrer_acceptation
 from core.models import AcceptationJuridique, DocumentJuridique
-from core.services import creer_organisation_pour
+from identites import type_compte as types
 from identites.models import IdentiteExterne
 from identites.profil import Profil
 
@@ -37,8 +37,10 @@ def _assurer_profil(user) -> None:
     importlib.import_module("profils.services").assurer_profil(user)
 
 
-def creer_compte(profil: Profil, acceptation: dict):
-    """Utilisateur, identité, preuve d'acceptation des CGU et agence : tout ou rien. `AcceptationRefusee` annule le tout."""
+def creer_compte(profil: Profil, acceptation: dict, type_compte: str = ""):
+    """Utilisateur, identité, preuve d'acceptation des CGU, agence et profil du bon type : tout ou rien. `AcceptationRefusee` annule le tout.
+
+L'agence et l'adhésion de gérant viennent du signal `post_save` de `core` (une seule agence par compte)."""
     with transaction.atomic():
         user = get_user_model()(username=f"fed-{uuid.uuid4().hex[:24]}", email=profil.email if profil.email_verifie else "",
                                 first_name=profil.prenom, last_name=profil.nom)
@@ -47,6 +49,6 @@ def creer_compte(profil: Profil, acceptation: dict):
         IdentiteExterne.objects.create(user=user, fournisseur=profil.fournisseur, sujet=profil.sujet, email=profil.email,
                                        email_verifie=profil.email_verifie)
         enregistrer_acceptation(user, contexte=AcceptationJuridique.SIGNUP, **acceptation)
-        creer_organisation_pour(user)
         _assurer_profil(user)
+        types.appliquer(user, type_compte)
     return user

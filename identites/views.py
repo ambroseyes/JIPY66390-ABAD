@@ -17,6 +17,8 @@ from accounts.utility import login_throttle
 from core.acceptations import AcceptationRefusee
 from core.models import DocumentJuridique
 from identites import comptes, flux, liaison, parcours, reauth, session
+from identites import type_compte as types
+from identites.limitation import LIMITE_ENTREE, LIMITE_RETOUR, limiter
 from identites.erreurs import ErreurFederation
 from identites.fournisseurs import registre
 from identites.journal import consigner
@@ -45,12 +47,15 @@ def request_code(request) -> str:
 
 
 @require_GET
+@limiter("identites-entree", LIMITE_ENTREE)
 def connexion(request, code):
     fournisseur = _fournisseur(code)
+    types.memoriser(request)
     return redirect(flux.demarrer(request, fournisseur, Intention.CONNEXION, _redirect_uri(request)))
 
 
 @csrf_exempt  # le POST inter-sites d'Apple (form_post) ne peut pas porter de jeton CSRF : il ne fait que déposer le code, sans effet sur un compte
+@limiter("identites-retour", LIMITE_RETOUR)
 def retour(request, code):
     fournisseur = _fournisseur(code)
     if request.method == "POST" and fournisseur.response_mode == "form_post":
@@ -104,6 +109,7 @@ def _user(donnees):
 
 # --- inscription ---------------------------------------------------------------------------------------------------
 
+@limiter("identites-inscription", LIMITE_ENTREE)
 def inscription(request):
     attente = parcours.inscription_en_attente(request)
     if attente is None:
@@ -112,7 +118,8 @@ def inscription(request):
     cgu = DocumentJuridique.en_vigueur("cgu")
     if cgu is None or not comptes.inscription_ouverte():
         return reponse_inscription_fermee(request)
-    contexte = {"cgu": cgu, "profil": attente.inscription, "fournisseur": registre.connu(attente.fournisseur)}
+    contexte = {"cgu": cgu, "profil": {k: v for k, v in attente.inscription.items() if k != parcours.CLE_TYPE},
+               "type_compte": types.libelle(types.normaliser(attente.inscription.get(parcours.CLE_TYPE))), "fournisseur": registre.connu(attente.fournisseur)}
     if request.method != "POST":
         return render(request, "identites/inscription.html", contexte)
     acceptation, message = lire_acceptation(request.POST)
@@ -144,6 +151,7 @@ def methodes(request):
 
 @login_required(login_url="accounts_login")
 @require_POST
+@limiter("identites-entree", LIMITE_ENTREE)
 def lier(request, code):
     fournisseur = _fournisseur(code)
     if not reauth.est_recente(request):
@@ -154,6 +162,7 @@ def lier(request, code):
 
 @login_required(login_url="accounts_login")
 @require_POST
+@limiter("identites-entree", LIMITE_ENTREE)
 def verifier(request, code):
     fournisseur = _fournisseur(code)
     if not IdentiteExterne.objects.filter(user=request.user, fournisseur=fournisseur.code).exists():
