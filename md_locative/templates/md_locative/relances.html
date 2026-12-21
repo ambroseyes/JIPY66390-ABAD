@@ -4,6 +4,7 @@
 {% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}Relances{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Relances de loyers</h1>
+<p><a class="lien-seul" href="{% url 'questions_loyers' %}">Poser une question sur les loyers</a></p>
 <p>Les textes sont des <strong>brouillons à relire</strong> : leur contenu n'a pas été validé juridiquement.</p>
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Loyers en retard et relances">
