@@ -2,10 +2,9 @@
 import json
 import re
 from pathlib import Path
-
-from django.contrib.staticfiles import finders
 from unittest import mock
 
+from django.contrib.staticfiles import finders
 from django.template import Context, Template, TemplateSyntaxError
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
