@@ -5,6 +5,7 @@ Aucun fournisseur externe n'est appelé ici : la connexion Google, Microsoft et 
 import secrets
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -31,6 +32,9 @@ class ParcoursInscriptionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.cgu = cgu_publiee()
+
+    def setUp(self):
+        cache.clear()      # le plafond d'envois d'inscription est partagé par le cache
 
     def test_the_chooser_offers_the_three_account_types_before_any_form(self):
         page = self.client.get(reverse("accounts_register_index"))

@@ -8,6 +8,8 @@ import shutil
 import tempfile
 from decimal import Decimal
 
+from django.contrib.messages import get_messages
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.test import override_settings
 from django.urls import reverse
@@ -26,6 +28,7 @@ SECRET = b"contenu-prive-du-bail"
 class BasePortail(BaseGraphe):
     def setUp(self):
         super().setUp()
+        cache.clear()
         racine = tempfile.mkdtemp(prefix="lockimmo-portail-")
         self.addCleanup(shutil.rmtree, racine, True)
         reglage = override_settings(PRIVATE_MEDIA_ROOT=racine)
@@ -230,3 +233,107 @@ class EntreeEtAccesTests(BasePortail):
         resume = entree.ouvrir(self.moi, cle="e2", locataire_pk=sansmail.pk, donnees=donnees)
         self.assertEqual(resume.entree.etapes.get(etape="acces_externe").etat, "attente")
         self.assertEqual(AccesExterne.objects.count(), 0)
+
+
+class RelationVivanteTests(BasePortail):
+    """D-R-01 : l'accès est refiltré sur la relation vivante à chaque lecture, et révoqué à la sortie du bail."""
+
+    def _sortir(self, bail=None):
+        from md_locative import cycle_bail
+        cycle_bail.effectuer(self.moi, (bail or self.bail_a).pk, cycle_bail.SORTIE, date_effet=jour(6, 30), motif="Congé donné")
+
+    def test_a_tenant_removed_from_the_lease_sees_nothing_anymore(self):
+        colocataire = self.locataire(name="Coloc", email="coloc@locataire.test")
+        self.bail_a.colocataires.add(colocataire)
+        jeton = portail.emettre(self.moi, role="locataire", partie_pk=colocataire.pk, bail_pks=[self.bail_a.pk], email="coloc@locataire.test",
+                                pieces=[self.document.pk]).jeton
+        self.assertEqual(len(portail.contenu(portail.resoudre(jeton), jour(6, 1))), 1)
+        self.bail_a.colocataires.remove(colocataire)
+        acces = portail.resoudre(jeton)
+        self.assertEqual(portail.contenu(acces, jour(6, 1)), [])
+        self.assertEqual(list(portail.documents_visibles(acces)), [])
+        self.assertIsNone(portail.document_autorise(jeton, self.document.pk))
+
+    def test_an_owner_replaced_on_the_lease_sees_nothing_anymore(self):
+        jeton = self.emettre("proprietaire").jeton
+        self.bail_a.proprietaire = self.proprietaire(name="Nouveau Proprio", email="n@proprio.test")
+        self.bail_a.save()
+        acces = portail.resoudre(jeton)
+        self.assertEqual(portail.contenu(acces, jour(6, 1)), [])
+        self.assertIsNone(portail.document_autorise(jeton, self.document.pk))
+
+    def test_an_exited_lease_is_not_readable_even_if_the_access_was_not_revoked(self):
+        jeton = self.emettre().jeton
+        self._sortir()
+        AccesExterne.objects.update(revoque_le=None)
+        acces = portail.resoudre(jeton)
+        self.assertEqual(portail.contenu(acces, jour(7, 1)), [])
+        self.assertIsNone(portail.document_autorise(jeton, self.document.pk))
+
+    def test_exit_revokes_the_external_access_in_the_same_transition_and_keeps_the_history(self):
+        from md_locative.models import HistoriqueBail
+        jeton = self.emettre().jeton
+        self._sortir()
+        self.assertIsNotNone(AccesExterne.objects.get().revoque_le)
+        self.assertIsNone(portail.resoudre(jeton))
+        self.assertEqual(HistoriqueBail.objects.filter(bail=self.bail_a).count(), 1)
+
+    def test_archiving_revokes_too_and_revocation_is_idempotent(self):
+        from md_locative import cycle_bail
+        self.emettre()
+        self._sortir()
+        premiere = AccesExterne.objects.get().revoque_le
+        cycle_bail.effectuer(self.moi, self.bail_a.pk, cycle_bail.ARCHIVAGE, date_effet=jour(7, 1))
+        self.assertEqual(AccesExterne.objects.get().revoque_le, premiere)
+
+    def test_exit_keeps_an_access_that_still_covers_another_living_lease(self):
+        autre = self.bail(designation="Bail Autre", locataire=self.loc, proprietaire=self.proprio, date_debut=jour(1, 1, 2026),
+                          date_fin=jour(12, 31, 2026), loyer_mensuel=Decimal("500.00"))
+        jeton = portail.emettre(self.moi, role="locataire", partie_pk=self.loc.pk, bail_pks=[self.bail_a.pk, autre.pk], email="m@l.test").jeton
+        self._sortir()
+        acces = portail.resoudre(jeton)
+        self.assertIsNotNone(acces)
+        self.assertEqual([lot["bail"].pk for lot in portail.contenu(acces, jour(7, 1))], [autre.pk])
+
+    def test_renewing_the_link_caps_the_validity(self):
+        self.emettre()
+        pk = AccesExterne.objects.get().pk
+        with self.assertRaises(portail.AccesRefuse):
+            portail.renouveler_lien(self.moi, pk, validite=datetime.timedelta(days=400))
+        with self.assertRaises(portail.AccesRefuse):
+            portail.renouveler_lien(self.moi, pk, validite=datetime.timedelta(0))
+
+
+class LienRenouveleEtDebitTests(BasePortail):
+    """D-R-05 : lien renouvelé hors `messages`, horodatage d'usage espacé, limitation de débit du portail."""
+
+    def test_the_renewed_link_is_shown_in_the_protected_response_and_never_in_messages(self):
+        self.emettre()
+        pk = AccesExterne.objects.get().pk
+        self.client.force_login(self.moi)
+        reponse = self.client.post(reverse("revoquer_acces", args=[pk]), {"action": "renouveler"})
+        self.assertEqual(reponse.status_code, 200)
+        nouveau = portail.resoudre(reponse.context["lien"].rstrip("/").rsplit("/", 1)[1])
+        self.assertIsNotNone(nouveau)
+        self.assertIn("no-store", reponse["Cache-Control"])
+        self.assertEqual(reponse["Referrer-Policy"], "no-referrer")
+        self.assertNotIn("/portail/", " ".join(str(m) for m in get_messages(reponse.wsgi_request)))
+        suite = self.client.get(reverse("acces_du_bail", args=[self.bail_a.pk]))
+        self.assertNotIn(reponse.context["lien"], suite.content.decode())
+
+    def test_the_last_use_is_written_at_most_once_a_minute(self):
+        jeton = self.emettre().jeton
+        portail.resoudre(jeton)
+        premiere = AccesExterne.objects.get().derniere_utilisation_le
+        portail.resoudre(jeton)
+        self.assertEqual(AccesExterne.objects.get().derniere_utilisation_le, premiere)
+        AccesExterne.objects.update(derniere_utilisation_le=timezone.now() - datetime.timedelta(minutes=2))
+        ancienne = AccesExterne.objects.get().derniere_utilisation_le
+        portail.resoudre(jeton)
+        self.assertGreater(AccesExterne.objects.get().derniere_utilisation_le, ancienne)
+
+    def test_the_public_portal_route_is_rate_limited_per_client(self):
+        from identites.limitation import LIMITE_PORTAIL
+        for _ in range(LIMITE_PORTAIL):
+            self.assertEqual(self.page("inconnu").status_code, 403)
+        self.assertEqual(self.page("inconnu").status_code, 429)

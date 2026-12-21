@@ -17,6 +17,7 @@ logger = logging.getLogger("identites.limitation")
 FENETRE_SECONDES = 5 * 60
 LIMITE_ENTREE = 20      # démarrage d'une connexion par fournisseur, confirmation d'inscription, liaison, vérification
 LIMITE_RETOUR = 30      # retour du fournisseur (un aller-retour Apple compte pour deux : POST puis GET)
+LIMITE_PORTAIL = 60     # portail externe (page + téléchargements) : route publique, jeton de 256 bits, plafond large pour un usage normal
 LIMITE_TRANSFERT = 5    # transfert de propriété (le mot de passe y est rejoué : c'est une cible de force brute)
 
 MESSAGE = "Trop de tentatives. Réessayez dans quelques minutes."

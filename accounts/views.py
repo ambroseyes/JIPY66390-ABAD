@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import BadHeaderError
 from django.db import DataError, IntegrityError, transaction
 from django.shortcuts import redirect, render
+from django.utils.decorators import method_decorator
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateResponseMixin, View
@@ -37,6 +38,7 @@ from audit.services import record
 from core.acceptations import AcceptationRefusee, enregistrer_acceptation
 from core.agence_active import CLE_SESSION_AGENCE
 from core.models import AcceptationJuridique, DocumentJuridique, Membre, TypeCompte
+from identites.limitation import LIMITE_ENTREE, limiter
 from identites.type_compte import appliquer as poser_type_compte
 from profils.sections import sections_du_compte
 
@@ -128,6 +130,11 @@ def accounts_login(request):
     return render(request, 'accounts/login.html', {'form': form})
 
 
+# Un plafond d'envois partagé par les trois inscriptions par e-mail ; l'affichage des pages (GET) ne compte pas.
+limiter_inscription = method_decorator(limiter("inscription-email", LIMITE_ENTREE), name="post")
+
+
+@limiter_inscription
 class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
     type_compte = TypeCompte.PERSONNEL.value
     form = UserParticularForm
@@ -173,6 +180,7 @@ class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, Templa
 
 
 
+@limiter_inscription
 class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
     type_compte = TypeCompte.ENTREPRISE.value
     form = UserEntrepriseForm
@@ -218,6 +226,7 @@ class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateRes
         return render(request, self.template_name, self.context)
 
 
+@limiter_inscription
 class AccountsRegisterPro(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
     type_compte = TypeCompte.PROFESSIONNEL.value
     form = UserEtablissementForm

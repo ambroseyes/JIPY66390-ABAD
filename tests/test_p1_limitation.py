@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from identites import limitation
+from tests.juridique import cgu_publiee
 from tests.support_identites import environnement
 
 
@@ -62,3 +63,34 @@ class LimitationTests(TestCase):
         url = reverse("comptes_transferer")
         reponse = self._saturer(lambda: self.client.post(url, {"membre_id": 0, "mot_de_passe": "x"}), limitation.LIMITE_TRANSFERT)
         self.assertEqual(reponse.status_code, 429)
+
+
+class LimitationInscriptionEmailTests(TestCase):
+    """D-R-03 : les trois vues d'inscription par e-mail partagent un plafond d'envois (les pages affichées ne comptent pas)."""
+    ROUTES = ("accounts_register_particulier", "accounts_register_pro", "accounts_register_entrep")
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.cgu = cgu_publiee()
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_each_signup_route_answers_429_after_the_ceiling_and_page_views_do_not_count(self):
+        for nom in self.ROUTES:
+            cache.clear()
+            url = reverse(nom)
+            for _ in range(limitation.LIMITE_ENTREE + 5):
+                self.assertNotEqual(self.client.get(url).status_code, 429)
+            for _ in range(limitation.LIMITE_ENTREE):
+                self.assertNotEqual(self.client.post(url, {}).status_code, 429)
+            reponse = self.client.post(url, {})
+            self.assertEqual(reponse.status_code, 429, nom)
+            self.assertContains(reponse, "Trop de tentatives", status_code=429)
+
+    def test_the_three_routes_share_one_counter_per_client(self):
+        for _ in range(limitation.LIMITE_ENTREE):
+            self.client.post(reverse("accounts_register_particulier"), {})
+        self.assertEqual(self.client.post(reverse("accounts_register_pro"), {}).status_code, 429)
+        self.assertNotEqual(self.client.post(reverse("accounts_register_pro"), {}, REMOTE_ADDR="203.0.113.9").status_code, 429)
