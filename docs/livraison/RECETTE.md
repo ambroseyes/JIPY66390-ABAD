@@ -1,0 +1,139 @@
+# Recette — inscription, authentification et affichage
+
+Branche `livraison/v2-premium`, HEAD `2c8973a`. Cette procédure se déroule pas à pas dans un navigateur sur le serveur déployé. Elle sépare ce qui a déjà été prouvé de ce qui ne l'a pas été.
+
+Le mandat (`XXL-Lockimmo_Mission_Claude_Code_V2.md`, §9) demande aussi, dans ce fichier, un tableau « route, rôle, résultat, test, limite, décision » pour chaque UI et chaque INV. **Ce tableau n'est pas produit ici** : le détail par identifiant est dans `docs/livraison/avancement/L1-pilote.md` à `L4-pilotage.md`.
+
+## Niveaux de preuve (utilisés dans toute la page)
+
+| Niveau | Sens |
+|---|---|
+| **PROUVÉ par test automatique** | Un test nommé de `tests/` le vérifie, base SQLite de test, horloge figée. |
+| **PROUVÉ sur le serveur réel** | Constaté par l'opérateur sur 192.168.88.148 le 21/12/2026. Aucun journal n'est stocké dans le dépôt. |
+| **SIMULÉ** | Fournisseurs OAuth remplacés par un fournisseur factice : paire de clés générée à l'exécution, jetons JWT signés par cette clé de test, points d'accès « jeton » et « JWKS » interceptés (`tests/support_identites.py`). **Jamais le vrai Google, Microsoft ou Apple.** |
+| **NON PROUVÉ** | Aucune exécution, ou exécution impossible faute d'accès. |
+
+## Ce qui est prouvé et ce qui ne l'est pas
+
+| Sujet | Niveau | Détail |
+|---|---|---|
+| Suite complète | PROUVÉ par test automatique sur `e924999` : **3804 tests OK**. Sur `2c8973a` : **résultat inconnu** (exécution en cours à la rédaction). | `2c8973a` ajoute seulement les boutons fournisseur des pages d'inscription. |
+| Inscription des 3 types → connexion → espace → compte, accueil « premiers pas » | PROUVÉ sur le serveur réel (21/12/2026, tous HTTP 200) **et** par test | `tests/test_inscription_parcours.py`, `tests/test_premiers_pas.py`, `tests/test_parcours_ux.py` |
+| CGU V1.0 | Validée et publiée le 21/12/2026 (commit `6da1af7` pour le texte ; la publication est une opération en base) | Sans CGU publiée l'inscription répond 503. |
+| Connexion, retour, annulation, liaison par fournisseur | SIMULÉ | `tests/test_identites_*.py`, `tests/test_p1_fournisseurs.py`, `tests/test_p1_type_compte.py` |
+| Mêmes parcours avec le vrai Google, Microsoft, Apple | NON PROUVÉ | Aucun identifiant réel (D-P1-01). Compatibilité des URL, formats réels, secret client Apple, relais d'e-mail Apple et consentement non éprouvés. |
+| Rendu visuel dans un navigateur (esthétique, tiroir, modales, impression) | NON PROUVÉ | Mesure de débordement faite sous Playwright sur pages enregistrées (`docs/ux/verification/mesure_responsive.py`), aucune vérification visuelle. |
+| PostgreSQL local | NON PROUVÉ | Les tests tournent sous SQLite. Le job `tests-postgresql` du mandat n'a pas été rejoué dans cette livraison. |
+| Couverture, `scripts/ci.sh` | NON PROUVÉ | Aucune mesure fournie. |
+
+## Préparation
+
+1. Ouvrir le site (192.168.88.148, port de déploiement indiqué dans `docs/ops/`).
+2. Disposer de trois adresses e-mail neuves (une par type) et d'une quatrième déjà utilisée par un compte existant.
+3. Pour le niveau « fournisseurs », n'ouvrir cette partie que si les variables `IDENTITES_*` sont renseignées (section « Mise en service »). Sinon les boutons sont absents et les routes `/identites/<fournisseur>/…` répondent 404 : c'est le comportement attendu, pas un défaut.
+4. Prévoir un navigateur avec outils de développement pour fixer la largeur de la fenêtre.
+
+## Procédure pas à pas
+
+### 1. Inscription des trois types
+
+Page de choix : `/creation-comptes/` (nom de route `accounts_register_index`). Pages par type : `/creer-comptes/particulier`, `/creer-comptes/pro`, `/creer-comptes/entreprise`.
+
+| Étape | Action | Résultat attendu | Niveau de preuve |
+|---|---|---|---|
+| 1.1 | Ouvrir le choix de type | Trois cartes (Particulier, Professionnel, Entreprise) avec intitulé, usages, icône ; aucun texte « Lorem » | Test : `ChoixDuTypeTests` |
+| 1.2 | Choisir **Particulier**, remplir le formulaire, laisser la case CGU décochée, valider | Refus avec un résumé d'erreurs annoncé ; aucun compte créé | Test : `test_incomplete_or_invalid_submissions_create_nothing_and_explain_why` |
+| 1.3 | Cocher la case CGU (version et empreinte vérifiées par le serveur), valider | Compte créé, retour sur la page de connexion avec un message lisible | Test + serveur réel |
+| 1.4 | Se connecter avec ce compte | Arrivée dans l'espace ; l'accueil affiche les « premiers pas » du type (particulier : bien, locataire, document) | Test (`tests/test_premiers_pas.py`) + serveur réel (HTTP 200) |
+| 1.5 | Ouvrir « Mon compte » (`/XXL-IMMO/mon-compte/`) | Page affichée, HTTP 200 | Serveur réel |
+| 1.6 | Répéter 1.2 à 1.5 avec **Professionnel** (premiers pas : mandat, bien, locataire) | Idem | Test + serveur réel |
+| 1.7 | Répéter 1.2 à 1.5 avec **Entreprise** (premiers pas : mandat, bien, équipe si droit de gérer l'équipe) | Idem | Test + serveur réel |
+| 1.8 | Vérifier chaque lien des « premiers pas » | Aucun lien mort (200 ou 302) | Test : `test_every_link_of_the_welcome_steps_resolves_for_that_user` |
+
+### 2. Mauvais identifiants
+
+| Étape | Action | Résultat attendu | Niveau de preuve |
+|---|---|---|---|
+| 2.1 | Se connecter avec une adresse connue et un mot de passe faux | Message clair renvoyant vers « Mot de passe oublié » | Test : `test_wrong_credentials_never_reveal_…` (P-08, P1-3b) |
+| 2.2 | Se connecter avec une adresse inconnue | **Même message**, aucune indication sur l'existence du compte | Même test |
+| 2.3 | Enchaîner les échecs | Blocage temporaire (la limitation de la connexion par mot de passe existait avant) | Audit : action `connexion_bloquee` ; limitation des routes d'identités : `tests/test_p1_limitation.py` (7) |
+
+### 3. E-mail déjà utilisé
+
+| Étape | Action | Résultat attendu | Niveau de preuve |
+|---|---|---|---|
+| 3.1 | S'inscrire avec l'adresse d'un compte existant, y compris avec une autre casse | Message à côté du champ e-mail, texte neutre, liens vers connexion et récupération ; aucun compte créé | Test : `test_a_duplicate_email_is_explained_next_to_the_field_…`, `EmailDejaUtiliseTests` |
+| 3.2 | Constater la limite | Le refus reste visible : un visiteur peut encore déduire qu'une adresse est prise | Limite connue : D-P1-03, D-R-03 |
+
+### 4. Annulation côté fournisseur (OAuth)
+
+À dérouler seulement avec des fournisseurs configurés. Départ : `/identites/<google|microsoft|apple>/connexion?type=particulier` (ou `professionnel`, `entreprise`).
+
+| Étape | Action | Résultat attendu | Niveau de preuve |
+|---|---|---|---|
+| 4.1 | Sur la page du fournisseur, refuser ou annuler | Retour sur la page de connexion avec un message ; aucun compte créé, aucune session | **SIMULÉ** : `test_p1_fournisseurs.AnnulationTests` (`access_denied`, Apple `user_cancelled_authorize` en `form_post`) |
+| 4.2 | Annuler pendant une **liaison** depuis « Méthodes de connexion » | Retour aux méthodes, rien de lié | **SIMULÉ** : `AnnulationLiaisonTests` |
+| 4.3 | Vérifier les événements `echec` du journal d'identité (`EvenementIdentite`) | Raison courte, aucun jeton ni code | **SIMULÉ** (tests du journal) ; **NON PROUVÉ** avec un vrai fournisseur |
+
+### 5. Perte de session et retour `next`
+
+| Étape | Action | Résultat attendu | Niveau de preuve |
+|---|---|---|---|
+| 5.1 | Connecté, copier l'adresse d'une page métier ; se déconnecter (`/logout/`) | — | — |
+| 5.2 | Ouvrir cette adresse déconnecté | Redirection vers la connexion avec `?next=` ; message « Votre session a expiré… » | Test (P-09) |
+| 5.3 | Se connecter | Retour à la page demandée, non à l'accueil ; `next` à usage unique, limité au même site | Test : `test_p1_session_et_recuperation.RetourApresConnexionTests` |
+| 5.4 | Refaire avec un `next` vers un autre site | Ignoré, retour à l'accueil | Même module de tests |
+| 5.5 | Idem après une connexion par fournisseur | Même retour | **SIMULÉ** |
+| 5.6 | Nouvelle version des CGU publiée pendant une session ouverte | Redirection vers `/conditions-generales/nouvelle-version/?suite=…` ; acceptation ou refus | Test : `tests/test_reacceptation_cgu.py` (17). Une publication est vue au plus 60 s plus tard (D-L2-08) |
+
+### 6. Mobile, tablette, desktop
+
+Fixer la largeur de la fenêtre à : 320, 390, 430 (mobile), 768 (tablette), 1024, 1280, 1920 (desktop), puis 640 à la place de 1280 en zoom 200 %. Pages à parcourir : choix de type, les trois formulaires, connexion, accueil, une liste, un tableau, une modale, « Mon compte ».
+
+| Contrôle | Résultat attendu | Niveau de preuve |
+|---|---|---|
+| Aucun défilement horizontal de la page à 320, 390 et 640 | Aucun | Mesure Playwright (154 motifs de pages) ; 430, 768, 1024, 1280, 1920 mesurés avant la dernière retouche du fil d'Ariane |
+| Fil d'Ariane et nom d'agence sans troncature | Texte complet, retour à la ligne | Mesure |
+| Tableaux : conteneur défilant au clavier (`role="region" tabindex="0" aria-label`) | Défilement horizontal contenu | `tests/test_responsive_p2.py` (15) |
+| Modales : hauteur bornée, plein écran à 40 rem et moins | Contenu défilant, bouton de fermeture accessible | Test CSS seulement ; **NON PROUVÉ en navigateur** |
+| Menu tiroir : ouverture, Échap, focus | Fonctionne | Vérifié par lecture du code (P2), **pas mesuré en navigateur** |
+| Cibles tactiles ≥ 44 px | 13 à 17 cibles restent plus petites à ≤ 768 px sur 3 pages `/compte/*` et 2 liens en ligne | Limite connue (P2, défaut 4) |
+| Impression | Fond clair, navigation masquée | `tests/test_impression_l2.py` (4) ; **non vérifié visuellement** |
+| Esthétique générale | À juger par une personne | **NON PROUVÉ** |
+
+## Mise en service : ce qu'il faut fournir
+
+### Fournisseurs d'identité
+
+Variables d'environnement lues par l'application (`docs/identites/DECISIONS.md`, `deploy/local/docker-compose.yml`). Un fournisseur dont une variable obligatoire manque est masqué.
+
+| Fournisseur | Variables | Origine |
+|---|---|---|
+| Google | `IDENTITES_GOOGLE_CLIENT_ID`, `IDENTITES_GOOGLE_CLIENT_SECRET` | Application créée chez Google |
+| Microsoft | `IDENTITES_MICROSOFT_CLIENT_ID`, `IDENTITES_MICROSOFT_CLIENT_SECRET` ; option `IDENTITES_MICROSOFT_TENANT` (défaut `common`) | Application créée chez Microsoft |
+| Apple | `IDENTITES_APPLE_CLIENT_ID` (Services ID), `IDENTITES_APPLE_TEAM_ID`, `IDENTITES_APPLE_KEY_ID`, `IDENTITES_APPLE_PRIVATE_KEY` (PEM, `\n` accepté) | Compte développeur Apple |
+| Général | `IDENTITES_URL_PUBLIQUE` : base de l'URL publique, derrière un proxy | URL publique définitive |
+
+Adresses de retour à déclarer chez chaque fournisseur :
+
+- `<URL publique>/identites/google/retour`
+- `<URL publique>/identites/microsoft/retour`
+- `<URL publique>/identites/apple/retour`
+
+Après renseignement, dérouler la section 4 et une connexion réelle par fournisseur en préproduction, puis le journal d'identité (test de clôture de D-P1-01 : parcours manuel documenté et capture du journal). Les secrets ne se mettent ni dans le dépôt ni dans une capture (`docs/ops/ROTATION_SECRETS.md`).
+
+### Autres éléments
+
+| Élément | Détail | Source |
+|---|---|---|
+| URL publique | Nom de domaine et HTTPS définitifs ; `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `IDENTITES_URL_PUBLIQUE` cohérents | `.env.example`, `src/settings.py` |
+| Premier gérant | Commande `python manage.py creer_gerant --email … --agence "…" --base-url https://…` ; lien d'activation à usage unique, valable 3 jours, transmis par un canal sûr. L'inscription publique est fermée par défaut en production (`DJANGO_PUBLIC_SIGNUP`) | `docs/ops/PREMIER_GERANT.md` |
+| Documents juridiques restants (5) | Seules les CGU sont publiées. Restent à valider puis publier : CGV (`cgv-1.0.fr.md`), mentions légales (`mentions_legales-1.0.fr.md`), politique de confidentialité (`confidentialite-1.0.fr.md`), DPA (`dpa-1.0.fr.md`), politique de cookies (`cookies-1.0.fr.md`), dans `core/documents_juridiques/`. La publication est une action humaine, jamais faite par le code | `docs/DOCUMENTS_JURIDIQUES.md` |
+| Contact d'assistance public | Dépend de la publication des mentions légales | D-L2-05 |
+| Profils sociaux du pied de page | `SOCIAL_*_URL` (5 variables), vides par défaut | `docs/livraison/avancement/L2-ui.md` (UI-06) |
+| Cache partagé (Redis) | Sans lui, la limitation de débit est par processus | D-R-10 |
+| Décisions humaines ouvertes | Unicité de l'e-mail en base (D-P1-07), opt-in marketing (D-L2-01), comptes sans preuve CGU (D-L2-02) | `docs/livraison/DETTES.md` |
+
+## Retour arrière
+
+Le caractère additif de toutes les migrations de la livraison n'a pas été revérifié pour ce document (les fichiers par lot indiquent des migrations vérifiées aller/retour pour L3). Le retour arrière d'un déploiement applicatif consiste à redéployer l'image précédente ; aucune procédure de retour de base n'est écrite dans ce document. Voir `docs/ops/CONTENEUR.md` et `docs/ops/SAUVEGARDE.md`.
