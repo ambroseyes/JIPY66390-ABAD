@@ -3,6 +3,8 @@
 Un compte fédéré n'a pas de mot de passe utilisable et pas de formulaire d'inscription complet : l'identifiant technique est aléatoire,
 l'e-mail n'est porté par le compte que si le fournisseur le certifie. Le reste du profil se complète au fil de l'usage.
 """
+import importlib
+import importlib.util
 import uuid
 
 from django.conf import settings
@@ -28,6 +30,13 @@ def inscription_ouverte() -> bool:
     return bool(settings.PUBLIC_SIGNUP) and DocumentJuridique.en_vigueur("cgu") is not None
 
 
+def _assurer_profil(user) -> None:
+    """Point d'accroche vers le profil progressif : `profils.services.assurer_profil(user)` s'il existe (branche feat/profil-progressif), sinon rien."""
+    if importlib.util.find_spec("profils") is None:
+        return
+    importlib.import_module("profils.services").assurer_profil(user)
+
+
 def creer_compte(profil: Profil, acceptation: dict):
     """Utilisateur, identité, preuve d'acceptation des CGU et agence : tout ou rien. `AcceptationRefusee` annule le tout."""
     with transaction.atomic():
@@ -39,4 +48,5 @@ def creer_compte(profil: Profil, acceptation: dict):
                                        email_verifie=profil.email_verifie)
         enregistrer_acceptation(user, contexte=AcceptationJuridique.SIGNUP, **acceptation)
         creer_organisation_pour(user)
+        _assurer_profil(user)
     return user

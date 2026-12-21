@@ -1,4 +1,5 @@
 {% extends 'base_acces.html' %}
+{% load identites_tags %}
 
 {% block titre %}Se connecter{% endblock %}
 
@@ -14,5 +15,6 @@
   <p><a class="lien-seul" href="{% url 'password_reset' %}">Mot de passe oublié ?</a></p>
   {% include "composants/actions_formulaire.html" with bouton="Se connecter" acces=True %}
 </form>
+{% boutons_federes %}
 {% if public_signup %}<p class="acces__alternative">Pas encore de compte ? <a class="lien-seul" href="{% url 'accounts_register_index' %}">Créer un compte</a></p>{% endif %}
 {% endblock %}

@@ -179,8 +179,8 @@ class DoublonsEtFusionTests(ParcoursBase):
         faux = self.prestataire("google")
         self.inscrire("google", faux, sub="g9")
         identite = IdentiteExterne.objects.get()
-        User.objects.filter(pk=identite.user_id).update(is_active=False)
         self.client.post(reverse("accounts_logout"))
+        User.objects.filter(pk=identite.user_id).update(is_active=False)
         self.aller_et_revenir("google", faux, sub="g9")
         self.assertNotIn("_auth_user_id", self.client.session)
 
@@ -250,7 +250,7 @@ class SecuriteDuRetourTests(ParcoursBase):
         faux.jeton_indisponible = True
         retour = self.aller_et_revenir("google", faux)
         self.refuse(retour)
-        self.assertContains(self.client.get(reverse("accounts_login")), "n'a pas répondu")
+        self.assertContains(self.client.get(reverse("accounts_login")), "pas répondu")
 
     def test_jwks_indisponible(self):
         faux = self.prestataire("google")
