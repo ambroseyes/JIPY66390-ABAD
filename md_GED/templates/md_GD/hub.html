@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Documents{% endblock %}
 {% block fil %}{% fil_ariane %}Documents{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -7,16 +8,16 @@
 <p class="intro">Vos documents sont rangés dans des classeurs. Seul votre compte peut les voir et les télécharger.</p>
 <div class="grille">
   <section class="carte" aria-labelledby="t-docs">
-    <h2 id="t-docs">Documents</h2>
+    <h2 id="t-docs" class="xxl-icon-label">{% xxl_icon "fichier" size=24 %}<span>Documents</span></h2>
     <p class="chiffre">{{ nb_documents }}</p>
     <p class="ligne__detail">{% if nb_documents %}Fichiers enregistrés dans votre espace.{% else %}Aucun document enregistré pour le moment.{% endif %}</p>
-    <div class="actions"><a class="bouton" href="{% url 'list_docGD' %}">Voir les documents</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter un document</a>{% endif %}</div>
+    <div class="actions"><a class="bouton" href="{% url 'list_docGD' %}">{% xxl_icon "voir" size=20 %}<span>Voir les documents</span></a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un document</span></a>{% endif %}</div>
   </section>
   <section class="carte" aria-labelledby="t-classeurs">
-    <h2 id="t-classeurs">Classeurs</h2>
+    <h2 id="t-classeurs" class="xxl-icon-label">{% xxl_icon "dossier" size=24 %}<span>Classeurs</span></h2>
     <p class="chiffre">{{ nb_classeurs }}</p>
     <p class="ligne__detail">Pour classer vos documents par thème (baux, assurances, diagnostics…).</p>
-    <div class="actions"><a class="bouton" href="{% url 'list_classGD' %}">Voir les classeurs</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_classGD' %}">Ajouter un classeur</a>{% endif %}</div>
+    <div class="actions"><a class="bouton" href="{% url 'list_classGD' %}">{% xxl_icon "voir" size=20 %}<span>Voir les classeurs</span></a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_classGD' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un classeur</span></a>{% endif %}</div>
   </section>
 </div>
 {% endblock %}

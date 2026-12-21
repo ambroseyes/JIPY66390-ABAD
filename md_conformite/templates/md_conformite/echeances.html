@@ -1,11 +1,12 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Échéances de conformité{% endblock %}
 {% block fil %}{% fil_ariane %}Échéances de conformité{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Échéances de conformité</h1>
 <p>Ces échéances sont <strong>saisies à la main</strong> par votre équipe. L'outil les suit mais <strong>ne vérifie aucune règle légale</strong> et n'affirme jamais qu'une obligation est remplie : « Fait » veut seulement dire que quelqu'un a marqué cette échéance comme faite.</p>
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_echeance_conformite' %}">Ajouter une échéance</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_echeance_conformite' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter une échéance</span></a></div>{% endif %}
 {% if lignes or etat_liste.terme %}{% recherche_liste "Rechercher une échéance (intitulé ou notes)" %}{% endif %}
 {% if lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des échéances de conformité">
@@ -21,13 +22,13 @@
         <td>{% if e.nb_pieces %}{{ e.nb_pieces }} pièce{{ e.nb_pieces|pluralize }}{% else %}—{% endif %}</td>
         <td>{{ e.notes|truncatechars:80|default:"—" }}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'modifier_echeance_conformite' e.pk %}" aria-label="Modifier l'échéance {{ e.intitule }}">Modifier</a>
+          <a class="lien-seul" href="{% url 'modifier_echeance_conformite' e.pk %}" aria-label="Modifier l'échéance {{ e.intitule }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
           {% if e.statut == "a_faire" %}
-          {% if peut_ecrire %}<form method="post" action="{% url 'marquer_echeance_faite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Marquer comme faite l'échéance {{ e.intitule }}">Marquer comme faite</button></form>{% endif %}
+          {% if peut_ecrire %}<form method="post" action="{% url 'marquer_echeance_faite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Marquer comme faite l'échéance {{ e.intitule }}">{% xxl_icon "valider" size=18 %}<span>Marquer comme faite</span></button></form>{% endif %}
           {% else %}
-          {% if peut_ecrire %}<form method="post" action="{% url 'rouvrir_echeance_conformite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Rouvrir l'échéance {{ e.intitule }}">Rouvrir</button></form>{% endif %}
+          {% if peut_ecrire %}<form method="post" action="{% url 'rouvrir_echeance_conformite' e.pk %}">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Rouvrir l'échéance {{ e.intitule }}">{% xxl_icon "retour" size=18 %}<span>Rouvrir</span></button></form>{% endif %}
           {% endif %}
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_echeance_conformite' e.pk %}" aria-label="Supprimer l'échéance {{ e.intitule }}">Supprimer</a>{% endif %}
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_echeance_conformite' e.pk %}" aria-label="Supprimer l'échéance {{ e.intitule }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -37,6 +38,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'add_echeance_conformite' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune échéance enregistrée pour le moment." conseil="Ajoutez la première : un intitulé et une date suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première échéance" %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="conformite" %}{% url 'add_echeance_conformite' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune échéance enregistrée pour le moment." conseil="Ajoutez la première : un intitulé et une date suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première échéance" %}</div>
 {% endif %}
 {% endblock %}

@@ -1,12 +1,13 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Prêts{% endblock %}
 {% block fil %}{% fil_ariane %}Prêts{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Prêts</h1>
 <div class="actions">
-  {% if peut_ecrire %}<a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt</a>{% endif %}
-  <a class="bouton bouton--secondaire" href="{% url 'index_md_finance' %}">Simuler un prêt</a>
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'ajouter_pret_md_finance' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un prêt</span></a>{% endif %}
+  <a class="bouton bouton--secondaire" href="{% url 'index_md_finance' %}">{% xxl_icon "analyse" size=20 %}<span>Simuler un prêt</span></a>
 </div>
 {% if prets or etat_liste.terme %}{% recherche_liste "Rechercher un prêt" %}{% endif %}
 {% if prets %}
@@ -23,9 +24,9 @@
         <td>{{ p.nb_reglees }} / {{ p.nb_echeances }}{% if p.nb_en_retard %} {% badge_etat p.nb_en_retard|stringformat:"d"|add:" en retard" niveau="danger" %}{% endif %}</td>
         <td>{{ p.prochaine|date:"d/m/Y"|default:"—" }}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'list_echeances' p.pk %}" aria-label="Voir les échéances du prêt {{ p.code }}">Échéances</a>
-          <a class="lien-seul" href="{% url 'update_pret_immo' p.pk %}" aria-label="Modifier le prêt {{ p.code }}">Modifier</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_pret_immo' p.pk %}" aria-label="Supprimer le prêt {{ p.code }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url 'list_echeances' p.pk %}" aria-label="Voir les échéances du prêt {{ p.code }}">{% xxl_icon "agenda" size=18 %}<span>Échéances</span></a>
+          <a class="lien-seul" href="{% url 'update_pret_immo' p.pk %}" aria-label="Modifier le prêt {{ p.code }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_pret_immo' p.pk %}" aria-label="Supprimer le prêt {{ p.code }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -35,6 +36,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'ajouter_pret_md_finance' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun prêt enregistré pour le moment." action_url=etat_vide_url action_libelle="Ajouter mon premier prêt" %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="banque" %}{% url 'ajouter_pret_md_finance' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun prêt enregistré pour le moment." action_url=etat_vide_url action_libelle="Ajouter mon premier prêt" %}</div>
 {% endif %}
 {% endblock %}

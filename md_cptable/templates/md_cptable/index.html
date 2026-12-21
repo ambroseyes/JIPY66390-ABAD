@@ -5,10 +5,10 @@
 {% block content %}
 <h1 class="tb-titre">{% xxl_icon "comptabilite" size=40 %}<span>Comptabilité</span></h1>
 {% navigation_locale "comptabilite" %}
-<h2>États et suivi</h2>
+<h2 class="xxl-icon-label">{% xxl_icon "analyse" size=24 %}<span>États et suivi</span></h2>
 <ul class="liste-simple carte">
-  <li><a class="lien-seul" href="{% url 'grand_livre' %}">Balance du grand livre</a></li>
-  <li><a class="lien-seul" href="{% url 'releve_reglements' %}">Relevé des règlements</a></li>
-  <li><a class="lien-seul" href="{% url 'rapprochement_reglements' %}">Rapprochement des règlements</a></li>
+  <li><a class="lien-seul" href="{% url 'grand_livre' %}">{% xxl_icon "comptabilite" size=20 %}<span>Balance du grand livre</span></a></li>
+  <li><a class="lien-seul" href="{% url 'releve_reglements' %}">{% xxl_icon "paiement" size=20 %}<span>Relevé des règlements</span></a></li>
+  <li><a class="lien-seul" href="{% url 'rapprochement_reglements' %}">{% xxl_icon "rapprochement" size=20 %}<span>Rapprochement des règlements</span></a></li>
 </ul>
 {% endblock %}

@@ -1,11 +1,12 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Journaux comptables{% endblock %}
 {% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" %}Journaux comptables{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Journaux comptables</h1>
 {% navigation_locale "comptabilite" ecran="journaux" %}
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">Ajouter un journal comptable</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_journalCpt_comptable' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un journal comptable</span></a></div>{% endif %}
 {% if journals or etat_liste.terme %}{% recherche_liste "Rechercher un journal comptable" %}{% endif %}
 {% if journals %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : journaux comptables">
@@ -17,8 +18,8 @@
         <td>{{ journal.code }}</td>
         <td>{{ journal.designation }}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'update_journalCpt_comptable' journal.id %}" aria-label="Détail : {{ journal }}">Détail</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_journalCpt_comptable' journal.id %}" aria-label="Supprimer : {{ journal }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url 'update_journalCpt_comptable' journal.id %}" aria-label="Détail : {{ journal }}">{% xxl_icon "voir" size=18 %}<span>Détail</span></a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_journalCpt_comptable' journal.id %}" aria-label="Supprimer : {{ journal }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -28,6 +29,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'add_journalCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun journal comptable pour le moment." conseil="Créez le premier journal pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier journal" %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="dossier" %}{% url 'add_journalCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun journal comptable pour le moment." conseil="Créez le premier journal pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier journal" %}</div>
 {% endif %}
 {% endblock %}

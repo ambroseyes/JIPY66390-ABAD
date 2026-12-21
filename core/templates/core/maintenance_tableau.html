@@ -38,7 +38,7 @@
 {% if taches %}
 <ul>{% for tache in taches %}
   <li>{{ tache.titre }} — {{ tache.statut }} ({{ tache.cree_le|date:"d/m/Y" }})
-    {% if peut_ecrire and tache.statut == "proposee" or peut_ecrire and tache.statut == "escaladee" %}<form method="post" action="{% url 'maintenance_acquitter_tache' tache.pk %}" class="en-ligne">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Clore la tâche : {{ tache.titre }}">Marquer comme traitée</button></form>{% endif %}</li>{% endfor %}
+    {% if peut_ecrire and tache.statut == "proposee" or peut_ecrire and tache.statut == "escaladee" %}<form method="post" action="{% url 'maintenance_acquitter_tache' tache.pk %}" class="en-ligne">{% csrf_token %}<button class="lien-seul" type="submit" aria-label="Clore la tâche : {{ tache.titre }}">{% xxl_icon "valider" size=18 %}<span>Marquer comme traitée</span></button></form>{% endif %}</li>{% endfor %}
 </ul>
 {% else %}<p>Aucune tâche de maintenance.</p>{% endif %}
 <h2>Non évaluable</h2>

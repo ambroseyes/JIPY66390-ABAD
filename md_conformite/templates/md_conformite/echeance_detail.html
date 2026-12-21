@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}{{ echeance.intitule }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Échéances de conformité" url1="liste_echeances_conformite" %}{{ echeance.intitule }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -16,9 +17,9 @@
   {% if suivante %}<a class="lien-seul" href="{% url 'detail_echeance_conformite' suivante.pk %}">Échéance suivante ({{ suivante.date_echeance|date:"d/m/Y" }})</a>{% endif %}
 </p>
 {% endif %}
-<div class="actions"><a class="bouton bouton--secondaire" href="{% url 'modifier_echeance_conformite' echeance.pk %}">Modifier l'échéance</a> <a class="bouton bouton--secondaire" href="{% url 'dossier_preuve_echeance' echeance.pk %}">Dossier de preuve (PDF)</a></div>
+<div class="actions"><a class="bouton bouton--secondaire" href="{% url 'modifier_echeance_conformite' echeance.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier l'échéance</span></a> <a class="bouton bouton--secondaire" href="{% url 'dossier_preuve_echeance' echeance.pk %}">{% xxl_icon "telecharger" size=20 %}<span>Dossier de preuve (PDF)</span></a></div>
 
-<h2>Règle de la matrice</h2>
+<h2 class="xxl-icon-label">{% xxl_icon "conformite" size=24 %}<span>Règle de la matrice</span></h2>
 {% if regle %}
 <div class="carte">
   <p><strong>{{ regle.intitule }}</strong> ({{ regle.code }} v{{ regle.version }}, {{ regle.profil }})</p>
@@ -43,13 +44,13 @@
     {% include "champ_formulaire.html" with field=lien_form.regle %}
     {% include "champ_formulaire.html" with field=lien_form.point_de_depart %}
   </fieldset>
-  <div class="actions"><button class="bouton" type="submit">Calculer avec cette règle</button></div>
+  <div class="actions"><button class="bouton" type="submit">{% xxl_icon "valider" size=20 %}<span>Calculer avec cette règle</span></button></div>
 </form>{% endif %}
 {% else %}
 <div class="carte"><p>Rouvrez l'échéance pour la calculer avec une règle.</p></div>
 {% endif %}
 
-<h2>Pièces jointes</h2>
+<h2 class="xxl-icon-label">{% xxl_icon "fichier" size=24 %}<span>Pièces jointes</span></h2>
 <p>Les pièces sont conservées dans la GED privée de l'agence. L'outil les garde et les met à disposition, mais <strong>ne tire aucune conclusion de conformité</strong> de leur présence ou de leur absence.</p>
 {% if pieces %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Pièces de l'échéance">
@@ -60,15 +61,15 @@
       <tr>
         <th scope="row">{{ piece.name }}</th>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'telecharger_docGD' piece.pk %}" aria-label="Télécharger la pièce {{ piece.name }}">Télécharger</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url 'telecharger_docGD' piece.pk %}" aria-label="Télécharger la pièce {{ piece.name }}">{% xxl_icon "telecharger" size=18 %}<span>Télécharger</span></a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_docGD' piece.pk %}" aria-label="Supprimer la pièce {{ piece.name }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-{% include "composants/etat_vide.html" with titre="Aucune pièce jointe pour le moment." %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="fichier" %}{% include "composants/etat_vide.html" with titre="Aucune pièce jointe pour le moment." %}</div>
 {% endif %}
 
 {% if peut_ecrire %}<h3>Ajouter une pièce</h3>

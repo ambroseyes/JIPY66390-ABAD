@@ -1,8 +1,9 @@
 {% extends "base_app.html" %}
+{% load xxl_icons %}
 {% block titre %}Compte {{ compte.code }}{% endblock %}
 {% block content %}
 <h1>Compte{% if compte %} {{ compte.code }} · {{ compte.designation }}{% endif %}</h1>
-<p><a class="lien-seul" href="{% url 'grand_livre' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">Retour à la balance</a></p>
+<p><a class="lien-seul" href="{% url 'grand_livre' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">{% xxl_icon "retour" size=18 %}<span>Retour à la balance</span></a></p>
 {% include "md_cptable/pages/grand_livre/_periode.html" %}
 {% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
 {% if lignes %}
