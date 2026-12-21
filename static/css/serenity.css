@@ -230,6 +230,28 @@ html { scroll-padding-top: 5rem; }
 .lien-menu[aria-current="page"] { background: var(--couleur-teinte); color: var(--couleur-primaire); font-weight: 600; box-shadow: inset 3px 0 0 var(--xxl-jade); }
 .lien-menu--sous { font-size: 0.875rem; }
 .lien-menu__texte { min-width: 0; }
+/* Interactions de la coque : transitions de couleur et de fond seulement (120 ms), retour au clic, aucun mouvement permanent. L'état actif ne repose pas sur la couleur seule :
+   fond teinté + repère jade de 3 px + graisse + aria-current. */
+.lien-menu { position: relative; }
+.lien-menu .xxl-icon { opacity: .85; transition: opacity var(--duree-courte) ease; }
+.lien-menu:hover .xxl-icon, .lien-menu[aria-current="page"] .xxl-icon { opacity: 1; }
+.lien-menu:active { background: var(--couleur-teinte); }
+.lien-menu--sous .xxl-icon { margin-inline-start: 0; }
+.lien-menu:focus-visible, .barre-haute__action:focus-visible { outline: 2px solid var(--couleur-primaire); outline-offset: -2px; }
+.barre-haute__action {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: var(--cible-min); min-height: var(--cible-min); border-radius: var(--rayon-champ);
+  color: var(--couleur-texte-secondaire); text-decoration: none; transition: background-color var(--duree-courte) ease, color var(--duree-courte) ease;
+}
+.barre-haute__action:hover { background: var(--couleur-surface-douce); color: var(--couleur-texte); text-decoration: none; }
+.barre-haute__action:active { background: var(--couleur-teinte); }
+.barre-haute__menu, .barre-laterale__reduire, .barre-laterale__fermer, .avatar { transition: background-color var(--duree-courte) ease, color var(--duree-courte) ease; }
+.barre-haute__menu:active, .barre-laterale__reduire:active, .barre-laterale__fermer:active, .avatar:active { background: var(--couleur-teinte); }
+
+/* Carte cliquable ou survolable : légère élévation, sans déplacement permanent. À poser avec `.carte` sur un lien ou un bloc dont l'ensemble est actionnable. */
+.carte--interactive { transition: box-shadow var(--duree) ease, border-color var(--duree) ease, transform var(--duree) ease; }
+.carte--interactive:hover { border-color: var(--couleur-bordure-champ); box-shadow: var(--ombre-flottante); transform: translateY(-1px); }
+.carte--interactive:active { transform: none; box-shadow: var(--ombre); }
+.carte--interactive:focus-within, .carte--interactive:focus-visible { outline: 2px solid var(--couleur-primaire); outline-offset: 2px; }
 
 .barre-haute {
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-2) var(--espace-3); min-height: 4rem; padding: var(--espace-2) var(--espace-5);
@@ -265,6 +287,11 @@ html { scroll-padding-top: 5rem; }
   }
   :root[data-barre="compacte"] .lien-menu { justify-content: center; padding: 0; width: var(--cible-min); }
   :root[data-barre="compacte"] .agence { padding: var(--espace-2); background: none; }
+  /* Infobulle au focus clavier (le `title` natif ne s'affiche qu'au survol) : le nom accessible reste le libellé masqué visuellement */
+  :root[data-barre="compacte"] .lien-menu[data-infobulle]:focus-visible::after {
+    content: attr(data-infobulle); position: absolute; inset-inline-start: calc(100% + var(--espace-2)); top: 50%; transform: translateY(-50%); z-index: 30; white-space: nowrap;
+    padding: var(--espace-1) var(--espace-3); border-radius: var(--rayon-champ); background: var(--couleur-texte); color: var(--couleur-surface); font-size: 0.875rem; font-weight: 600; pointer-events: none;
+  }
 }
 
 /* Navigation locale d'un module : les écrans du module, dans le contenu */
@@ -310,6 +337,7 @@ html { scroll-padding-top: 5rem; }
   transition: background-color var(--duree-courte) ease, border-color var(--duree-courte) ease, color var(--duree-courte) ease;
   background: var(--couleur-primaire); color: var(--couleur-sur-primaire); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
 }
+.bouton:active { transform: translateY(1px); }   /* retour au clic, annulé par prefers-reduced-motion (transition) */
 .bouton:hover { background: var(--couleur-primaire-survol); border-color: var(--couleur-primaire-survol); color: var(--couleur-sur-primaire); }
 .bouton--secondaire { background: var(--couleur-surface); color: var(--couleur-texte); border-color: var(--couleur-bordure-champ); }
 .bouton--secondaire:hover { background: var(--couleur-surface-douce); color: var(--couleur-texte); border-color: var(--couleur-texte-secondaire); }
