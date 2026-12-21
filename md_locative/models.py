@@ -306,6 +306,12 @@ class RelanceLoyer(RattacheAUneAgence):
     validee_le = models.DateTimeField("Validée le", null=True, blank=True, editable=False)
     validee_par = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", editable=False,
                                     verbose_name="Validée par")
+    # L1 pilote (INV-15) : le reste à payer sur lequel le texte a été rédigé. Un brouillon dont le solde a changé depuis est PÉRIMÉ : il est
+    # invalidé (jamais corrigé en silence), ne se valide plus et ne part plus. Nul : brouillon antérieur à ce suivi (seul le loyer soldé le périme).
+    reste_a_la_redaction = models.DecimalField("Reste à payer lors de la rédaction (€)", max_digits=10, decimal_places=2, null=True, blank=True,
+                                               editable=False)
+    invalidee_le = models.DateTimeField("Invalidée le", null=True, blank=True, editable=False)
+    motif_invalidation = models.CharField("Motif d'invalidation", max_length=200, blank=True, default="", editable=False)
 
     class Meta:
         ordering = ["echeance_id", "niveau"]

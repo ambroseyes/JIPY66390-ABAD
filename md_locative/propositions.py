@@ -59,7 +59,8 @@ def proposer_relances(aujourd_hui, *, a_blanc=False, plafond=None):
                 try:
                     with transaction.atomic():    # point de sauvegarde : un doublon concurrent n'abîme pas le reste de l'exécution
                         relance = RelanceLoyer.objects.create(user=echeance.user, echeance=echeance, niveau=niveau, objet=objet,
-                                                              corps=corps, proposee_automatiquement=True)
+                                                              corps=corps, proposee_automatiquement=True,
+                                                              reste_a_la_redaction=echeance.reste_a_payer)
                 except IntegrityError:
                     presentes.append((echeance.pk, niveau))
                     continue
