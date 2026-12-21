@@ -1,6 +1,6 @@
 from django.urls import path
 
-from md_locative import views, views_cycle, views_finance, views_ocr, views_solde
+from md_locative import views, views_cycle, views_entree, views_finance, views_ocr, views_solde
 from md_locative import views_referentiels as ref
 
 urlpatterns = [
@@ -34,6 +34,9 @@ urlpatterns = [
     path('baux/<int:pk>/supprimer/', views.SupprimerBail.as_view(), name='supprimer_bail'),
 
     path('baux/<int:pk>/cycle/<slug:operation>/', views_cycle.operation_bail, name='operation_bail'),
+    path('entrees/ajouter', views_entree.ajouter_entree, name='ajouter_entree'),
+    path('entrees/<int:pk>/', views_entree.detail_entree, name='detail_entree'),
+    path('entrees/<int:pk>/reprendre/', views_entree.reprendre_entree, name='reprendre_entree'),
     path('baux/<int:pk>/loyers/', views.liste_loyers, name='liste_loyers'),
     path('baux/<int:pk>/loyers/completer', views.completer_echeancier, name='completer_echeancier'),
     path('loyers/<int:pk>/reglement', views.enregistrer_reglement, name='enregistrer_reglement'),

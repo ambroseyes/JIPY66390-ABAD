@@ -505,3 +505,44 @@ class HistoriqueBail(RattacheAUneAgence, ModeleImmuable):
 
     def __str__(self):
         return f"{self.transition} du {self.date_effet} ({self.bail_id})"
+
+
+class EntreeLocataire(RattacheAUneAgence):
+    """Orchestration de l'entrée d'un locataire (INV-07) : dossier -> bail -> état des lieux -> échéancier -> accès externe.
+
+    Une ligne par entrée, retrouvée par sa clé (`cle`, unique dans l'agence) : rejouer la demande reprend la MÊME entrée. Chaque étape est tenue
+    dans `EtapeEntree` (une ligne par étape) ; une étape terminée n'est jamais refaite. `donnees` garde la saisie du bail pour reprendre après une erreur.
+    """
+    EN_COURS, TERMINEE, ABANDONNEE = "en_cours", "terminee", "abandonnee"
+    ETATS = [(EN_COURS, "En cours"), (TERMINEE, "Terminée"), (ABANDONNEE, "Abandonnée")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="entrees_locataire", editable=False, verbose_name="Ouverte par")
+    cle = models.CharField("Clé d'idempotence", max_length=100)
+    locataire = models.ForeignKey(FICHE_LOCATAIRE_locat, on_delete=models.PROTECT, related_name="entrees", verbose_name="Locataire")
+    bail = models.OneToOneField(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, null=True, blank=True, related_name="entree",
+                                verbose_name="Bail créé")
+    donnees = models.JSONField("Saisie du bail", default=dict)
+    etat = models.CharField("État", max_length=12, choices=ETATS, default=EN_COURS, editable=False)
+    cree_le = models.DateTimeField("Ouverte le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cree_le", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["organisation", "cle"], name="entree_locataire_cle_unique_par_agence")]
+
+    def __str__(self):
+        return f"Entrée de {self.locataire}"
+
+
+class EtapeEntree(models.Model):
+    """Une étape de l'entrée d'un locataire : faite, en échec (à reprendre) ou en attente d'une dépendance non branchée."""
+    FAITE, ECHEC, ATTENTE = "faite", "echec", "attente"
+    ETATS = [(FAITE, "Faite"), (ECHEC, "À reprendre"), (ATTENTE, "En attente")]
+
+    entree = models.ForeignKey(EntreeLocataire, on_delete=models.CASCADE, related_name="etapes")
+    etape = models.CharField("Étape", max_length=30)
+    etat = models.CharField("État", max_length=10, choices=ETATS)
+    detail = models.CharField("Détail", max_length=200, blank=True, default="")
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["entree", "etape"], name="etape_entree_unique")]
