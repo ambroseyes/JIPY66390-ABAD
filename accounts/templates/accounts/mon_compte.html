@@ -1,10 +1,12 @@
 {% extends "base_app.html" %}
 {% load composants %}
-{% load xxl_icons %}
+{% load xxl_icons profils_tags %}
 {% block titre %}Mon compte{% endblock %}
 {% block fil %}{% fil_ariane %}Mon compte{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Mon compte</h1>
+{% progression_profil %}
+{% include "profils/_navigation_compte.html" %}
 <div class="carte">
   <p><strong>Nom</strong><br>{% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}Non renseigné{% endif %}</p>
   <p><strong>Adresse e-mail</strong><br>{{ request.user.email }}</p>

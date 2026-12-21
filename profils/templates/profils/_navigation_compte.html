@@ -1,0 +1,8 @@
+{% load static xxl_icons %}<link rel="stylesheet" href="{% static 'css/design-system/profils.css' %}"><nav class="compte-navigation" aria-label="Paramètres du compte">
+  <ul>
+    {% for s in sections %}<li>
+      {% if s.disponible %}<a href="{{ s.url }}" class="compte-navigation__lien{% if s.active %} compte-navigation__lien--actif{% endif %}"{% if s.active %} aria-current="page"{% endif %}>{% xxl_icon s.icone size=20 %}<span>{{ s.libelle }}</span></a>
+      {% else %}<span class="compte-navigation__lien compte-navigation__lien--inerte" aria-disabled="true">{% xxl_icon s.icone size=20 %}<span>{{ s.libelle }}</span> <span class="badge badge--neutre">Bientôt</span></span>{% endif %}
+    </li>{% endfor %}
+  </ul>
+</nav>

@@ -1,10 +1,11 @@
 {% extends "base_app.html" %}
-{% load xxl_icons tableau_icones %}
+{% load xxl_icons tableau_icones profils_tags %}
 {% block titre %}Accueil{% endblock %}
 
 {% block content %}
 {% with a=accueil %}
 <h1>Bonjour{% if a.prenom %} {{ a.prenom }}{% endif %}</h1>
+{% progression_profil compact=True %}
 {% if a.profil.lecture_seule %}<p class="intro" role="note">Vous avez un accès en lecture seule : vous pouvez tout consulter, mais ni créer ni modifier.</p>{% endif %}
 
 {% if a.etat == "vide" %}

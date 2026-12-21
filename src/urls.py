@@ -17,6 +17,7 @@ urlpatterns = [
 
     path('', include('accounts.urls')),
     path('', include('core.urls')),
+    path('XXL-IMMO/mon-compte/', include('profils.urls')),
     path('XXL-IMMO/', include('annonces.urls')),
     path('XXL-IMMO/md_reg/', include('md_reg.urls')),
     path('XXL-IMMO/md_finance/', include('md_finance.urls')),

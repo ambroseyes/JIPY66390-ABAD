@@ -1,0 +1,13 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}{{ titre }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{{ titre }}</h1>
+<div class="compte-grille">
+  {% include "profils/_navigation_compte.html" %}
+  <div class="compte-grille__contenu">
+    {% include "composants/formulaire.html" with legende=titre bouton="Enregistrer" icones=True %}
+  </div>
+</div>
+{% endblock %}
