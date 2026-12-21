@@ -1,0 +1,45 @@
+{% extends "base_app.html" %}
+{% block titre %}Variation de rentabilité{% endblock %}
+{% block content %}
+<h1>Pourquoi la rentabilité a-t-elle varié ?</h1>
+<p>Lecture seule. Compare le taux d'encaissement des loyers et charges de deux périodes et chiffre, en euros, ce qui explique l'écart. Montants en euros, aucune conversion.</p>
+<form method="get" class="formulaire formulaire--filtres" aria-label="Périodes à comparer">
+  <div class="champ-groupe"><label for="f-avant-debut">Référence : du</label><input class="champ" type="date" id="f-avant-debut" name="avant_debut" value="{{ avant_debut|date:'Y-m-d' }}"></div>
+  <div class="champ-groupe"><label for="f-avant-fin">Référence : au</label><input class="champ" type="date" id="f-avant-fin" name="avant_fin" value="{{ avant_fin|date:'Y-m-d' }}"></div>
+  <div class="champ-groupe"><label for="f-debut">Comparée : du</label><input class="champ" type="date" id="f-debut" name="debut" value="{{ debut|date:'Y-m-d' }}"></div>
+  <div class="champ-groupe"><label for="f-fin">Comparée : au</label><input class="champ" type="date" id="f-fin" name="fin" value="{{ fin|date:'Y-m-d' }}"></div>
+  <div class="actions-formulaire"><button class="bouton" type="submit">Comparer</button></div>
+</form>
+{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>
+{% elif v %}
+<h2>Résultat</h2>
+<dl class="liste-definitions">
+  <div><dt>Taux de la période de référence</dt><dd>{% if v.avant.taux is not None %}{{ v.avant.taux }} %{% else %}non défini{% endif %}</dd></div>
+  <div><dt>Taux de la période comparée</dt><dd>{% if v.apres.taux is not None %}{{ v.apres.taux }} %{% else %}non défini{% endif %}</dd></div>
+  <div><dt>Variation du taux</dt><dd>{% if v.delta_taux is not None %}{{ v.delta_taux }} points{% else %}non calculable{% endif %}</dd></div>
+  <div><dt>Variation de l'encaissé net</dt><dd>{{ v.delta_encaisse }} €</dd></div>
+</dl>
+{% if v.motif_delta_taux %}<p role="note">{{ v.motif_delta_taux }}</p>{% endif %}
+{% if v.avant.nb_echeances == 0 and v.apres.nb_echeances == 0 %}
+{% include "composants/etat_vide.html" with icone="valider" titre="Aucune échéance de loyer sur ces périodes." conseil="Élargissez les périodes : sans échéance, rien n'est expliqué." %}
+{% else %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Pont de l'encaissé">
+  <table class="tableau">
+    <caption class="visuellement-cache">Facteurs de la variation de l'encaissé</caption>
+    <thead><tr><th scope="col">Facteur</th><th scope="col">Référence</th><th scope="col">Comparée</th><th scope="col">Effet sur l'encaissé</th><th scope="col">Nature</th></tr></thead>
+    <tbody>{% for f in v.facteurs %}<tr><th scope="row">{{ f.libelle }}</th><td>{{ f.avant }} €</td><td>{{ f.apres }} €</td><td>{{ f.effet }} €</td><td>{% if f.estimation %}Estimation, hors somme{% else %}Calculé{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% if v.pont_exact %}<p>La somme des facteurs calculés est exactement la variation de l'encaissé ({{ v.delta_encaisse }} €).</p>{% else %}<p class="alerte" role="alert">La somme des facteurs ne retombe pas sur la variation de l'encaissé : ne pas utiliser ce résultat.</p>{% endif %}
+<p>Vacance : {{ v.avant.jours_vacants }} jour(s) vacant(s) en référence, {{ v.apres.jours_vacants }} sur la période comparée.{% if v.avant.logements_dates_incompletes or v.apres.logements_dates_incompletes %} Des logements aux dates de bail incomplètes ne sont pas calculés.{% endif %}</p>
+{% endif %}
+<h2>Formule, périmètre et sources</h2>
+<ul>
+  <li>{{ v.formule_taux }}.</li>
+  <li>{{ v.formule_pont }}.</li>
+  <li>Périmètre : {% if agence %}agence {{ agence.nom }}{% else %}vos fiches{% endif %}, {{ v.nb_baux }} bail(s).</li>
+  <li>Sources : {% for s in v.sources %}{{ s }}{% if not forloop.last %} ; {% endif %}{% endfor %}.</li>
+  <li>Ce n'est pas un rendement sur la valeur du bien : aucune valeur d'acquisition n'est enregistrée.</li>
+</ul>
+{% endif %}
+{% endblock %}
