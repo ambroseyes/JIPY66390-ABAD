@@ -22,7 +22,7 @@ class ChoixDuTypeTests(TestCase):
         self.assertEqual(self.texte.count("Principaux usages"), 3)
         self.assertEqual(self.texte.count('class="types-compte__icone"'), 3)
         for icone in ("maison", "agence", "immeuble"):
-            self.assertIn(f"sprite.svg#{icone}", self.texte)
+            self.assertIn(f"sprite.svg#xxl-{icone}", self.texte)
         for nom, type_compte in TYPES.items():
             with self.subTest(type=type_compte):
                 self.assertContains(self.page, f"Créer un compte {type_compte}</a>")
