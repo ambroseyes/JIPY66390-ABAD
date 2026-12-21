@@ -1,10 +1,11 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Classeurs{% endblock %}
 {% block fil %}{% fil_ariane etape1="Documents" url1="index_GED" %}Classeurs{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Classeurs</h1>
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">Ajouter un classeur</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un classeur</span></a></div>{% endif %}
 {% if lignes or etat_liste.terme %}{% recherche_liste "Rechercher un classeur" %}{% endif %}
 {% if lignes %}
 <div class="tableau-defilant">
@@ -14,8 +15,8 @@
     <tbody>{% for c, nb in lignes %}
       <tr><th scope="row">{{ c.name }}</th><td>{{ nb }}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'update_classGD' c.pk %}" aria-label="Modifier le classeur {{ c.name }}">Modifier</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_classGD' c.pk %}" aria-label="Supprimer le classeur {{ c.name }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url 'update_classGD' c.pk %}" aria-label="Modifier le classeur {{ c.name }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_classGD' c.pk %}" aria-label="Supprimer le classeur {{ c.name }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td></tr>{% endfor %}
     </tbody>
   </table>
@@ -24,6 +25,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'add_classGD' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun classeur pour le moment." conseil="Commençons simplement : un classeur sert à regrouper des documents." action_url=etat_vide_url action_libelle="Créer mon premier classeur" %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="dossier" %}{% url 'add_classGD' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun classeur pour le moment." conseil="Commençons simplement : un classeur sert à regrouper des documents." action_url=etat_vide_url action_libelle="Créer mon premier classeur" %}</div>
 {% endif %}
 {% endblock %}

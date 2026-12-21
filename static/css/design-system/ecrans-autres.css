@@ -1,0 +1,29 @@
+/* Écrans travaux, comptabilité, finance, conformité, documents, registre, équipe et compte : icônes d'action et états vides métier.
+   Ne redéfinit aucun jeton ; les icônes mono suivent currentColor (donc le thème et le contraste du texte voisin). */
+.xxl-icon-label { display: inline-flex; align-items: center; gap: .5rem; }
+/* icône suivie de son texte dans un bouton, un lien d'action ou un titre de carte */
+.bouton > .xxl-icon + span,
+.lien-seul > .xxl-icon + span { margin-inline-start: .5rem; }
+.bouton > .xxl-icon, .lien-seul > .xxl-icon { flex: none; vertical-align: middle; }
+.carte > h2.xxl-icon-label, section.carte > h2.xxl-icon-label { display: flex; }
+.carte h2.xxl-icon-label .xxl-icon { color: var(--couleur-primaire); }
+/* le texte du bouton garde la couleur et la graisse du bouton : l'icône ne porte jamais seule l'information */
+.tableau__actions .lien-seul .xxl-icon { opacity: .9; }
+
+/* État vide : illustration métier à côté de la carte d'explication */
+.etat-vide-metier { display: flex; align-items: flex-start; gap: 1.25rem; margin: 1rem 0; }
+.etat-vide-metier > .carte { flex: 1 1 auto; min-width: 0; }
+.etat-vide-metier__icone { flex: none; width: 56px; height: 56px; }
+.etat-vide-metier__img { display: block; width: 56px; height: 56px; }
+.etat-vide-metier__img--sombre { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .etat-vide-metier__img--clair { display: none; }
+  :root:not([data-theme="light"]) .etat-vide-metier__img--sombre { display: block; }
+}
+:root[data-theme="dark"] .etat-vide-metier__img--clair { display: none; }
+:root[data-theme="dark"] .etat-vide-metier__img--sombre { display: block; }
+:root[data-theme="light"] .etat-vide-metier__img--clair { display: block; }
+:root[data-theme="light"] .etat-vide-metier__img--sombre { display: none; }
+@media (max-width: 40rem) {
+  .etat-vide-metier { flex-direction: column; gap: .75rem; }
+}

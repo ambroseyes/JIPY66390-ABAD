@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Mes sessions{% endblock %}
 {% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Mes sessions{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -7,7 +8,7 @@
 <p>Les appareils où votre compte est connecté. Fermer une session déconnecte cet appareil à sa prochaine action. Aucune adresse ni navigateur n'est conservé.</p>
 <ul class="liste-simple">{% for s in sessions %}
   <li class="carte">Ouverte le {{ s.cree_le|date:"d/m/Y à H:i" }}{% if s.actuelle %} — <strong>Session actuelle</strong>{% else %}
-    <form method="post" action="{% url 'sessions_fermer' s.pk %}" class="en-ligne" data-confirmer="Fermer cette session ?">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Fermer</button></form>{% endif %}</li>
+    <form method="post" action="{% url 'sessions_fermer' s.pk %}" class="en-ligne" data-confirmer="Fermer cette session ?">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit" aria-label="Fermer la session ouverte le {{ s.cree_le|date:'d/m/Y à H:i' }}">{% xxl_icon "fermer" size=18 %}<span>Fermer</span></button></form>{% endif %}</li>
 {% empty %}<li class="carte">Aucune session enregistrée.</li>{% endfor %}</ul>
-{% if sessions|length > 1 %}<form method="post" action="{% url 'sessions_fermer_autres' %}" class="actions" data-confirmer="Fermer toutes les autres sessions ?">{% csrf_token %}<button class="bouton bouton--danger" type="submit">Fermer toutes les autres sessions</button></form>{% endif %}
+{% if sessions|length > 1 %}<form method="post" action="{% url 'sessions_fermer_autres' %}" class="actions" data-confirmer="Fermer toutes les autres sessions ?">{% csrf_token %}<button class="bouton bouton--danger" type="submit">{% xxl_icon "securite" size=20 %}<span>Fermer toutes les autres sessions</span></button></form>{% endif %}
 {% endblock %}

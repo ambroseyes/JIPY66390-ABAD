@@ -1,10 +1,11 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Dossiers de travaux{% endblock %}
 {% block fil %}{% fil_ariane etape1="Travaux" url1="index_TRAVAUX" %}Dossiers de travaux{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Dossiers de travaux</h1>
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">Ajouter un dossier</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_dossier_travaux' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un dossier</span></a></div>{% endif %}
 {% if travaux or etat_liste.terme %}{% recherche_liste "Rechercher un dossier de travaux" %}{% endif %}
 {% if travaux %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste des dossiers de travaux">
@@ -19,8 +20,8 @@
         <td>{{ travo.date_fin|date:"d/m/Y"|default:"—" }}</td>
         <td>{% badge_etat travo.get_statut_display %}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'update_dossier_travaux' travo.id %}" aria-label="Détail du dossier {{ travo.reference_travaux }}">Détail</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_dossier_travaux' travo.id %}" aria-label="Supprimer le dossier {{ travo.reference_travaux }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url 'update_dossier_travaux' travo.id %}" aria-label="Détail du dossier {{ travo.reference_travaux }}">{% xxl_icon "voir" size=18 %}<span>Détail</span></a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_dossier_travaux' travo.id %}" aria-label="Supprimer le dossier {{ travo.reference_travaux }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -30,6 +31,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'add_dossier_travaux' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun dossier de travaux pour le moment." conseil="Ajoutez le premier : une référence et une désignation suffisent pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier dossier" %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="travaux" %}{% url 'add_dossier_travaux' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun dossier de travaux pour le moment." conseil="Ajoutez le premier : une référence et une désignation suffisent pour commencer." action_url=etat_vide_url action_libelle="Ajouter mon premier dossier" %}</div>
 {% endif %}
 {% endblock %}

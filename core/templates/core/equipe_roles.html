@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Rôles de l'agence{% endblock %}
 {% block fil %}{% fil_ariane etape1="Équipe" url1="equipe_membres" %}Rôles{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -9,7 +10,7 @@
 <div class="carte"><h2>{{ role.nom }}</h2>
   <p>{% for permission in role.permissions.all %}{{ permission.libelle|default:permission.code }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
   <p>{{ role.membres_porteurs.count }} membre(s)</p>
-  <form method="post" action="{% url 'equipe_supprimer_role' role.pk %}" class="actions" data-confirmer="Supprimer le rôle {{ role.nom }} ? Ses membres repasseront en lecture seule.">{% csrf_token %}<button class="bouton bouton--danger" type="submit">Supprimer le rôle</button></form></div>
+  <form method="post" action="{% url 'equipe_supprimer_role' role.pk %}" class="actions" data-confirmer="Supprimer le rôle {{ role.nom }} ? Ses membres repasseront en lecture seule.">{% csrf_token %}<button class="bouton bouton--danger" type="submit">{% xxl_icon "supprimer" size=20 %}<span>Supprimer le rôle</span></button></form></div>
 {% empty %}<div class="carte"><p>Aucun rôle d'agence défini.</p></div>{% endfor %}
 <div class="carte"><h2>Créer un rôle</h2>
   <form method="post">{% csrf_token %}

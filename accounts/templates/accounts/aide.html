@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Aide{% endblock %}
 {% block fil %}{% fil_ariane %}Aide{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -8,10 +9,10 @@
 
 <div class="carte">
   <h2>Pour commencer</h2>
-  <p class="etape"><strong>1. Enregistrer un mandat.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>{% endif %}</p>
-  <p class="etape"><strong>2. Suivre des travaux.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>{% endif %}</p>
-  <p class="etape"><strong>3. Classer vos documents.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_docGD' %}">Ajouter un document</a>{% endif %}</p>
-  <p class="etape"><strong>4. Suivre un prêt.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'ajouter_pret_md_finance' %}">Ajouter un prêt immobilier</a>{% endif %}</p>
+  <p class="etape"><strong>1. Enregistrer un mandat.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_mandat_reg' %}">{% xxl_icon "ajouter" size=18 %}<span>Ajouter un mandat</span></a>{% endif %}</p>
+  <p class="etape"><strong>2. Suivre des travaux.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_dossier_travaux' %}">{% xxl_icon "travaux" size=18 %}<span>Créer un dossier de travaux</span></a>{% endif %}</p>
+  <p class="etape"><strong>3. Classer vos documents.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_docGD' %}">{% xxl_icon "ajouter" size=18 %}<span>Ajouter un document</span></a>{% endif %}</p>
+  <p class="etape"><strong>4. Suivre un prêt.</strong> {% if peut_ecrire %}<a class="lien-seul" href="{% url 'ajouter_pret_md_finance' %}">{% xxl_icon "ajouter" size=18 %}<span>Ajouter un prêt immobilier</span></a>{% endif %}</p>
 </div>
 
 <div class="carte marge-haut-4">

@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Mandats{% endblock %}
 {% block fil %}{% fil_ariane %}Mandats{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -8,24 +9,24 @@
 
 <div class="grille">
   <section class="carte" aria-labelledby="t-mandats">
-    <h2 id="t-mandats">Mandats de gestion</h2>
+    <h2 id="t-mandats" class="xxl-icon-label">{% xxl_icon "signature" size=24 %}<span>Mandats de gestion</span></h2>
     <p class="chiffre">{{ nb_mandats }}</p>
     <p class="ligne__detail">{% if nb_expires %}Dont {{ nb_expires }} expiré{{ nb_expires|pluralize }}.{% elif nb_mandats %}Aucun n'est expiré.{% else %}Aucun mandat enregistré pour le moment.{% endif %}</p>
-    <div class="actions"><a class="bouton" href="{% url 'liste_mandat' %}">Voir les mandats</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>{% endif %}</div>
+    <div class="actions"><a class="bouton" href="{% url 'liste_mandat' %}">{% xxl_icon "voir" size=20 %}<span>Voir les mandats</span></a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_mandat_reg' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un mandat</span></a>{% endif %}</div>
   </section>
 
   <section class="carte" aria-labelledby="t-projets">
-    <h2 id="t-projets">Projets de mandat</h2>
+    <h2 id="t-projets" class="xxl-icon-label">{% xxl_icon "dossier" size=24 %}<span>Projets de mandat</span></h2>
     <p class="chiffre">{{ nb_projets }}</p>
     <p class="ligne__detail">À transformer en mandat quand ils sont validés.</p>
-    <div class="actions"><a class="bouton" href="{% url 'liste_projet_mandat' %}">Voir les projets</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_proj_mandat_reg' %}">Ajouter un projet</a>{% endif %}</div>
+    <div class="actions"><a class="bouton" href="{% url 'liste_projet_mandat' %}">{% xxl_icon "voir" size=20 %}<span>Voir les projets</span></a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_proj_mandat_reg' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un projet</span></a>{% endif %}</div>
   </section>
 
   <section class="carte" aria-labelledby="t-proprio">
-    <h2 id="t-proprio">Propriétaires</h2>
+    <h2 id="t-proprio" class="xxl-icon-label">{% xxl_icon "proprietaire" size=24 %}<span>Propriétaires</span></h2>
     <p class="chiffre">{{ nb_proprietaires }}</p>
     <p class="ligne__detail">{% if nb_proprietaires %}Les propriétaires que vous pouvez choisir dans un mandat.{% else %}Ajoutez un propriétaire avant de créer votre premier mandat.{% endif %}</p>
-    <div class="actions"><a class="bouton" href="{% url 'liste_proprietaires' %}">Voir les propriétaires</a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a>{% endif %}</div>
+    <div class="actions"><a class="bouton" href="{% url 'liste_proprietaires' %}">{% xxl_icon "voir" size=20 %}<span>Voir les propriétaires</span></a>{% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'add_proprietaire' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un propriétaire</span></a>{% endif %}</div>
   </section>
 </div>
 {% endblock %}

@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Mon compte{% endblock %}
 {% block fil %}{% fil_ariane %}Mon compte{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -7,7 +8,7 @@
 <div class="carte">
   <p><strong>Nom</strong><br>{% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}Non renseigné{% endif %}</p>
   <p><strong>Adresse e-mail</strong><br>{{ request.user.email }}</p>
-  <p><a class="lien-seul" href="{% url 'mes_agences' %}">Mes agences</a> · <a class="lien-seul" href="{% url 'sessions_liste' %}">Mes sessions</a></p>
+  <p><a class="lien-seul" href="{% url 'mes_agences' %}">{% xxl_icon "agence" size=18 %}<span>Mes agences</span></a> · <a class="lien-seul" href="{% url 'sessions_liste' %}">{% xxl_icon "securite" size=18 %}<span>Mes sessions</span></a></p>
   <div class="actions"><form method="post" action="{% url 'accounts_logout' %}">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Se déconnecter</button></form></div>
 </div>
 {% endblock %}

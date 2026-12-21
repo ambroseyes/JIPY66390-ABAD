@@ -1,10 +1,11 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}{{ type.pluriel }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" %}{{ type.pluriel }}{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>{{ type.pluriel }}</h1>
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter un mandat{% else %}Ajouter un projet de mandat{% endif %}</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% xxl_icon "ajouter" size=20 %}<span>{% if est_mandat %}Ajouter un mandat{% else %}Ajouter un projet de mandat{% endif %}</span></a></div>{% endif %}
 
 {% if objets or etat_liste.terme %}{% recherche_liste "Rechercher par numéro ou propriétaire" %}{% endif %}
 {% if objets %}
@@ -24,9 +25,9 @@
         <td>{{ d.date_fin|date:"d/m/Y" }}</td>
         {% if est_mandat %}<td>{% if d.date_fin < today %}{% badge_etat "Expiré" %}{% else %}{% badge_etat "En cours" %}{% endif %}</td>{% endif %}
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url type.modifier d.pk %}" aria-label="Modifier le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Modifier</a>
+          <a class="lien-seul" href="{% url type.modifier d.pk %}" aria-label="Modifier le {{ type.nom }} N° {{ d.numero_projet_mandat }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
           {% if peut_ecrire and not est_mandat %}<a class="lien-seul" href="{% url 'transform_projet_mandat_en_mandat' d.pk %}" aria-label="Transformer en mandat (projet N° {{ d.numero_projet_mandat }})">Transformer en mandat</a>{% endif %}
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url type.supprimer d.pk %}" aria-label="Supprimer le {{ type.nom }} N° {{ d.numero_projet_mandat }}">Supprimer</a>{% endif %}
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url type.supprimer d.pk %}" aria-label="Supprimer le {{ type.nom }} N° {{ d.numero_projet_mandat }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>
     {% endfor %}
@@ -37,10 +38,10 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-<div class="carte">
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="signature" %}<div class="carte">
   <p><strong>{{ type.vide }}</strong></p>
   {% if peut_ecrire %}<p>Commençons simplement : vous pourrez compléter les informations progressivement.</p>
-  <div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% if est_mandat %}Ajouter mon premier mandat{% else %}Ajouter mon premier projet{% endif %}</a></div>{% else %}<p>Rien n'a encore été enregistré ici par l'équipe.</p>{% endif %}
-</div>
+  <div class="actions"><a class="bouton" href="{% url type.ajouter %}">{% xxl_icon "ajouter" size=20 %}<span>{% if est_mandat %}Ajouter mon premier mandat{% else %}Ajouter mon premier projet{% endif %}</span></a></div>{% else %}<p>Rien n'a encore été enregistré ici par l'équipe.</p>{% endif %}
+</div></div>
 {% endif %}
 {% endblock %}

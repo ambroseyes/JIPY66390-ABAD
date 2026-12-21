@@ -1,10 +1,11 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Propriétaires{% endblock %}
 {% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" %}Propriétaires{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Propriétaires</h1>
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">Ajouter un propriétaire</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un propriétaire</span></a></div>{% endif %}
 {% if proprietaires or etat_liste.terme %}{% recherche_liste "Rechercher un propriétaire" %}{% endif %}
 {% if proprietaires %}
 <div class="tableau-defilant">
@@ -18,6 +19,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% include "composants/etat_vide.html" with titre="Aucun propriétaire enregistré pour le moment." conseil="Il en faut au moins un pour créer un mandat." %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="proprietaire" %}{% include "composants/etat_vide.html" with titre="Aucun propriétaire enregistré pour le moment." conseil="Il en faut au moins un pour créer un mandat." %}</div>
 {% endif %}
 {% endblock %}

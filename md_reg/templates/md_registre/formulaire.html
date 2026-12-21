@@ -1,5 +1,6 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}{{ titre }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Mandats" url1="index_reg" etape2=type.pluriel url2=type.liste %}{{ titre }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -16,7 +17,7 @@
       {% include "champ_formulaire.html" with field=form.proprio_mandat %}
       <p class="aide-champ">
         {% if nb_proprietaires %}Le propriétaire n'est pas dans la liste ?{% else %}Vous n'avez pas encore de propriétaire.{% endif %}
-        {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_proprietaire' %}?suite={{ type.suite }}">Ajouter un propriétaire</a>{% endif %}
+        {% if peut_ecrire %}<a class="lien-seul" href="{% url 'add_proprietaire' %}?suite={{ type.suite }}">{% xxl_icon "ajouter" size=18 %}<span>Ajouter un propriétaire</span></a>{% endif %}
       </p>
       {% include "champ_formulaire.html" with field=form.date_deb %}
       {% include "champ_formulaire.html" with field=form.date_fin %}
