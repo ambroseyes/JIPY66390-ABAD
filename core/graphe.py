@@ -30,6 +30,7 @@ from core.relations import (
     _ordres_de_service,
     chronologie_du_bien,
 )
+from core.agence_active import agence_active_en_sous_requete
 from core.scope import perimetre_de
 from md_finance.models import FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
@@ -90,10 +91,11 @@ def _est_connecte(user):
 
 
 def biens_visibles(user):
-    """Biens cités par au moins une fiche de l'agence (dossier, sinistre, prêt, document, lieu d'intervention)."""
+    """Biens de l'agence, et biens cités par au moins une de ses fiches (dossier, sinistre, prêt, document, lieu d'intervention)."""
     perimetre = perimetre_de(user)
     cites = (
-        Q(pk__in=FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
+        Q(organisation_id=agence_active_en_sous_requete(user))   # un bien appartient à une agence : le sien est visible même sans fiche qui le cite
+        | Q(pk__in=FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
         | Q(pk__in=FICHE_SINISTRE.objects.filter(perimetre.q).values("bien_id"))
         | Q(pk__in=FICHE_PRET_IMMOBILIER.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))
         | Q(pk__in=FICHE_DOCUMENT.objects.filter(perimetre.q, bien__isnull=False).values("bien_id"))

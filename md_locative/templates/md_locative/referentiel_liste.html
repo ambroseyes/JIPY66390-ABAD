@@ -16,6 +16,7 @@
       <tr>
         <th scope="row">{{ e|libelle_du_referentiel:ref.champ }}</th>
         <td><div class="tableau__actions">
+          {% if ref.fiche %}<a class="lien-seul action-ligne" href="{% url ref.fiche e.pk %}" aria-label="Fiche à 360° : {{ e|libelle_du_referentiel:ref.champ }}">{% xxl_icon "voir" size=18 %}<span>Fiche à 360°</span></a>{% endif %}
           <a class="lien-seul action-ligne" href="{% url ref.modification e.pk %}" aria-label="Modifier : {{ e|libelle_du_referentiel:ref.champ }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
           {% if peut_supprimer %}<a class="lien-seul action-ligne action-ligne--danger" href="{% url ref.suppression e.pk %}" aria-label="Supprimer : {{ e|libelle_du_referentiel:ref.champ }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
