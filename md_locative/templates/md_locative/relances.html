@@ -15,7 +15,7 @@
         <th scope="row">Échéance n°{{ e.numero }}<br><small>du {{ e.date_echeance|date:"d/m/Y" }}</small></th>
         <td>{{ e.bail.designation }}</td>
         <td>{{ e.bail.locataire.name|default:"—" }}</td>
-        <td>{{ e.reste_a_payer }} €</td>
+        <td>{{ e.reste_a_payer }} €<br><a class="lien-seul" href="{% url 'solde_loyer' e.pk %}" aria-label="Pourquoi ce solde ? (échéance n°{{ e.numero }}, bail {{ e.bail.designation }})">Pourquoi ce solde ?</a></td>
         <td>{{ ligne.jours }} jour{{ ligne.jours|pluralize }}</td>
         <td>{% for r in ligne.relances %}Relance {{ r.niveau }} : {% if r.statut == 'envoyee' %}envoyée le {{ r.date_envoi|date:"d/m/Y" }}{% else %}brouillon{% endif %}{% if r.proposee_automatiquement %}<br><small><strong>Proposée automatiquement</strong> : {% if r.validee_le %}<span class="statut">Validée</span> le {{ r.validee_le|date:"d/m/Y" }}{% else %}à relire et valider avant tout envoi{% endif %}</small>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
         <td><div class="tableau__actions">

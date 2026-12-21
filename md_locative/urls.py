@@ -1,6 +1,6 @@
 from django.urls import path
 
-from md_locative import views, views_finance
+from md_locative import views, views_finance, views_solde
 from md_locative import views_referentiels as ref
 
 urlpatterns = [
@@ -35,6 +35,7 @@ urlpatterns = [
     path('baux/<int:pk>/loyers/', views.liste_loyers, name='liste_loyers'),
     path('baux/<int:pk>/loyers/completer', views.completer_echeancier, name='completer_echeancier'),
     path('loyers/<int:pk>/reglement', views.enregistrer_reglement, name='enregistrer_reglement'),
+    path('loyers/<int:pk>/solde/', views_solde.solde_loyer, name='solde_loyer'),
     path('loyers/<int:pk>/quittance.pdf', views.telecharger_quittance, name='telecharger_quittance'),
     path('relances/', views.liste_relances, name='liste_relances'),
     path('loyers/<int:pk>/relance/<int:niveau>/creer', views.creer_relance, name='creer_relance'),
