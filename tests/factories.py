@@ -101,7 +101,7 @@ def make_old(apps, model, owner, _depth=0, **overrides):
     """Instance minimale d'un modèle *historique* (mêmes règles que tests.factories.make, sans méthodes du code courant)."""
     values = {}
     for field in model._meta.concrete_fields:
-        if field.primary_key or field.null or field.has_default() or field.blank:
+        if field.primary_key or field.null or field.has_default() or field.blank or field.name in overrides or field.attname in overrides:
             continue
         if field.is_relation:
             related = field.related_model

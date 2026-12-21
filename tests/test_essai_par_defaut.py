@@ -63,7 +63,7 @@ class NiveauAvecAbonnementTests(TestCase):
     def test_the_other_statuses_keep_their_rules(self):
         self.assertEqual(niveau_d_acces(self.abonnement(Abonnement.ACTIF), jour(999)), COMPLET)
         self.assertEqual(niveau_d_acces(self.abonnement(Abonnement.SUSPENDU), jour(0)), LECTURE)
-        self.assertEqual(niveau_d_acces(self.abonnement(Abonnement.RESILIE), jour(0)), BLOQUE)
+        self.assertEqual(niveau_d_acces(self.abonnement(Abonnement.RESILIE), jour(0)), LECTURE)
 
 
 @override_settings(ABONNEMENTS_ESSAI_DEPUIS=DEPART)

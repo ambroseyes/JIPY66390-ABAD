@@ -86,6 +86,9 @@ INSTALLED_APPS = [
     'md_locative.apps.MdLocativeConfig',
     'md_conformite.apps.MdConformiteConfig',
     'abonnements.apps.AbonnementsConfig',
+    'profils.apps.ProfilsConfig',
+    'identites.apps.IdentitesConfig',
+    'comptes.apps.ComptesConfig',
 ]
 
 
@@ -142,6 +145,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'abonnements.middleware.AbonnementMiddleware',
     'core.middleware.RolesMiddleware',
+    'core.reacceptation.ReacceptationMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 

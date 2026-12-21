@@ -1,0 +1,41 @@
+{% extends "base_app.html" %}
+{% block titre %}Trésorerie prévisionnelle{% endblock %}
+{% block content %}
+<h1>Trésorerie prévisionnelle des loyers</h1>
+<p>Lecture seule. Chaque euro est compté une seule fois : <strong>encaissé</strong> (déjà reçu), <strong>attendu</strong> (échéance pas encore échue) ou <strong>arriéré</strong> (échue et non soldée).</p>
+<form method="get" class="formulaire formulaire--filtres" aria-label="Filtres de la trésorerie">
+  <div class="champ-groupe"><label for="f-debut">Du</label><input class="champ" type="date" id="f-debut" name="debut" value="{{ debut|date:'Y-m-d' }}"></div>
+  <div class="champ-groupe"><label for="f-fin">Au</label><input class="champ" type="date" id="f-fin" name="fin" value="{{ fin|date:'Y-m-d' }}"></div>
+  <div class="champ-groupe"><label for="f-agence">Agence</label>
+    <select class="champ" id="f-agence" name="agence"><option value="">Agence active</option>{% for a in agences %}<option value="{{ a.pk }}"{% if agence_choisie == a.pk|stringformat:"s" %} selected{% endif %}>{{ a.nom }}</option>{% endfor %}</select></div>
+  <div class="champ-groupe"><label for="f-bien">Bien</label>
+    <select class="champ" id="f-bien" name="bien"><option value="">Tous les biens</option>{% for b in biens %}<option value="{{ b.pk }}"{% if bien_choisi == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.designation }}</option>{% endfor %}</select></div>
+  <div class="champ-groupe"><label for="f-hyp">Hypothèse de recouvrement de l'arriéré (%)</label><input class="champ" type="text" inputmode="decimal" id="f-hyp" name="hypothese" value="{{ hypothese }}"></div>
+  <div class="actions-formulaire"><button class="bouton" type="submit">Calculer</button></div>
+</form>
+{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>
+{% elif t %}
+<p>Période du {{ t.debut|date:"d/m/Y" }} au {{ t.fin|date:"d/m/Y" }}, situation au {{ t.aujourd_hui|date:"d/m/Y" }}{% if t.organisation %} — agence {{ t.organisation.nom }}{% endif %}.
+{% if t.bien %}<br><small>Bien « {{ t.bien.designation }} » : les baux sont rattachés au bien par l'adresse écrite (relation suggérée, non confirmée).</small>{% endif %}</p>
+<dl class="liste-definitions">
+  <div><dt>Encaissé (net des annulations)</dt><dd>{{ t.encaisse }} €</dd></div>
+  <div><dt>Attendu (échéances à venir)</dt><dd>{{ t.attendu }} €</dd></div>
+  <div><dt>Arriéré (échues, non soldées)</dt><dd>{{ t.arriere }} €</dd></div>
+  <div><dt>Recouvrement supposé de l'arriéré — <em>hypothèse</em> à {{ t.hypothese }} %</dt><dd>{{ t.arriere_suppose }} €</dd></div>
+  <div><dt>Projection (encaissé + attendu + recouvrement supposé)</dt><dd>{{ t.projection }} €</dd></div>
+</dl>
+{% if t.anterieur_non_journalise %}<p role="note">{{ t.anterieur_non_journalise }} € ont été réglés avant l'existence du journal : ils ne sont pas comptés comme encaissés (non justifiables).</p>{% endif %}
+{% if t.mois %}
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Détail par mois">
+  <table class="tableau">
+    <caption class="visuellement-cache">Détail par mois</caption>
+    <thead><tr><th scope="col">Mois</th><th scope="col">Encaissé</th><th scope="col">Attendu</th><th scope="col">Arriéré</th></tr></thead>
+    <tbody>{% for m in t.mois %}<tr><th scope="row">{{ m.mois|stringformat:"02d" }}/{{ m.annee }}</th><td>{{ m.encaisse }} €</td><td>{{ m.attendu }} €</td><td>{{ m.arriere }} €</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% else %}
+{% include "composants/etat_vide.html" with icone="valider" titre="Aucun loyer ni règlement sur cette période." conseil="Élargissez la période ou changez de filtre." %}
+{% endif %}
+<p><a class="lien-seul" href="{% url 'releve_reglements' %}">Relevé des règlements</a> · <a class="lien-seul" href="{% url 'rapprochement_reglements' %}">Rapprochement</a> · <a class="lien-seul" href="{% url 'liste_relances' %}">Relances</a></p>
+{% endif %}
+{% endblock %}

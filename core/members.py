@@ -73,7 +73,8 @@ def desactiver(membre_id, acteur):
 def retirer(membre_id, acteur):
     """Met fin à l'adhésion du membre À CETTE AGENCE seulement (son compte, ses autres agences et ses fiches ne bougent pas) ; renvoie l'agence quittée.
 
-    Mêmes garde-fous qu'une désactivation : jamais soi-même, jamais le dernier gérant actif. Un compte sans autre agence resterait sans agence : il se désactive.
+    Mêmes garde-fous qu'une désactivation : jamais soi-même, jamais le dernier gérant actif. Un compte sans autre agence reste actif mais sans agence : refus par défaut partout
+    (`reprise_des_comptes` peut lui en recréer une).
     """
     cible = Membre.objects.get(pk=membre_id)
     if cible.user_id == acteur.pk:

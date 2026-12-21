@@ -1,11 +1,12 @@
 {% extends "base_app.html" %}
 {% load composants %}
+{% load xxl_icons %}
 {% block titre %}Opérations diverses{% endblock %}
 {% block fil %}{% fil_ariane etape1="Comptabilité" url1="index_md_comptable" %}Opérations diverses{% endfil_ariane %}{% endblock %}
 {% block content %}
 <h1>Opérations diverses</h1>
 {% navigation_locale "comptabilite" ecran="od" %}
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">Ajouter une opération diverse</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_ODCpt_comptable' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter une opération diverse</span></a></div>{% endif %}
 {% if ods or etat_liste.terme %}{% recherche_liste "Rechercher une opération diverse" %}{% endif %}
 {% if ods %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : opérations diverses">
@@ -23,8 +24,8 @@
         <td>{{ od.credit|default_if_none:"—" }}</td>
         <td>{{ od.date_op|date:"d/m/Y"|default:"—" }}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'update_ODCpt_comptable' od.id %}" aria-label="Détail : {{ od }}">Détail</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_ODCpt_comptable' od.id %}" aria-label="Supprimer : {{ od }}">Supprimer</a>{% endif %}
+          <a class="lien-seul" href="{% url 'update_ODCpt_comptable' od.id %}" aria-label="Détail : {{ od }}">{% xxl_icon "voir" size=18 %}<span>Détail</span></a>
+          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_ODCpt_comptable' od.id %}" aria-label="Supprimer : {{ od }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -34,6 +35,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'add_ODCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune opération diverse pour le moment." conseil="Saisissez la première opération : un compte, un libellé et un montant suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première opération" %}
+<div class="etat-vide-metier">{% include "core/_icone_etat_vide.html" with icone="rapprochement" %}{% url 'add_ODCpt_comptable' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucune opération diverse pour le moment." conseil="Saisissez la première opération : un compte, un libellé et un montant suffisent." action_url=etat_vide_url action_libelle="Ajouter ma première opération" %}</div>
 {% endif %}
 {% endblock %}

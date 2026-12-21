@@ -1,0 +1,312 @@
+[
+  {
+    "id": "immeuble",
+    "name": "Immeubles",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "maison",
+    "name": "Biens",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "plan",
+    "name": "Plans",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "lot",
+    "name": "Lots",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "porte",
+    "name": "Entrées",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "carte",
+    "name": "Localisation",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "energie",
+    "name": "Énergie",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "travaux",
+    "name": "Travaux",
+    "cat": "Patrimoine"
+  },
+  {
+    "id": "cles",
+    "name": "Location",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "bail",
+    "name": "Baux",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "locataire",
+    "name": "Locataires",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "proprietaire",
+    "name": "Propriétaires",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "syndic",
+    "name": "Copropriété",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "etat-lieux",
+    "name": "États des lieux",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "annonce",
+    "name": "Annonces",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "agenda",
+    "name": "Échéances",
+    "cat": "Gestion locative"
+  },
+  {
+    "id": "banque",
+    "name": "Banque",
+    "cat": "Finances"
+  },
+  {
+    "id": "loyer",
+    "name": "Loyers",
+    "cat": "Finances"
+  },
+  {
+    "id": "paiement",
+    "name": "Paiements",
+    "cat": "Finances"
+  },
+  {
+    "id": "quittance",
+    "name": "Quittances",
+    "cat": "Finances"
+  },
+  {
+    "id": "comptabilite",
+    "name": "Comptabilité",
+    "cat": "Finances"
+  },
+  {
+    "id": "charges",
+    "name": "Charges",
+    "cat": "Finances"
+  },
+  {
+    "id": "rapprochement",
+    "name": "Rapprochements",
+    "cat": "Finances"
+  },
+  {
+    "id": "impayes",
+    "name": "Impayés",
+    "cat": "Finances"
+  },
+  {
+    "id": "dossier",
+    "name": "Documents",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "fichier",
+    "name": "Fichier",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "archive",
+    "name": "Archives",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "signature",
+    "name": "Signature",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "conformite",
+    "name": "Conformité",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "contact",
+    "name": "Contacts",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "photo",
+    "name": "Photos",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "rapport",
+    "name": "Rapports",
+    "cat": "Dossiers"
+  },
+  {
+    "id": "tableau",
+    "name": "Tableau de bord",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "analyse",
+    "name": "Analyse",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "messages",
+    "name": "Messages",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "notifications",
+    "name": "Notifications",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "extranet",
+    "name": "Extranet",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "assistant",
+    "name": "Assistant",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "automatisation",
+    "name": "Automatisation",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "securite",
+    "name": "Sécurité",
+    "cat": "Pilotage"
+  },
+  {
+    "id": "rechercher",
+    "name": "Rechercher",
+    "cat": "Actions"
+  },
+  {
+    "id": "ajouter",
+    "name": "Ajouter",
+    "cat": "Actions"
+  },
+  {
+    "id": "fermer",
+    "name": "Fermer",
+    "cat": "Actions"
+  },
+  {
+    "id": "valider",
+    "name": "Valider",
+    "cat": "Actions"
+  },
+  {
+    "id": "modifier",
+    "name": "Modifier",
+    "cat": "Actions"
+  },
+  {
+    "id": "supprimer",
+    "name": "Supprimer",
+    "cat": "Actions"
+  },
+  {
+    "id": "telecharger",
+    "name": "Télécharger",
+    "cat": "Actions"
+  },
+  {
+    "id": "importer",
+    "name": "Importer",
+    "cat": "Actions"
+  },
+  {
+    "id": "menu",
+    "name": "Menu",
+    "cat": "Navigation"
+  },
+  {
+    "id": "retour",
+    "name": "Retour",
+    "cat": "Navigation"
+  },
+  {
+    "id": "suivant",
+    "name": "Suivant",
+    "cat": "Navigation"
+  },
+  {
+    "id": "filtre",
+    "name": "Filtrer",
+    "cat": "Navigation"
+  },
+  {
+    "id": "reglages",
+    "name": "Réglages",
+    "cat": "Navigation"
+  },
+  {
+    "id": "historique",
+    "name": "Historique",
+    "cat": "Navigation"
+  },
+  {
+    "id": "voir",
+    "name": "Afficher",
+    "cat": "Navigation"
+  },
+  {
+    "id": "aide",
+    "name": "Aide",
+    "cat": "Navigation"
+  },
+  {
+    "id": "reduire",
+    "name": "Réduire le menu",
+    "cat": "Navigation"
+  },
+  {
+    "id": "utilisateur",
+    "name": "Compte",
+    "cat": "Organisation"
+  },
+  {
+    "id": "equipe",
+    "name": "Équipe",
+    "cat": "Organisation"
+  },
+  {
+    "id": "agence",
+    "name": "Agence",
+    "cat": "Organisation"
+  },
+  {
+    "id": "changer-agence",
+    "name": "Changer d'agence",
+    "cat": "Organisation"
+  },
+  {
+    "id": "types-travaux",
+    "name": "Types de travaux",
+    "cat": "Organisation"
+  }
+]

@@ -1,0 +1,17 @@
+{% extends "base_app.html" %}
+{% block titre %}Questions sur les loyers{% endblock %}
+{% block content %}
+<h1>Questions sur les loyers</h1>
+<p>Mode guidé : seules les questions ci-dessous sont comprises, et chaque réponse est calculée sur le journal des règlements. Aucune relance n'est envoyée par une question.</p>
+<form method="get" class="formulaire-en-ligne" role="search" aria-label="Poser une question">
+  <div class="champ-groupe"><label for="q">Votre question</label><input class="champ" type="text" id="q" name="q" value="{{ question }}" maxlength="300" autocomplete="off"></div>
+  <div class="actions-formulaire"><button class="bouton" type="submit">Demander</button></div>
+</form>
+{% if reponse %}
+<div class="message {% if reponse.comprise %}message--info{% else %}message--warning{% endif %}" role="status"><p>{{ reponse.texte }}</p></div>
+{% if reponse.lignes %}<ul>{% for l in reponse.lignes %}<li><a href="{{ l.url }}">{{ l.libelle }}</a></li>{% endfor %}</ul>{% endif %}
+{% endif %}
+<h2>Questions possibles</h2>
+<ul>{% for i in intentions %}<li>{{ i.exemple }}</li>{% endfor %}</ul>
+<p><small>Le langage libre n'est pas disponible : il demanderait un fournisseur de modèle qui n'est pas configuré.</small></p>
+{% endblock %}

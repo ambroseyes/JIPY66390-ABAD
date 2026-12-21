@@ -20,3 +20,12 @@ def enregistrer_compteurs_de_la_plateforme() -> None:
         return Membre.objects.filter(organisation=organisation).count() + Invitation.objects.filter(organisation=organisation).en_attente().count()
 
     enregistrer_compteur("utilisateurs", places)
+    enregistrer_compteur("agences", agences_gerees)
+
+
+def agences_gerees(organisation) -> int:
+    """Nombre d'agences où les gérants de `organisation` sont eux-mêmes gérants (elle comprise) : c'est ce que le plan « Entreprise » ouvre à plusieurs."""
+    from core.models import Membre, Role
+
+    gerants = Membre.objects.filter(organisation=organisation, role=Role.GERANT).values("user")
+    return Membre.objects.filter(user__in=gerants, role=Role.GERANT).values("organisation").distinct().count()

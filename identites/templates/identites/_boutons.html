@@ -1,0 +1,6 @@
+{% if boutons %}
+<div class="acces__federe" role="group" aria-label="Se connecter avec un autre service">
+  <p class="acces__alternative">ou</p>
+  {% for b in boutons %}<p><a class="bouton bouton--secondaire" href="{{ b.url }}">Continuer avec {{ b.libelle }}</a></p>{% endfor %}
+</div>
+{% endif %}

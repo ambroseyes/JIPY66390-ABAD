@@ -3,12 +3,14 @@ name = "xxl-webdesign-django"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "authlib>=1.9.12",
     "django>=6.1.3",
     "django-phonenumber-field[phonenumbers]>=9.0.0",
     "django-storages[s3]>=1.14",
     "django-templated-mail>=1.1.1",
     "django-widget-tweaks>=1.6.0",
     "gunicorn>=27.0.1",
+    "openpyxl>=3.1.5",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.9",
     "redis>=5",
@@ -20,6 +22,7 @@ dependencies = [
 dev = [
     "coverage>=7.18.0",
     "moto[s3]>=5",
+    "playwright>=1.66.1",
     "ruff>=0.17.6",
 ]
 
@@ -27,8 +30,8 @@ dev = [
 branch = true
 # Même liste que APPS de scripts/ci.sh, plus `src` (un test du contrat CI interdit qu'elles divergent).
 source = [
-    "abonnements", "accounts", "annonces", "core", "audit", "md_cptable", "md_etat_lieu", "md_extranet", "md_finance", "md_GED",
-    "md_locative", "md_conformite", "md_reg", "md_syndic", "md_transaction", "md_travaux", "src",
+    "abonnements", "accounts", "annonces", "comptes", "core", "audit", "identites", "md_cptable", "md_etat_lieu", "md_extranet", "md_finance", "md_GED",
+    "md_locative", "md_conformite", "md_reg", "md_syndic", "md_transaction", "md_travaux", "profils", "src",
 ]
 # Seuls exclus : les migrations (générées) et les `tests.py` vides laissés par `startapp`.
 omit = ["*/migrations/*", "*/tests.py"]

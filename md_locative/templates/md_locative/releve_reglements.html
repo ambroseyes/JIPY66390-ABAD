@@ -9,6 +9,8 @@
 </form>
 {% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
 {% if releve %}
+<p><a class="bouton bouton--secondaire" href="{% url 'releve_reglements_csv' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">Exporter en CSV</a>
+   <a class="bouton bouton--secondaire" href="{% url 'releve_reglements_xlsx' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">Exporter en Excel</a></p>
 <p><strong>Encaissé :</strong> {{ releve.encaisse }} € · <strong>Annulé :</strong> {{ releve.annule }} € · <strong>Net :</strong> {{ releve.net }} €</p>
 {% if releve.lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Lignes du relevé">

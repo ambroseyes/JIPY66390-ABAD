@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from accounts import views
+from accounts import views, views_reacceptation
 from accounts.forms import UserPasswordConfirmForm, UserPasswordResetForm
 
 urlpatterns = [
@@ -10,6 +10,8 @@ urlpatterns = [
     path('logout/', views.accounts_logout, name="accounts_logout"),
     path('XXL-IMMO/mon-compte/', views.accounts_mon_compte, name="accounts_mon_compte"),
     path('XXL-IMMO/aide/', views.aide, name="aide"),
+    path('conditions-generales/nouvelle-version/', views_reacceptation.accepter, name="reacceptation_cgu"),
+    path('conditions-generales/nouvelle-version/refus/', views_reacceptation.refuser, name="reacceptation_cgu_refus"),
 
     path(
         'creation-comptes/', 

@@ -92,7 +92,7 @@ def _donnees(comptes):
         gens = gestion.proprietaires(responsable, gestion.PROPRIETAIRES if complet else gestion.PROPRIETAIRES_TEMOIN)
         locs = gestion.locataires(responsable, gestion.LOCATAIRES if complet else gestion.LOCATAIRES_TEMOIN)
         gestion.baux(responsable, locs, gens, complet)
-        _, _, baux = gestion.lieux_et_biens()
+        _, _, baux = gestion.lieux_et_biens(responsable)
         gestion.mandats(responsable, collegue, gens, baux, complet)
         gestion.documents(responsable, collegue, gens, etiquette, complet)
         gestion.travaux(responsable, gens, complet)

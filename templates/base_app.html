@@ -1,4 +1,4 @@
-{% load static navigation %}<!doctype html>
+{% load static navigation xxl_icons %}<!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -8,6 +8,17 @@
   <script src="{% static 'js/coque-init.js' %}"></script>
   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+  <link rel="stylesheet" href="{% static 'xxl/brand.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/icons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/tableau.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/ecrans.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/ecrans-autres.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/formulaires.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/impression.css' %}" media="print">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'xxl/icon-32.png' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'xxl/icon.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'xxl/icon-180.png' %}">
+  <link rel="manifest" href="{% static 'xxl/manifest.json' %}">
 </head>
 <body>
   <a class="lien-evitement" href="#contenu">Aller au contenu</a>
@@ -17,7 +28,7 @@
     {% menu_principal %}
     <div class="coque__principal">
       <header class="barre-haute">
-        {% if request.user.is_authenticated %}<button type="button" class="barre-haute__menu" data-coque-menu hidden aria-expanded="false" aria-controls="barre-laterale">{% icone "menu" %}<span class="visuellement-cache">Ouvrir le menu</span></button>{% endif %}
+        {% if request.user.is_authenticated %}<button type="button" class="barre-haute__menu" data-coque-menu hidden aria-expanded="false" aria-controls="barre-laterale">{% xxl_icon "menu" size=24 %}<span class="visuellement-cache">Ouvrir le menu</span></button>{% endif %}
         <div class="barre-haute__fil">{% block fil %}{% endblock %}</div>
         {% barre_haute %}
       </header>

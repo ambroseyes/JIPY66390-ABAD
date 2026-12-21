@@ -1,0 +1,34 @@
+/* Écrans métier : actions de listes, états vides, boutons avec icône. S'appuie sur serenity.css (variables) et icons.css ; à charger après eux. */
+
+/* Bouton ou lien avec icône + texte : l'icône est décorative et suit currentColor (jamais de texte blanc sur jade : la couleur vient du bouton). */
+.bouton, .lien-seul.action-ligne { gap: .5rem; }
+.bouton { display: inline-flex; align-items: center; }
+.bouton .xxl-icon { flex: none; }
+
+/* Actions de ligne de tableau : icône mono 18 px + texte visible ; nom accessible unique porté par aria-label. */
+.tableau__actions { gap: .5rem 1rem; align-items: center; }
+.lien-seul.action-ligne { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; }
+.lien-seul.action-ligne .xxl-icon { width: 18px; height: 18px; }
+/* Suppression : distinguée par le libellé et l'icône, la couleur n'est qu'un renfort. */
+.lien-seul.action-ligne--danger { color: var(--couleur-danger); }
+@media (max-width: 40rem) {
+  .tableau__actions { gap: .5rem; }
+  .lien-seul.action-ligne { min-width: 44px; justify-content: center; }
+}
+
+/* États vides : illustration à gauche, texte et actions à droite (grille, sans balisage supplémentaire). */
+.etat-vide { display: grid; grid-template-columns: auto 1fr; column-gap: var(--espace-5, 1.5rem); align-items: start; padding-block: var(--espace-5, 1.5rem); }
+.etat-vide > * { grid-column: 2; margin-block: 0 .5rem; min-width: 0; }
+.etat-vide > .etat-vide__icone { grid-column: 1; grid-row: 1 / span 4; display: grid; place-items: center; align-self: center; margin: 0; }
+.etat-vide > p:first-of-type { font-size: 1.125rem; }
+.etat-vide > .actions { margin-block-end: 0; }
+/* Illustration : variante selon le thème réellement appliqué (data-theme), sinon la préférence du système. */
+.etat-vide__img--sombre { display: none; }
+:root[data-theme="dark"] .etat-vide__img--clair { display: none; }
+:root[data-theme="dark"] .etat-vide__img--sombre { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .etat-vide__img--clair { display: none; }
+  :root:not([data-theme="light"]) .etat-vide__img--sombre { display: inline-block; }
+}
+@media (max-width: 40rem) { .etat-vide { grid-template-columns: 1fr; text-align: center; } .etat-vide > *, .etat-vide > .etat-vide__icone { grid-column: 1; grid-row: auto; } .etat-vide .actions { justify-content: center; } }
+.formulaire-en-ligne { display: inline; }

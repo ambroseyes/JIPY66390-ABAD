@@ -5,6 +5,7 @@
     {% for libelle, route in documents %}<a class="lien-seul" href="{% url route %}">{{ libelle }}</a>
     {% endfor %}
   </nav>{% endif %}{% endwith %}
+  {% if user.is_authenticated %}<p class="pied-institutionnel__liens"><a class="lien-seul" href="{% url 'aide' %}">Assistance</a></p>{% endif %}
   {% if reseaux_sociaux %}<div class="pied-institutionnel__reseaux">
     {% for libelle, adresse in reseaux_sociaux %}<a class="link-icon lien-seul" href="{{ adresse }}" aria-label="{{ libelle }}" rel="noopener noreferrer">{{ libelle }}</a>
     {% endfor %}

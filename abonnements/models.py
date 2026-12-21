@@ -13,12 +13,18 @@ class AbonnementRefuseError(ImmuabiliteError):
     """Une opération d'abonnement est refusée, avec son motif lisible."""
 
 
+FAMILLES = (("personnel", "Personnel"), ("professionnel", "Professionnel"), ("equipe", "Équipe"), ("entreprise", "Entreprise"))
+
+
 class Plan(models.Model):
     code = models.SlugField("Code", max_length=40, unique=True)
     nom = models.CharField("Nom", max_length=100)
     prix_mensuel = models.DecimalField("Prix mensuel (€)", max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
     essai_jours = models.PositiveIntegerField("Durée de l'essai (jours)", default=45)
     actif = models.BooleanField("Proposé à la souscription", default=True)
+    famille = models.CharField("Famille d'offre", max_length=15, choices=FAMILLES, blank=True, default="")
+    rang = models.PositiveSmallIntegerField("Rang (montée / descente en gamme)", default=0)
+    preavis_jours = models.PositiveIntegerField("Préavis avant une descente de formule (jours)", default=30)
 
     def __str__(self):
         return self.nom
@@ -57,6 +63,9 @@ class Abonnement(models.Model):
     statut = models.CharField("Statut", max_length=10, choices=STATUTS, default=ESSAI)
     debut = models.DateField("Début")
     essai_fin = models.DateField("Fin de l'essai", null=True, blank=True)
+    # Descente de formule planifiée : le plan actuel reste en vigueur jusqu'à `plan_suivant_le` (période de transition), puis `plan_suivant` s'applique.
+    plan_suivant = models.ForeignKey(Plan, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    plan_suivant_le = models.DateField("Le plan suivant s'applique le", null=True, blank=True)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(statut__in=["essai", "actif", "impaye", "suspendu", "resilie"]),
@@ -95,3 +104,31 @@ class PaiementRecu(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["fournisseur", "reference"], name="paiement_unique_par_fournisseur_et_reference")]
+
+
+class ChangementFormule(ModeleImmuable):
+    """Journal immuable d'un changement de formule : état avant/après, frais calculés, dépassements constatés. Aucun paiement n'est créé ici.
+
+    `reglement` : « sans_frais » (aucun montant dû) ou « a_regler » (montant calculé, À RÉGLER HORS PLATEFORME : rien n'a été encaissé).
+    """
+    erreur_immuabilite = AbonnementRefuseError
+    MONTEE, DESCENTE = "montee", "descente"
+    SANS_FRAIS, A_REGLER = "sans_frais", "a_regler"
+
+    abonnement = models.ForeignKey(Abonnement, on_delete=models.PROTECT, related_name="changements")
+    cle = models.CharField("Clé d'idempotence", max_length=64, unique=True)
+    plan_source = models.ForeignKey(Plan, on_delete=models.PROTECT, null=True, related_name="+")
+    plan_cible = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="+")
+    sens = models.CharField(max_length=10, choices=[(MONTEE, "Montée en gamme"), (DESCENTE, "Descente en gamme")])
+    frais = models.DecimalField("Frais calculés (€)", max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    reglement = models.CharField(max_length=10, choices=[(SANS_FRAIS, "Sans frais"), (A_REGLER, "À régler")])
+    effectif_le = models.DateField("Effectif le")
+    transition = models.BooleanField("Avec période de transition", default=False)
+    depassements = models.JSONField(default=list)
+    fonctionnalites_activees = models.JSONField(default=list)
+    fonctionnalites_desactivees = models.JSONField(default=list)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+")
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("pk",)

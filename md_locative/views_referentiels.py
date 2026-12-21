@@ -41,6 +41,8 @@ class Referentiel:
     suppression: str
     doublon: str
     champ: str = "designation"      # colonne du libellé : `designation`, ou `name` pour les lieux
+    icone: str = ""                 # identifiant du catalogue d'icônes (titre de page et état vide) ; vide : pas d'icône
+    fiche: str = ""                 # route de la fiche détaillée d'un élément (biens : fiche à 360°) ; vide : aucune
 
     def de_l_agence(self, user):
         organisation = organisation_de(user)
@@ -50,9 +52,9 @@ class Referentiel:
 
 
 BIEN = Referentiel(FICHE_BIEN_LOCATIVE_locat, BienForm, "biens", "bien", "Biens", "ce bien", "liste_biens", "add_bien", "modifier_bien",
-                   "supprimer_bien", "Un bien de votre agence porte déjà cette désignation.")
+                   "supprimer_bien", "Un bien de votre agence porte déjà cette désignation.", icone="maison", fiche="graphe_bien")
 TYPE_DE_BAIL = Referentiel(TYPE_BAIL, TypeBailForm, "types_bail", "type de bail", "Types de bail", "ce type de bail", "liste_types_bail", "add_type_bail",
-                           "modifier_type_bail", "supprimer_type_bail", "Un type de bail de votre agence porte déjà cette désignation.")
+                           "modifier_type_bail", "supprimer_type_bail", "Un type de bail de votre agence porte déjà cette désignation.", icone="reglages")
 
 
 def types_de_fiches_citant(element):
@@ -142,9 +144,9 @@ def _vues(ref):
 
 
 LIEU = Referentiel(FICHE_LOCATION_locat, LieuForm, "lieux", "lieu", "Lieux", "ce lieu", "liste_lieux", "add_lieu", "modifier_lieu", "supprimer_lieu",
-                   "Un lieu de votre agence porte déjà ce nom.", champ="name")
+                   "Un lieu de votre agence porte déjà ce nom.", champ="name", icone="carte")
 TYPE_DE_TRAVAUX = Referentiel(FICHE_TYPE_TRAVAUX, TypeTravauxForm, "types_travaux", "type de travaux", "Types de travaux", "ce type de travaux", "liste_types_travaux",
-                              "add_type_travaux", "modifier_type_travaux", "supprimer_type_travaux", "Un type de travaux de votre agence porte déjà cette désignation.")
+                              "add_type_travaux", "modifier_type_travaux", "supprimer_type_travaux", "Un type de travaux de votre agence porte déjà cette désignation.", icone="types-travaux")
 
 
 liste_biens, add_bien, modifier_bien, SupprimerBien = _vues(BIEN)

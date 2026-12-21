@@ -1,0 +1,9 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Compléter votre profil{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Compléter votre profil{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Une dernière information</h1>
+<p class="intro">Pour <strong>{{ fonctionnalite.libelle|lower }}</strong>, nous avons besoin de {{ form.fields|length|pluralize:"cette information,ces informations" }}. Le reste de votre compte fonctionne comme avant.</p>
+{% include "composants/formulaire.html" with legende="À renseigner" bouton="Enregistrer et continuer" retour_libelle="Plus tard" icones=True %}
+{% endblock %}

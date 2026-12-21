@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}{{ locataire.name }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Locataires" url1="liste_locataires" %}{{ locataire.name }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -14,7 +14,7 @@
   <li><a class="lien-seul" href="{% url 'detail_bail' bail.pk %}">{{ bail.designation }}</a> {% badge_etat statut %}</li>{% endfor %}
 </ul>{% else %}<p>Aucun bail ne relie ce locataire.</p>{% endif %}
 <div class="actions">
-  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_locataire' locataire.pk %}">Modifier le locataire</a>{% endif %}
-  <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">Retour aux locataires</a>
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_locataire' locataire.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le locataire</span></a>{% endif %}
+  <a class="bouton bouton--secondaire" href="{% url 'liste_locataires' %}">{% xxl_icon "retour" size=20 %}<span>Retour aux locataires</span></a>
 </div>
 {% endblock %}

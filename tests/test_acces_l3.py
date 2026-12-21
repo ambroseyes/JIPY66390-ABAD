@@ -113,10 +113,10 @@ class AucunResteDeLAncienneIdentiteTests(SimpleTestCase):
         trouves = [str(f.relative_to(RACINE)) for f in fichiers if f.name not in orphelins and re.search(r"\bxi-|xxl-ancien|base_accounts", f.read_text(encoding="utf-8"))]
         self.assertEqual(trouves, [])
 
-    def test_the_access_shell_loads_exactly_one_stylesheet_and_the_application_font(self):
+    def test_the_access_shell_loads_only_the_application_brand_and_access_stylesheets_and_the_application_font(self):
         html = (RACINE / "templates" / "base_acces.html").read_text()
-        self.assertEqual(len(re.findall(r'<link rel="stylesheet"', html)), 1)
-        self.assertIn("css/serenity.css", html)
+        feuilles = re.findall(r'<link rel="stylesheet" href="\{% static \'([^\']+)\' %\}"(?! media="print")', html)
+        self.assertEqual(feuilles, ["css/serenity.css", "xxl/brand.css", "css/design-system/acces.css"])
         self.assertIn("inter-latin-variable.woff2", html)
 
 

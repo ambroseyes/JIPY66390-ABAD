@@ -1,9 +1,9 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Espace propriétaires{% endblock %}
 {% block fil %}{% fil_ariane %}Espace propriétaires{% endfil_ariane %}{% endblock %}
 {% block content %}
-<h1>Espace propriétaires</h1>
+<h1 class="tb-titre">{% xxl_icon "extranet" size=40 %}<span>Espace propriétaires</span></h1>
 <p class="intro">Gérez l'extranet de votre agence et suivez l'inscription de vos propriétaires.</p>
 {% navigation_locale "extranet" %}
 {% endblock %}

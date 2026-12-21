@@ -21,6 +21,7 @@ from core.graphe import (
     chronologie_etendue,
     relations_du_bien,
 )
+from core.fiche_bien import situation_du_bien
 from core.http import forbidden
 from core.qualite_donnees import analyser_qualite
 from core.recherche import (
@@ -86,7 +87,7 @@ def fiche_bien(request, pk):
         "nav_actif": "recherche", "bien": bien,
         "confirmees": [relation for relation in relations if relation.statut == CONFIRMEE], "suggerees": [relation for relation in relations if relation.statut == SUGGEREE],
         "chronologie": [_avec_libelle(evenement) for evenement in chronologie_etendue(request.user, bien)], "cout": cout_des_ordres_de_service(request.user, bien),
-        "SUGGEREE": SUGGEREE})
+        "situation": situation_du_bien(request.user, bien, datetime.date.today()), "SUGGEREE": SUGGEREE})
 
 
 @lecture_seule

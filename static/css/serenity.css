@@ -1,33 +1,39 @@
-/* XXL-immo — charte « Sérénité », direction « UI Premium V2 » : vert profond pour l'en-tête, émeraude pour les actions, surfaces blanches sur fond blanc cassé.
-   Toutes les couleurs sont définies ci-dessous, et nulle part ailleurs ; les rôles sont sémantiques (aucune valeur isolée dans un composant). */
+/* XXL-Lockimmo — charte « Europe » : pétrole pour l'en-tête, vert action pour les actions, nuit en mode sombre, jade et menthe en décor (jamais de texte blanc sur jade : 2,39:1, refusé).
+   Toutes les couleurs sont définies ci-dessous, et nulle part ailleurs ; les rôles sont sémantiques (aucune valeur isolée dans un composant). Rapports mesurés : docs/charte_couleurs_contrastes.md. */
 :root {
-  --couleur-primaire: #14694A;
-  --couleur-primaire-survol: #0C5037;
-  --couleur-fond: #F7F9F8;
+  --couleur-primaire: #006B54;
+  --couleur-primaire-survol: #00523F;
+  --couleur-fond: #EFF5F6;
   --couleur-surface: #FFFFFF;
-  --couleur-surface-douce: #F1F5F2;
-  --couleur-teinte: #E5F3EB;
-  --couleur-texte: #172520;
-  --couleur-texte-secondaire: #52635B;
-  --couleur-discret: #5B6C63;
-  --couleur-bordure: #E1E8E3;
-  --couleur-bordure-champ: #7A8C82; /* contour d'un champ : 3:1 minimum sur chaque surface (la bordure de carte, plus claire, n'identifie pas un champ) */
-  --couleur-accent: #A24E2B;
-  --couleur-succes: #1F7A4D;
-  --couleur-alerte: #805719;
-  --couleur-danger: #A23439;
-  --couleur-info: #2F5D75;
-  --couleur-focus: #27885D;
-  --couleur-desactive: #8B918D;
+  --couleur-surface-douce: #E3ECEE;
+  --couleur-teinte: #D6EDE7;
+  --couleur-texte: #062536;
+  --couleur-texte-secondaire: #476271;
+  --couleur-discret: #476271;
+  --couleur-bordure: #D2DFE3;
+  --couleur-bordure-champ: #6C8795; /* contour d'un champ : 3:1 minimum sur chaque surface (la bordure de carte, plus claire, n'identifie pas un champ) */
+  --couleur-accent: #004961;
+  --couleur-succes: #006B54;
+  --couleur-alerte: #865000;
+  --couleur-danger: #AD2739;
+  --couleur-info: #1758A0;
+  --couleur-focus: #004961;
+  --couleur-desactive: #8399A4;
   /* Texte posé sur un fond de marque : blanc en mode clair, foncé en mode sombre (où le fond de marque s'éclaircit) */
   --couleur-sur-primaire: #FFFFFF;
   --couleur-sur-danger: #FFFFFF;
-  --couleur-entete: #123E2D;
-  --couleur-entete-survol: #1E5A43;
+  --couleur-entete: #004961;
+  --couleur-entete-survol: #005F7E;
   --couleur-sur-entete: #FFFFFF;
-  --couleur-bandeau-fond: #FFF3CD;
-  --couleur-bandeau-texte: #533F03;
+  --couleur-bandeau-fond: #F6E7C9;
+  --couleur-bandeau-texte: #3D2400;
 
+  /* Jetons de marque (charte « Europe », valeurs identiques à static/xxl/palette.css) : réservés au décor (rubans, filets, pastilles). Le jade ne porte JAMAIS de texte blanc (2,39:1, refusé) : texte nuit dessus (6,62:1). */
+  --xxl-petrole: #004961;
+  --xxl-jade: #00BE92;
+  --xxl-nuit: #062536;
+  --xxl-menthe: #20DBAE;
+  --xxl-action: #006B54;
   /* Échelle d'espacement 4/8 px : 4, 8, 12, 16, 24, 32, 40, 48, 64 */
   --espace-1: 0.25rem;
   --espace-2: 0.5rem;
@@ -40,11 +46,11 @@
   --espace-9: 4rem;
   --rayon: 1rem;              /* panneaux et cartes : 16 px */
   --rayon-champ: 0.5625rem;   /* champs et boutons : 9 px */
-  --ombre: 0 1px 2px rgba(19, 44, 31, 0.06);
-  --ombre-flottante: 0 18px 50px rgba(19, 44, 31, 0.05); /* fenêtres et menus seulement */
+  --ombre: 0 1px 2px rgba(6, 37, 54, 0.08);
+  --ombre-flottante: 0 18px 50px rgba(6, 37, 54, 0.07); /* fenêtres et menus seulement */
   --duree-courte: 120ms;
   --duree: 200ms;
-  --police: Inter, "Inter Repli", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --police: Inter, "Inter Repli", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* charte : Inter, Arial en secours */
   --largeur-contenu: 72rem;
   --largeur-barre: 16rem;            /* barre latérale déployée : 256 px */
   --largeur-barre-compacte: 4.5rem;  /* barre rétractée : 72 px */
@@ -54,30 +60,30 @@
 /* Mode sombre : suit la préférence de l'appareil ; seuls les jetons de couleur changent, aucune règle ailleurs. Palette propre (pas une inversion du clair). Contrastes testés (tests/test_design_tokens.py). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --couleur-primaire: #8BD5AC;
-    --couleur-primaire-survol: #A5E5C3;
-    --couleur-fond: #101915;
-    --couleur-surface: #17231D;
-    --couleur-surface-douce: #202F27;
-    --couleur-teinte: #213B2C;
-    --couleur-texte: #EEF5EF;
-    --couleur-texte-secondaire: #B0C4B6;
-    --couleur-discret: #9AB2A2;
-    --couleur-bordure: #2C4034;
-    --couleur-bordure-champ: #6F8C7B;
-    --couleur-accent: #E58F68;
-    --couleur-succes: #85CFA6;
-    --couleur-alerte: #EDCB85;
-    --couleur-danger: #FFB1B3;
-    --couleur-info: #8FC3DE;
-    --couleur-focus: #9DE3B9;
-    --couleur-desactive: #7A857F;
-    --couleur-sur-primaire: #102A1C;
-    --couleur-sur-danger: #3A0E10;
-    --couleur-entete: #0E2A1E;
-    --couleur-entete-survol: #1A4130;
-    --couleur-bandeau-fond: #3D3207;
-    --couleur-bandeau-texte: #FBE9A8;
+    --couleur-primaire: #20DBAE;
+    --couleur-primaire-survol: #5CE8C5;
+    --couleur-fond: #062536;
+    --couleur-surface: #163D4E;
+    --couleur-surface-douce: #1E4A5E;
+    --couleur-teinte: #0F4F5A;
+    --couleur-texte: #EFF5F6;
+    --couleur-texte-secondaire: #B9CDD5;
+    --couleur-discret: #A5BDC7;
+    --couleur-bordure: #2B5568;
+    --couleur-bordure-champ: #7E9DAB;
+    --couleur-accent: #20DBAE;
+    --couleur-succes: #5EDDB0;
+    --couleur-alerte: #F2B55C;
+    --couleur-danger: #FF9DA8;
+    --couleur-info: #94C2F2;
+    --couleur-focus: #20DBAE;
+    --couleur-desactive: #7E9DAB;
+    --couleur-sur-primaire: #062536;
+    --couleur-sur-danger: #062536;
+    --couleur-entete: #04202F;
+    --couleur-entete-survol: #0B3447;
+    --couleur-bandeau-fond: #4A3208;
+    --couleur-bandeau-texte: #FBE6B5;
     --ombre: 0 1px 2px rgba(0, 0, 0, 0.45);
     --ombre-flottante: 0 18px 50px rgba(0, 0, 0, 0.35);
   }
@@ -86,30 +92,30 @@
    c'est la préférence de l'appareil (bloc ci-dessus). Ces jetons sont les mêmes que ceux du bloc ci-dessus : un test garde l'égalité des deux copies. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --couleur-primaire: #8BD5AC;
-  --couleur-primaire-survol: #A5E5C3;
-  --couleur-fond: #101915;
-  --couleur-surface: #17231D;
-  --couleur-surface-douce: #202F27;
-  --couleur-teinte: #213B2C;
-  --couleur-texte: #EEF5EF;
-  --couleur-texte-secondaire: #B0C4B6;
-  --couleur-discret: #9AB2A2;
-  --couleur-bordure: #2C4034;
-  --couleur-bordure-champ: #6F8C7B;
-  --couleur-accent: #E58F68;
-  --couleur-succes: #85CFA6;
-  --couleur-alerte: #EDCB85;
-  --couleur-danger: #FFB1B3;
-  --couleur-info: #8FC3DE;
-  --couleur-focus: #9DE3B9;
-  --couleur-desactive: #7A857F;
-  --couleur-sur-primaire: #102A1C;
-  --couleur-sur-danger: #3A0E10;
-  --couleur-entete: #0E2A1E;
-  --couleur-entete-survol: #1A4130;
-  --couleur-bandeau-fond: #3D3207;
-  --couleur-bandeau-texte: #FBE9A8;
+  --couleur-primaire: #20DBAE;
+  --couleur-primaire-survol: #5CE8C5;
+  --couleur-fond: #062536;
+  --couleur-surface: #163D4E;
+  --couleur-surface-douce: #1E4A5E;
+  --couleur-teinte: #0F4F5A;
+  --couleur-texte: #EFF5F6;
+  --couleur-texte-secondaire: #B9CDD5;
+  --couleur-discret: #A5BDC7;
+  --couleur-bordure: #2B5568;
+  --couleur-bordure-champ: #7E9DAB;
+  --couleur-accent: #20DBAE;
+  --couleur-succes: #5EDDB0;
+  --couleur-alerte: #F2B55C;
+  --couleur-danger: #FF9DA8;
+  --couleur-info: #94C2F2;
+  --couleur-focus: #20DBAE;
+  --couleur-desactive: #7E9DAB;
+  --couleur-sur-primaire: #062536;
+  --couleur-sur-danger: #062536;
+  --couleur-entete: #04202F;
+  --couleur-entete-survol: #0B3447;
+  --couleur-bandeau-fond: #4A3208;
+  --couleur-bandeau-texte: #FBE6B5;
   --ombre: 0 1px 2px rgba(0, 0, 0, 0.45);
   --ombre-flottante: 0 18px 50px rgba(0, 0, 0, 0.35);
 }
@@ -221,9 +227,31 @@ html { scroll-padding-top: 5rem; }
   transition: background-color var(--duree-courte) ease, color var(--duree-courte) ease;
 }
 .lien-menu:hover { background: var(--couleur-surface-douce); color: var(--couleur-texte); text-decoration: none; }
-.lien-menu[aria-current="page"] { background: var(--couleur-teinte); color: var(--couleur-primaire); font-weight: 600; }
+.lien-menu[aria-current="page"] { background: var(--couleur-teinte); color: var(--couleur-primaire); font-weight: 600; box-shadow: inset 3px 0 0 var(--xxl-jade); }
 .lien-menu--sous { font-size: 0.875rem; }
 .lien-menu__texte { min-width: 0; }
+/* Interactions de la coque : transitions de couleur et de fond seulement (120 ms), retour au clic, aucun mouvement permanent. L'état actif ne repose pas sur la couleur seule :
+   fond teinté + repère jade de 3 px + graisse + aria-current. */
+.lien-menu { position: relative; }
+.lien-menu .xxl-icon { opacity: .85; transition: opacity var(--duree-courte) ease; }
+.lien-menu:hover .xxl-icon, .lien-menu[aria-current="page"] .xxl-icon { opacity: 1; }
+.lien-menu:active { background: var(--couleur-teinte); }
+.lien-menu--sous .xxl-icon { margin-inline-start: 0; }
+.lien-menu:focus-visible, .barre-haute__action:focus-visible { outline: 2px solid var(--couleur-primaire); outline-offset: -2px; }
+.barre-haute__action {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: var(--cible-min); min-height: var(--cible-min); border-radius: var(--rayon-champ);
+  color: var(--couleur-texte-secondaire); text-decoration: none; transition: background-color var(--duree-courte) ease, color var(--duree-courte) ease;
+}
+.barre-haute__action:hover { background: var(--couleur-surface-douce); color: var(--couleur-texte); text-decoration: none; }
+.barre-haute__action:active { background: var(--couleur-teinte); }
+.barre-haute__menu, .barre-laterale__reduire, .barre-laterale__fermer, .avatar { transition: background-color var(--duree-courte) ease, color var(--duree-courte) ease; }
+.barre-haute__menu:active, .barre-laterale__reduire:active, .barre-laterale__fermer:active, .avatar:active { background: var(--couleur-teinte); }
+
+/* Carte cliquable ou survolable : légère élévation, sans déplacement permanent. À poser avec `.carte` sur un lien ou un bloc dont l'ensemble est actionnable. */
+.carte--interactive { transition: box-shadow var(--duree) ease, border-color var(--duree) ease, transform var(--duree) ease; }
+.carte--interactive:hover { border-color: var(--couleur-bordure-champ); box-shadow: var(--ombre-flottante); transform: translateY(-1px); }
+.carte--interactive:active { transform: none; box-shadow: var(--ombre); }
+.carte--interactive:focus-within, .carte--interactive:focus-visible { outline: 2px solid var(--couleur-primaire); outline-offset: 2px; }
 
 .barre-haute {
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-2) var(--espace-3); min-height: 4rem; padding: var(--espace-2) var(--espace-5);
@@ -259,6 +287,11 @@ html { scroll-padding-top: 5rem; }
   }
   :root[data-barre="compacte"] .lien-menu { justify-content: center; padding: 0; width: var(--cible-min); }
   :root[data-barre="compacte"] .agence { padding: var(--espace-2); background: none; }
+  /* Infobulle au focus clavier (le `title` natif ne s'affiche qu'au survol) : le nom accessible reste le libellé masqué visuellement */
+  :root[data-barre="compacte"] .lien-menu[data-infobulle]:focus-visible::after {
+    content: attr(data-infobulle); position: absolute; inset-inline-start: calc(100% + var(--espace-2)); top: 50%; transform: translateY(-50%); z-index: 30; white-space: nowrap;
+    padding: var(--espace-1) var(--espace-3); border-radius: var(--rayon-champ); background: var(--couleur-texte); color: var(--couleur-surface); font-size: 0.875rem; font-weight: 600; pointer-events: none;
+  }
 }
 
 /* Navigation locale d'un module : les écrans du module, dans le contenu */
@@ -304,6 +337,7 @@ html { scroll-padding-top: 5rem; }
   transition: background-color var(--duree-courte) ease, border-color var(--duree-courte) ease, color var(--duree-courte) ease;
   background: var(--couleur-primaire); color: var(--couleur-sur-primaire); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
 }
+.bouton:active { transform: translateY(1px); }   /* retour au clic, annulé par prefers-reduced-motion (transition) */
 .bouton:hover { background: var(--couleur-primaire-survol); border-color: var(--couleur-primaire-survol); color: var(--couleur-sur-primaire); }
 .bouton--secondaire { background: var(--couleur-surface); color: var(--couleur-texte); border-color: var(--couleur-bordure-champ); }
 .bouton--secondaire:hover { background: var(--couleur-surface-douce); color: var(--couleur-texte); border-color: var(--couleur-texte-secondaire); }
@@ -449,7 +483,7 @@ fieldset[disabled] .case { cursor: default; }
 .indicateur--ok a { border-left-color: var(--couleur-succes); }
 .indicateur--attention a { border-left-color: var(--couleur-alerte); }
 .indicateur--alerte a { border-left-color: var(--couleur-danger); }
-.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .indicateur__libelle { font-weight: 600; }
 .indicateur__detail { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
 
@@ -477,14 +511,15 @@ th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 .choix-theme[hidden] { display: none; }
 .choix-theme__option {
   appearance: none; min-height: var(--cible-min); min-width: var(--cible-min); padding: 0 var(--espace-3); border: 0; background: transparent; color: var(--couleur-texte);
-  font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer;
+  font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer; white-space: nowrap;
 }
 .choix-theme__option + .choix-theme__option { border-inline-start: 1px solid var(--couleur-bordure-champ); }
 .choix-theme__option:hover { background: var(--couleur-surface-douce); }
 .choix-theme__option[aria-pressed="true"] { background: var(--couleur-teinte); color: var(--couleur-primaire); font-weight: 700; box-shadow: inset 0 -3px 0 var(--couleur-primaire); }
 .choix-theme__option:focus-visible { outline-offset: -3px; }
 .choix-theme--barre { display: flex; margin: 0 var(--espace-3); }
-.choix-theme--barre .choix-theme__option { flex: 1 1 0; padding: 0 var(--espace-2); }
+/* Dans la barre (208 px utiles) : largeur selon le texte (« Système » en gras tient en entier), le surplus est partagé */
+.choix-theme--barre .choix-theme__option { flex: 1 1 auto; padding: 0 var(--espace-2); }
 
 /* Pages d'accès (visiteur sans compte : connexion, inscription, mot de passe, invitation, documents publics) : barre, panneau + carte sur deux colonnes, pied.
    Le panneau (accroche, atouts) disparaît sur petit écran pour ne pas repousser le formulaire. Jetons seulement. */
@@ -499,6 +534,8 @@ th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 .acces__carte { width: 100%; max-width: 40rem; margin: 0 auto; padding: var(--espace-5); }
 .acces--large .acces__carte, .acces--seul .acces__carte { max-width: none; }
 .acces--document .acces__carte { max-width: 52rem; margin-inline: auto; overflow-wrap: anywhere; }   /* les textes juridiques citent de longues adresses */
+.texte-defilant { max-height: 22rem; overflow-y: auto; padding: var(--espace-3); border: 1px solid var(--couleur-bordure-champ); border-radius: var(--rayon-champ); }   /* zone de lecture locale : pas de défilement horizontal global */
+.texte-defilant:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
 .acces .etape { color: var(--couleur-texte-secondaire); font-weight: 600; font-size: 0.9375rem; }
 .acces__alternative { margin: var(--espace-4) 0 0; }
 .acces__accroche { font-size: 1.375rem; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }

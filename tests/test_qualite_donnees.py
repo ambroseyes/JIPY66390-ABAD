@@ -28,7 +28,9 @@ class ContratsEtDocumentsTests(Base):
         self.assertEqual((a.objet_id, a.objet_type, a.gravite), (str(sans_bien.pk), sans_bien._meta.label_lower, "haute"))
 
     def test_a_lease_is_not_matched_to_a_property_only_another_agency_uses(self):
-        self.dossier(owner=self.etranger)
+        self.bien.delete()      # L1 : un bien est à une agence ; le bien de la fixture (agence A) rapprocherait ce bail de lui-même
+        bien_etranger = make(FICHE_BIEN_LOCATIVE_locat, self.etranger, designation="12 rue des Lilas")
+        self.dossier(owner=self.etranger, bien=bien_etranger)
         bail = self.bail()
         self.assertEqual([a.objet_id for a in self.anomalies("contrat_sans_bien")], [str(bail.pk)])
 

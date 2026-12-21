@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Extranets{% endblock %}
 {% block fil %}{% fil_ariane etape1="Espace propriétaires" url1="index_EXTRANET" %}Extranets{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -20,8 +20,8 @@
         <td>{{ extra.pays|default:"—" }}</td>
         <td>{{ extra.tel|default:"—" }}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'update_extranet' extra.id %}" aria-label="Détail de l'extranet {{ extra.nom_enseigne }}">Détail</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_extranet' extra.id %}" aria-label="Supprimer l'extranet {{ extra.nom_enseigne }}">Supprimer</a>{% endif %}
+          <a class="lien-seul action-ligne" href="{% url 'update_extranet' extra.id %}" aria-label="Détail de l'extranet {{ extra.nom_enseigne }}">{% xxl_icon "voir" size=18 %}<span>Détail</span></a>
+          {% if peut_supprimer %}<a class="lien-seul action-ligne action-ligne--danger" href="{% url 'supprimer_extranet' extra.id %}" aria-label="Supprimer l'extranet {{ extra.nom_enseigne }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -31,6 +31,6 @@
 {% elif etat_liste.terme %}
 {% include "composants/aucun_resultat.html" with terme=etat_liste.terme %}
 {% else %}
-{% url 'add_extranet' as etat_vide_url %}{% include "composants/etat_vide.html" with titre="Aucun extranet pour le moment." conseil="Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer." action_url=etat_vide_url action_libelle="Créer mon extranet" %}
+{% url 'add_extranet' as etat_vide_url %}{% include "composants/etat_vide.html" with icone="extranet" action_icone="ajouter" titre="Aucun extranet pour le moment." conseil="Créez celui de votre agence : une enseigne et un téléphone suffisent pour commencer." action_url=etat_vide_url action_libelle="Créer mon extranet" %}
 {% endif %}
 {% endblock %}

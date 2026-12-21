@@ -1,6 +1,7 @@
-{% load navigation %}{% if utilisateur %}<form class="recherche-globale" role="search" aria-label="Rechercher dans toutes mes fiches" method="get" action="{% url 'graphe_recherche' %}">
+{% load navigation xxl_icons %}{% if utilisateur %}<form class="recherche-globale" role="search" aria-label="Rechercher dans toutes mes fiches" method="get" action="{% url 'graphe_recherche' %}">
   <label class="visuellement-cache" for="recherche-globale">Rechercher dans mes fiches</label>
   <input id="recherche-globale" type="search" name="q" minlength="2" placeholder="Rechercher" autocomplete="off">
-  <button class="bouton bouton--secondaire" type="submit">{% icone "recherche" %}<span>Rechercher</span></button>
+  <button class="bouton bouton--secondaire" type="submit">{% xxl_icon "rechercher" size=20 %}<span>Rechercher</span></button>
 </form>
-<a class="avatar" href="{% url 'accounts_mon_compte' %}" aria-label="Mon compte ({{ nom_affiche }})" data-initiales="{{ initiales }}"></a>{% endif %}
+{% if plusieurs_agences %}<a class="barre-haute__action" href="{% url 'mes_agences' %}" title="Changer d'agence" aria-label="Changer d'agence">{% xxl_icon "changer-agence" size=24 %}</a>
+{% endif %}<a class="avatar" href="{% url 'accounts_mon_compte' %}" aria-label="Mon compte ({{ nom_affiche }})" data-initiales="{{ initiales }}"></a>{% endif %}

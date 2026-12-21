@@ -104,8 +104,8 @@ class SansDocumentTests(BaseGraphe):
     def test_a_document_of_another_agency_does_not_count_and_unused_properties_are_not_listed(self):
         self.dossier()
         self.document(owner=self.etranger, bien=self.bien)
-        make(FICHE_BIEN_LOCATIVE_locat, self.moi)
-        self.assertEqual(biens_sans_document(self.moi), [self.bien])
+        propre = make(FICHE_BIEN_LOCATIVE_locat, self.moi)    # L1 : un bien de l'agence sans aucun document est listé (il n'a pas de document)
+        self.assertEqual(biens_sans_document(self.moi), [self.bien, propre])
         self.assertEqual(biens_sans_document(self.etranger), [])
 
 
@@ -126,9 +126,13 @@ class RechercheLibreTests(BaseGraphe):
                 self.assertTrue(resultats[categorie], categorie)
         self.assertNotIn("Étranger", " ".join(r.libelle for lot in resultats.values() for r in lot))
 
-    def test_a_property_nobody_in_the_agency_cites_is_never_found(self):
-        make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="Villa secrète")
+    def test_a_property_of_another_agency_nobody_cites_is_never_found(self):
+        make(FICHE_BIEN_LOCATIVE_locat, self.etranger, designation="Villa secrète")
         self.assertEqual(rechercher(self.moi, "secrète")["biens"], [])
+
+    def test_an_own_property_is_found_even_when_no_record_cites_it(self):   # L1 : un bien appartient à une agence
+        make(FICHE_BIEN_LOCATIVE_locat, self.moi, designation="Villa secrète")
+        self.assertEqual(len(rechercher(self.moi, "secrète")["biens"]), 1)
 
     def test_too_short_or_empty_terms_return_nothing_and_anonymous_gets_nothing(self):
         self.dossier()

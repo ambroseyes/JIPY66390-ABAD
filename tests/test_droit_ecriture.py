@@ -139,7 +139,7 @@ class ParcoursSelonLeDroitTests(TestCase):
 
 
 FORMULAIRE_POST = re.compile(r'(<form\b[^>]*method="post"[^>]*>)(.*?)</form>', re.I | re.S)
-COMPTE_PERSONNEL = ("logout", "deconnexion", "/accounts/", "mon-compte", "mon_compte", "password")
+COMPTE_PERSONNEL = ("logout", "deconnexion", "/accounts/", "mon-compte", "mon_compte", "password", "/compte/")
 
 
 def formulaires_d_ecriture(pages):

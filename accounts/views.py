@@ -35,6 +35,7 @@ from audit.services import record
 from core.acceptations import AcceptationRefusee, enregistrer_acceptation
 from core.agence_active import CLE_SESSION_AGENCE
 from core.models import AcceptationJuridique, DocumentJuridique, Membre
+from profils.sections import sections_du_compte
 
 
 @inscription_publique_requise
@@ -251,7 +252,7 @@ def accounts_logout(request):
 
 @login_required(login_url="accounts_login")
 def accounts_mon_compte(request):
-    return render(request, "accounts/mon_compte.html", {"nav_actif": "compte"})
+    return render(request, "accounts/mon_compte.html", {"nav_actif": "compte", "sections": sections_du_compte(request.user)})
 
 
 @login_required(login_url="accounts_login")

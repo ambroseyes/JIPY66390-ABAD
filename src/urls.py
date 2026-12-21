@@ -15,8 +15,12 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('paiements/<slug:code>/notification/', abonnements_views.paiement_notification, name='paiement_notification'),
 
+    path('', include('abonnements.urls')),
     path('', include('accounts.urls')),
     path('', include('core.urls')),
+    path('XXL-IMMO/mon-compte/', include('profils.urls')),
+    path('', include('identites.urls')),
+    path('', include('comptes.urls')),
     path('XXL-IMMO/', include('annonces.urls')),
     path('XXL-IMMO/md_reg/', include('md_reg.urls')),
     path('XXL-IMMO/md_finance/', include('md_finance.urls')),

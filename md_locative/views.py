@@ -28,6 +28,7 @@ from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LO
 from core.pagination import paginer
 from md_locative.reglements import LONGUEUR_CLE_MAX, ReglementRefuseError, annuler_cumul
 from md_locative.reglements import enregistrer_reglement as enregistrer_reglement_du_journal
+from md_locative import relance_assistee
 from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
                                   RelanceNonValideeError, contenu_pdf_relance, eligibilite,
                                   envoyer_par_email, rediger_relance, verifier)
@@ -432,7 +433,8 @@ def creer_relance(request, pk, niveau):
         eligibilite(echeance, niveau, aujourd_hui)
         objet, corps = rediger_relance(echeance, niveau, aujourd_hui)
         with transaction.atomic():
-            relance = RelanceLoyer.objects.create(user=echeance.user, echeance=echeance, niveau=niveau, objet=objet, corps=corps)
+            relance = RelanceLoyer.objects.create(user=echeance.user, echeance=echeance, niveau=niveau, objet=objet, corps=corps,
+                                                  reste_a_la_redaction=echeance.reste_a_payer)
     except RelanceImpossibleError as erreur:
         messages.error(request, str(erreur))
         return redirect("liste_relances")
@@ -450,6 +452,9 @@ def creer_relance(request, pk, niveau):
 def modifier_relance(request, pk):
     relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
     contexte = {"nav_actif": "baux", "relance": relance, "email_actif": settings.RENT_REMINDER_EMAIL_ENABLED}
+    if relance.statut != RelanceLoyer.STATUT_ENVOYEE:   # solde relu à l'ouverture : ce que la personne voit est ce que la confirmation recontrôlera
+        contexte.update(reste_actuel=relance.echeance.reste_a_payer,
+                        motif_peremption=relance_assistee.motif_de_peremption(relance, relance.echeance, timezone.localdate()))
     if relance.statut == RelanceLoyer.STATUT_ENVOYEE:
         if request.method == "POST":
             messages.error(request, "Cette relance est déjà envoyée : elle n'est plus modifiable.")
@@ -487,11 +492,33 @@ def _marquer_envoyee(request, relance, mode):
     return True
 
 
+def _refus_de_peremption(request, relance):
+    """Motif de refus (brouillon périmé, invalidé au passage) ou, si le formulaire affiche un solde, solde relu différent ; None sinon."""
+    motif = relance_assistee.controler_et_invalider(relance.pk, timezone.localdate())
+    if motif is not None:
+        return f"Brouillon périmé, il ne peut plus être validé ni envoyé : {motif}"
+    affiche = request.POST.get("reste_affiche", "").strip()
+    if affiche:
+        try:
+            valeur = Decimal(affiche.replace(",", "."))
+        except InvalidOperation:
+            return "Le solde affiché est illisible : relisez la page avant de confirmer."
+        reste = EcheanceLoyer.objects.get(pk=relance.echeance_id).reste_a_payer
+        if valeur != reste:
+            return f"Le solde a changé depuis votre lecture : il reste {reste} €. Relisez avant de confirmer."
+    return None
+
+
 @login_required(login_url=LOGIN)
 @require_http_methods(["POST"])
 def valider_relance(request, pk):
     """Une PERSONNE relit une proposition automatique et la valide (qui, quand) : seule cette validation permet de l'envoyer."""
     relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
+    if relance.statut != RelanceLoyer.STATUT_ENVOYEE:
+        refus = _refus_de_peremption(request, relance)
+        if refus:
+            messages.error(request, refus)
+            return redirect("liste_relances")
     with transaction.atomic():
         verrouillee = RelanceLoyer.objects.select_for_update().get(pk=relance.pk)
         if verrouillee.statut == RelanceLoyer.STATUT_ENVOYEE:
@@ -515,7 +542,7 @@ def valider_relance(request, pk):
 @require_http_methods(["POST"])
 def marquer_relance_envoyee(request, pk):
     relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
-    try:
+    try:   # le marquage manuel consigne un FAIT (la personne l'a envoyée elle-même) : il reste possible, même périmé (comportement validé)
         envoyee = _marquer_envoyee(request, relance, "manuel")
     except RelanceNonValideeError as erreur:
         messages.error(request, str(erreur))
@@ -549,8 +576,8 @@ def envoyer_relance_email(request, pk):
                 refus = "Cette relance est déjà envoyée."
             elif verrouillee.proposee_automatiquement and verrouillee.validee_le is None:
                 refus = MESSAGE_VALIDATION_REQUISE     # jamais d'envoi d'une proposition automatique que personne n'a validée
-            elif echeance.statut(timezone.localdate()) != EcheanceLoyer.STATUT_EN_RETARD:
-                refus = "Ce loyer n'est plus en retard : la relance n'a plus lieu d'être. Un gérant peut supprimer ce brouillon."
+            elif (motif := relance_assistee.motif_de_peremption(verrouillee, echeance, timezone.localdate())) is not None:
+                refus = f"Brouillon périmé, il ne part pas : {motif} Un gérant peut supprimer ce brouillon."
             else:
                 envoyer_par_email(verrouillee)
                 parti = True
@@ -570,6 +597,7 @@ def envoyer_relance_email(request, pk):
                        if parti else "La relance n'a pas pu être envoyée (erreur d'enregistrement) : réessayez plus tard.")
         return redirect("liste_relances")
     if refus:
+        relance_assistee.controler_et_invalider(relance.pk, timezone.localdate())   # conserve l'invalidation d'un brouillon périmé
         messages.error(request, refus)
         return redirect("liste_relances")
     record(Action.RELANCE_LOYER, request=request, objet_type="md_locative.relanceloyer", objet_id=relance.pk,

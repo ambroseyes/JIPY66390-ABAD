@@ -133,21 +133,23 @@ class ReprisesTests(Base):
         self.assertEqual((type_.organisation, lieu.organisation), (self.a, self.a))
         self.assertEqual(rattacher_les_referentiels(apps), 0)
 
-    def test_an_element_cited_by_two_agencies_stays_without_agency(self):
+    def test_an_element_cited_by_two_agencies_is_split_one_copy_each(self):
         type_ = FICHE_TYPE_TRAVAUX.objects.create(designation="Partagé")
-        make(FICHE_DOSSIER_TRAVAUX, self.alice, type_travaux=type_)
-        make(FICHE_DOSSIER_TRAVAUX, self.bob, type_travaux=type_)
+        dossier_a = make(FICHE_DOSSIER_TRAVAUX, self.alice, type_travaux=type_)
+        dossier_b = make(FICHE_DOSSIER_TRAVAUX, self.bob, type_travaux=type_)
         rattacher_les_referentiels(apps)
-        type_.refresh_from_db()
-        self.assertIsNone(type_.organisation)
+        dossier_a.refresh_from_db()
+        dossier_b.refresh_from_db()
+        self.assertEqual((dossier_a.type_travaux.organisation, dossier_b.type_travaux.organisation), (self.a, self.b))
+        self.assertEqual({dossier_a.type_travaux.designation, dossier_b.type_travaux.designation}, {"Partagé"})
 
-    def test_a_name_differing_only_by_case_does_not_break_the_backfill(self):
-        FICHE_LOCATION_locat.objects.create(name="Parking", organisation=self.a)
+    def test_a_name_differing_only_by_case_merges_into_the_existing_place(self):
+        existant = FICHE_LOCATION_locat.objects.create(name="Parking", organisation=self.a)
         autre = FICHE_LOCATION_locat.objects.create(name="PARKING")
-        make(FICHE_DOSSIER_TRAVAUX, self.alice, location=autre, type_travaux=self.plomberie)
+        dossier = make(FICHE_DOSSIER_TRAVAUX, self.alice, location=autre, type_travaux=self.plomberie)
         rattacher_les_referentiels(apps)
-        autre.refresh_from_db()
-        self.assertIsNone(autre.organisation)
+        dossier.refresh_from_db()
+        self.assertEqual(dossier.location_id, existant.pk)
 
 
 class CoursesEtPannesTests(Base):
@@ -243,3 +245,64 @@ class CasLimitesTests(Base):
         self.assertEqual(libelle_du_referentiel(self.cave, "name"), "Cave Alpha")
         self.assertEqual(libelle_du_referentiel(self.plomberie, "designation"), "Plomberie Alpha")
         self.assertEqual(libelle_du_referentiel(self.cave, "organisation"), "")        # jamais un attribut arbitraire
+
+
+class CitationsSansColonneAgenceTests(Base):
+    """Une intervention n'a pas d'agence propre : son agence est celle de son dossier de travaux (ou de son sinistre, ou de son ordre de service)."""
+
+    def test_a_good_cited_only_by_an_intervention_follows_the_agency_of_its_works_file(self):
+        from md_locative.models import FICHE_BIEN_LOCATIVE_locat
+        from md_travaux.models import FICHE_INTERVENTION
+
+        bien = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Cité par une intervention")
+        dossier = make(FICHE_DOSSIER_TRAVAUX, self.alice)
+        make(FICHE_INTERVENTION, self.alice, lieu_interv_bien=bien, dossier_travaux=dossier)
+        rattacher_les_referentiels(apps)
+        bien.refresh_from_db()
+        self.assertEqual(bien.organisation, self.a)
+
+    def test_a_good_cited_by_the_interventions_of_two_agencies_is_split(self):
+        from md_locative.models import FICHE_BIEN_LOCATIVE_locat
+        from md_travaux.models import FICHE_INTERVENTION
+
+        bien = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Partagé par interventions")
+        inter_a = make(FICHE_INTERVENTION, self.alice, lieu_interv_bien=bien, dossier_travaux=make(FICHE_DOSSIER_TRAVAUX, self.alice))
+        inter_b = make(FICHE_INTERVENTION, self.bob, lieu_interv_bien=bien, dossier_travaux=make(FICHE_DOSSIER_TRAVAUX, self.bob))
+        rattacher_les_referentiels(apps)
+        inter_a.refresh_from_db()
+        inter_b.refresh_from_db()
+        self.assertEqual((inter_a.lieu_interv_bien.organisation, inter_b.lieu_interv_bien.organisation), (self.a, self.b))
+
+    def test_a_good_cited_by_an_agency_and_by_a_record_without_any_agency_link_goes_to_the_agency_and_keeps_that_record(self):
+        from md_locative.models import FICHE_BIEN_LOCATIVE_locat
+        from md_travaux.models import FICHE_EQUIPEMENT_GESTION_LOCATIVE
+
+        bien = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Cité aussi par un équipement")
+        make(FICHE_DOSSIER_TRAVAUX, self.alice, bien=bien)
+        equipement = make(FICHE_EQUIPEMENT_GESTION_LOCATIVE, self.alice, location=bien)
+        rattacher_les_referentiels(apps)
+        bien.refresh_from_db()
+        equipement.refresh_from_db()
+        self.assertEqual((bien.organisation, equipement.location_id), (self.a, bien.pk))      # rien n'est supprimé : une citation sans agence connue garde l'élément
+
+    def test_a_good_cited_only_by_a_record_without_any_agency_link_stays_untouched(self):
+        from md_locative.models import FICHE_BIEN_LOCATIVE_locat
+        from md_travaux.models import FICHE_EQUIPEMENT_GESTION_LOCATIVE
+
+        bien = FICHE_BIEN_LOCATIVE_locat.objects.create(designation="Cité par un équipement seul")
+        make(FICHE_EQUIPEMENT_GESTION_LOCATIVE, self.alice, location=bien)
+        self.assertEqual(rattacher_les_referentiels(apps), 0)
+        bien.refresh_from_db()
+        self.assertIsNone(bien.organisation)
+
+    def test_splitting_only_repoints_the_rows_of_each_agency(self):
+        type_ = FICHE_TYPE_TRAVAUX.objects.create(designation="À éclater")
+        a1, a2 = make(FICHE_DOSSIER_TRAVAUX, self.alice, type_travaux=type_), make(FICHE_DOSSIER_TRAVAUX, self.alice, type_travaux=type_)
+        b1 = make(FICHE_DOSSIER_TRAVAUX, self.bob, type_travaux=type_)
+        avant = FICHE_DOSSIER_TRAVAUX.objects.count()
+        rattacher_les_referentiels(apps)
+        for dossier in (a1, a2, b1):
+            dossier.refresh_from_db()
+        self.assertEqual(a1.type_travaux_id, a2.type_travaux_id)                  # deux fiches d'une même agence partagent la même copie
+        self.assertNotEqual(a1.type_travaux_id, b1.type_travaux_id)
+        self.assertEqual(FICHE_DOSSIER_TRAVAUX.objects.count(), avant)           # aucune fiche perdue

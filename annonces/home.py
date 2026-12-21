@@ -153,7 +153,7 @@ def _loyers(user, today, horizon):
 
     # Phase 7 : propositions automatiques de relance qu'aucune personne n'a encore relues (et dont le loyer est toujours en retard).
     n = RelanceLoyer.objects.filter(perimetre.q, 
-        statut=RelanceLoyer.STATUT_BROUILLON, proposee_automatiquement=True, validee_le__isnull=True,
+        statut=RelanceLoyer.STATUT_BROUILLON, proposee_automatiquement=True, validee_le__isnull=True, invalidee_le__isnull=True,
         echeance__date_echeance__lt=today, echeance__montant_regle__lt=F("echeance__montant")).count()
     if n:
         a_preparer.append(Ligne(

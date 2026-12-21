@@ -1,7 +1,7 @@
 """B : rattache les biens et types de bail à l'agence qui les cite (une seule). Les cas ambigus ou inutilisés restent sans agence. Retour arrière sans effet."""
 from django.db import migrations
 
-from core.rattachement import reprise_des_referentiels
+from core.rattachement import reprise_des_referentiels_de_b
 
 
 class Migration(migrations.Migration):
@@ -11,4 +11,4 @@ class Migration(migrations.Migration):
         ("md_locative", "0011_referentiels_de_l_agence"),
     ]
 
-    operations = [migrations.RunPython(reprise_des_referentiels, migrations.RunPython.noop)]
+    operations = [migrations.RunPython(reprise_des_referentiels_de_b, migrations.RunPython.noop)]

@@ -113,7 +113,10 @@ class RouteCoverageTests(TestCase):
     # `abonnements.views` : la seule route est la notification de paiement (D-SAAS-1). Elle ne lit aucune donnée métier et n'a pas d'utilisateur connecté :
     # c'est le fournisseur qui l'appelle, authentifié par sa SIGNATURE (voir tests/test_paiements.py). Le module exact est exempté, pas toute l'application :
     # une autre vue ajoutée plus tard dans `abonnements` resterait signalée par ce test.
-    EXEMPT_PREFIXES = ("accounts.", "django.", "abonnements.views")
+    # `profils.views` : chaque utilisateur ne lit/écrit que SON PROPRE profil ; aucune donnée d'agence.
+    # `comptes.views` : chaque vue se connecte (login_required) et autorise elle-même dans l'AGENCE visée (`comptes.droits`, propriétaire, invitation du bon destinataire).
+    # Le contrôle par rôle du middleware est volontairement absent : un membre en lecture seule doit pouvoir quitter une organisation ou rejoindre par invitation.
+    EXEMPT_PREFIXES = ("accounts.", "django.", "abonnements.views", "profils.views", "comptes.views", "identites.views")
 
     def test_every_route_is_either_controlled_or_explicitly_exempt(self):
         from django.urls import URLPattern, URLResolver, get_resolver

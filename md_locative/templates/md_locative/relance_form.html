@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Relance {{ relance.niveau }} - bail {{ relance.echeance.bail.designation }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Relances" url1="liste_relances" %}Relance {{ relance.niveau }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -8,10 +8,15 @@
 {% if relance.proposee_automatiquement and relance.statut == 'brouillon' %}
 <div class="message message--warning" role="note"><strong>Relance proposée automatiquement.</strong> Aucune personne ne l'a encore relue : elle est à relire, puis à valider depuis la page des relances avant de pouvoir être envoyée.{% if relance.validee_le %} <em>Validé le {{ relance.validee_le|date:"d/m/Y" }}.</em> Toute modification du texte annule cette validation.{% endif %}</div>
 {% endif %}
+{% if motif_peremption %}
+<div class="message message--error" role="alert"><strong>Brouillon périmé.</strong> {{ motif_peremption }} Il ne peut plus être validé ni envoyé par e-mail ; un gérant peut le supprimer pour en préparer un nouveau.</div>
+{% elif reste_actuel is not None %}
+<div class="message message--info" role="note"><strong>Solde relu à l'ouverture : reste à payer {{ reste_actuel }} €.</strong> Il sera relu de nouveau à la confirmation. <a href="{% url 'solde_loyer' relance.echeance_id %}">Pourquoi ce solde ?</a></div>
+{% endif %}
 {% if form %}
   {% url 'liste_relances' as retour %}{% include "composants/formulaire.html" with form=form bouton="Enregistrer le texte" retour_url=retour retour_libelle="Retour" corps_gabarit="md_locative/_relance_corps.html" %}
   <div class="actions">
-    <a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">Télécharger en PDF</a>
+    <a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">{% xxl_icon "telecharger" size=20 %}<span>Télécharger en PDF</span></a>
     {% if peut_ecrire %}<form method="post" action="{% url 'marquer_relance_envoyee' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Marquer comme envoyée (à la main)</button></form>{% endif %}
     {% if email_actif %}{% if peut_ecrire %}<form method="post" action="{% url 'envoyer_relance_email' relance.pk %}" class="en-ligne">{% csrf_token %}<button class="bouton" type="submit">Envoyer par e-mail au locataire</button></form>{% endif %}{% endif %}
     {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_relance' relance.pk %}">Supprimer ce brouillon</a>{% endif %}
@@ -22,6 +27,6 @@
     <h2>{{ relance.objet }}</h2>
     <p class="texte-preserve">{{ relance.corps }}</p>
   </div>
-  <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">Télécharger en PDF</a> <a class="bouton bouton--secondaire" href="{% url 'liste_relances' %}">Retour</a></div>
+  <div class="actions"><a class="bouton bouton--secondaire" href="{% url 'telecharger_relance' relance.pk %}">{% xxl_icon "telecharger" size=20 %}<span>Télécharger en PDF</span></a> <a class="bouton bouton--secondaire" href="{% url 'liste_relances' %}">Retour</a></div>
 {% endif %}
 {% endblock %}

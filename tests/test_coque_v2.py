@@ -77,8 +77,18 @@ class StructureDeLaCoqueTests(PageDeLAgence):
             with self.subTest(entree.cle):
                 self.assertIn(entree.icone, ICONES)
         html = self.page(self.gerant)
-        self.assertGreaterEqual(html.count('<svg class="icone"'), len(GROUPES) + 2)
-        self.assertNotRegex(html, r'<svg class="icone"(?![^>]*aria-hidden="true")')
+        self.assertGreaterEqual(html.count('<svg class="xxl-icon xxl-icon--mono'), len(GROUPES) + 2)     # icônes Façades 2.0 (balise xxl_icon)
+        self.assertNotRegex(html, r'<svg class="xxl-icon[^>]*(?<!aria-hidden="true") focusable|<svg class="xxl-icon(?![^>]*aria-hidden="true")')
+
+    def test_every_screen_of_a_group_has_an_icon_from_the_catalogue_and_each_menu_link_keeps_its_text(self):
+        from core.icones import CATALOGUE
+        for groupe in GROUPES:
+            for entree in groupe.entrees:
+                with self.subTest(entree.cle):
+                    self.assertIn(entree.icone, CATALOGUE)
+        html = self.page(self.gerant)
+        self.assertEqual(html.count('data-infobulle='), len(GROUPES) + len(UTILITAIRES))          # chaque lien du mode compact a son infobulle clavier
+        self.assertIn('title="Tableau de bord"', html)
 
     def test_the_team_entry_is_offered_to_the_manager_only(self):
         self.assertIn(reverse("equipe_membres"), self.page(self.gerant))
@@ -123,10 +133,10 @@ class StructureDeLaCoqueTests(PageDeLAgence):
         self.assertNotIn("data-coque-menu", html)
         self.assertIn('<main id="contenu"', html)
 
-    def test_the_wordmark_is_the_provisional_typographic_signature_with_a_decorative_pictogram(self):
+    def test_the_brand_is_a_named_link_wrapping_the_xxl_kit_component(self):
         html = self.page(self.gerant)
-        self.assertRegex(html, r'<a class="marque"[^>]*>\s*<svg class="icone marque__pictogramme"[^>]*aria-hidden="true"')
-        self.assertIn("XXL-LOCKIMMO", html)
+        self.assertRegex(html, r'<a class="marque marque--xxl"[^>]*aria-label="XXL-LOCKIMMO, accueil"[^>]*>\s*<span class="xxl-brand">')
+        self.assertIn("xxl/header-dark.svg", html)
 
 
 class ScriptsDeLaCoqueTests(SimpleTestCase):

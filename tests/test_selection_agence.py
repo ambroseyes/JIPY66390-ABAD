@@ -72,3 +72,37 @@ class ConnexionTests(Base):
         session.save()
         self.connecter("zoe@x.fr")
         self.assertNotIn("agence_active_id", self.client.session)
+
+
+class JournalDuChangementTests(Base):
+    """Changer d'agence active change tous les droits et toutes les fiches visibles : l'événement est dans la piste d'audit (qui, de quelle agence, vers laquelle)."""
+
+    def evenements(self):
+        from audit.models import Action, AuditEvent
+        return AuditEvent.objects.filter(action=Action.AGENCE_CHANGEE)
+
+    def test_a_switch_is_recorded_with_the_old_and_the_new_agency(self):
+        self.client.force_login(self.zoe)
+        self.client.post(reverse("mes_agences_choisir", args=[self.b.pk]))
+        (evenement,) = self.evenements()
+        self.assertEqual((evenement.acteur_id, evenement.objet_type, evenement.objet_id), (self.zoe.pk, "organisation", str(self.b.pk)))
+        self.assertEqual(evenement.details, {"de": self.a.pk, "vers": self.b.pk})
+
+    def test_choosing_the_agency_already_active_records_nothing(self):
+        self.client.force_login(self.zoe)
+        self.client.post(reverse("mes_agences_choisir", args=[self.a.pk]))
+        self.assertEqual(self.evenements().count(), 0)
+
+    def test_an_agency_of_which_i_am_not_a_member_is_a_404_and_leaves_no_event(self):
+        self.client.force_login(self.zoe)
+        self.assertEqual(self.client.post(reverse("mes_agences_choisir", args=[self.c.pk])).status_code, 404)
+        self.assertEqual(self.evenements().count(), 0)
+
+    def test_a_failure_to_write_the_trail_never_blocks_the_switch(self):
+        from unittest import mock
+
+        from django.db import DatabaseError
+        self.client.force_login(self.zoe)
+        with mock.patch("audit.models.AuditEvent.objects.create", side_effect=DatabaseError("panne")), self.assertLogs("audit", level="ERROR"):
+            reponse = self.client.post(reverse("mes_agences_choisir", args=[self.b.pk]))
+        self.assertEqual((reponse.status_code, self.client.session["agence_active_id"]), (302, self.b.pk))

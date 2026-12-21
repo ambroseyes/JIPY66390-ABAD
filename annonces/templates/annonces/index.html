@@ -1,9 +1,11 @@
 {% extends "base_app.html" %}
+{% load xxl_icons tableau_icones profils_tags %}
 {% block titre %}Accueil{% endblock %}
 
 {% block content %}
 {% with a=accueil %}
 <h1>Bonjour{% if a.prenom %} {{ a.prenom }}{% endif %}</h1>
+{% progression_profil compact=True %}
 {% if a.profil.lecture_seule %}<p class="intro" role="note">Vous avez un accès en lecture seule : vous pouvez tout consulter, mais ni créer ni modifier.</p>{% endif %}
 
 {% if a.etat == "vide" %}
@@ -64,10 +66,14 @@
     <h2 class="section__titre" id="titre-indicateurs">Vue d'ensemble</h2>
     <ul class="indicateurs">
       {% for indicateur in a.indicateurs %}
-      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a href="{{ indicateur.url }}">
-        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }} €{% else %}{{ indicateur.valeur }}{% endif %}</span>
+      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a class="tb-kpi carte--interactive" href="{{ indicateur.url }}">
+        <span class="tb-kpi__icone">{% xxl_icon indicateur.cle|icone_indicateur size=40 %}</span>
+        <span class="tb-kpi__corps">
+        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }}&nbsp;€{% else %}{{ indicateur.valeur }}{% endif %}</span>
         <span class="indicateur__libelle">{{ indicateur.libelle }}</span>
         <span class="indicateur__detail">{{ indicateur.detail }}</span>
+        {% with niveau=indicateur.niveau|libelle_niveau %}{% if niveau %}<span class="tb-statut tb-statut--{{ indicateur.niveau }}">{{ niveau }}</span>{% endif %}{% endwith %}
+        </span>
       </a></li>
       {% endfor %}
     </ul>
@@ -77,14 +83,16 @@
   {% if a.encaissements %}
   <section class="section" aria-labelledby="titre-encaissements">
     <h2 class="section__titre" id="titre-encaissements">Encaissements des 6 derniers mois</h2>
+    <div class="tableau-defilant" role="region" tabindex="0" aria-label="Encaissements des 6 derniers mois">
     <table class="tableau encaissements">
       <caption class="visuellement-cache">Règlements enregistrés moins annulations, par mois de valeur</caption>
       <thead><tr><th scope="col">Mois</th><th scope="col">Montant</th><th scope="col"><span class="visuellement-cache">Part du plus grand mois</span></th></tr></thead>
       <tbody>{% for ligne in a.encaissements %}
-        <tr><th scope="row">{{ ligne.mois|date:"F Y" }}</th><td>{{ ligne.montant|floatformat:2 }} €</td>
+        <tr><th scope="row">{{ ligne.mois|date:"F Y" }}</th><td>{{ ligne.montant|floatformat:2 }}&nbsp;€</td>
           <td><meter class="encaissements__barre" min="0" max="100" value="{{ ligne.largeur }}" aria-hidden="true">{{ ligne.largeur }}</meter></td></tr>{% endfor %}
       </tbody>
     </table>
+    </div>
     <p class="aide-champ">Calculé à partir du journal des règlements ; les barres comparent les mois entre eux.</p>
   </section>
   {% endif %}
@@ -112,13 +120,13 @@
   {% if a.profil.peut_ecrire %}
   <section class="section" aria-labelledby="titre-raccourcis">
     <h2 class="section__titre" id="titre-raccourcis">Accès rapides</h2>
-    <div class="actions">
-      <a class="bouton bouton--secondaire" href="{% url 'add_mandat_reg' %}">Ajouter un mandat</a>
-      <a class="bouton bouton--secondaire" href="{% url 'add_locataire' %}">Ajouter un locataire</a>
-      <a class="bouton bouton--secondaire" href="{% url 'add_docGD' %}">Ajouter un document</a>
-      <a class="bouton bouton--secondaire" href="{% url 'add_dossier_travaux' %}">Créer un dossier de travaux</a>
-      <a class="bouton bouton--secondaire" href="{% url 'add_echeance_conformite' %}">Ajouter une échéance de conformité</a>
-      {% if a.profil.peut_gerer_equipe %}<a class="bouton bouton--secondaire" href="{% url 'equipe_membres' %}">Gérer l'équipe</a>{% endif %}
+    <div class="actions tb-raccourcis">
+      <a class="bouton bouton--secondaire tb-raccourci" href="{% url 'add_mandat_reg' %}">{% xxl_icon "signature" size=48 %}<span>Ajouter un mandat</span></a>
+      <a class="bouton bouton--secondaire tb-raccourci" href="{% url 'add_locataire' %}">{% xxl_icon "locataire" size=48 %}<span>Ajouter un locataire</span></a>
+      <a class="bouton bouton--secondaire tb-raccourci" href="{% url 'add_docGD' %}">{% xxl_icon "fichier" size=48 %}<span>Ajouter un document</span></a>
+      <a class="bouton bouton--secondaire tb-raccourci" href="{% url 'add_dossier_travaux' %}">{% xxl_icon "travaux" size=48 %}<span>Créer un dossier de travaux</span></a>
+      <a class="bouton bouton--secondaire tb-raccourci" href="{% url 'add_echeance_conformite' %}">{% xxl_icon "conformite" size=48 %}<span>Ajouter une échéance de conformité</span></a>
+      {% if a.profil.peut_gerer_equipe %}<a class="bouton bouton--secondaire tb-raccourci" href="{% url 'equipe_membres' %}">{% xxl_icon "equipe" size=48 %}<span>Gérer l'équipe</span></a>{% endif %}
     </div>
   </section>
   {% endif %}

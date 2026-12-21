@@ -32,4 +32,4 @@ def barre_haute(context):
         return {"utilisateur": None}
     nom = user.get_full_name().strip()
     initiales = "".join(partie[0] for partie in nom.split()[:2]) if nom else user.get_username()[:1]
-    return {"utilisateur": user, "nom_affiche": nom or user.get_username(), "initiales": initiales.upper()}
+    return {"utilisateur": user, "plusieurs_agences": getattr(getattr(user, "membre", None), "nb_agences", 1) > 1, "nom_affiche": nom or user.get_username(), "initiales": initiales.upper()}

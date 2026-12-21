@@ -1,0 +1,11 @@
+{% comment %}Aperçu d'une transformation : situation actuelle et future, fonctionnalités, limites, conséquences sur les données, coût, actions, bloqueurs.{% endcomment %}
+<section class="carte" aria-labelledby="plan-titre"><h2 id="plan-titre">{{ plan.titre }}</h2>
+{% if plan.bloqueurs %}<div class="resume-erreurs" role="alert"><h3 class="resume-erreurs__titre">Pas possible pour le moment</h3><ul>{% for b in plan.bloqueurs %}<li>{{ b }}</li>{% endfor %}</ul></div>{% endif %}
+<h3>Situation actuelle</h3><ul>{% for l in plan.situation_actuelle %}<li>{{ l }}</li>{% endfor %}</ul>
+<h3>Situation future</h3><ul>{% for l in plan.situation_future %}<li>{{ l }}</li>{% endfor %}</ul>
+<h3>Nouvelles fonctionnalités</h3><ul>{% for l in plan.fonctionnalites %}<li>{{ l }}</li>{% empty %}<li>Aucune.</li>{% endfor %}</ul>
+<h3>Limitations</h3><ul>{% for l in plan.limitations %}<li>{{ l }}</li>{% empty %}<li>Aucune.</li>{% endfor %}</ul>
+<h3>Conséquences sur vos données</h3><ul>{% for l in plan.consequences_donnees %}<li>{{ l }}</li>{% endfor %}</ul>
+<h3>Coût</h3><p>{{ plan.cout }}</p>
+<h3>Actions nécessaires</h3><ul>{% for l in plan.actions_necessaires %}<li>{{ l }}</li>{% empty %}<li>Aucune.</li>{% endfor %}</ul>
+</section>

@@ -1,11 +1,12 @@
 {% extends "base_app.html" %}
-{% load composants referentiels %}
+{% load composants referentiels xxl_icons %}
 {% block titre %}{{ ref.pluriel }}{% endblock %}
 {% block fil %}{% fil_ariane %}{{ ref.pluriel }}{% endfil_ariane %}{% endblock %}
 {% block content %}
-<h1>{{ ref.pluriel }}</h1>
+<h1{% if ref.icone %} class="xxl-icon-label xxl-icon-label--titre"{% endif %}>{% if ref.icone %}{% xxl_icon ref.icone size=40 %}<span>{{ ref.pluriel }}</span>{% else %}{{ ref.pluriel }}{% endif %}</h1>
+<p>Liste propre à votre agence : elle alimente les choix proposés dans les autres formulaires.</p>
 {% url ref.ajout as ajout_url %}
-{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{{ ajout_url }}">Ajouter : {{ ref.singulier }}</a></div>{% endif %}
+{% if peut_ecrire %}<div class="actions"><a class="bouton" href="{{ ajout_url }}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter : {{ ref.singulier }}</span></a></div>{% endif %}
 {% if elements %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Liste : {{ ref.pluriel|lower }}">
   <table class="tableau">
@@ -15,8 +16,9 @@
       <tr>
         <th scope="row">{{ e|libelle_du_referentiel:ref.champ }}</th>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url ref.modification e.pk %}" aria-label="Modifier : {{ e|libelle_du_referentiel:ref.champ }}">Modifier</a>
-          {% if peut_supprimer %}<a class="lien-seul" href="{% url ref.suppression e.pk %}" aria-label="Supprimer : {{ e|libelle_du_referentiel:ref.champ }}">Supprimer</a>{% endif %}
+          {% if ref.fiche %}<a class="lien-seul action-ligne" href="{% url ref.fiche e.pk %}" aria-label="Fiche à 360° : {{ e|libelle_du_referentiel:ref.champ }}">{% xxl_icon "voir" size=18 %}<span>Fiche à 360°</span></a>{% endif %}
+          <a class="lien-seul action-ligne" href="{% url ref.modification e.pk %}" aria-label="Modifier : {{ e|libelle_du_referentiel:ref.champ }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
+          {% if peut_supprimer %}<a class="lien-seul action-ligne action-ligne--danger" href="{% url ref.suppression e.pk %}" aria-label="Supprimer : {{ e|libelle_du_referentiel:ref.champ }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>
       </tr>{% endfor %}
     </tbody>
@@ -24,6 +26,6 @@
 </div>
 {% include "pagination.html" with page=elements %}
 {% else %}
-{% include "composants/etat_vide.html" with titre="Aucun élément enregistré pour le moment." conseil="Ajoutez le premier : seule la désignation est demandée." action_url=ajout_url action_libelle="Ajouter" %}
+{% include "composants/etat_vide.html" with icone=ref.icone|default:"dossier" action_icone="ajouter" titre="Aucun élément enregistré pour le moment." conseil="Ajoutez le premier : seule la désignation est demandée." action_url=ajout_url action_libelle="Ajouter : "|add:ref.singulier %}
 {% endif %}
 {% endblock %}

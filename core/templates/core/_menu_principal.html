@@ -1,24 +1,24 @@
-{% load navigation %}{% if navigation %}<aside class="barre-laterale" id="barre-laterale" aria-label="Menu latéral">
+{% load navigation xxl_icons %}{% if navigation %}<aside class="barre-laterale" id="barre-laterale" aria-label="Menu latéral">
   <div class="barre-laterale__tete">
-    <a class="marque" href="{% url 'index_annones' %}">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-LOCKIMMO</span></a>
-    <button type="button" class="barre-laterale__reduire" data-coque-reduire hidden aria-expanded="true" aria-controls="barre-laterale">{% icone "reduire" %}<span class="visuellement-cache">Réduire le menu</span></button>
-    <button type="button" class="barre-laterale__fermer" data-coque-fermer hidden aria-controls="barre-laterale">{% icone "fermer" %}<span class="visuellement-cache">Fermer le menu</span></button>
+    <a class="marque marque--xxl" href="{% url 'index_annones' %}" aria-label="XXL-LOCKIMMO, accueil">{% include "xxl_brand.html" %}</a>
+    <button type="button" class="barre-laterale__reduire" data-coque-reduire hidden aria-expanded="true" aria-controls="barre-laterale">{% xxl_icon "reduire" size=24 %}<span class="visuellement-cache">Réduire le menu</span></button>
+    <button type="button" class="barre-laterale__fermer" data-coque-fermer hidden aria-controls="barre-laterale">{% xxl_icon "fermer" size=24 %}<span class="visuellement-cache">Fermer le menu</span></button>
   </div>
   {% if navigation.agence %}<p class="agence"><span class="agence__pastille" aria-hidden="true">{{ navigation.agence|slice:":1"|upper }}</span><span class="agence__nom">{{ navigation.agence }}</span></p>{% endif %}
   <nav aria-label="Navigation principale">
     <p class="barre-laterale__titre">Gestion</p>
     <ul class="menu">
       {% for groupe, actif in navigation.groupes %}<li>
-        <a class="lien-menu" href="{% url groupe.url_name %}" title="{{ groupe.libelle }}"{% if actif %} aria-current="page"{% endif %}>{% icone groupe.icone %}<span class="lien-menu__texte">{{ groupe.libelle }}</span></a>
+        <a class="lien-menu" href="{% url groupe.url_name %}" title="{{ groupe.libelle }}" data-infobulle="{{ groupe.libelle }}"{% if actif %} aria-current="page"{% endif %}>{% xxl_icon groupe.icone size=24 %}<span class="lien-menu__texte">{{ groupe.libelle }}</span></a>
         {% if actif and navigation.secondaire %}<ul class="menu-sous" aria-label="Section : {{ groupe.libelle }}">
-          {% for entree, active in navigation.secondaire %}<li><a class="lien-menu lien-menu--sous" href="{% url entree.url_name %}"{% if active %} aria-current="page"{% endif %}><span class="lien-menu__texte">{{ entree.libelle }}</span></a></li>
+          {% for entree, active in navigation.secondaire %}<li><a class="lien-menu lien-menu--sous" href="{% url entree.url_name %}"{% if active %} aria-current="page"{% endif %}>{% if entree.icone %}{% xxl_icon entree.icone size=20 %}{% endif %}<span class="lien-menu__texte">{{ entree.libelle }}</span></a></li>
           {% endfor %}</ul>{% endif %}
       </li>
       {% endfor %}
     </ul>
     <p class="barre-laterale__titre">Compte et aide</p>
     <ul class="menu">
-      {% for entree, actif in navigation.utilitaires %}<li><a class="lien-menu" href="{% url entree.url_name %}" title="{{ entree.libelle }}"{% if actif %} aria-current="page"{% endif %}>{% icone entree.icone %}<span class="lien-menu__texte">{{ entree.libelle }}</span></a></li>
+      {% for entree, actif in navigation.utilitaires %}<li><a class="lien-menu" href="{% url entree.url_name %}" title="{{ entree.libelle }}" data-infobulle="{{ entree.libelle }}"{% if actif %} aria-current="page"{% endif %}>{% xxl_icon entree.icone size=24 %}<span class="lien-menu__texte">{{ entree.libelle }}</span></a></li>
       {% endfor %}
     </ul>
     <p class="barre-laterale__titre">Apparence</p>

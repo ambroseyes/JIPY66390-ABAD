@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Bail {{ bail.designation }}{% endblock %}
 {% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}{{ bail.designation }}{% endfil_ariane %}{% endblock %}
 {% block content %}
@@ -24,8 +24,9 @@
   <dt>Dépôt de garantie</dt><dd>{{ bail.depot_garantie }} €</dd>
 </dl>
 <div class="actions">
-  <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' bail.pk %}">Voir les loyers</a>
-  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">Modifier le bail</a>{% endif %}
-  <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">Retour aux baux</a>
+  <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' bail.pk %}">{% xxl_icon "loyer" size=20 %}<span>Voir les loyers</span></a>
+  {% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'depot_bail' bail.pk %}">{% xxl_icon "importer" size=20 %}<span>Déposer le bail (PDF ou scan)</span></a>{% endif %}
+  {% if peut_ecrire %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le bail</span></a>{% endif %}
+  <a class="bouton bouton--secondaire" href="{% url 'liste_baux' %}">{% xxl_icon "retour" size=20 %}<span>Retour aux baux</span></a>
 </div>
 {% endblock %}

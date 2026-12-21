@@ -1,0 +1,9 @@
+/* Formulaires et écrans de référentiels : icônes fonctionnelles (section, boutons d'action, titre de page, champs particuliers).
+   Ne redéfinit aucun jeton ; les icônes mono suivent currentColor. */
+h1.xxl-icon-label--titre { gap: .75rem; }
+h1.xxl-icon-label--titre .xxl-icon { flex: none; color: var(--couleur-primaire); }
+.section-form__titre.xxl-icon-label { display: flex; }
+.section-form__titre.xxl-icon-label .xxl-icon { flex: none; color: var(--couleur-primaire); }
+.actions-formulaire .bouton { display: inline-flex; align-items: center; }
+.actions-formulaire .bouton > .xxl-icon + span { margin-inline-start: .5rem; }
+.champ-groupe label .champ-icone { vertical-align: -.15em; opacity: .75; }

@@ -3,7 +3,7 @@ from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from core import sessions
+from core import reacceptation, sessions  # noqa: F401 - `reacceptation` branche la vérification des CGU à l'ouverture de session
 from core.services import creer_organisation_pour
 
 
