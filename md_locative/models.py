@@ -154,6 +154,12 @@ class FICHE_CONTRAT_BAIL_locat(RattacheAUneAgence):  # noqa: N801 - nom historiq
     loyer_mensuel = models.DecimalField("Loyer mensuel (€)", max_digits=10, decimal_places=2, default=0)
     charges_mensuelles = models.DecimalField("Charges mensuelles (€)", max_digits=10, decimal_places=2, default=0)
     depot_garantie = models.DecimalField("Dépôt de garantie (€)", max_digits=10, decimal_places=2, default=0)
+    # INV-06 : cycle de vie explicite (machine `md_locative.cycle_bail`), en plus du statut calculé par les dates. Jamais modifiés à la main.
+    ETAT_EN_VIGUEUR, ETAT_SORTI, ETAT_DEPOT_RESTITUE, ETAT_ARCHIVE = "en_vigueur", "sorti", "depot_restitue", "archive"
+    ETATS_CYCLE = [(ETAT_EN_VIGUEUR, "En vigueur"), (ETAT_SORTI, "Locataire sorti"), (ETAT_DEPOT_RESTITUE, "Dépôt de garantie restitué"),
+                   (ETAT_ARCHIVE, "Archivé")]
+    etat_cycle = models.CharField("Étape du cycle de vie", max_length=20, choices=ETATS_CYCLE, default=ETAT_EN_VIGUEUR, editable=False)
+    date_sortie = models.DateField("Date de sortie du locataire", null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [
@@ -469,6 +475,129 @@ class FICHE_INFOS_CONTACT_EXTRANET(RattacheAUneAgence):  # noqa: N801 - nom hist
         return f"Extranet du contact -- {self.contact}"
 
 
+class HistoriqueBail(RattacheAUneAgence, ModeleImmuable):
+    """Une ligne immuable du cycle de vie d'un bail (INV-06) : avenant, renouvellement, sortie, restitution du dépôt, archivage.
+
+    Conserve les valeurs d'AVANT et d'APRÈS (texte : montants en décimal, dates ISO) : l'historique ne se réécrit jamais, une erreur se corrige par
+    une nouvelle ligne. `cle_idempotence` rend l'enregistrement rejouable sans doublon. La restitution du dépôt n'enregistre QUE la décision : aucun
+    mouvement bancaire ni écriture comptable n'en découle.
+    """
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="historique", verbose_name="Bail")
+    transition = models.CharField("Opération", max_length=30)
+    etat_avant = models.CharField("Étape avant", max_length=20)
+    etat_apres = models.CharField("Étape après", max_length=20)
+    date_effet = models.DateField("Date d'effet")
+    motif = models.CharField("Motif", max_length=300, blank=True, default="")
+    avant = models.JSONField("Valeurs avant", default=dict)
+    apres = models.JSONField("Valeurs après", default=dict)
+    montant_restitue = models.DecimalField("Dépôt restitué (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    montant_retenu = models.DecimalField("Dépôt retenu (€)", max_digits=10, decimal_places=2, null=True, blank=True)
+    cle_idempotence = models.CharField("Clé d'idempotence", max_length=100, blank=True, default="")
+    acteur = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", verbose_name="Enregistré par")
+    cree_le = models.DateTimeField("Enregistré le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["cree_le", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["bail", "cle_idempotence"], condition=~models.Q(cle_idempotence=""),
+                                    name="historique_bail_cle_unique_par_bail"),
+        ]
+
+    def __str__(self):
+        return f"{self.transition} du {self.date_effet} ({self.bail_id})"
 
 
+class EntreeLocataire(RattacheAUneAgence):
+    """Orchestration de l'entrée d'un locataire (INV-07) : dossier -> bail -> état des lieux -> échéancier -> accès externe.
 
+    Une ligne par entrée, retrouvée par sa clé (`cle`, unique dans l'agence) : rejouer la demande reprend la MÊME entrée. Chaque étape est tenue
+    dans `EtapeEntree` (une ligne par étape) ; une étape terminée n'est jamais refaite. `donnees` garde la saisie du bail pour reprendre après une erreur.
+    """
+    EN_COURS, TERMINEE, ABANDONNEE = "en_cours", "terminee", "abandonnee"
+    ETATS = [(EN_COURS, "En cours"), (TERMINEE, "Terminée"), (ABANDONNEE, "Abandonnée")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="entrees_locataire", editable=False, verbose_name="Ouverte par")
+    cle = models.CharField("Clé d'idempotence", max_length=100)
+    locataire = models.ForeignKey(FICHE_LOCATAIRE_locat, on_delete=models.PROTECT, related_name="entrees", verbose_name="Locataire")
+    bail = models.OneToOneField(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, null=True, blank=True, related_name="entree",
+                                verbose_name="Bail créé")
+    donnees = models.JSONField("Saisie du bail", default=dict)
+    etat = models.CharField("État", max_length=12, choices=ETATS, default=EN_COURS, editable=False)
+    cree_le = models.DateTimeField("Ouverte le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cree_le", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["organisation", "cle"], name="entree_locataire_cle_unique_par_agence")]
+
+    def __str__(self):
+        return f"Entrée de {self.locataire}"
+
+
+class EtapeEntree(models.Model):
+    """Une étape de l'entrée d'un locataire : faite, en échec (à reprendre) ou en attente d'une dépendance non branchée."""
+    FAITE, ECHEC, ATTENTE = "faite", "echec", "attente"
+    ETATS = [(FAITE, "Faite"), (ECHEC, "À reprendre"), (ATTENTE, "En attente")]
+
+    entree = models.ForeignKey(EntreeLocataire, on_delete=models.CASCADE, related_name="etapes")
+    etape = models.CharField("Étape", max_length=30)
+    etat = models.CharField("État", max_length=10, choices=ETATS)
+    detail = models.CharField("Détail", max_length=200, blank=True, default="")
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["entree", "etape"], name="etape_entree_unique")]
+
+
+class AccesExterne(RattacheAUneAgence):
+    """Accès d'une personne EXTÉRIEURE à l'agence (INV-16) : un locataire ou un propriétaire, jamais un membre de l'agence ni un prestataire (`md_extranet`).
+
+    Un lien à jeton unique (seul son hachage est conservé), révocable et expirant. Ce que le lien montre est borné par les `DroitAcces` (lot et période) et les
+    `DroitPiece` (documents un par un) ; le rôle fixe la nature des données. Chaque requête relit l'accès : une révocation agit à l'instant.
+    """
+    LOCATAIRE, PROPRIETAIRE = "locataire", "proprietaire"
+    ROLES = [(LOCATAIRE, "Locataire"), (PROPRIETAIRE, "Propriétaire")]
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="acces_externes_crees", editable=False, verbose_name="Créé par")
+    role = models.CharField("Rôle externe", max_length=12, choices=ROLES)
+    locataire = models.ForeignKey(FICHE_LOCATAIRE_locat, on_delete=models.PROTECT, null=True, blank=True, related_name="acces_externes")
+    proprietaire = models.ForeignKey(FICHE_PROPRIETAIRE_locat, on_delete=models.PROTECT, null=True, blank=True, related_name="acces_externes")
+    email = models.EmailField("Adresse de la personne invitée")
+    jeton_hash = models.CharField(max_length=64, unique=True)
+    cle = models.CharField("Clé d'idempotence", max_length=100, blank=True, default="")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    expire_le = models.DateTimeField("Expire le")
+    revoque_le = models.DateTimeField("Révoqué le", null=True, blank=True)
+    derniere_utilisation_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(role="locataire", locataire__isnull=False, proprietaire__isnull=True)
+                           | models.Q(role="proprietaire", proprietaire__isnull=False, locataire__isnull=True)),
+                name="acces_externe_une_seule_partie_selon_le_role"),
+            models.UniqueConstraint(fields=["organisation", "cle"], condition=~models.Q(cle=""), name="acces_externe_cle_unique_par_agence"),
+        ]
+
+    def __str__(self):
+        return f"Accès {self.role} ({self.email})"
+
+
+class DroitAcces(models.Model):
+    """Un lot (ici : un bail) ouvert à un accès externe, éventuellement limité à une période (bornes comprises, vides : sans limite)."""
+    acces = models.ForeignKey(AccesExterne, on_delete=models.CASCADE, related_name="droits")
+    bail = models.ForeignKey(FICHE_CONTRAT_BAIL_locat, on_delete=models.PROTECT, related_name="droits_acces")
+    periode_debut = models.DateField(null=True, blank=True)
+    periode_fin = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["acces", "bail"], name="droit_acces_unique_par_bail")]
+
+
+class DroitPiece(models.Model):
+    """Un document de la GED ouvert nommément à un accès externe : sans ligne ici, aucun document n'est téléchargeable."""
+    acces = models.ForeignKey(AccesExterne, on_delete=models.CASCADE, related_name="pieces")
+    document = models.ForeignKey("md_GED.FICHE_DOCUMENT", on_delete=models.CASCADE, related_name="droits_externes")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["acces", "document"], name="droit_piece_unique")]

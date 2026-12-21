@@ -1,0 +1,23 @@
+{% extends "base_acces.html" %}
+{% block titre %}Votre espace{% endblock %}
+{% block panneau %}{% endblock %}
+{% block content %}
+<h1>Votre espace {% if acces.role == "locataire" %}locataire{% else %}propriétaire{% endif %}</h1>
+<p>Agence : {{ acces.organisation.nom }}. Vous ne voyez ici que ce que l'agence a ouvert pour vous.</p>
+{% for lot in lots %}
+<section aria-labelledby="lot-{{ lot.bail.pk }}">
+  <h2 id="lot-{{ lot.bail.pk }}">{{ lot.bail.designation }}{% if lot.bail.adresse_du_bien %} — {{ lot.bail.adresse_du_bien }}{% endif %}</h2>
+  <dl class="resume">
+    <dt>Loyer mensuel</dt><dd>{{ lot.bail.loyer_mensuel }} €</dd>
+    <dt>Charges mensuelles</dt><dd>{{ lot.bail.charges_mensuelles }} €</dd>
+    {% if acces.role == "proprietaire" %}<dt>Locataire</dt><dd>{{ lot.locataire_nom|default:"—" }}</dd><dt>Encaissé sur la période</dt><dd>{{ lot.encaisse }} €</dd><dt>Attendu sur la période</dt><dd>{{ lot.attendu }} €</dd>
+    {% else %}<dt>Reste à payer sur la période</dt><dd>{{ lot.reste_a_payer }} €</dd>{% endif %}
+  </dl>
+  {% if lot.echeances %}<table class="tableau"><caption>Échéances</caption><thead><tr><th scope="col">Date</th><th scope="col">Montant</th><th scope="col">Réglé</th><th scope="col">État</th></tr></thead><tbody>
+  {% for ligne in lot.echeances %}<tr><td>{{ ligne.echeance.date_echeance|date:"d/m/Y" }}</td><td>{{ ligne.echeance.montant }} €</td><td>{{ ligne.echeance.montant_regle }} €</td><td>{{ ligne.statut }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<p>Aucune échéance sur la période ouverte.</p>{% endif %}
+</section>
+{% empty %}<p>Aucun lot n'est ouvert pour le moment.</p>{% endfor %}
+<h2>Documents</h2>
+{% for document in documents %}{% if forloop.first %}<ul>{% endif %}<li><a class="lien-seul" href="{% url 'portail_document' jeton document.pk %}">{{ document.name }}</a></li>{% if forloop.last %}</ul>{% endif %}{% empty %}<p>Aucun document n'est ouvert.</p>{% endfor %}
+{% endblock %}
