@@ -20,6 +20,7 @@ dependencies = [
 dev = [
     "coverage>=7.18.0",
     "moto[s3]>=5",
+    "playwright>=1.66.1",
     "ruff>=0.17.6",
 ]
 
