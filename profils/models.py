@@ -30,6 +30,12 @@ class Langue(models.TextChoices):
     ANGLAIS = "en", "English"
 
 
+class StatutProfil(models.TextChoices):
+    """Statut EXPLICITE posé par un opérateur ou un processus de vérification (jamais par l'utilisateur). Vide = aucun statut particulier."""
+    EN_VERIFICATION = "en_verification", "En vérification"
+    SUSPENDU = "suspendu", "Suspendu"
+
+
 class ProfilUtilisateur(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profil")
     telephone = models.CharField("Téléphone", max_length=20, blank=True)
@@ -46,6 +52,7 @@ class ProfilUtilisateur(models.Model):
     fonction = models.CharField("Fonction", max_length=100, blank=True)
     alertes_sms = models.BooleanField("Recevoir des alertes par SMS", default=False)
     langue = models.CharField("Langue", max_length=2, choices=Langue.choices, default=Langue.FRANCAIS)
+    statut = models.CharField("Statut explicite", max_length=20, blank=True, choices=StatutProfil.choices, default="")
     cree_le = models.DateTimeField(auto_now_add=True)
     modifie_le = models.DateTimeField(auto_now=True)
 
