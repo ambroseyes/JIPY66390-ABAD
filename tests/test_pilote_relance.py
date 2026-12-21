@@ -193,7 +193,7 @@ class EcransTests(BaseRelance):
         relance = self.preparee()
         self.client.force_login(self.moi)
         contenu = self.client.get(reverse("modifier_relance", args=[relance.pk])).content.decode()
-        self.assertIn("reste à payer 450.00", contenu)
+        self.assertIn("reste à payer 450,00", contenu)
         self.assertIn(reverse("solde_loyer", args=[self.echeance.pk]), contenu)
 
     def test_the_draft_page_of_a_settled_due_date_says_the_draft_is_stale(self):
