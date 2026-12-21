@@ -1,5 +1,6 @@
 """UX du parcours d'inscription : choix du type, formulaires, messages (aucun changement de l'authentification elle-même)."""
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -57,6 +58,9 @@ class FormulairesTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.cgu = cgu_publiee()
+
+    def setUp(self):
+        cache.clear()      # le plafond d'envois d'inscription est partagé par le cache : pas de 429 hérité d'un autre test
 
     def test_the_chosen_type_stays_visible_with_a_link_to_change_it(self):
         for nom, type_compte in TYPES.items():
