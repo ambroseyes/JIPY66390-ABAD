@@ -1,7 +1,7 @@
 """Souscrire un essai, changer de statut (exploitant), calculer l'accès, vérifier un quota. Lecture et écriture atomiques, refus lisibles.
 
 Politique d'accès (décision du 2026-12-02, D-SAAS-2) : essai par défaut de 45 jours pour TOUTES les agences ; essai en cours, actif et impayé (délai de grâce à
-définir) = complet ; suspendu = lecture seule ; essai terminé et résilié = FERMÉ (402). Les données ne sont JAMAIS modifiées ni supprimées par ce changement d'accès :
+définir) = complet ; suspendu et résilié = lecture seule (décision du 2026-12-21 pour le résilié) ; essai terminé = FERMÉ (402). Les données ne sont JAMAIS modifiées ni supprimées par ce changement d'accès :
 une réactivation par l'exploitant rend tout. Sans abonnement : essai implicite de 45 jours, compté depuis la date la plus récente entre la création de l'agence et le début
 de la politique (`ABONNEMENTS_ESSAI_DEPUIS`), pour qu'aucune agence existante ne soit fermée le jour du déploiement.
 """
@@ -106,10 +106,8 @@ def _niveau_essai_implicite(cree_le, aujourd_hui: datetime.date) -> str:
 def niveau_d_acces(abonnement, aujourd_hui: datetime.date, cree_le=None, impaye_depuis: datetime.date | None = None) -> str:
     if abonnement is None:
         return _niveau_essai_implicite(cree_le, aujourd_hui)
-    if abonnement.statut == Abonnement.RESILIE:
-        return BLOQUE
-    if abonnement.statut == Abonnement.SUSPENDU:
-        return LECTURE
+    if abonnement.statut in (Abonnement.RESILIE, Abonnement.SUSPENDU):
+        return LECTURE          # résilié ou suspendu : lecture seule, les données restent consultables et exportables (jamais supprimées)
     if abonnement.statut == Abonnement.ESSAI and abonnement.essai_fin is not None and aujourd_hui > abonnement.essai_fin:
         return BLOQUE
     if (abonnement.statut == Abonnement.IMPAYE and impaye_depuis is not None

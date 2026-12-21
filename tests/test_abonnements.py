@@ -94,7 +94,7 @@ class AccesEtFonctionnalitesTests(Base):
             with self.subTest(jour=jour):
                 self.assertEqual(acces(self.agence, jour), attendu)
         for statut, attendu in ((Abonnement.ACTIF, "complet"), (Abonnement.IMPAYE, "complet"), (Abonnement.SUSPENDU, "lecture"),
-                                (Abonnement.RESILIE, "bloque")):
+                                (Abonnement.RESILIE, "lecture")):          # résilié = lecture seule (données conservées)
             Abonnement.objects.filter(pk=abonnement.pk).update(statut=statut)
             with self.subTest(statut=statut):
                 self.assertEqual(acces(self.agence, AUJOURDHUI), attendu)
@@ -155,7 +155,7 @@ class CycleDeVieDansLesRequetesTests(Base):
         Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.SUSPENDU)
         self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (200, 402))
         Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.RESILIE)
-        self.assertEqual(self.client.get(self.url()).status_code, 402)
+        self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (200, 402))      # résilié : lecture seule, jamais de suppression
         self.assertEqual(self.client.get(reverse("accounts_mon_compte")).status_code, 200)
         self.assertEqual(self.client.get(reverse("healthz")).status_code, 200)
 
@@ -170,7 +170,7 @@ class CycleDeVieDansLesRequetesTests(Base):
         abonnement = souscrire_essai(self.agence, self.plan, AUJOURDHUI)
         Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.RESILIE)
         self.client.force_login(self.gerant)
-        reponse = self.client.get(self.url())
+        reponse = self.ecrire()
         self.assertContains(reponse, "abonnement", status_code=402)
         self.assertNotContains(reponse, "Traceback", status_code=402)
 

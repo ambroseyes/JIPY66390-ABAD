@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from abonnements import consommation
+from abonnements.cycle_de_vie import renouveler, resilier
 from abonnements.formule import appliquer, evaluer
 from abonnements.models import Abonnement, AbonnementRefuseError, Plan
 from abonnements.paiement import PaiementRefuseError, fournisseurs_disponibles
@@ -81,3 +82,33 @@ def changer(request):
     else:
         messages.success(request, f"Formule {plan.nom} activée. Aucun frais n'est dû.")
     return redirect("offre_abonnement")
+
+
+def _cycle(request, action, succes: str):
+    organisation = services.organisation_de(request.user)
+    if organisation is None or not peut(request.user, EQUIPE_GERER, organisation):
+        return forbidden(request, "Seul le gérant de l'agence peut résilier ou renouveler l'abonnement.")
+    if request.POST.get("confirmer") != "1":
+        return render(request, "abonnements/offre.html", _contexte(request, organisation, None, erreur="Cochez la case de confirmation pour continuer."), status=400)
+    try:
+        action(organisation, request.user)
+    except AbonnementRefuseError as refus:
+        return render(request, "abonnements/offre.html", _contexte(request, organisation, None, erreur=str(refus)), status=400)
+    messages.success(request, succes)
+    return redirect("offre_abonnement")
+
+
+@sans_panne
+@login_required(login_url=LOGIN)
+@require_POST
+def resilier_vue(request):
+    return _cycle(request, lambda o, u: resilier(o, u, request.POST.get("motif", ""), date_du_jour()),
+                  "Abonnement résilié. Vos données sont conservées et restent consultables en lecture seule ; vous pouvez le renouveler à tout moment.")
+
+
+@sans_panne
+@login_required(login_url=LOGIN)
+@require_POST
+def renouveler_vue(request):
+    return _cycle(request, lambda o, u: renouveler(o, u, date_du_jour()),
+                  "Abonnement renouvelé. Aucun paiement n'a été effectué par cette opération : le règlement éventuel se convient hors plateforme.")

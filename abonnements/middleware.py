@@ -60,5 +60,7 @@ class AbonnementMiddleware:
                        f"Votre période d'essai de {ESSAI_JOURS_PAR_DEFAUT} jours est terminée : l'accès est fermé. Vos données sont conservées ; "
                        "contactez l'exploitant pour activer un abonnement.")
         else:
-            message = "Votre abonnement est en lecture seule (suspension ou impayé au-delà du délai de grâce) : modifier des données est impossible."
+            message = ("Votre abonnement est résilié : vos données restent consultables, mais les modifier est impossible. Vous pouvez le renouveler depuis « Offre et abonnement »."
+                       if resilie else
+                       "Votre abonnement est en lecture seule (suspension ou impayé au-delà du délai de grâce) : modifier des données est impossible.")
         return render(request, "402.html", {"message": message}, status=402)
