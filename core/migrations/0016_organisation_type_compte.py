@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='organisation',
             name='type_compte',
-            field=models.CharField(choices=[('personnel', 'Personnel'), ('professionnel', 'Professionnel'), ('equipe', 'Équipe'), ('entreprise', 'Entreprise')], default='personnel', max_length=20, verbose_name='Type de compte'),
+            field=models.CharField(choices=[('personnel', 'Personnel'), ('professionnel', 'Professionnel'), ('equipe', 'Équipe'), ('entreprise', 'Entreprise')], db_default='personnel', default='personnel', max_length=20, verbose_name='Type de compte'),
         ),
     ]

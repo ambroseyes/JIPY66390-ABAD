@@ -32,7 +32,7 @@ class TypeCompte(models.TextChoices):
 class Organisation(models.Model):
     nom = models.CharField("Nom de l'agence", max_length=200)
     # Défaut « personnel » : ce champ n'est lu par aucun code existant, donc aucune agence existante ne change de comportement ; chaque compte naît avec une agence personnelle.
-    type_compte = models.CharField("Type de compte", max_length=20, choices=TypeCompte.choices, default=TypeCompte.PERSONNEL)
+    type_compte = models.CharField("Type de compte", max_length=20, choices=TypeCompte.choices, default=TypeCompte.PERSONNEL, db_default=TypeCompte.PERSONNEL)
     cree_le = models.DateTimeField("Créée le", auto_now_add=True)
 
     def __str__(self):
