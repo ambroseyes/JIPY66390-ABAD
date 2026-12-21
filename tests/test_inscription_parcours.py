@@ -2,6 +2,8 @@
 choix du type, formulaire, création du compte et de son profil, preuve d'acceptation des CGU, puis connexion et accès à l'espace.
 
 Aucun fournisseur externe n'est appelé ici : la connexion Google, Microsoft et Apple n'est PAS prouvée par ces tests (voir tests/test_identites_*)."""
+import secrets
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -9,7 +11,7 @@ from django.urls import reverse
 from core.models import AcceptationJuridique
 from tests.juridique import cgu_publiee, donnees_acceptation
 
-MOT_DE_PASSE = "Zx9!vK2#pQ7wLm4"  # noqa: S105 - mot de passe de test, aucun secret
+MOT_DE_PASSE = f"Zx9!{secrets.token_hex(6)}Qw"   # généré à chaque exécution : aucun secret dans le dépôt
 COMMUN = {"numero_tel1": "+33612345678", "numero_tel2": "+33698765432", "code_postal": "75000", "adresse": "1 rue de l'Exemple",
           "cplt_adresse": "", "password": MOT_DE_PASSE, "password2": MOT_DE_PASSE}
 PARTICULIER = {**COMMUN, "nom": "Dupont", "prenom": "Jean", "email": "jean@exemple.test", "actived": "on"}
@@ -81,6 +83,5 @@ class ParcoursInscriptionTests(TestCase):
             with self.subTest(libelle):
                 reponse = self.client.post(reverse("accounts_register_particulier"), donnees)
                 self.assertEqual(reponse.status_code, 200)
-                self.assertFalse(User.objects.filter(email=donnees["email"]).exists() and donnees["email"] != PARTICULIER["email"])
                 self.assertEqual(User.objects.count(), 0)
                 self.assertEqual(AcceptationJuridique.objects.count(), 0)
