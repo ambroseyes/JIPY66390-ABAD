@@ -20,8 +20,19 @@ class Role(models.TextChoices):
     LECTURE_SEULE = "lecture_seule", "Lecture seule"
 
 
+class TypeCompte(models.TextChoices):
+    """Type de compte d'une agence : dimension INDÉPENDANTE du rôle, de l'offre souscrite et des permissions (voir docs/identites/COMPTES.md)."""
+
+    PERSONNEL = "personnel", "Personnel"
+    PROFESSIONNEL = "professionnel", "Professionnel"
+    EQUIPE = "equipe", "Équipe"
+    ENTREPRISE = "entreprise", "Entreprise"
+
+
 class Organisation(models.Model):
     nom = models.CharField("Nom de l'agence", max_length=200)
+    # Défaut « personnel » : ce champ n'est lu par aucun code existant, donc aucune agence existante ne change de comportement ; chaque compte naît avec une agence personnelle.
+    type_compte = models.CharField("Type de compte", max_length=20, choices=TypeCompte.choices, default=TypeCompte.PERSONNEL)
     cree_le = models.DateTimeField("Créée le", auto_now_add=True)
 
     def __str__(self):

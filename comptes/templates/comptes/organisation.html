@@ -1,0 +1,14 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Organisation{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Organisation{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Organisation</h1>
+<section class="carte"><h2>{{ organisation.nom }}</h2>
+<p>Type de compte : <strong>{{ organisation.get_type_compte_display }}</strong> · Votre rôle : <strong>{{ mon_role }}</strong>{% if profil %} · Raison sociale : {{ profil.raison_sociale }}{% endif %}</p>
+<p><a href="{% url 'comptes_evolution' %}">Faire évoluer mon compte</a></p></section>
+<section aria-labelledby="membres"><h2 id="membres">Membres ({{ adhesions|length }})</h2>
+<ul class="liste-simple">{% for a in adhesions %}<li class="carte">{{ a.user.get_full_name|default:a.user.email }} — {{ a.get_role_display }}
+{% if je_suis_gerant and a.role != "gerant" %}<form method="post" action="{% url 'comptes_promouvoir' a.pk %}">{% csrf_token %}
+{% include "comptes/_confirmation.html" with motif_obligatoire=True saisie=None %}</form>{% endif %}</li>{% endfor %}</ul></section>
+{% endblock %}

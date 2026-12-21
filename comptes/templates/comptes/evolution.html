@@ -1,0 +1,26 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Évolution du compte{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Évolution du compte{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Évolution du compte</h1>
+<p>Type de compte de « {{ organisation.nom }} » : <strong>{{ organisation.get_type_compte_display }}</strong>. Le type de compte est indépendant de votre rôle, de votre offre et de vos permissions : le faire évoluer ne modifie aucun de ces éléments ni vos données.</p>
+{% if erreurs %}<div class="resume-erreurs" role="alert"><h2 class="resume-erreurs__titre">Action impossible</h2><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if plan %}{% include "comptes/_liste_plan.html" %}
+{% if plan.possible or saisie %}
+<form method="post" action="{% url 'comptes_evolution_appliquer' scenario %}">{% csrf_token %}
+{% if scenario == "personnel_vers_professionnel" %}<fieldset class="carte"><legend>Informations professionnelles et périmètre des données</legend>
+<p><label for="raison_sociale">Raison sociale (obligatoire)</label> <input id="raison_sociale" name="raison_sociale" required maxlength="200" value="{{ saisie.raison_sociale }}"></p>
+<p><label for="siret">SIRET (14 chiffres)</label> <input id="siret" name="siret" inputmode="numeric" maxlength="14" value="{{ saisie.siret }}"></p>
+<p><label for="activite">Activité</label> <input id="activite" name="activite" maxlength="200" value="{{ saisie.activite }}"></p>
+<p><label for="telephone">Téléphone professionnel</label> <input id="telephone" name="telephone" maxlength="30" value="{{ saisie.telephone }}"></p>
+<p><label for="adresse">Adresse</label> <input id="adresse" name="adresse" maxlength="300" value="{{ saisie.adresse }}"></p>
+<p><strong>Périmètre de vos données (à choisir) :</strong></p>
+<p><label><input type="radio" name="perimetre" value="tout_conserver" required {% if saisie.perimetre == "tout_conserver" %}checked{% endif %}> Mon agence personnelle devient mon agence professionnelle ; mes données y restent.</label></p>
+<p><label><input type="radio" name="perimetre" value="nouvelle_agence" {% if saisie.perimetre == "nouvelle_agence" %}checked{% endif %}> Créer une agence professionnelle vide ; mes données personnelles restent où elles sont.</label></p></fieldset>
+{% elif scenario == "equipe_vers_entreprise" %}<p><label for="siret">SIRET de l'entreprise (14 chiffres)</label> <input id="siret" name="siret" inputmode="numeric" maxlength="14" value="{{ saisie.siret }}"></p>{% endif %}
+{% include "comptes/_confirmation.html" with motif_obligatoire=False %}
+</form>{% endif %}
+{% else %}<p class="carte">Votre compte est au niveau le plus élevé : aucune évolution supplémentaire n'est proposée.</p>{% endif %}
+<section aria-labelledby="hist"><h2 id="hist">Historique des transformations</h2><ul>{% for e in historique %}<li>{{ e.cree_le|date:"d/m/Y H:i" }} — {{ e.scenario }}{% if e.motif %} — {{ e.motif }}{% endif %}</li>{% empty %}<li>Aucune transformation.</li>{% endfor %}</ul></section>
+{% endblock %}
