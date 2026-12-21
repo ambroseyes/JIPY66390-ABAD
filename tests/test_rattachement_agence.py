@@ -13,8 +13,9 @@ from md_GED.models import FICHE_CLASSEUR
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from tests.factories import make
 
+# `identites` : méthodes de connexion de la PERSONNE (fournisseur + sujet) ; elles suivent l'utilisateur, jamais une agence.
 # `profils` : données PERSONNELLES de l'utilisateur (identité, coordonnées) ; elles ne dépendent d'aucune agence et ne doivent jamais lui être rattachées.
-APPLICATIONS_EXCLUES = {"auth", "contenttypes", "sessions", "admin", "core", "accounts", "profils"}
+APPLICATIONS_EXCLUES = {"auth", "contenttypes", "sessions", "admin", "core", "accounts", "profils", "identites"}
 
 
 def modeles_rattaches_a_un_compte():

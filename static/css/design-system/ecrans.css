@@ -31,3 +31,4 @@
   :root:not([data-theme="light"]) .etat-vide__img--sombre { display: inline-block; }
 }
 @media (max-width: 40rem) { .etat-vide { grid-template-columns: 1fr; text-align: center; } .etat-vide > *, .etat-vide > .etat-vide__icone { grid-column: 1; grid-row: auto; } .etat-vide .actions { justify-content: center; } }
+.formulaire-en-ligne { display: inline; }

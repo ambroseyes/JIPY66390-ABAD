@@ -13,9 +13,9 @@
     <li>
       <strong>{{ ligne.fournisseur.libelle }}</strong> :
       {% if ligne.identite %}lié
-        <form method="post" action="{% url 'identites_delier' ligne.fournisseur.code %}" style="display:inline">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Délier</button></form>
+        <form method="post" action="{% url 'identites_delier' ligne.fournisseur.code %}" class="formulaire-en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Délier</button></form>
       {% else %}non lié
-        <form method="post" action="{% url 'identites_lier' ligne.fournisseur.code %}" style="display:inline">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Lier</button></form>
+        <form method="post" action="{% url 'identites_lier' ligne.fournisseur.code %}" class="formulaire-en-ligne">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Lier</button></form>
       {% endif %}
     </li>
   {% empty %}<li>Aucune méthode externe n'est disponible.</li>{% endfor %}

@@ -24,7 +24,7 @@ class AbonnementDeLAgenceActiveTests(TestCase):
         plan = Plan.objects.create(code="p", nom="P", prix_mensuel=Decimal(10))
         aujourdhui = timezone.localdate()
         Abonnement.objects.create(organisation=self.a, plan=plan, statut=Abonnement.ACTIF, debut=aujourdhui - datetime.timedelta(days=90))
-        Abonnement.objects.create(organisation=self.b, plan=plan, statut=Abonnement.RESILIE, debut=aujourdhui - datetime.timedelta(days=90))
+        Abonnement.objects.create(organisation=self.b, plan=plan, statut=Abonnement.ESSAI, debut=aujourdhui - datetime.timedelta(days=90), essai_fin=aujourdhui - datetime.timedelta(days=1))
         self.client.force_login(self.zoe)
 
     def _travailler_dans(self, agence):
