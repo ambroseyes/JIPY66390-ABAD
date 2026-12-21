@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.core.files.base import ContentFile
 
 from core.demo.outils import dans, obtenir
+from core.models import Membre
 from md_extranet.models import FICHE_EXTRANET
 from md_GED.models import FICHE_CLASSEUR, FICHE_DOCUMENT
 from md_locative.loyers import generer_echeances
@@ -111,11 +112,17 @@ def baux(responsable, locataires_, proprietaires_, complet):
     return creees
 
 
-def lieux_et_biens():
-    """Tables communes à toutes les agences (elles n'ont pas de propriétaire en base) : valeurs neutres de démo."""
-    lieux = [obtenir(FICHE_LOCATION_locat, {"name": nom}) for nom in LIEUX]
-    biens = [obtenir(FICHE_BIEN_LOCATIVE_locat, {"designation": nom}) for nom in BIENS]
-    baux = [obtenir(TYPE_BAIL, {"designation": nom}) for nom in TYPES_DE_BAIL]
+def agence_du_responsable(responsable):
+    """Identifiant de l'agence du responsable (sa plus ancienne adhésion) : les référentiels sont PAR AGENCE depuis D-IAM-8."""
+    return Membre.objects.filter(user=responsable).order_by("pk").values_list("organisation_id", flat=True).first()
+
+
+def lieux_et_biens(responsable):
+    """Lieux, biens et types de bail de démo DE L'AGENCE du responsable : chaque agence a ses propres exemplaires, jamais partagés."""
+    agence = agence_du_responsable(responsable)
+    lieux = [obtenir(FICHE_LOCATION_locat, {"name": nom, "organisation_id": agence}) for nom in LIEUX]
+    biens = [obtenir(FICHE_BIEN_LOCATIVE_locat, {"designation": nom, "organisation_id": agence}) for nom in BIENS]
+    baux = [obtenir(TYPE_BAIL, {"designation": nom, "organisation_id": agence}) for nom in TYPES_DE_BAIL]
     return lieux, biens, baux
 
 
@@ -156,8 +163,9 @@ def documents(responsable, collegue, proprietaires_, etiquette, complet):
 
 
 def travaux(responsable, proprietaires_, complet):
-    types = [obtenir(FICHE_TYPE_TRAVAUX, {"designation": nom}) for nom in TYPES_DE_TRAVAUX]
-    lieux, biens, _ = lieux_et_biens()
+    agence = agence_du_responsable(responsable)
+    types = [obtenir(FICHE_TYPE_TRAVAUX, {"designation": nom, "organisation_id": agence}) for nom in TYPES_DE_TRAVAUX]
+    lieux, biens, _ = lieux_et_biens(responsable)
     plan = [
         ("TRV-DEMO-001", "Remplacement de la chaudière – Les Tilleuls", "en_cours", 0, -40, -5, False),
         ("TRV-DEMO-002", "Réfection du tableau électrique", "terminee", 1, -120, -80, True),
