@@ -7,6 +7,7 @@ urlpatterns = [
     path('reglements/releve/', views_finance.releve_reglements, name='releve_reglements'),
     path('reglements/releve.csv', views_finance.releve_reglements_csv, name='releve_reglements_csv'),
     path('reglements/releve.xlsx', views_finance.releve_reglements_xlsx, name='releve_reglements_xlsx'),
+    path('reglements/releve.pdf', views_finance.releve_reglements_pdf, name='releve_reglements_pdf'),
     path('reglements/tresorerie/', views_finance.tresorerie_previsionnelle, name='tresorerie_previsionnelle'),
     path('reglements/rentabilite/', views_pilotage.variation_rentabilite, name='variation_rentabilite'),
     path('reglements/rapprochement/', views_finance.rapprochement_reglements, name='rapprochement_reglements'),
