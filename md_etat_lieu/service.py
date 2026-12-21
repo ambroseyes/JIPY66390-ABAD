@@ -35,6 +35,10 @@ class EtatDesLieuxRefuse(Exception):
     """Demande refusée ; le message est affichable (jamais de donnée personnelle)."""
 
 
+class ReserveIntrouvable(EtatDesLieuxRefuse):
+    """Réserve inconnue ou d'une autre agence (indiscernables)."""
+
+
 def _ecriture(user):
     if not peut(user, DONNEES_ECRIRE):
         raise PermissionRefusee("Vous n'avez pas le droit de modifier un état des lieux.")
@@ -204,7 +208,7 @@ def lever_reserve(user, reserve_pk, motif):
     reserve = ReserveEtatDesLieux.objects.select_related("piece__edl").filter(
         pk=reserve_pk, piece__edl__in=fiches_de_l_agence(EtatDesLieux.objects.all(), user)).first()
     if reserve is None:
-        raise EtatDesLieuxRefuse("Réserve introuvable.")
+        raise ReserveIntrouvable("Réserve introuvable.")
     motif = (motif or "").strip()
     if not motif or len(motif) > MOTIF_MAX:
         raise EtatDesLieuxRefuse("Le motif de la levée est obligatoire.")

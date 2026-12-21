@@ -18,7 +18,7 @@ from core.machine import PermissionRefusee, TransitionRefusee
 from core.scope import fiches_de_l_agence
 from md_etat_lieu import service
 from md_etat_lieu.forms import LeveeForm, OuvertureForm, PhotoForm, PieceForm, ReserveForm
-from md_etat_lieu.models import EtatDesLieux
+from md_etat_lieu.models import EtatDesLieux, ReserveEtatDesLieux
 from md_locative.models import FICHE_CONTRAT_BAIL_locat
 
 LOGIN = "accounts_login"
@@ -59,7 +59,7 @@ def etats_du_bail(request, pk):
 def detail_etat_lieux(request, pk):
     edl = _ou_404(service.edl_de_l_agence, request.user, pk)
     return render(request, "md_etat_lieu/detail.html", {"nav_actif": "baux", "edl": edl,
-                                                       "pieces": edl.pieces.prefetch_related("photos", "reserves").all(), "brouillon": edl.etat == "brouillon"})
+                                                       "pieces": edl.pieces.prefetch_related("photos", "reserves").all(), "brouillon": edl.etat == EtatDesLieux.BROUILLON})
 
 
 @login_required(login_url=LOGIN)
@@ -94,7 +94,7 @@ def piece_etat_lieux(request, pk):
             return forbidden(request)
         except service.EtatDesLieuxRefuse as refus:
             messages.error(request, str(refus))
-    return render(request, "md_etat_lieu/piece.html", {"nav_actif": "baux", "piece": piece, "edl": piece.edl, "brouillon": piece.edl.etat == "brouillon",
+    return render(request, "md_etat_lieu/piece.html", {"nav_actif": "baux", "piece": piece, "edl": piece.edl, "brouillon": piece.edl.etat == EtatDesLieux.BROUILLON,
                                                       "form_piece": form_piece, "form_photo": form_photo, "form_reserve": form_reserve,
                                                       "photos": piece.photos.all(), "reserves": piece.reserves.all(), "form_levee": LeveeForm(prefix="l")})
 
@@ -107,11 +107,13 @@ def lever_reserve_etat_lieux(request, pk):
         messages.success(request, "Réserve levée.")
     except PermissionRefusee:
         return forbidden(request)
+    except service.ReserveIntrouvable:
+        raise Http404 from None
     except service.EtatDesLieuxRefuse as refus:
-        if str(refus) == "Réserve introuvable.":
+        reserve = ReserveEtatDesLieux.objects.filter(pk=pk).first()
+        if reserve is None:
             raise Http404 from None
         messages.error(request, str(refus))
-        reserve = service.ReserveEtatDesLieux.objects.filter(pk=pk).first()
     return redirect("piece_etat_lieux", pk=reserve.piece_id)
 
 
