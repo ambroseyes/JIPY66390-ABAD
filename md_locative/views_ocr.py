@@ -16,6 +16,7 @@ from core.http import forbidden
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
 from md_locative import ocr
+from md_locative.forms_depot import DepotBailForm
 from md_locative.models import ChampBailExtrait, DepotBail, FICHE_CONTRAT_BAIL_locat
 
 LOGIN = "accounts_login"
@@ -31,23 +32,20 @@ def depot_bail(request, pk):
     bail = get_object_or_404(fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.all(), request.user), pk=pk)
     if not peut(request.user, DONNEES_ECRIRE):
         return forbidden(request)
-    erreur = None
-    if request.method == "POST":
-        fichier = request.FILES.get("fichier")
-        if fichier is None:
-            erreur = "Choisissez un fichier."
+    formulaire = DepotBailForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and formulaire.is_valid():
+        fichier = formulaire.cleaned_data["fichier"]
+        try:
+            depot, creee = ocr.deposer(request.user, bail.pk, fichier.name, fichier.read())
+        except ocr.DepotRefuse as refus:
+            formulaire.add_error("fichier", str(refus))
+        except PermissionRefusee:
+            return forbidden(request)
         else:
-            try:
-                depot, creee = ocr.deposer(request.user, bail.pk, fichier.name, fichier.read())
-            except ocr.DepotRefuse as refus:
-                erreur = str(refus)
-            except PermissionRefusee:
-                return forbidden(request)
-            else:
-                if not creee:
-                    messages.info(request, "Ce fichier avait déjà été déposé pour ce bail.")
-                return redirect("lecture_bail", pk=depot.pk)
-    return render(request, "md_locative/depot_bail.html", {"nav_actif": "baux", "bail": bail, "erreur": erreur,
+            if not creee:
+                messages.info(request, "Ce fichier avait déjà été déposé pour ce bail.")
+            return redirect("lecture_bail", pk=depot.pk)
+    return render(request, "md_locative/depot_bail.html", {"nav_actif": "baux", "bail": bail, "form": formulaire,
                                                           "taille_max": ocr.settings.GED_TAILLE_MAX_OCTETS // (1024 * 1024)})
 
 

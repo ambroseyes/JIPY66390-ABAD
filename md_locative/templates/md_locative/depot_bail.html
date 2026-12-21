@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Déposer le bail « {{ bail.designation }} »</h1>
 <p>Le fichier est rangé dans un stockage privé. Il est lu pour <strong>proposer</strong> des valeurs à valider ; rien n'est inscrit dans le bail tant que vous ne l'avez pas relu et validé. Formats : PDF, PNG, JPEG ; {{ taille_max }} Mo au plus.</p>
-{% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
+{% include "composants/resume_erreurs.html" %}
 <form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}
   <div class="champ-groupe"><label for="fichier">Fichier du bail (PDF ou scan)</label><input class="champ" type="file" id="fichier" name="fichier" accept=".pdf,.png,.jpg,.jpeg" required></div>
   <div class="actions-formulaire"><button class="bouton" type="submit">Déposer et lire</button> <a class="bouton bouton--secondaire" href="{% url 'detail_bail' bail.pk %}">Retour au bail</a></div>
