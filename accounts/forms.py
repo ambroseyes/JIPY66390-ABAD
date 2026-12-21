@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
+from django.db.models import Q
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 from core.mot_de_passe import aide_nouveau_mot_de_passe
@@ -33,6 +34,13 @@ class UserForm(forms.ModelForm):
     class Meta:
         model=User
         fields=['email', 'password']
+
+    def clean_email(self):
+        """L'adresse identifie un compte sans tenir compte de la casse : « Bob@x » n'est pas un autre compte que « bob@x » (audit identité)."""
+        email = (self.cleaned_data.get("email") or "").strip()
+        if email and User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
+            raise forms.ValidationError("Email déjà pris en compte", code="unique")
+        return email
 
 class LoginForm(HabillageAcces, forms.Form):
     email = forms.CharField(
