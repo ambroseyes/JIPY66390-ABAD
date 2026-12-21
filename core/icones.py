@@ -12,7 +12,8 @@ from django.utils.safestring import mark_safe
 # Le pictogramme de marque reste distinct du catalogue (logo, pas une icône d'interface).
 _MARQUE = '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/><path d="M12 4v5"/>'
 # Anciens identifiants de la coque -> identifiant du catalogue XXL-Lockimmo (static/xxl-icons/).
-ALIAS = {"accueil": "tableau", "location": "cles", "finance": "banque", "recherche": "rechercher", "compte": "utilisateur"}
+ALIAS = {"accueil": "tableau", "location": "cles", "finance": "banque", "recherche": "rechercher", "compte": "utilisateur",
+         "lieux": "carte"}  # lieux : « Localisation » du catalogue couvre déjà le besoin
 _DOSSIER_MONO = Path(__file__).resolve().parent.parent / "static" / "xxl-icons" / "mono"
 _TRACE = re.compile(r'<path fill="none"[^>]*\sd="([^"]+)"')
 

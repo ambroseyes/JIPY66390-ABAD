@@ -1,6 +1,6 @@
-# XXL-Lockimmo | Pictogrammes 1.0
+# XXL-Lockimmo | Façades 2.0
 
-Ouvrir Galerie.html localement. Choisir la taille et le thème, puis SVG pour télécharger le dessin ou Django pour copier son appel. Le téléchargement conserve une grille de 24 unités à toutes les tailles.
+Ouvrir Galerie.html localement. Choisir la taille et le thème, puis SVG pour télécharger le dessin ou Django pour copier son appel. Les couleurs de jour et de nuit sont dessinées en aplats. Le doré est un accent illustratif, sans valeur de statut. Le téléchargement conserve une grille de 24 unités à toutes les tailles.
 
 ## Installation Django
 Copier static/xxl-icons/ dans un répertoire statique du projet et templates/xxl_icon.html dans un répertoire de gabarits. Activer django.contrib.staticfiles et les chemins correspondants. En production suivre la collecte habituelle des fichiers statiques. Utiliser exclusivement les identifiants du catalogue et des tailles numériques contrôlées par le développeur.
@@ -25,4 +25,4 @@ Le paramètre variant accepte clair (par défaut), sombre ou mono. Le thème est
 Utiliser 24 à 40 px pour les modules, 20 à 24 px pour les actions et 16 px uniquement après contrôle, de préférence en mono. Réserver 44 px de zone tactile. Le composant est décoratif. Ajouter un libellé visible ou aria-label sur le bouton. Ne jamais exprimer un état par la couleur seule.
 
 ## Sources
-icons.txt contient les familles puis id|libellé|tracé|remplissage facultatif. Relancer node build.cjs dans cette arborescence pour reconstruire la galerie, les SVG, le sprite, le catalogue et la planche. Utiliser uniquement des données de conception de confiance. La planche initiale est calibrée pour sept rangées de huit. Adapter ses dimensions en cas d’extension.
+icons.txt définit les noms, l’ordre et les tracés monochromes. build.cjs contient les illustrations en couleur dans le même ordre. Garder les identifiants et les positions stables. Exécuter node build.cjs dans ce dossier après modification. Pour étendre la série, mettre à jour le calcul des rangées de la planche. La galerie contient une illustration décorative en PNG et fonctionne hors ligne. Seuls les fichiers static et templates sont requis dans le logiciel.

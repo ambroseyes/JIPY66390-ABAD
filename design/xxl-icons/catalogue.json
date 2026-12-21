@@ -40,16 +40,6 @@
     "cat": "Patrimoine"
   },
   {
-    "id": "lieux",
-    "name": "Lieux",
-    "cat": "Patrimoine"
-  },
-  {
-    "id": "types-travaux",
-    "name": "Types de travaux",
-    "cat": "Patrimoine"
-  },
-  {
     "id": "cles",
     "name": "Location",
     "cat": "Gestion locative"
@@ -210,26 +200,6 @@
     "cat": "Pilotage"
   },
   {
-    "id": "utilisateur",
-    "name": "Compte",
-    "cat": "Organisation"
-  },
-  {
-    "id": "equipe",
-    "name": "Équipe",
-    "cat": "Organisation"
-  },
-  {
-    "id": "agence",
-    "name": "Agence",
-    "cat": "Organisation"
-  },
-  {
-    "id": "changer-agence",
-    "name": "Changer d'agence",
-    "cat": "Organisation"
-  },
-  {
     "id": "rechercher",
     "name": "Rechercher",
     "cat": "Actions"
@@ -270,11 +240,6 @@
     "cat": "Actions"
   },
   {
-    "id": "reduire",
-    "name": "Réduire le menu",
-    "cat": "Navigation"
-  },
-  {
     "id": "menu",
     "name": "Menu",
     "cat": "Navigation"
@@ -313,5 +278,35 @@
     "id": "aide",
     "name": "Aide",
     "cat": "Navigation"
+  },
+  {
+    "id": "reduire",
+    "name": "Réduire le menu",
+    "cat": "Navigation"
+  },
+  {
+    "id": "utilisateur",
+    "name": "Compte",
+    "cat": "Organisation"
+  },
+  {
+    "id": "equipe",
+    "name": "Équipe",
+    "cat": "Organisation"
+  },
+  {
+    "id": "agence",
+    "name": "Agence",
+    "cat": "Organisation"
+  },
+  {
+    "id": "changer-agence",
+    "name": "Changer d'agence",
+    "cat": "Organisation"
+  },
+  {
+    "id": "types-travaux",
+    "name": "Types de travaux",
+    "cat": "Organisation"
   }
 ]

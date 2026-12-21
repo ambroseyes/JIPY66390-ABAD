@@ -1,0 +1,21 @@
+/* Icônes XXL-Lockimmo. À charger depuis base_app : <link rel="stylesheet" href="{% static 'css/design-system/icons.css' %}"> */
+:root {
+  --xxl-icon-xs: 16px; --xxl-icon-sm: 20px; --xxl-icon-md: 24px; --xxl-icon-lg: 32px; --xxl-icon-xl: 40px; --xxl-icon-xxl: 48px;
+  --xxl-icon-target: 44px;      /* zone tactile minimale d'un bouton-icône */
+  --xxl-icon-gap: .5rem;
+  --xxl-icon-transition: 150ms ease;
+}
+.xxl-icon { display: inline-block; flex: none; vertical-align: -.2em; color: inherit; transition: transform var(--xxl-icon-transition), opacity var(--xxl-icon-transition); }
+/* La taille par défaut vient des attributs width/height du composant ; ces modificateurs la surchargent. */
+.xxl-icon--xs { width: var(--xxl-icon-xs); height: var(--xxl-icon-xs); }
+.xxl-icon--sm { width: var(--xxl-icon-sm); height: var(--xxl-icon-sm); }
+.xxl-icon--md { width: var(--xxl-icon-md); height: var(--xxl-icon-md); }
+.xxl-icon--lg { width: var(--xxl-icon-lg); height: var(--xxl-icon-lg); }
+.xxl-icon--xl { width: var(--xxl-icon-xl); height: var(--xxl-icon-xl); }
+.xxl-icon--xxl { width: var(--xxl-icon-xxl); height: var(--xxl-icon-xxl); }
+/* icône + texte visible : l'icône reste décorative */
+.xxl-icon-label { display: inline-flex; align-items: center; gap: var(--xxl-icon-gap); }
+/* bouton ou lien réduit à l'icône : cible de 44 px, l'élément porte le nom accessible (aria-label ou texte masqué) */
+.xxl-icon-container { display: inline-flex; align-items: center; justify-content: center; min-width: var(--xxl-icon-target); min-height: var(--xxl-icon-target); padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: .5rem; }
+.xxl-icon-container:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .xxl-icon { transition: none; } }
