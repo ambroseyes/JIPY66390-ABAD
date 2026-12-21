@@ -28,19 +28,19 @@ class Groupe:
 
 
 GROUPES = (
-    Groupe("accueil", "Tableau de bord", "index_annones", icone="accueil"),
+    Groupe("accueil", "Tableau de bord", "index_annones", icone="tableau"),
     Groupe("location", "Location", "index_reg", (
         Entree("mandats", "Mandats", "index_reg"), Entree("baux", "Baux", "liste_baux"),
-        Entree("locataires", "Locataires", "liste_locataires"), Entree("biens", "Biens", "liste_biens"), Entree("types_bail", "Types de bail", "liste_types_bail"), Entree("lieux", "Lieux", "liste_lieux"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET")), icone="location"),
+        Entree("locataires", "Locataires", "liste_locataires"), Entree("biens", "Biens", "liste_biens"), Entree("types_bail", "Types de bail", "liste_types_bail"), Entree("lieux", "Lieux", "liste_lieux"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET")), icone="cles"),
     Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"), Entree("types_travaux", "Types de travaux", "liste_types_travaux")), icone="travaux"),
-    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable")), icone="finance"),
+    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable")), icone="banque"),
     Groupe("conformite_documents", "Conformité et documents", "liste_echeances_conformite", (
         Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED")), icone="conformite"),
     Groupe("analyse", "Analyse", "graphe_recherche", (
         Entree("recherche", "Recherche", "graphe_recherche"), Entree("qualite", "Qualité des données", "graphe_qualite"),
         Entree("contexte", "Recherches ciblées", "graphe_contexte"), Entree("maintenance", "Maintenance", "maintenance_tableau"), Entree("taches", "Tâches", "taches_liste")), icone="analyse"),
 )
-UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte", "compte"), Entree("equipe", "Équipe", "equipe_membres", "equipe"),
+UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte", "utilisateur"), Entree("equipe", "Équipe", "equipe_membres", "equipe"),
                Entree("aide", "Aide", "aide", "aide"))
 CLES_CONNUES = frozenset({"accueil"} | {entree.cle for groupe in GROUPES for entree in groupe.entrees} | {utilitaire.cle for utilitaire in UTILITAIRES})
 
