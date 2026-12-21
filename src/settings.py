@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     'abonnements.apps.AbonnementsConfig',
     'profils.apps.ProfilsConfig',
     'identites.apps.IdentitesConfig',
+    'comptes.apps.ComptesConfig',
 ]
 
 

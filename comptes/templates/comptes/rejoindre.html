@@ -1,0 +1,10 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Rejoindre une organisation{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Rejoindre une organisation{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Rejoindre une organisation</h1>
+{% if erreurs %}<div class="resume-erreurs" role="alert"><h2 class="resume-erreurs__titre">Action impossible</h2><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% include "comptes/_liste_plan.html" %}
+{% if plan.possible %}<form method="post">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form>{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+<fieldset class="carte"><legend>Confirmation explicite</legend>
+<p><label for="motif">Motif{% if motif_obligatoire %} (obligatoire){% else %} (facultatif){% endif %}</label> <input id="motif" name="motif" type="text" maxlength="200" value="{{ saisie.motif }}"{% if motif_obligatoire %} required{% endif %}></p>
+<p><label><input type="checkbox" name="accepte" {% if saisie.accepte == "on" %}checked{% endif %} required> J'ai lu les conséquences ci-dessus et je veux effectuer cette transformation.</label></p>
+<p><label for="confirmation">Saisissez « {{ mot }} » pour confirmer</label> <input id="confirmation" name="confirmation" type="text" autocomplete="off" required></p>
+<p><button class="bouton" type="submit">Appliquer la transformation</button></p></fieldset>
