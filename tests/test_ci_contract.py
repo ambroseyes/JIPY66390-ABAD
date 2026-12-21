@@ -44,7 +44,7 @@ class DatabasePathTests(unittest.TestCase):
 
 
 class MigrationConsistencyTests(unittest.TestCase):
-    OUR_APPS = ("accounts", "annonces", "core", "audit", "md_cptable", "md_etat_lieu", "md_extranet", "md_finance",
+    OUR_APPS = ("accounts", "annonces", "core", "audit", "identites", "md_cptable", "md_etat_lieu", "md_extranet", "md_finance",
                 "md_GED", "md_locative", "md_reg", "md_syndic", "md_transaction", "md_travaux")
 
     def test_our_models_have_no_unmigrated_change(self):

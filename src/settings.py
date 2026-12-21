@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     'md_conformite.apps.MdConformiteConfig',
     'abonnements.apps.AbonnementsConfig',
     'profils.apps.ProfilsConfig',
+    'identites.apps.IdentitesConfig',
 ]
 
 

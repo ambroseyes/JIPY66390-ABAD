@@ -1,0 +1,21 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Confirmer votre identité{% endblock %}
+{% block fil %}{% fil_ariane %}Confirmer votre identité{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Confirmer que c'est bien vous</h1>
+<p class="intro">Cette étape protège vos méthodes de connexion. Elle reste valable quelques minutes.</p>
+{% include "messages_app.html" %}
+{% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+{% if mot_de_passe %}
+<form method="post" action="{% url 'identites_reauth' %}">{% csrf_token %}
+  <label for="password">Mot de passe</label>
+  <input type="password" name="password" id="password" autocomplete="current-password" required>
+  <div class="actions-formulaire"><button class="bouton" type="submit">Confirmer</button></div>
+</form>
+{% endif %}
+{% for f in fournisseurs %}
+<form method="post" action="{% url 'identites_verifier' f.code %}">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Confirmer avec {{ f.libelle }}</button></form>
+{% endfor %}
+{% if not mot_de_passe and not fournisseurs %}<p>Aucune méthode de vérification n'est disponible : ajoutez un mot de passe depuis « Mot de passe oublié ».</p>{% endif %}
+{% endblock %}

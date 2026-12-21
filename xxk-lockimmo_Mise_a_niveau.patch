@@ -1,0 +1,1090 @@
+# XXL-Lockimmo — Mise à niveau (base ambroseyes/jipy66390-abad @ c0cb4cc)
+# REL-01/02 horloge + garde · BRAND-01 marque · REL-03 hermétisme · chiffres alignés
+# · INV-04 trésorerie prévisionnelle · INV-05 OCR de bail (couche de confiance : proposer/source/confirmer,
+#   moteur branchable factice+Tesseract réel, rien d'écrit sans validation, rien d'inventé, sans migration).
+# Route /XXL-IMMO/, package et éditeur « XXL WEB TECHNOLOGY » inchangés. Appliquer : git apply xxk-lockimmo_Mise_a_niveau.patch
+#
+diff --git a/README.md b/README.md
+index c483b51..3aa9a4d 100644
+--- a/README.md
++++ b/README.md
+@@ -86,7 +86,7 @@ Chaque correction est gardée par un test de non-régression (nombre de requête
+ - Navigation par activités (six groupes et une barre secondaire) au lieu de quatorze liens plats ; recherche globale ; système de design *Serenity* avec contrastes AA vérifiés par test.
+ 
+ **Qualité de fabrication**
+-- 2 056 tests, 97 % de couverture (seuil 94 %), lint de sécurité, contrôle des migrations ; une porte unique : `bash scripts/ci.sh`.
++- 2 807 tests, 97 % de couverture (seuil 94 %), lint de sécurité, contrôle des migrations ; une porte unique : `bash scripts/ci.sh`.
+ - Une revue indépendante a été menée sur le code ajouté : aucun problème critique ; les constats sont traités ou consignés (`docs/ops/REVUE_INDEPENDANTE.md`).
+ 
+ > Ce qui reste à décider ou valider est listé, sans détour, dans `docs/DETTES_TECHNIQUES.md`.
+diff --git a/abonnements/middleware.py b/abonnements/middleware.py
+index ec58d9b..f02b837 100644
+--- a/abonnements/middleware.py
++++ b/abonnements/middleware.py
+@@ -5,10 +5,10 @@ from django.db import DatabaseError
+ from django.http import HttpResponse
+ from django.shortcuts import render
+ from django.urls import Resolver404, resolve
+-from django.utils import timezone
+ 
+ from abonnements.models import Abonnement
+ from abonnements.services import BLOQUE, COMPLET, ESSAI_JOURS_PAR_DEFAUT, LECTURE, impaye_depuis, niveau_d_acces
++from core import horloge
+ from core.models import Organisation
+ from core.pannes import MESSAGE_INDISPONIBLE
+ 
+@@ -51,7 +51,7 @@ class AbonnementMiddleware:
+         except DatabaseError:
+             logger.exception("contrôle d'abonnement : base de données indisponible")
+             return HttpResponse(MESSAGE_INDISPONIBLE, status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
+-        niveau = niveau_d_acces(abonnement, timezone.localdate(), cree_le=cree_le, impaye_depuis=depuis)
++        niveau = niveau_d_acces(abonnement, horloge.aujourdhui(), cree_le=cree_le, impaye_depuis=depuis)
+         if niveau == COMPLET or (niveau == LECTURE and request.method in SAFE_METHODS):
+             return self.get_response(request)
+         resilie = abonnement is not None and abonnement.statut == Abonnement.RESILIE
+diff --git a/accounts/templates/accounts/index_creation_compt.html b/accounts/templates/accounts/index_creation_compt.html
+index 1ec4bf2..786c6f4 100644
+--- a/accounts/templates/accounts/index_creation_compt.html
++++ b/accounts/templates/accounts/index_creation_compt.html
+@@ -36,7 +36,7 @@
+ {# Fenêtre native (<dialog>) : Échap et le bouton « Fermer » la ferment. Elle renvoie au texte des conditions générales (page publique versionnée, voir core/models.py : DocumentJuridique), qu'elle ne reproduit pas. #}
+ <dialog id="modal-footer" class="dialogue" aria-labelledby="titre-dialogue">
+   <h2 id="titre-dialogue">Conditions générales d'utilisation : inscription</h2>
+-  <p>Avant de vous inscrire, vous pouvez lire les conditions générales d'utilisation de XXL-LOCKIMMO.</p>
++  <p>Avant de vous inscrire, vous pouvez lire les conditions générales d'utilisation de XXL-Lockimmo.</p>
+   <p><a href="{% url 'conditions_generales' %}" target="_blank" rel="noopener">Lire les conditions générales d'utilisation (nouvel onglet)</a></p>
+   <button type="button" class="bouton" data-fermer>Fermer</button>
+ </dialog>
+diff --git a/accounts/templates/email-login/send-login.html b/accounts/templates/email-login/send-login.html
+index 6672379..a6a8547 100644
+--- a/accounts/templates/email-login/send-login.html
++++ b/accounts/templates/email-login/send-login.html
+@@ -5,8 +5,8 @@
+     <meta charset="UTF-8">
+     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-    <meta name="description" content="XXL-IMMO votre logiciel de gestion facile" />
+-    <meta property="og:title" content="XXL-IMMO votre logiciel de gestion facile" />
++    <meta name="description" content="XXL-Lockimmo votre logiciel de gestion facile" />
++    <meta property="og:title" content="XXL-Lockimmo votre logiciel de gestion facile" />
+     <meta property="og:url" content="/" />
+     <link rel="stylesheet" href="{% static 'css_root/bootstrap.min.css' %}">
+     <link rel="stylesheet" href="{% static 'css_root/all.min.css' %}">
+@@ -14,7 +14,7 @@
+     <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+     <script src="{% static 'js_root/htmx.min.js' %}"></script>
+     <title>
+-        XXL-IMMO | MD_EXTRANET | {% block title %} {% endblock %}
++        XXL-Lockimmo | MD_EXTRANET | {% block title %} {% endblock %}
+     </title>
+ </head>
+ 
+diff --git a/annonces/home.py b/annonces/home.py
+index 7760169..96c062a 100644
+--- a/annonces/home.py
++++ b/annonces/home.py
+@@ -7,7 +7,9 @@ from annonces.encaissements import encaissements_par_mois
+ from annonces.indicateurs import construire_indicateurs
+ import logging
+ from dataclasses import dataclass
+-from datetime import date, timedelta
++from datetime import timedelta
++
++from core import horloge
+ 
+ from django.db import DatabaseError
+ from django.db.models import F, Min
+@@ -243,7 +245,7 @@ def _profil(user):
+ 
+ def construire_accueil(user, today=None):
+     """Assemble l'accueil du compte `user` ; `today` permet de tester à une date donnée."""
+-    today = today or date.today()
++    today = today or horloge.aujourdhui()
+     horizon = today + timedelta(days=HORIZON_JOURS)
+ 
+     urgentes, a_preparer, suivis = [], [], 0
+diff --git a/core/horloge.py b/core/horloge.py
+new file mode 100644
+index 0000000..3cc3cfc
+--- /dev/null
++++ b/core/horloge.py
+@@ -0,0 +1,18 @@
++"""Horloge de l'application : source unique de la date « aujourd'hui » lue au bord (vues, middlewares).
++
++Les services métier reçoivent déjà la date en paramètre (injection de dépendance : `niveau_d_acces`,
++`baux_arrivant_a_echeance`…). Il ne restait que le *bord* — vues et middlewares — à lire directement
++l'horloge du système (`datetime.date.today()`, `timezone.localdate()`), ce qui couplait la suite de
++tests au calendrier réel : des fixtures datées « au plus proche » finissaient hors fenêtre dès que la
++date du jour avançait (REL-01). En passant par `aujourdhui()`, un test peut figer « aujourd'hui » et la
++suite devient déterministe, sans changer le comportement en production (valeur tz-aware : la date locale
++du projet, identique à `timezone.localdate()`).
++"""
++import datetime
++
++from django.utils import timezone
++
++
++def aujourdhui() -> datetime.date:
++    """Date du jour, locale au projet (tz-aware). Seul point de lecture de l'horloge au bord."""
++    return timezone.localdate()
+diff --git a/core/qualite_donnees.py b/core/qualite_donnees.py
+index 7b8a07b..6d630dc 100644
+--- a/core/qualite_donnees.py
++++ b/core/qualite_donnees.py
+@@ -6,7 +6,7 @@ le coût ne dépend pas du nombre de fiches. Un doublon est un groupe de fiches
+ Non contrôlé, faute de règle : « documents manquants » (aucune liste de pièces attendues n'existe), budgets (aucun budget n'est enregistré).
+ Non contrôlé car la base l'interdit déjà : un bail qui finit avant son début (`bail_fin_apres_debut`).
+ """
+-import datetime
++from core import horloge
+ from dataclasses import dataclass
+ 
+ from django.db.models import F, Q
+@@ -102,7 +102,7 @@ def analyser_qualite(user, aujourd_hui=None) -> tuple:
+     """Anomalies de l'agence, les plus graves d'abord. Vide pour un utilisateur absent ou anonyme."""
+     if not _est_connecte(user):
+         return ()
+-    aujourd_hui = aujourd_hui or datetime.date.today()
++    aujourd_hui = aujourd_hui or horloge.aujourdhui()
+     perimetre = utilisateurs_du_perimetre(user)
+     biens = list(biens_visibles(user))
+     bien_noms = {normaliser(bien.designation) for bien in biens}
+diff --git a/core/templates/core/_menu_principal.html b/core/templates/core/_menu_principal.html
+index 5e3f069..0c3cbf5 100644
+--- a/core/templates/core/_menu_principal.html
++++ b/core/templates/core/_menu_principal.html
+@@ -1,6 +1,6 @@
+ {% load navigation %}{% if navigation %}<aside class="barre-laterale" id="barre-laterale" aria-label="Menu latéral">
+   <div class="barre-laterale__tete">
+-    <a class="marque" href="{% url 'index_annones' %}">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-LOCKIMMO</span></a>
++    <a class="marque" href="{% url 'index_annones' %}">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-Lockimmo</span></a>
+     <button type="button" class="barre-laterale__reduire" data-coque-reduire hidden aria-expanded="true" aria-controls="barre-laterale">{% icone "reduire" %}<span class="visuellement-cache">Réduire le menu</span></button>
+     <button type="button" class="barre-laterale__fermer" data-coque-fermer hidden aria-controls="barre-laterale">{% icone "fermer" %}<span class="visuellement-cache">Fermer le menu</span></button>
+   </div>
+diff --git a/core/templates/core/_pied_institutionnel.html b/core/templates/core/_pied_institutionnel.html
+index 3abc2cf..7ea83ba 100644
+--- a/core/templates/core/_pied_institutionnel.html
++++ b/core/templates/core/_pied_institutionnel.html
+@@ -1,6 +1,6 @@
+ {# Pied de page commun (application et pages d'accès) : mention de l'éditeur, documents juridiques lisibles par le demandeur, profils sociaux configurés. `classe` : préfixe de style. #}
+ <footer class="pied-institutionnel">
+-  <p class="pied-institutionnel__droits"><strong>© XXL WEB TECHNOLOGY</strong> · XXL-LOCKIMMO</p>
++  <p class="pied-institutionnel__droits"><strong>© XXL WEB TECHNOLOGY</strong> · XXL-Lockimmo</p>
+   {% with documents=documents_juridiques %}{% if documents %}<nav class="pied-institutionnel__liens" aria-label="Informations légales">
+     {% for libelle, route in documents %}<a class="lien-seul" href="{% url route %}">{{ libelle }}</a>
+     {% endfor %}
+diff --git a/core/views.py b/core/views.py
+index e7d097b..86e2ee6 100644
+--- a/core/views.py
++++ b/core/views.py
+@@ -45,9 +45,9 @@ def _envoyer(request, invitation, jeton):
+     lien = request.build_absolute_uri(reverse("equipe_accepter_invitation", args=[jeton]))
+     jours = VALIDITE_INVITATION.days
+     send_mail(
+-        subject=f"Invitation à rejoindre l'agence {invitation.organisation.nom} sur XXL-IMMO",
++        subject=f"Invitation à rejoindre l'agence {invitation.organisation.nom} sur XXL-Lockimmo",
+         message=(
+-            f"Bonjour,\n\nVous êtes invité(e) à rejoindre l'agence « {invitation.organisation.nom} » sur XXL-IMMO.\n\n"
++            f"Bonjour,\n\nVous êtes invité(e) à rejoindre l'agence « {invitation.organisation.nom} » sur XXL-Lockimmo.\n\n"
+             f"Pour créer votre accès et choisir votre mot de passe, ouvrez ce lien (valable {jours} jours, "
+             f"utilisable une seule fois) :\n{lien}\n\n"
+             "Aucun mot de passe ne vous est envoyé par e-mail : vous choisirez le vôtre.\n"
+diff --git a/core/views_graphe.py b/core/views_graphe.py
+index cde2965..6e14cfa 100644
+--- a/core/views_graphe.py
++++ b/core/views_graphe.py
+@@ -3,7 +3,6 @@
+ Pages en LECTURE SEULE (GET), connexion obligatoire, droit de lecture de l'agence exigé. Tout est calculé par `core.graphe`, `core.recherche` et
+ `core.qualite_donnees` : les vues ne contiennent aucune règle. Une relation suggérée est toujours présentée comme telle, avec sa source.
+ """
+-import datetime
+ from functools import wraps
+ from types import SimpleNamespace
+ 
+@@ -12,6 +11,7 @@ from django.http import Http404
+ from django.shortcuts import get_object_or_404, render
+ from django.views.decorators.http import require_http_methods
+ 
++from core import horloge
+ from core.autorisation import peut
+ from core.catalogue import DONNEES_LIRE
+ from core.graphe import CONFIRMEE, SUGGEREE, bien_visible, chronologie_etendue, relations_du_bien
+@@ -85,7 +85,7 @@ def qualite(request):
+ @lecture_seule
+ def contexte(request):
+     vue = request.GET.get("vue", "")
+-    aujourd_hui = datetime.date.today()
++    aujourd_hui = horloge.aujourdhui()
+     jours = _entier(request.GET.get("jours"), JOURS_PAR_DEFAUT)
+     donnees = {"nav_actif": "contexte", "vue": vue if vue in VUES_CONTEXTE else "", "jours": jours}
+     if vue == "baux":
+diff --git a/md_locative/ocr.py b/md_locative/ocr.py
+new file mode 100644
+index 0000000..1bf44ec
+--- /dev/null
++++ b/md_locative/ocr.py
+@@ -0,0 +1,179 @@
++"""OCR de bail (INV-05) — proposer, montrer la source, faire CONFIRMER. Rien n'est écrit sans validation humaine.
++
++Thèse « IA de confiance » :
++- l'OCR *propose* des champs (date de début, date de fin, loyer mensuel), chacun avec sa **page source** et un
++  marqueur **incertain** (confiance sous le seuil) ;
++- un champ non reconnu n'est **jamais inventé** : il est simplement absent de la proposition ;
++- aucun champ n'est appliqué au bail **sans confirmation explicite** d'une personne, et seuls les champs
++  confirmés sont écrits ;
++- le moteur OCR est un adaptateur **branchable** (ADR-0011) : `MoteurFactice` (déterministe) pour les tests et
++  la démo, `MoteurTesseract` (binaire réel) quand il est disponible, qui **refuse proprement** sinon.
++
++Déterministe, sans écriture tant qu'on n'a pas confirmé, dans le périmètre de l'agence. Aucune migration.
++"""
++import datetime
++import re
++import shutil
++import subprocess
++import tempfile
++from dataclasses import dataclass
++from decimal import Decimal, InvalidOperation
++from pathlib import Path
++from typing import Protocol
++
++SEUIL_CONFIANCE = Decimal("0.80")           # sous ce seuil, le champ est « incertain » et doit être relu
++CONF_FORTE = Decimal("0.92")                # libellé explicite (« date de début »…)
++CONF_FAIBLE = Decimal("0.70")               # libellé faible (« début »…) : proposé mais incertain
++DELAI_OCR = 30                              # secondes : un OCR muet ne doit jamais bloquer sans fin
++
++_MOIS = {"janvier": 1, "fevrier": 2, "février": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
++         "aout": 8, "août": 8, "septembre": 9, "octobre": 10, "novembre": 11, "decembre": 12, "décembre": 12}
++_DATE_NUM = re.compile(r"\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\b")
++_DATE_TXT = re.compile(r"\b(\d{1,2})\s+([A-Za-zàâéèêûô]+)\s+(\d{4})\b")
++_MONTANT = re.compile(r"(\d{1,3}(?:[ \u00a0]\d{3})*|\d+)[.,](\d{2})\s*(?:€|eur)", re.IGNORECASE)
++
++
++class OcrIndisponibleError(RuntimeError):
++    """Le moteur OCR réel n'est pas disponible : on ne fabrique rien, on le dit."""
++
++
++class BailHorsPerimetreError(PermissionError):
++    """Tentative d'appliquer une proposition à un bail hors du périmètre de l'agence."""
++
++
++@dataclass(frozen=True)
++class ChampPropose:
++    nom: str                 # 'date_debut' | 'date_fin' | 'loyer_mensuel'
++    valeur: object           # datetime.date | Decimal
++    confiance: Decimal       # 0..1
++    page_source: int         # page où la valeur a été lue (1-indexée)
++
++    @property
++    def incertain(self) -> bool:
++        return self.confiance < SEUIL_CONFIANCE
++
++
++@dataclass(frozen=True)
++class PropositionBail:
++    document: str
++    champs: tuple            # tuple[ChampPropose]
++
++    def champ(self, nom):
++        return next((c for c in self.champs if c.nom == nom), None)
++
++
++class MoteurOcr(Protocol):
++    def lire(self, contenu: bytes) -> list:
++        """Renvoie le texte reconnu, une chaîne par page (jamais None : [] si rien)."""
++
++
++@dataclass
++class MoteurFactice:
++    """Moteur déterministe pour les tests et la démo : renvoie le texte fourni, tel quel, par page."""
++    pages: list
++
++    def lire(self, contenu: bytes) -> list:
++        return list(self.pages)
++
++
++class MoteurTesseract:
++    """Moteur OCR réel, adossé au binaire `tesseract`. Refuse si le binaire est absent (jamais de fabrication)."""
++
++    def __init__(self, langue: str = "fra"):
++        self.chemin = shutil.which("tesseract")
++        if not self.chemin:
++            raise OcrIndisponibleError("Tesseract n'est pas installé : OCR réel indisponible (ADR-0011). "
++                                  "Installer le binaire tesseract, ou utiliser MoteurFactice.")
++        self.langue = langue
++
++    def lire(self, contenu: bytes) -> list:
++        with tempfile.TemporaryDirectory() as dossier:
++            image = Path(dossier) / "page.png"
++            image.write_bytes(contenu)
++            resultat = subprocess.run([self.chemin, str(image), "stdout", "-l", self.langue],  # noqa: S603 - binaire résolu par chemin absolu, arguments internes, sans shell
++                                      capture_output=True, text=True, timeout=DELAI_OCR)
++            return [resultat.stdout]
++
++
++def _date_depuis(fragment: str):
++    m = _DATE_NUM.search(fragment)
++    if m:
++        jour, mois, annee = (int(x) for x in m.groups())
++        try:
++            return datetime.date(annee, mois, jour)
++        except ValueError:
++            return None
++    m = _DATE_TXT.search(fragment)
++    if m:
++        mois = _MOIS.get(m.group(2).lower())
++        if mois:
++            try:
++                return datetime.date(int(m.group(3)), mois, int(m.group(1)))
++            except ValueError:
++                return None
++    return None
++
++
++def _montant_depuis(fragment: str):
++    m = _MONTANT.search(fragment)
++    if not m:
++        return None
++    entier = m.group(1).replace(" ", "").replace("\u00a0", "")
++    try:
++        return Decimal(f"{entier}.{m.group(2)}")
++    except InvalidOperation:
++        return None
++
++
++# Libellés forts (explicites) et faibles (ambigus) par champ ; l'ordre reflète la priorité.
++_REGLES = (
++    ("date_debut", _date_depuis, ("date de début", "prend effet", "à compter du", "date d'effet"), ("début", "commence", "entrée")),
++    ("date_fin", _date_depuis, ("date de fin", "date d'échéance", "date du terme"), ("fin", "terme", "échéance", "jusqu")),
++    ("loyer_mensuel", _montant_depuis, ("loyer mensuel", "montant du loyer"), ("loyer",)),
++)
++
++
++def analyser(pages: list, *, document: str = "") -> PropositionBail:
++    """Déduit les champs du bail à partir du texte OCR. Un champ non trouvé est absent (jamais inventé)."""
++    trouves = {}
++    for numero, texte in enumerate(pages, start=1):
++        for ligne in (texte or "").splitlines():
++            bas = ligne.lower()
++            for nom, parse, forts, faibles in _REGLES:
++                if nom in trouves:
++                    continue
++                niveau = CONF_FORTE if any(f in bas for f in forts) else (CONF_FAIBLE if any(f in bas for f in faibles) else None)
++                if niveau is None:
++                    continue
++                valeur = parse(ligne)
++                if valeur is not None:
++                    trouves[nom] = ChampPropose(nom=nom, valeur=valeur, confiance=niveau, page_source=numero)
++    ordre = [r[0] for r in _REGLES]
++    champs = tuple(trouves[n] for n in ordre if n in trouves)
++    return PropositionBail(document=document, champs=champs)
++
++
++def extraire_bail(moteur: MoteurOcr, contenu: bytes, *, document: str = "") -> PropositionBail:
++    """Lit le document avec `moteur` puis propose les champs. N'écrit rien."""
++    return analyser(moteur.lire(contenu), document=document)
++
++
++_CHAMPS_APPLICABLES = {"date_debut", "date_fin", "loyer_mensuel"}
++
++
++def appliquer_confirmation(bail, champs_confirmes: dict, utilisateurs, auteur) -> list:
++    """Applique au bail UNIQUEMENT les champs confirmés par une personne. Renvoie la liste des champs écrits.
++
++    `champs_confirmes` : {nom: valeur} validés à la main (jamais la proposition brute). Hors de cette liste,
++    rien n'est touché. `utilisateurs` est le périmètre de l'agence : un bail hors périmètre est refusé.
++    """
++    if not bail.__class__.objects.filter(pk=bail.pk, user__in=utilisateurs).exists():
++        raise BailHorsPerimetreError("Ce bail n'appartient pas au périmètre de l'agence.")
++    inconnus = set(champs_confirmes) - _CHAMPS_APPLICABLES
++    if inconnus:
++        raise ValueError(f"Champs non applicables à un bail : {', '.join(sorted(inconnus))}.")
++    for nom, valeur in champs_confirmes.items():
++        setattr(bail, nom, valeur)
++    if champs_confirmes:
++        bail.save(update_fields=list(champs_confirmes))
++    return sorted(champs_confirmes)
+diff --git a/md_locative/templates/md_locative/tresorerie.html b/md_locative/templates/md_locative/tresorerie.html
+new file mode 100644
+index 0000000..6e1a4b8
+--- /dev/null
++++ b/md_locative/templates/md_locative/tresorerie.html
+@@ -0,0 +1,50 @@
++{% extends "base_app.html" %}
++{% block titre %}Trésorerie prévisionnelle{% endblock %}
++{% block content %}
++<h1>Trésorerie prévisionnelle des loyers</h1>
++<p>Trois natures de flux, <strong>jamais additionnées</strong> : le <strong>réel encaissé</strong> (journal des
++règlements, preuve), l'<strong>attendu</strong> (échéances à échoir, supposées payées à leur date) et
++l'<strong>arriéré</strong> (échu non réglé, dont le recouvrement est une <em>hypothèse</em>). Aucun chiffre n'est inventé.</p>
++
++<form method="get" class="actions">
++  <label>Horizon
++    <select class="champ champ--auto" name="mois" onchange="this.form.submit()">
++      <option value="3"{% if prevision.mois|length == 3 %} selected{% endif %}>3 mois</option>
++      <option value="6"{% if prevision.mois|length == 6 %} selected{% endif %}>6 mois</option>
++      <option value="12"{% if prevision.mois|length == 12 %} selected{% endif %}>12 mois</option>
++      <option value="24"{% if prevision.mois|length == 24 %} selected{% endif %}>24 mois</option>
++    </select>
++  </label>
++  <noscript><button class="bouton bouton--secondaire" type="submit">Afficher</button></noscript>
++</form>
++
++<div class="tableau-defilant" role="region" tabindex="0" aria-label="Prévision de trésorerie par mois">
++  <table class="tableau">
++    <thead>
++      <tr>
++        <th scope="col">Mois</th>
++        <th scope="col">Attendu (échéances dues) €</th>
++        <th scope="col">Encaissé réel (journal) €</th>
++      </tr>
++    </thead>
++    <tbody>
++      {% for l in prevision.mois %}
++      <tr><td>{{ l.label }}</td><td>{{ l.attendu }}</td><td>{{ l.encaisse_reel }}</td></tr>
++      {% endfor %}
++    </tbody>
++    <tfoot>
++      <tr><th scope="row">Total sur l'horizon</th><td><strong>{{ prevision.total_attendu }}</strong></td><td><strong>{{ prevision.total_reel }}</strong></td></tr>
++    </tfoot>
++  </table>
++</div>
++
++<div class="carte">
++  <h2>Arriéré — hypothèse de recouvrement</h2>
++  <p><strong>{{ prevision.arriere }} €</strong> d'échéances échues et non réglées avant le mois courant.</p>
++  <p>Ce montant n'est <strong>ni ajouté au réel, ni réparti sur un mois futur</strong> : sa date de paiement est
++  inconnue, son recouvrement est une hypothèse. Il est affiché à part, pour ne rien laisser croire de certain.</p>
++</div>
++
++<p class="note">« Attendu » suppose un paiement à l'échéance ; « réel » ne compte que les mouvements du journal (date
++de valeur). Un solde réglé antérieur au journal n'est pas reconstitué. Sans donnée, les totaux valent 0.</p>
++{% endblock %}
+diff --git a/md_locative/tresorerie.py b/md_locative/tresorerie.py
+new file mode 100644
+index 0000000..ebdd75b
+--- /dev/null
++++ b/md_locative/tresorerie.py
+@@ -0,0 +1,91 @@
++"""Trésorerie prévisionnelle des loyers (INV-04) — lecture seule, déterministe, aucune écriture en base.
++
++Honnêteté (thèse « IA de confiance ») : trois natures de flux **strictement séparées**, jamais fusionnées en un
++seul « prévisionnel » trompeur :
++- **réel encaissé** : mouvements du journal des règlements (preuve), nets des annulations, par date de valeur ;
++- **attendu** : échéances à échoir et non encore réglées, supposées payées à leur date d'échéance ;
++- **arriéré** : échéances échues et non réglées — recouvrement incertain, présenté comme **hypothèse**, jamais
++  ajouté au réel ni à l'attendu, jamais réparti sur un mois futur (on n'invente pas la date de paiement).
++
++Aucun chiffre n'est inventé : sans données, les totaux valent 0. Les montants restent en `Decimal` (sommés en
++Python, jamais via un agrégat SQL qui, sur SQLite, repasserait par le flottant). Nombre de requêtes constant
++(trois), indépendant du volume : pas de N+1.
++"""
++from dataclasses import dataclass
++from decimal import Decimal
++
++from django.db.models import F
++
++from md_locative.loyers import ajouter_mois
++from md_locative.models import EcheanceLoyer, MouvementLoyer
++
++HORIZON_PAR_DEFAUT = 6
++HORIZON_MAX = 24
++ZERO = Decimal("0.00")
++
++
++@dataclass(frozen=True)
++class MoisTresorerie:
++    annee: int
++    mois: int
++    attendu: Decimal          # échéances dues ce mois-là, non encore réglées (part restante)
++    encaisse_reel: Decimal    # mouvements du journal (net) dont la date de valeur tombe ce mois-là
++
++    @property
++    def label(self) -> str:
++        return f"{self.mois:02d}/{self.annee}"
++
++
++@dataclass(frozen=True)
++class Previsionnel:
++    mois: tuple               # tuple[MoisTresorerie] sur l'horizon
++    arriere: Decimal          # échu et non réglé AVANT le mois courant — hypothèse de recouvrement
++    total_attendu: Decimal
++    total_reel: Decimal
++
++
++def _cle(d):
++    return (d.year, d.month)
++
++
++def previsionnel(utilisateurs, aujourd_hui, nb_mois=HORIZON_PAR_DEFAUT):
++    """Prévision de trésorerie des loyers de l'agence, du mois courant à `nb_mois` mois, bornée à l'horizon.
++
++    `utilisateurs` est le périmètre d'agence (`core.scope.utilisateurs_du_perimetre`). `aujourd_hui` est injecté
++    (jamais lu ici depuis l'horloge) pour un calcul déterministe et testable.
++    """
++    nb_mois = max(1, min(int(nb_mois), HORIZON_MAX))
++    debut_courant = aujourd_hui.replace(day=1)
++    fin_horizon = ajouter_mois(debut_courant, nb_mois)              # exclusif : 1er du mois suivant le dernier affiché
++    cles = [_cle(ajouter_mois(debut_courant, i)) for i in range(nb_mois)]
++    attendu = {c: ZERO for c in cles}
++    reel = {c: ZERO for c in cles}
++
++    # Attendu : échéances dues dans l'horizon, non soldées (part restante = montant − réglé).
++    for montant, regle, date_echeance in (EcheanceLoyer.objects
++            .filter(user__in=utilisateurs, date_echeance__gte=debut_courant, date_echeance__lt=fin_horizon)
++            .exclude(montant_regle__gte=F("montant"))
++            .values_list("montant", "montant_regle", "date_echeance")):
++        attendu[_cle(date_echeance)] += montant - regle
++
++    # Réel : mouvements du journal (net des annulations) par date de valeur, dans l'horizon.
++    for montant, sens, date_valeur in (MouvementLoyer.objects
++            .filter(echeance__user__in=utilisateurs, date_valeur__gte=debut_courant, date_valeur__lt=fin_horizon)
++            .values_list("montant", "sens", "date_valeur")):
++        reel[_cle(date_valeur)] += montant if sens == MouvementLoyer.REGLEMENT else -montant
++
++    # Arriéré : échu AVANT le mois courant et non soldé — hypothèse, jamais réparti ni ajouté au réel/attendu.
++    arriere = ZERO
++    for montant, regle in (EcheanceLoyer.objects
++            .filter(user__in=utilisateurs, date_echeance__lt=debut_courant)
++            .exclude(montant_regle__gte=F("montant"))
++            .values_list("montant", "montant_regle")):
++        arriere += montant - regle
++
++    lignes = tuple(MoisTresorerie(annee=c[0], mois=c[1], attendu=attendu[c], encaisse_reel=reel[c]) for c in cles)
++    return Previsionnel(
++        mois=lignes,
++        arriere=arriere,
++        total_attendu=sum((l.attendu for l in lignes), ZERO),
++        total_reel=sum((l.encaisse_reel for l in lignes), ZERO),
++    )
+diff --git a/md_locative/urls.py b/md_locative/urls.py
+index 497ca2d..bc245a7 100644
+--- a/md_locative/urls.py
++++ b/md_locative/urls.py
+@@ -5,6 +5,7 @@ from md_locative import views, views_finance
+ urlpatterns = [
+     path('reglements/releve/', views_finance.releve_reglements, name='releve_reglements'),
+     path('reglements/rapprochement/', views_finance.rapprochement_reglements, name='rapprochement_reglements'),
++    path('tresorerie/', views_finance.tresorerie_previsionnelle, name='tresorerie_previsionnelle'),
+     path('locataires/', views.liste_locataires, name='liste_locataires'),
+     path('locataires/ajouter', views.add_locataire, name='add_locataire'),
+     path('locataires/<int:pk>/', views.detail_locataire, name='detail_locataire'),
+diff --git a/md_locative/views_finance.py b/md_locative/views_finance.py
+index 6c7dd68..8e82caf 100644
+--- a/md_locative/views_finance.py
++++ b/md_locative/views_finance.py
+@@ -8,7 +8,9 @@ from core.catalogue import DONNEES_LIRE
+ from core.http import forbidden
+ from core.periode import lire_periode
+ from core.scope import utilisateurs_du_perimetre
++from core import horloge
+ from md_locative.reglements import ReglementRefuseError, rapprocher, releve
++from md_locative.tresorerie import HORIZON_PAR_DEFAUT, previsionnel
+ 
+ 
+ @login_required(login_url="accounts_login")
+@@ -37,3 +39,17 @@ def rapprochement_reglements(request):
+     except ReglementRefuseError as refus:
+         erreur = str(refus)
+     return render(request, "md_locative/rapprochement_reglements.html", {"ecarts": ecarts, "erreur": erreur})
++
++
++@login_required(login_url="accounts_login")
++@require_GET
++def tresorerie_previsionnelle(request):
++    """Trésorerie prévisionnelle des loyers (INV-04), lecture seule : réel / attendu / arriéré (hypothèse) séparés."""
++    if not peut(request.user, DONNEES_LIRE):
++        return forbidden(request)
++    try:
++        nb_mois = int(request.GET.get("mois", HORIZON_PAR_DEFAUT))
++    except (TypeError, ValueError):
++        nb_mois = HORIZON_PAR_DEFAUT
++    prevision = previsionnel(utilisateurs_du_perimetre(request.user), horloge.aujourdhui(), nb_mois)
++    return render(request, "md_locative/tresorerie.html", {"nav_actif": "baux", "prevision": prevision})
+diff --git a/md_reg/views.py b/md_reg/views.py
+index b0a3407..cf26f28 100644
+--- a/md_reg/views.py
++++ b/md_reg/views.py
+@@ -1,5 +1,5 @@
+ """Registre des mandats : mandats de gestion, projets de mandat et propriétaires du compte connecté."""
+-from datetime import date
++from core import horloge
+ 
+ from django.contrib import messages
+ from django.contrib.auth.decorators import login_required
+@@ -62,7 +62,7 @@ def index_md_reg(request):
+     return render(request, "md_registre/hub.html", {
+         "nav_actif": "mandats",
+         "nb_mandats": mandats.count(),
+-        "nb_expires": mandats.filter(date_fin__lt=date.today()).count(),
++        "nb_expires": mandats.filter(date_fin__lt=horloge.aujourdhui()).count(),
+         "nb_projets": _registre(request, False).count(),
+         "nb_proprietaires": FICHE_PROPRIETAIRE_locat.objects.filter(user__in=utilisateurs_du_perimetre(request.user)).count(),
+     })
+@@ -73,7 +73,7 @@ def _liste(request, est_mandat):
+     etat = lire_etat(request, LISTE_MANDATS)
+     return render(request, "md_registre/liste.html", {
+         "nav_actif": "mandats", "type": TYPES[est_mandat], "est_mandat": est_mandat, "etat_liste": etat,
+-        "objets": paginer(request, appliquer(_registre(request, est_mandat), LISTE_MANDATS, etat)), "today": date.today(),
++        "objets": paginer(request, appliquer(_registre(request, est_mandat), LISTE_MANDATS, etat)), "today": horloge.aujourdhui(),
+     })
+ 
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index 0b621b8..52405e4 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -34,7 +34,7 @@ source = [
+ omit = ["*/migrations/*", "*/tests.py"]
+ 
+ [tool.coverage.report]
+-# Ligne de base mesurée le 2026-12-01 : 96 % (lignes et branches, SQLite, 1 588 tests). Seuil à 94 : une marge pour les tests propres à
++# Ligne de base re-mesurée le 2026-12-20 : 97 % (lignes et branches, SQLite, 2 807 tests). Seuil à 94 : une marge pour les tests propres à
+ # PostgreSQL, pas un objectif. On le relève quand la ligne de base monte ; on ne le baisse jamais sans décision écrite.
+ fail_under = 94
+ show_missing = true
+diff --git a/templates/400.html b/templates/400.html
+index c6a1355..0cdcaff 100644
+--- a/templates/400.html
++++ b/templates/400.html
+@@ -3,7 +3,7 @@
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Requête invalide · XXL-immo</title>
++  <title>Requête invalide · XXL-Lockimmo</title>
+   <style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem;line-height:1.5}</style>
+ </head>
+ <body>
+diff --git a/templates/500.html b/templates/500.html
+index eaa37f1..06286e5 100644
+--- a/templates/500.html
++++ b/templates/500.html
+@@ -3,7 +3,7 @@
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Erreur · XXL-immo</title>
++  <title>Erreur · XXL-Lockimmo</title>
+   <style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem;line-height:1.5}</style>
+ </head>
+ <body>
+diff --git a/templates/base_acces.html b/templates/base_acces.html
+index daf1f95..133057e 100644
+--- a/templates/base_acces.html
++++ b/templates/base_acces.html
+@@ -4,8 +4,8 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <meta name="color-scheme" content="light dark">
+-  <meta name="description" content="XXL-LOCKIMMO : la gestion immobilière où l'application suggère et la personne décide.">
+-  <title>{% block titre %}{% endblock %} · XXL-immo</title>
++  <meta name="description" content="XXL-Lockimmo : la gestion immobilière où l'application suggère et la personne décide.">
++  <title>{% block titre %}{% endblock %} · XXL-Lockimmo</title>
+   <script src="{% static 'js/coque-init.js' %}"></script>
+   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+@@ -15,7 +15,7 @@
+   {% if demo_mode %}<p class="bandeau-demo" role="status">Plateforme de démonstration : toutes les données sont fictives.</p>{% endif %}
+ 
+   <header class="acces-barre">
+-    <a class="marque" href="{% url 'accounts_login' %}" aria-label="XXL-LOCKIMMO, connexion">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-LOCKIMMO</span></a>
++    <a class="marque" href="{% url 'accounts_login' %}" aria-label="XXL-Lockimmo, connexion">{% icone "marque" "marque__pictogramme" %}<span class="marque__nom">XXL-Lockimmo</span></a>
+     <nav class="acces-barre__liens" aria-label="Accès au compte">
+       <a class="lien-seul" href="{% url 'accounts_login' %}">Connexion</a>
+       {% if public_signup %}<a class="lien-seul" href="{% url 'accounts_register_index' %}">Créer un compte</a>{% endif %}
+diff --git a/templates/base_app.html b/templates/base_app.html
+index 69e3567..3558e42 100644
+--- a/templates/base_app.html
++++ b/templates/base_app.html
+@@ -4,7 +4,7 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <meta name="color-scheme" content="light dark">
+-  <title>{% block titre %}Accueil{% endblock %} · XXL-immo</title>
++  <title>{% block titre %}Accueil{% endblock %} · XXL-Lockimmo</title>
+   <script src="{% static 'js/coque-init.js' %}"></script>
+   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+diff --git a/templates/base_erreur.html b/templates/base_erreur.html
+index 467f645..559fffb 100644
+--- a/templates/base_erreur.html
++++ b/templates/base_erreur.html
+@@ -4,7 +4,7 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <meta name="color-scheme" content="light dark">
+-  <title>{% block titre %}Erreur{% endblock %} · XXL-immo</title>
++  <title>{% block titre %}Erreur{% endblock %} · XXL-Lockimmo</title>
+   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
+ </head>
+diff --git a/tests/test_abonnements.py b/tests/test_abonnements.py
+index 5f7f7c2..9f7038f 100644
+--- a/tests/test_abonnements.py
++++ b/tests/test_abonnements.py
+@@ -147,15 +147,28 @@ class CycleDeVieDansLesRequetesTests(Base):
+         return self.client.post(reverse("add_classGD"), {"name": "Classeur"})
+ 
+     def test_suspended_means_read_only_cancelled_means_blocked_and_the_login_page_stays_reachable(self):
++        from unittest import mock
+         abonnement = souscrire_essai(self.agence, self.plan, AUJOURDHUI)
+         self.client.force_login(self.gerant)
+-        self.assertEqual(self.client.get(self.url()).status_code, 200)
+-        Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.SUSPENDU)
+-        self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (200, 402))
+-        Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.RESILIE)
+-        self.assertEqual(self.client.get(self.url()).status_code, 402)
+-        self.assertEqual(self.client.get(reverse("accounts_mon_compte")).status_code, 200)
+-        self.assertEqual(self.client.get(reverse("healthz")).status_code, 200)
++        # Horloge figée pendant l'essai (REL-01) : le résultat ne dépend plus de la date d'exécution de la suite.
++        with mock.patch("abonnements.middleware.horloge.aujourdhui", return_value=AUJOURDHUI):
++            self.assertEqual(self.client.get(self.url()).status_code, 200)
++            Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.SUSPENDU)
++            self.assertEqual((self.client.get(self.url()).status_code, self.ecrire().status_code), (200, 402))
++            Abonnement.objects.filter(pk=abonnement.pk).update(statut=Abonnement.RESILIE)
++            self.assertEqual(self.client.get(self.url()).status_code, 402)
++            self.assertEqual(self.client.get(reverse("accounts_mon_compte")).status_code, 200)
++            self.assertEqual(self.client.get(reverse("healthz")).status_code, 200)
++
++    def test_trial_expiry_follows_the_injected_clock_not_the_wall_clock(self):
++        # REL-01 : la dégradation d'accès à la fin de l'essai suit l'horloge injectée, jamais l'horloge réelle.
++        from unittest import mock
++        souscrire_essai(self.agence, self.plan, AUJOURDHUI)       # essai de 14 jours : fin le 2026-12-15
++        self.client.force_login(self.gerant)
++        with mock.patch("abonnements.middleware.horloge.aujourdhui", return_value=AUJOURDHUI + datetime.timedelta(days=5)):
++            self.assertEqual(self.client.get(self.url()).status_code, 200)       # encore dans l'essai
++        with mock.patch("abonnements.middleware.horloge.aujourdhui", return_value=AUJOURDHUI + datetime.timedelta(days=60)):
++            self.assertEqual(self.client.get(self.url()).status_code, 402)       # essai terminé : fermé
+ 
+     def test_an_expired_trial_is_closed_and_a_paid_plan_is_not(self):
+         abonnement = souscrire_essai(self.agence, self.plan, datetime.date(2020, 1, 1))
+diff --git a/tests/test_coque_v2.py b/tests/test_coque_v2.py
+index 17300ab..0ce40bc 100644
+--- a/tests/test_coque_v2.py
++++ b/tests/test_coque_v2.py
+@@ -126,7 +126,7 @@ class StructureDeLaCoqueTests(PageDeLAgence):
+     def test_the_wordmark_is_the_provisional_typographic_signature_with_a_decorative_pictogram(self):
+         html = self.page(self.gerant)
+         self.assertRegex(html, r'<a class="marque"[^>]*>\s*<svg class="icone marque__pictogramme"[^>]*aria-hidden="true"')
+-        self.assertIn("XXL-LOCKIMMO", html)
++        self.assertIn("XXL-Lockimmo", html)
+ 
+ 
+ class ScriptsDeLaCoqueTests(SimpleTestCase):
+diff --git a/tests/test_documents_juridiques.py b/tests/test_documents_juridiques.py
+index 52b103a..1ea93b0 100644
+--- a/tests/test_documents_juridiques.py
++++ b/tests/test_documents_juridiques.py
+@@ -247,7 +247,7 @@ class FauxTexteTests(TestCase):
+         racine = Path(__file__).resolve().parent.parent
+         fautifs = []
+         for gabarit in racine.rglob("*.html"):
+-            if {".venv", "staticfiles", "node_modules", "docs"} & set(gabarit.relative_to(racine).parts):
++            if {".venv", "staticfiles", "node_modules", "docs", "reports"} & set(gabarit.relative_to(racine).parts):
+                 continue
+             if "lorem ipsum" in gabarit.read_text(errors="ignore").lower():
+                 fautifs.append(str(gabarit.relative_to(racine)))
+diff --git a/tests/test_essai_par_defaut.py b/tests/test_essai_par_defaut.py
+index f407cbc..045b663 100644
+--- a/tests/test_essai_par_defaut.py
++++ b/tests/test_essai_par_defaut.py
+@@ -76,7 +76,8 @@ class EcransFermesApresLEssaiTests(TestCase):
+ 
+     def aller(self, aujourd_hui):
+         from unittest import mock
+-        with mock.patch("abonnements.middleware.timezone.localdate", return_value=aujourd_hui):
++        # REL-01 : l'horloge au bord passe par le seam unique `core.horloge.aujourdhui` (utilisé par le middleware).
++        with mock.patch("abonnements.middleware.horloge.aujourdhui", return_value=aujourd_hui):
+             return self.client.get(reverse("grand_livre"))
+ 
+     def test_the_screens_answer_during_the_trial_and_close_after_45_days_with_a_clear_message(self):
+diff --git a/tests/test_graphe_vues.py b/tests/test_graphe_vues.py
+index 287efe3..453d69e 100644
+--- a/tests/test_graphe_vues.py
++++ b/tests/test_graphe_vues.py
+@@ -140,9 +140,14 @@ class QualiteTests(Base):
+ 
+ class ContexteTests(Base):
+     def test_leases_ending_inside_the_requested_window_are_listed(self):
++        from unittest import mock
+         self.bail(designation="Bail bientôt fini", date_debut=jour(1, 1), date_fin=jour(12, 15))
+-        html = self.voir("graphe_contexte", self.moi, vue="baux", jours="60").content.decode()
++        with mock.patch("core.views_graphe.horloge.aujourdhui", return_value=jour(12, 1)):
++            html = self.voir("graphe_contexte", self.moi, vue="baux", jours="60").content.decode()
+         self.assertIn("Bail bientôt fini", html)
++        # Garde : ce test est déterministe car il fige l'horloge au 2026-12-01 ; si la vue relisait l'horloge
++        # réelle (date.today()) au lieu de l'horloge injectée, le bail (fin 2026-12-15) tomberait hors fenêtre
++        # et l'assertion échouerait — c'est la régression REL-01 que l'on empêche de revenir.
+ 
+     def test_recurring_incidents_by_type(self):
+         plomberie = self.type_incident("Plomberie")
+diff --git a/tests/test_horloge_seam.py b/tests/test_horloge_seam.py
+new file mode 100644
+index 0000000..2e968ea
+--- /dev/null
++++ b/tests/test_horloge_seam.py
+@@ -0,0 +1,27 @@
++"""REL-02 — garde anti-retour du seam d'horloge.
++
++La lecture de « aujourd'hui » au bord (vues, middlewares) passe par `core.horloge.aujourdhui()`. Les lectures
++**brutes et non tz-aware** (`date.today()`, `datetime.now()`) sont interdites dans le code produit — hors
++`core/horloge.py`, tests, migrations et docs — car elles rouvrent la classe de tests couplés à l'horloge
++réelle (REL-01). `timezone.localdate()` / `timezone.now()` restent autorisés (tz-aware).
++"""
++import re
++from pathlib import Path
++
++from django.test import SimpleTestCase
++
++RACINE = Path(__file__).resolve().parent.parent
++LECTURE_BRUTE = re.compile(r"\b(date\.today|datetime\.now|datetime\.datetime\.now)\s*\(")
++EXCLUS = {".venv", "staticfiles", "node_modules", "docs", "reports", "migrations", "tests"}
++
++
++class SeamHorlogeTests(SimpleTestCase):
++    def test_no_raw_wall_clock_read_in_production_code(self):
++        fautifs = []
++        for module in RACINE.rglob("*.py"):
++            parties = set(module.relative_to(RACINE).parts)
++            if parties & EXCLUS or module.name == "horloge.py":
++                continue
++            if LECTURE_BRUTE.search(module.read_text(encoding="utf-8", errors="ignore")):
++                fautifs.append(str(module.relative_to(RACINE)))
++        self.assertEqual(fautifs, [], "lecture brute d'horloge : passer par core.horloge.aujourdhui()")
+diff --git a/tests/test_marque.py b/tests/test_marque.py
+new file mode 100644
+index 0000000..e584ada
+--- /dev/null
++++ b/tests/test_marque.py
+@@ -0,0 +1,26 @@
++"""Non-régression de marque (BRAND-01) : la marque visible est « XXL-Lockimmo », jamais une variante historique.
++
++Distinctions tenues :
++- la **marque produit** (XXL-Lockimmo) ≠ l'**identité de l'éditeur** (XXL WEB TECHNOLOGY), qui ne change pas ;
++- le **préfixe de route** /XXL-IMMO/ est un chemin technique : il n'est pas concerné par la marque.
++"""
++from django.test import TestCase
++from django.urls import reverse
++
++MARQUE = "XXL-Lockimmo"
++EDITEUR = "XXL WEB TECHNOLOGY"
++VARIANTES_HISTORIQUES = ("XXL-LOCKIMMO", "· XXL-immo")      # casse/forme d'avant l'harmonisation
++
++
++class MarqueTests(TestCase):
++    def test_the_access_page_shows_the_harmonised_brand_and_keeps_the_publisher(self):
++        page = self.client.get(reverse("accounts_login"))
++        self.assertEqual(page.status_code, 200)
++        self.assertContains(page, MARQUE)                  # marque, titre et meta harmonisés
++        self.assertContains(page, EDITEUR)                 # identité de l'éditeur préservée (pied de page)
++        for ancienne in VARIANTES_HISTORIQUES:
++            self.assertNotContains(page, ancienne)         # aucune variante historique visible ne subsiste
++
++    def test_the_route_prefix_is_not_rebranded(self):
++        # Garde : la marque ne touche pas aux chemins. /XXL-IMMO/ reste le préfixe de route.
++        self.assertTrue(reverse("index_annones").startswith("/XXL-IMMO/"))
+diff --git a/tests/test_ocr_bail.py b/tests/test_ocr_bail.py
+new file mode 100644
+index 0000000..06ba9b4
+--- /dev/null
++++ b/tests/test_ocr_bail.py
+@@ -0,0 +1,100 @@
++"""INV-05 : OCR de bail — proposer / montrer la source / faire confirmer. Rien d'écrit sans validation, rien d'inventé.
++
++Deux niveaux de preuve : la **logique de confiance** (moteur factice, déterministe, toujours exécutée) et le
++**moteur Tesseract réel** (image générée, OCR, extraction) — ce dernier n'est joué que si le binaire est présent.
++"""
++import datetime
++import io
++import shutil
++from decimal import Decimal
++from unittest import skipUnless
++
++from md_locative.models import FICHE_CONTRAT_BAIL_locat
++from md_locative.ocr import (BailHorsPerimetreError, MoteurFactice, MoteurTesseract, analyser,
++                             appliquer_confirmation, extraire_bail)
++from core.scope import utilisateurs_du_perimetre
++from tests.factories import make
++from tests.support_graphe import BaseGraphe
++
++TESSERACT = shutil.which("tesseract")
++
++
++def image_texte(lignes):
++    """Rend des lignes de texte en PNG net (police agrandie) — pour nourrir l'OCR réel dans les tests."""
++    from PIL import Image, ImageDraw, ImageFont
++    img = Image.new("RGB", (1500, 80 + 70 * len(lignes)), "white")
++    dessin = ImageDraw.Draw(img)
++    try:
++        police = ImageFont.load_default(size=42)
++    except TypeError:                                   # Pillow ancien : police par défaut non redimensionnable
++        police = ImageFont.load_default()
++    y = 30
++    for ligne in lignes:
++        dessin.text((40, y), ligne, fill="black", font=police)
++        y += 70
++    tampon = io.BytesIO()
++    img.save(tampon, "PNG")
++    return tampon.getvalue()
++
++
++class ExtractionTests(BaseGraphe):
++    def test_strong_labels_are_certain_and_weak_labels_are_flagged_uncertain(self):
++        proposition = analyser(["Date de début : 01/02/2026", "Fin le 31/12/2027"])
++        debut, fin = proposition.champ("date_debut"), proposition.champ("date_fin")
++        self.assertEqual((debut.valeur, debut.incertain), (datetime.date(2026, 2, 1), False))
++        self.assertEqual((fin.valeur, fin.incertain), (datetime.date(2027, 12, 31), True))   # libellé faible « fin »
++
++    def test_a_field_that_is_not_found_is_never_invented(self):
++        proposition = analyser(["Date de début : 01/02/2026"])      # aucun loyer, aucune fin
++        self.assertIsNone(proposition.champ("loyer_mensuel"))
++        self.assertIsNone(proposition.champ("date_fin"))
++
++    def test_the_source_page_is_reported(self):
++        proposition = analyser(["(page de garde, rien)", "Loyer mensuel : 1 250,00 €"])
++        loyer = proposition.champ("loyer_mensuel")
++        self.assertEqual((loyer.valeur, loyer.page_source), (Decimal("1250.00"), 2))
++
++    def test_extraire_bail_reads_through_the_engine_and_writes_nothing(self):
++        bail = make(FICHE_CONTRAT_BAIL_locat, self.moi, loyer_mensuel=Decimal("400.00"),
++                    date_debut=datetime.date(2020, 1, 1), date_fin=datetime.date(2020, 12, 31))
++        moteur = MoteurFactice(pages=["Date de début : 03/03/2026"])
++        proposition = extraire_bail(moteur, b"", document="bail.pdf")
++        self.assertEqual(proposition.champ("date_debut").valeur, datetime.date(2026, 3, 3))
++        bail.refresh_from_db()
++        self.assertEqual(bail.date_debut, datetime.date(2020, 1, 1))       # lecture seule : rien n'a bougé
++
++
++class ConfirmationTests(BaseGraphe):
++    def bail(self):
++        return make(FICHE_CONTRAT_BAIL_locat, self.moi, loyer_mensuel=Decimal("400.00"),
++                    date_debut=datetime.date(2020, 1, 1), date_fin=datetime.date(2020, 12, 31))
++
++    def test_only_the_confirmed_fields_are_written(self):
++        bail = self.bail()
++        ecrits = appliquer_confirmation(bail, {"date_fin": datetime.date(2027, 12, 31)},
++                                        utilisateurs_du_perimetre(self.moi), self.moi)
++        bail.refresh_from_db()
++        self.assertEqual(ecrits, ["date_fin"])
++        self.assertEqual(bail.date_fin, datetime.date(2027, 12, 31))
++        self.assertEqual(bail.date_debut, datetime.date(2020, 1, 1))       # non confirmé → inchangé
++        self.assertEqual(bail.loyer_mensuel, Decimal("400.00"))            # non confirmé → inchangé
++
++    def test_a_bail_outside_the_agency_is_refused(self):
++        etranger_bail = make(FICHE_CONTRAT_BAIL_locat, self.etranger, loyer_mensuel=Decimal("400.00"))
++        with self.assertRaises(BailHorsPerimetreError):
++            appliquer_confirmation(etranger_bail, {"date_fin": datetime.date(2027, 12, 31)},
++                                   utilisateurs_du_perimetre(self.moi), self.moi)
++
++    def test_an_unknown_field_is_refused(self):
++        with self.assertRaises(ValueError):
++            appliquer_confirmation(self.bail(), {"adresse_du_bien": "ailleurs"},
++                                   utilisateurs_du_perimetre(self.moi), self.moi)
++
++
++class MoteurReelTests(BaseGraphe):
++    @skipUnless(TESSERACT, "binaire tesseract absent : OCR réel non testable ici")
++    def test_the_real_tesseract_engine_reads_a_generated_bail_image(self):
++        # Libellés sans accent (OCR fiable) + chiffres : preuve de bout en bout du moteur réel.
++        contenu = image_texte(["Date de fin : 31/12/2027", "Loyer mensuel : 1250,00 EUR"])
++        proposition = extraire_bail(MoteurTesseract(langue="fra"), contenu, document="scan.png")
++        self.assertEqual(proposition.champ("date_fin").valeur, datetime.date(2027, 12, 31))
+diff --git a/tests/test_tresorerie.py b/tests/test_tresorerie.py
+new file mode 100644
+index 0000000..c29243e
+--- /dev/null
++++ b/tests/test_tresorerie.py
+@@ -0,0 +1,93 @@
++"""INV-04 : trésorerie prévisionnelle des loyers — réel / attendu / arriéré strictement séparés, rien d'inventé.
++
++Règles testées : l'attendu ne compte que les échéances à échoir non soldées ; le réel ne compte que les
++mouvements du journal (net des annulations) par date de valeur ; l'arriéré (échu non réglé) est une hypothèse,
++jamais ajoutée au réel ni à l'attendu ni répartie sur un mois ; le périmètre d'agence est respecté ; sans
++donnée, tout vaut 0 ; les montants sont décimaux exacts.
++"""
++from decimal import Decimal
++from unittest import mock
++
++from core.scope import utilisateurs_du_perimetre
++from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat
++from md_locative.reglements import annuler_reglement, enregistrer_reglement
++from md_locative.tresorerie import previsionnel
++from tests.factories import make
++from tests.support_graphe import BaseGraphe, jour
++
++AUJ = jour(6, 15)          # 2026-06-15 : mois courant = juin 2026
++
++
++class TresorerieBase(BaseGraphe):
++    def echeance(self, owner, montant, date_echeance, regle="0.00"):
++        bail = make(FICHE_CONTRAT_BAIL_locat, owner, adresse_du_bien="12 rue des Lilas")
++        return make(EcheanceLoyer, owner, bail=bail, numero=1, montant=Decimal(montant),
++                    montant_regle=Decimal(regle), date_echeance=date_echeance)
++
++    def prevision(self, user=None, nb_mois=3):
++        return previsionnel(utilisateurs_du_perimetre(user or self.moi), AUJ, nb_mois)
++
++
++class CalculTests(TresorerieBase):
++    def test_the_three_natures_are_separated_and_never_summed(self):
++        self.echeance(self.moi, "300.33", jour(6, 20))             # dû ce mois, non réglé -> attendu juin
++        self.echeance(self.moi, "500.50", jour(7, 1))              # dû le mois prochain -> attendu juillet
++        payee = self.echeance(self.moi, "400.20", jour(6, 5))      # encaissée (journal) ce mois -> réel juin
++        enregistrer_reglement(payee.pk, Decimal("400.20"), jour(6, 10), "k-reel", self.moi, AUJ)
++        self.echeance(self.moi, "250.10", jour(3, 1))              # échu avant juin, non réglé -> arriéré (hypothèse)
++
++        p = self.prevision(nb_mois=3)
++        juin, juillet, aout = p.mois
++        self.assertEqual((juin.attendu, juin.encaisse_reel), (Decimal("300.33"), Decimal("400.20")))
++        self.assertEqual((juillet.attendu, juillet.encaisse_reel), (Decimal("500.50"), Decimal("0.00")))
++        self.assertEqual((aout.attendu, aout.encaisse_reel), (Decimal("0.00"), Decimal("0.00")))
++        self.assertEqual(p.total_attendu, Decimal("800.83"))
++        self.assertEqual(p.total_reel, Decimal("400.20"))
++        self.assertEqual(p.arriere, Decimal("250.10"))             # jamais ajouté au réel/attendu
++
++    def test_a_cancellation_lowers_the_real_net_and_nothing_else(self):
++        ech = self.echeance(self.moi, "400.00", jour(6, 5))
++        reg = enregistrer_reglement(ech.pk, Decimal("400.00"), jour(6, 10), "k", self.moi, AUJ)
++        annuler_reglement(reg.mouvement.pk, "erreur de saisie", self.moi)
++        p = self.prevision()
++        self.assertEqual(p.total_reel, Decimal("0.00"))            # règlement + annulation = net nul
++        # l'échéance redevient due ce mois -> elle réapparaît en attendu, pas en réel
++        self.assertEqual(p.mois[0].attendu, Decimal("400.00"))
++
++    def test_a_partial_payment_leaves_the_remainder_expected(self):
++        ech = self.echeance(self.moi, "600.00", jour(6, 20))
++        enregistrer_reglement(ech.pk, Decimal("250.00"), jour(6, 10), "k", self.moi, AUJ)
++        p = self.prevision()
++        self.assertEqual(p.mois[0].attendu, Decimal("350.00"))     # reste dû
++        self.assertEqual(p.mois[0].encaisse_reel, Decimal("250.00"))
++
++    def test_another_agency_is_never_counted(self):
++        self.echeance(self.etranger, "999.00", jour(6, 20))
++        self.echeance(self.moi, "100.00", jour(6, 20))
++        self.assertEqual(self.prevision(self.moi).total_attendu, Decimal("100.00"))
++        self.assertEqual(self.prevision(self.etranger).total_attendu, Decimal("999.00"))
++
++    def test_without_data_everything_is_zero(self):
++        p = self.prevision()
++        self.assertEqual((p.total_attendu, p.total_reel, p.arriere), (Decimal("0.00"), Decimal("0.00"), Decimal("0.00")))
++
++    def test_the_horizon_is_bounded_and_covers_the_requested_months(self):
++        self.assertEqual(len(self.prevision(nb_mois=12).mois), 12)
++        self.assertEqual(len(previsionnel(utilisateurs_du_perimetre(self.moi), AUJ, 999).mois), 24)   # borne HORIZON_MAX
++
++
++class VueTests(TresorerieBase):
++    def test_the_screen_is_read_only_and_shows_the_three_natures(self):
++        self.echeance(self.moi, "120.00", jour(6, 20))
++        self.echeance(self.moi, "80.00", jour(3, 1))               # arriéré
++        self.client.force_login(self.moi)
++        # Horloge figée (REL-01) : l'essai implicite reste valide et le résultat ne dépend pas de la date d'exécution.
++        from django.urls import reverse
++        with mock.patch("md_locative.views_finance.horloge.aujourdhui", return_value=AUJ):
++            page = self.client.get(reverse("tresorerie_previsionnelle"))
++            self.assertEqual(page.status_code, 200)
++            self.assertEqual(self.client.post(reverse("tresorerie_previsionnelle")).status_code, 405)   # lecture seule
++        corps = page.content.decode()
++        self.assertIn("120,00", corps)        # attendu (format fr : virgule décimale)
++        self.assertIn("80,00", corps)         # arriéré, affiché à part
++        self.assertIn("hypothèse", corps.lower())

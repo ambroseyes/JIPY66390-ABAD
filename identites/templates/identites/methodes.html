@@ -1,0 +1,25 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Méthodes de connexion{% endblock %}
+{% block fil %}{% fil_ariane %}Méthodes de connexion{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Méthodes de connexion</h1>
+{% include "messages_app.html" %}
+<div class="carte">
+  <p>Mot de passe : <strong>{% if mot_de_passe %}défini{% else %}non défini{% endif %}</strong></p>
+  {% if not recente %}<p>Pour lier ou retirer une méthode, <a class="lien-seul" href="{% url 'identites_reauth' %}">confirmez d'abord que c'est bien vous</a>.</p>{% endif %}
+  <ul>
+  {% for ligne in lignes %}
+    <li>
+      <strong>{{ ligne.fournisseur.libelle }}</strong> :
+      {% if ligne.identite %}lié
+        <form method="post" action="{% url 'identites_delier' ligne.fournisseur.code %}" style="display:inline">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Délier</button></form>
+      {% else %}non lié
+        <form method="post" action="{% url 'identites_lier' ligne.fournisseur.code %}" style="display:inline">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit">Lier</button></form>
+      {% endif %}
+    </li>
+  {% empty %}<li>Aucune méthode externe n'est disponible.</li>{% endfor %}
+  </ul>
+  <p><a class="lien-seul" href="{% url 'accounts_mon_compte' %}">Retour à Mon compte</a></p>
+</div>
+{% endblock %}
