@@ -169,6 +169,12 @@ def _effet_renouvellement(bail, contexte):
     return champs
 
 
+def _revoquer_acces_externes(bail):
+    """Dans la transaction de la transition (l'état du bail n'y est pas encore écrit : `revoquer_pour_bail` exclut ce bail du calcul)."""
+    from md_locative import portail
+    portail.revoquer_pour_bail(bail)
+
+
 def _effet_sortie(bail, contexte):
     avant = _instantane(bail)
     bail.date_sortie = contexte["date_effet"]
@@ -177,6 +183,7 @@ def _effet_sortie(bail, contexte):
         bail.date_fin = bail.date_sortie
         champs.append("date_fin")
     _historiser(SORTIE, Bail.ETAT_SORTI, bail, contexte, avant)
+    _revoquer_acces_externes(bail)
     return champs
 
 
@@ -191,6 +198,7 @@ def _effet_restitution(bail, contexte):
 def _effet_archivage(bail, contexte):
     avant = _instantane(bail)
     _historiser(ARCHIVAGE, Bail.ETAT_ARCHIVE, bail, contexte, avant)
+    _revoquer_acces_externes(bail)
     return []
 
 

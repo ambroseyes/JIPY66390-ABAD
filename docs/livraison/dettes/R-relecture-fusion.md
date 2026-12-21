@@ -4,7 +4,7 @@ Trois relectures indépendantes en lecture seule (sécurité, Django, qualité).
 
 | Id | Statut | Constat | Piste |
 |----|--------|---------|-------|
-| D-R-01 | TODO | Accès externe (locataire/propriétaire) non revérifié après émission : un colocataire sorti, un bail sorti/archivé ou réaffecté laisse le lien actif jusqu'à expiration ; `renouveler_lien` ne borne pas la validité (`md_locative/portail.py`). | Refiltrer sur la relation vivante dans `contenu` et `documents_visibles` ; révoquer à la sortie/archivage ; borner `validite`. |
+| D-R-01 | DONE (preuve : `tests.test_l3_portail.RelationVivanteTests`, 7 tests verts ; `tests.test_l3_cycle_bail` vert) | Accès externe (locataire/propriétaire) non revérifié après émission : un colocataire sorti, un bail sorti/archivé ou réaffecté laisse le lien actif jusqu'à expiration ; `renouveler_lien` ne borne pas la validité (`md_locative/portail.py`). | Refiltrer sur la relation vivante dans `contenu` et `documents_visibles` ; révoquer à la sortie/archivage ; borner `validite`. |
 | D-R-02 | TODO | État des lieux : `renseigner`, `ajouter_piece`, `ajouter_photo` lisent l'état sans verrou ; une écriture peut passer après `valider` (`md_etat_lieu/service.py`). | `atomic` + `select_for_update` sur l'EDL. |
 | D-R-03 | TODO | Énumération d'adresses : message « déjà utilisée » visible, inscription par e-mail non limitée en débit ; e-mail Microsoft non vérifié testé pour la fusion. | Message identique + e-mail d'information ; `limiter("inscription")` ; tester l'existence seulement si l'e-mail est vérifié. |
 | D-R-04 | TODO | Sortie du locataire : les échéances postérieures à la sortie restent dues dans la rentabilité, les relances et le portail. | Décision métier (exclure, annuler, avertir). |

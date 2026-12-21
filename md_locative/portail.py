@@ -14,6 +14,7 @@ import secrets
 from dataclasses import dataclass
 
 from django.db import IntegrityError, transaction
+from django.db.models import Exists, Q
 from django.utils import timezone
 
 from core.autorisation import peut
@@ -75,8 +76,7 @@ def emettre(user, *, role, partie_pk, bail_pks, email, periode=(None, None), pie
         existant = AccesExterne.objects.filter(organisation=organisation, cle=cle).first()
         if existant is not None:
             return Emission(existant, None, True)
-    if not isinstance(validite, datetime.timedelta) or not datetime.timedelta(0) < validite <= VALIDITE_MAXIMALE:
-        raise AccesRefuse("La durée de validité doit être comprise entre un instant et un an.")
+    _validite_bornee(validite)
     debut, fin = periode
     if debut and fin and fin < debut:
         raise AccesRefuse("La fin de la période ne peut pas précéder son début.")
@@ -104,6 +104,12 @@ def emettre(user, *, role, partie_pk, bail_pks, email, periode=(None, None), pie
     return Emission(acces, jeton, False)
 
 
+def _validite_bornee(validite):
+    if not isinstance(validite, datetime.timedelta) or not datetime.timedelta(0) < validite <= VALIDITE_MAXIMALE:
+        raise AccesRefuse("La durée de validité doit être comprise entre un instant et un an.")
+    return validite
+
+
 def _acces_de_l_agence(user, acces_pk):
     acces = fiches_de_l_agence(AccesExterne.objects.all(), user).filter(pk=acces_pk).first()
     if acces is None:
@@ -125,6 +131,7 @@ def renouveler_lien(user, acces_pk, validite=VALIDITE_PAR_DEFAUT):
     acces = _acces_de_l_agence(user, acces_pk)
     if acces.revoque_le is not None:
         raise AccesRefuse("Cet accès est révoqué : créez un nouvel accès.")
+    _validite_bornee(validite)
     jeton = secrets.token_urlsafe(32)
     AccesExterne.objects.filter(pk=acces.pk, revoque_le__isnull=True).update(jeton_hash=hacher(jeton), expire_le=timezone.now() + validite)
     return jeton
@@ -141,6 +148,26 @@ def resoudre(jeton):
     return acces
 
 
+def _relation_vivante(acces):
+    """Les baux de l'agence encore liés à la personne ET en vigueur : seule cette relation ouvre des données, à chaque lecture."""
+    baux = FICHE_CONTRAT_BAIL_locat.objects.filter(organisation=acces.organisation, etat_cycle=FICHE_CONTRAT_BAIL_locat.ETAT_EN_VIGUEUR)
+    if acces.role == AccesExterne.LOCATAIRE:
+        return baux.filter(Q(locataire_id=acces.locataire_id) | Q(colocataires=acces.locataire_id))
+    return baux.filter(proprietaire_id=acces.proprietaire_id)
+
+
+def _droits_vivants(acces):
+    return acces.droits.select_related("bail", "bail__locataire").filter(bail__in=_relation_vivante(acces).values("pk"))
+
+
+def revoquer_pour_bail(bail):
+    """Sortie ou archivage du bail : révoque les accès qui n'ont plus aucun bail en vigueur (un accès sur un autre bail vivant reste).
+    À appeler dans la transaction de la transition (le bail y est encore lu « en vigueur » : il est exclu explicitement) ; rejouable (ne touche pas un accès déjà révoqué)."""
+    for acces in AccesExterne.objects.filter(droits__bail=bail, revoque_le__isnull=True).distinct():
+        if not _droits_vivants(acces).exclude(bail=bail).exists():
+            AccesExterne.objects.filter(pk=acces.pk, revoque_le__isnull=True).update(revoque_le=timezone.now())
+
+
 def _bornes(droit):
     return droit.periode_debut, droit.periode_fin
 
@@ -148,7 +175,7 @@ def _bornes(droit):
 def contenu(acces, aujourd_hui):
     """Ce que l'accès a le droit de voir : une liste de lots, chacun avec ses échéances de la période (jamais au-delà des droits)."""
     lots = []
-    for droit in acces.droits.select_related("bail", "bail__locataire").filter(bail__organisation=acces.organisation):
+    for droit in _droits_vivants(acces):
         bail = droit.bail
         echeances = EcheanceLoyer.objects.filter(bail=bail, organisation=acces.organisation)
         debut, fin = _bornes(droit)
@@ -169,7 +196,9 @@ def contenu(acces, aujourd_hui):
 
 
 def documents_visibles(acces):
-    return FICHE_DOCUMENT.objects.filter(droits_externes__acces=acces, organisation=acces.organisation).order_by("name")
+    vivants = _droits_vivants(acces).values("bail_id")
+    ouverts = FICHE_DOCUMENT.objects.filter(droits_externes__acces=acces, organisation=acces.organisation)
+    return ouverts.filter(Q(bail__isnull=True) | Q(bail_id__in=vivants)).filter(Exists(vivants)).order_by("name")
 
 
 def document_autorise(jeton, document_pk):
