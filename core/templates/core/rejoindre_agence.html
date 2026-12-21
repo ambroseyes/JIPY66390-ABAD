@@ -2,9 +2,9 @@
 {% block titre %}Rejoindre {{ organisation.nom }}{% endblock %}
 {% block content %}
 <h1>Rejoindre l'agence {{ organisation.nom }}</h1>
-<p class="intro">Vous êtes invité à rejoindre cette agence avec le rôle « {{ role }} ». Votre compte et vos autres agences restent inchangés : vous choisirez dans quelle agence vous travaillez.</p>
+<p class="intro">Vous êtes invité à rejoindre l'agence <strong>{{ organisation.nom }}</strong> avec le rôle <strong>{{ role }}</strong>. Votre compte et vos autres agences restent inchangés : vous choisirez dans quelle agence vous travaillez.</p>
 <form method="post" class="formulaire">
   {% csrf_token %}
-  <div class="actions"><button class="bouton" type="submit">Rejoindre l'agence</button></div>
+  <div class="actions"><button class="bouton" type="submit">Rejoindre l'agence {{ organisation.nom }}</button></div>
 </form>
 {% endblock %}
