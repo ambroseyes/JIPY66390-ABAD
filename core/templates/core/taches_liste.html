@@ -1,9 +1,9 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Tâches{% endblock %}
 {% block fil %}{% fil_ariane etape1="Analyse" url1="graphe_recherche" %}Tâches{% endfil_ariane %}{% endblock %}
 {% block content %}
-<h1>Tâches</h1>
+<h1 class="tb-titre">{% xxl_icon "automatisation" size=40 %}<span>Tâches</span></h1>
 <p>Les tâches proposées à l'agence. Le moteur décide de ce qui est permis : un refus est expliqué, jamais contourné. <a href="{% url 'taches_reglages' %}">Régler l'autonomie des actions</a></p>
 <nav aria-label="Filtrer par état"><ul class="liste-inline">
   <li>{% if not statut %}<strong>Toutes</strong>{% else %}<a href="{% url 'taches_liste' %}">Toutes</a>{% endif %}</li>

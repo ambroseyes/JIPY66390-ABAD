@@ -1,9 +1,9 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Comptabilité{% endblock %}
 {% block fil %}{% fil_ariane %}Comptabilité{% endfil_ariane %}{% endblock %}
 {% block content %}
-<h1>Comptabilité</h1>
+<h1 class="tb-titre">{% xxl_icon "comptabilite" size=40 %}<span>Comptabilité</span></h1>
 {% navigation_locale "comptabilite" %}
 <h2>États et suivi</h2>
 <ul class="liste-simple carte">
