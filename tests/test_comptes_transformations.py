@@ -7,10 +7,13 @@ from comptes.transformations import (
     EquipeVersEntreprise,
     PersonnelVersProfessionnel,
     ProfessionnelVersEquipe,
-    RattachementOrganisation,
     PromotionAdministrateur,
+    RattachementOrganisation,
 )
-from comptes.transformations.personnel_pro import PERIMETRE_NOUVELLE_AGENCE, PERIMETRE_TOUT_CONSERVER
+from comptes.transformations.personnel_pro import (
+    PERIMETRE_NOUVELLE_AGENCE,
+    PERIMETRE_TOUT_CONSERVER,
+)
 from core.models import Invitation, Membre, Organisation, Role, TypeCompte
 from tests.support_comptes import agence_de, ajouter_membre, creer_compte, inviter_dans
 

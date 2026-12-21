@@ -4,7 +4,7 @@ Rien n'est copié ni partagé automatiquement : le périmètre est CHOISI (`tout
 """
 from django.db import transaction
 
-from comptes import offres, profil as profil_pro
+from comptes import profil as profil_pro
 from comptes.base import Mutation, ResultatTransformation
 from comptes.models import EvenementCompte
 from comptes.transformations.type_compte import TransformationDeType, instantane_agence

@@ -41,14 +41,14 @@ class TransformationDeType(Transformation):
     def _decrire(self) -> dict:
         organisation = self.organisation
         nb = Membre.objects.filter(organisation=organisation).count() if organisation else 0
-        return dict(
-            type_actuel=organisation.type_compte if organisation else None, type_futur=self.cible,
-            situation_actuelle=(f"Type de compte : {TypeCompte(self.source).label}", f"Membres de l'agence : {nb}"),
-            situation_future=(f"Type de compte : {TypeCompte(self.cible).label}", f"Membres de l'agence : {nb} (inchangés)"),
-            fonctionnalites=self.fonctionnalites, limitations=self.limitations,
-            consequences_donnees=("Biens, baux, locataires, propriétaires, transactions, documents et journaux restent inchangés.",
+        return {
+            "type_actuel": organisation.type_compte if organisation else None, "type_futur": self.cible,
+            "situation_actuelle": (f"Type de compte : {TypeCompte(self.source).label}", f"Membres de l'agence : {nb}"),
+            "situation_future": (f"Type de compte : {TypeCompte(self.cible).label}", f"Membres de l'agence : {nb} (inchangés)"),
+            "fonctionnalites": self.fonctionnalites, "limitations": self.limitations,
+            "consequences_donnees": ("Biens, baux, locataires, propriétaires, transactions, documents et journaux restent inchangés.",
                                   "Les rôles et permissions de chaque membre restent inchangés.", "Un événement immuable trace le changement."),
-            actions_necessaires=self._actions_necessaires())
+            "actions_necessaires": self._actions_necessaires()}
 
     def _modifier(self) -> dict:
         """Écritures propres au scénario ; renvoie des éléments à ajouter à l'état « après »."""

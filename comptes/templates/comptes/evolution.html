@@ -7,7 +7,7 @@
 <p>Type de compte de « {{ organisation.nom }} » : <strong>{{ organisation.get_type_compte_display }}</strong>. Le type de compte est indépendant de votre rôle, de votre offre et de vos permissions : le faire évoluer ne modifie aucun de ces éléments ni vos données.</p>
 {% if erreurs %}<div class="resume-erreurs" role="alert"><h2 class="resume-erreurs__titre">Action impossible</h2><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% if plan %}{% include "comptes/_liste_plan.html" %}
-{% if plan.possible or saisie %}
+{% if plan.possible or saisie or scenario == "personnel_vers_professionnel" or scenario == "equipe_vers_entreprise" %}
 <form method="post" action="{% url 'comptes_evolution_appliquer' scenario %}">{% csrf_token %}
 {% if scenario == "personnel_vers_professionnel" %}<fieldset class="carte"><legend>Informations professionnelles et périmètre des données</legend>
 <p><label for="raison_sociale">Raison sociale (obligatoire)</label> <input id="raison_sociale" name="raison_sociale" required maxlength="200" value="{{ saisie.raison_sociale }}"></p>

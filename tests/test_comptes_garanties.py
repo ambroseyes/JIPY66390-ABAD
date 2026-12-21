@@ -16,7 +16,10 @@ from comptes.transformations import (
     PromotionAdministrateur,
     RattachementOrganisation,
 )
-from comptes.transformations.personnel_pro import PERIMETRE_NOUVELLE_AGENCE, PERIMETRE_TOUT_CONSERVER
+from comptes.transformations.personnel_pro import (
+    PERIMETRE_NOUVELLE_AGENCE,
+    PERIMETRE_TOUT_CONSERVER,
+)
 from core.autorisation import role_et_permissions
 from core.immuable import ImmuabiliteError
 from core.models import Invitation, Membre, Organisation, Role, TypeCompte

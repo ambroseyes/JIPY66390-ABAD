@@ -4,6 +4,8 @@ On réutilise `core.invitations` (jeton à usage unique, rôles invitables sans 
 """
 from comptes import droits, offres
 from comptes.base import Mutation, Transformation
+from comptes.erreurs import TransformationRefuseeError
+from core.catalogue import permissions_du_role_systeme
 from core.invitations import (
     TAILLE_MAX_JETON,
     AutreAdresseError,
@@ -12,8 +14,6 @@ from core.invitations import (
     hacher,
     normaliser,
 )
-from comptes.erreurs import TransformationRefuseeError
-from core.catalogue import permissions_du_role_systeme
 from core.models import INVITABLE_ROLES, Invitation, Membre, Role
 from core.scope import verrouiller_agence
 
@@ -68,14 +68,14 @@ class RattachementOrganisation(Transformation):
         invitation, nom = self.invitation, (self.organisation.nom if self.organisation else "organisation inconnue")
         role = Role(invitation.role).label if invitation and invitation.role in Role.values else "—"
         droits_accordes = sorted(permissions_du_role_systeme(invitation.role)) if invitation else []
-        return dict(
-            type_actuel=None, type_futur=self.organisation.type_compte if self.organisation else None,
-            situation_actuelle=("Votre compte reste individuel, avec ses propres agences et données.",),
-            situation_future=(f"Vous devenez membre de « {nom} » avec le rôle « {role} »", "Vos agences actuelles restent disponibles (sélecteur « Mes agences »)."),
-            fonctionnalites=("Accès aux données de l'organisation selon votre rôle : " + (", ".join(droits_accordes) or "aucun droit"),),
-            limitations=("Aucun droit d'administration : seul un gérant de l'organisation peut vous promouvoir, avec un motif journalisé.",),
-            consequences_donnees=("Vos données personnelles ne sont pas partagées avec l'organisation.", "Rien n'est copié ni supprimé."),
-            actions_necessaires=("Vérifier que l'invitation est bien celle que vous attendez, puis confirmer.",))
+        return {
+            "type_actuel": None, "type_futur": self.organisation.type_compte if self.organisation else None,
+            "situation_actuelle": ("Votre compte reste individuel, avec ses propres agences et données.",),
+            "situation_future": (f"Vous devenez membre de « {nom} » avec le rôle « {role} »", "Vos agences actuelles restent disponibles (sélecteur « Mes agences »)."),
+            "fonctionnalites": ("Accès aux données de l'organisation selon votre rôle : " + (", ".join(droits_accordes) or "aucun droit"),),
+            "limitations": ("Aucun droit d'administration : seul un gérant de l'organisation peut vous promouvoir, avec un motif journalisé.",),
+            "consequences_donnees": ("Vos données personnelles ne sont pas partagées avec l'organisation.", "Rien n'est copié ni supprimé."),
+            "actions_necessaires": ("Vérifier que l'invitation est bien celle que vous attendez, puis confirmer.",)}
 
     def _muter(self) -> Mutation:
         avant = {"agences": list(Membre.objects.filter(user=self.auteur).order_by("organisation_id").values_list("organisation_id", flat=True))}

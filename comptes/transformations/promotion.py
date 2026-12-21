@@ -36,12 +36,12 @@ class PromotionAdministrateur(Transformation):
     def _decrire(self) -> dict:
         adhesion = self._adhesion()
         actuel = adhesion.get_role_display() if adhesion else "—"
-        return dict(
-            situation_actuelle=(f"Rôle actuel : {actuel}",), situation_future=("Rôle futur : Gérant",),
-            fonctionnalites=("Droits du gérant : " + ", ".join(sorted(permissions_du_role_systeme(Role.GERANT))),),
-            limitations=("Un gérant peut à son tour gérer l'équipe, valider les tâches sensibles et clôturer la comptabilité.",),
-            consequences_donnees=("Aucune donnée n'est modifiée ; seul le rôle de cette personne change.", "Un événement immuable trace la promotion et son motif."),
-            actions_necessaires=("Indiquer le motif de la promotion.",))
+        return {
+            "situation_actuelle": (f"Rôle actuel : {actuel}",), "situation_future": ("Rôle futur : Gérant",),
+            "fonctionnalites": ("Droits du gérant : " + ", ".join(sorted(permissions_du_role_systeme(Role.GERANT))),),
+            "limitations": ("Un gérant peut à son tour gérer l'équipe, valider les tâches sensibles et clôturer la comptabilité.",),
+            "consequences_donnees": ("Aucune donnée n'est modifiée ; seul le rôle de cette personne change.", "Un événement immuable trace la promotion et son motif."),
+            "actions_necessaires": ("Indiquer le motif de la promotion.",)}
 
     def _muter(self) -> Mutation:
         adhesion = Membre.objects.select_for_update().get(pk=self._adhesion().pk)

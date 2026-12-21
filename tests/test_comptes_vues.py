@@ -4,7 +4,13 @@ from django.urls import reverse
 
 from comptes.models import EvenementCompte
 from core.models import Membre, Organisation, Role, TypeCompte
-from tests.support_comptes import agence_de, ajouter_membre, creer_compte, inviter_dans, mot_de_passe
+from tests.support_comptes import (
+    agence_de,
+    ajouter_membre,
+    creer_compte,
+    inviter_dans,
+    mot_de_passe,
+)
 from tests.test_comptes_transformations import passer_pro
 
 DONNEES = {"raison_sociale": "Agence Dupont", "siret": "12345678901234", "perimetre": "tout_conserver", "motif": "pro", "accepte": "on", "confirmation": "CONFIRMER"}

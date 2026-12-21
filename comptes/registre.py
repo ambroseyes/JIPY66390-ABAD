@@ -2,6 +2,7 @@
 from collections.abc import Mapping
 
 from comptes.base import Transformation
+from comptes.profil import CHAMPS_PROFIL
 from comptes.transformations import (
     EquipeVersEntreprise,
     PersonnelVersProfessionnel,
@@ -9,7 +10,6 @@ from comptes.transformations import (
     PromotionAdministrateur,
     RattachementOrganisation,
 )
-from comptes.profil import CHAMPS_PROFIL
 from core.models import TypeCompte
 
 SCENARIOS_DE_TYPE = {

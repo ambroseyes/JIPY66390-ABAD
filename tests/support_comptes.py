@@ -45,5 +45,10 @@ def compteurs_metier() -> dict:
 
 def semer_donnees(user) -> list:
     """Quelques fiches métier (biens, locataires, propriétaires, mouvement immuable) du compte."""
-    from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_LOCATAIRE_locat, FICHE_PROPRIETAIRE_locat, MouvementLoyer
+    from md_locative.models import (
+        FICHE_BIEN_LOCATIVE_locat,
+        FICHE_LOCATAIRE_locat,
+        FICHE_PROPRIETAIRE_locat,
+        MouvementLoyer,
+    )
     return [make(modele, user) for modele in (FICHE_PROPRIETAIRE_locat, FICHE_LOCATAIRE_locat, FICHE_BIEN_LOCATIVE_locat, MouvementLoyer)]
