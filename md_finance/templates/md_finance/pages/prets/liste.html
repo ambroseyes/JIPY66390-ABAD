@@ -11,7 +11,7 @@
 </div>
 {% if prets or etat_liste.terme %}{% recherche_liste "Rechercher un prêt" %}{% endif %}
 {% if prets %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Prêts de l'agence">
   <table class="tableau">
     <caption class="visuellement-cache">Prêts de l'agence</caption>
     <thead><tr>{% en_tete_triable "code" "Code" %}{% en_tete_triable "designation" "Désignation" %}{% en_tete_triable "proprietaire" "Propriétaire" %}{% en_tete_triable "montant" "Montant" %}{% en_tete_triable "reglees" "Échéances réglées" %}{% en_tete_triable "prochaine" "Prochaine échéance" %}<th scope="col">Actions</th></tr></thead>

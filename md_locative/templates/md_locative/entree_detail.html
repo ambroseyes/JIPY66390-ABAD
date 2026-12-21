@@ -5,9 +5,9 @@
 {% block content %}
 <h1>Entrée de {{ entree.locataire.name }}</h1>
 <p>État : <strong>{{ entree.get_etat_display }}</strong>{% if entree.bail %} · <a class="lien-seul" href="{% url 'detail_bail' entree.bail.pk %}">Bail {{ entree.bail.designation }}</a>{% endif %}</p>
-<table class="tableau"><caption>Étapes</caption><thead><tr><th scope="col">Étape</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead><tbody>
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Étapes"><table class="tableau"><caption>Étapes</caption><thead><tr><th scope="col">Étape</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead><tbody>
 {% for etape, libelle, etat, detail in etapes %}<tr><td>{{ libelle }}</td><td>{{ etat }}</td><td>{{ detail|default:"—" }}</td></tr>{% endfor %}
-</tbody></table>
+</tbody></table></div>
 {% if peut_ecrire and entree.etat == "en_cours" %}
 <form method="post" action="{% url 'reprendre_entree' entree.pk %}" class="actions">{% csrf_token %}
   <button class="bouton" type="submit" name="action" value="reprendre">Reprendre les étapes</button>
