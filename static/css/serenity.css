@@ -483,7 +483,7 @@ fieldset[disabled] .case { cursor: default; }
 .indicateur--ok a { border-left-color: var(--couleur-succes); }
 .indicateur--attention a { border-left-color: var(--couleur-alerte); }
 .indicateur--alerte a { border-left-color: var(--couleur-danger); }
-.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.indicateur__valeur { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .indicateur__libelle { font-weight: 600; }
 .indicateur__detail { color: var(--couleur-texte-secondaire); font-size: 0.9375rem; }
 
@@ -511,14 +511,15 @@ th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 .choix-theme[hidden] { display: none; }
 .choix-theme__option {
   appearance: none; min-height: var(--cible-min); min-width: var(--cible-min); padding: 0 var(--espace-3); border: 0; background: transparent; color: var(--couleur-texte);
-  font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer;
+  font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer; white-space: nowrap;
 }
 .choix-theme__option + .choix-theme__option { border-inline-start: 1px solid var(--couleur-bordure-champ); }
 .choix-theme__option:hover { background: var(--couleur-surface-douce); }
 .choix-theme__option[aria-pressed="true"] { background: var(--couleur-teinte); color: var(--couleur-primaire); font-weight: 700; box-shadow: inset 0 -3px 0 var(--couleur-primaire); }
 .choix-theme__option:focus-visible { outline-offset: -3px; }
 .choix-theme--barre { display: flex; margin: 0 var(--espace-3); }
-.choix-theme--barre .choix-theme__option { flex: 1 1 0; padding: 0 var(--espace-2); }
+/* Dans la barre (208 px utiles) : largeur selon le texte (« Système » en gras tient en entier), le surplus est partagé */
+.choix-theme--barre .choix-theme__option { flex: 1 1 auto; padding: 0 var(--espace-2); }
 
 /* Pages d'accès (visiteur sans compte : connexion, inscription, mot de passe, invitation, documents publics) : barre, panneau + carte sur deux colonnes, pied.
    Le panneau (accroche, atouts) disparaît sur petit écran pour ne pas repousser le formulaire. Jetons seulement. */

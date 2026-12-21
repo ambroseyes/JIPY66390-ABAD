@@ -65,10 +65,10 @@
     <h2 class="section__titre" id="titre-indicateurs">Vue d'ensemble</h2>
     <ul class="indicateurs">
       {% for indicateur in a.indicateurs %}
-      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a class="tb-kpi" href="{{ indicateur.url }}">
+      <li class="indicateur indicateur--{{ indicateur.niveau }}"><a class="tb-kpi carte--interactive" href="{{ indicateur.url }}">
         <span class="tb-kpi__icone">{% xxl_icon indicateur.cle|icone_indicateur size=40 %}</span>
         <span class="tb-kpi__corps">
-        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }} €{% else %}{{ indicateur.valeur }}{% endif %}</span>
+        <span class="indicateur__valeur">{% if indicateur.montant is not None %}{{ indicateur.montant|floatformat:2 }}&nbsp;€{% else %}{{ indicateur.valeur }}{% endif %}</span>
         <span class="indicateur__libelle">{{ indicateur.libelle }}</span>
         <span class="indicateur__detail">{{ indicateur.detail }}</span>
         {% with niveau=indicateur.niveau|libelle_niveau %}{% if niveau %}<span class="tb-statut tb-statut--{{ indicateur.niveau }}">{{ niveau }}</span>{% endif %}{% endwith %}
@@ -82,14 +82,16 @@
   {% if a.encaissements %}
   <section class="section" aria-labelledby="titre-encaissements">
     <h2 class="section__titre" id="titre-encaissements">Encaissements des 6 derniers mois</h2>
+    <div class="tableau-defilant" role="region" tabindex="0" aria-label="Encaissements des 6 derniers mois">
     <table class="tableau encaissements">
       <caption class="visuellement-cache">Règlements enregistrés moins annulations, par mois de valeur</caption>
       <thead><tr><th scope="col">Mois</th><th scope="col">Montant</th><th scope="col"><span class="visuellement-cache">Part du plus grand mois</span></th></tr></thead>
       <tbody>{% for ligne in a.encaissements %}
-        <tr><th scope="row">{{ ligne.mois|date:"F Y" }}</th><td>{{ ligne.montant|floatformat:2 }} €</td>
+        <tr><th scope="row">{{ ligne.mois|date:"F Y" }}</th><td>{{ ligne.montant|floatformat:2 }}&nbsp;€</td>
           <td><meter class="encaissements__barre" min="0" max="100" value="{{ ligne.largeur }}" aria-hidden="true">{{ ligne.largeur }}</meter></td></tr>{% endfor %}
       </tbody>
     </table>
+    </div>
     <p class="aide-champ">Calculé à partir du journal des règlements ; les barres comparent les mois entre eux.</p>
   </section>
   {% endif %}
