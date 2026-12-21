@@ -1,0 +1,13 @@
+{% load static %}{% if progression %}<link rel="stylesheet" href="{% static 'css/design-system/profils.css' %}">
+<section class="profil-progression{% if compact %} profil-progression--compact{% endif %}" aria-labelledby="titre-profil-progression">
+  <h2 class="section__titre" id="titre-profil-progression">Votre profil</h2>
+  <p class="profil-progression__texte" id="texte-profil-progression"><strong>{{ progression.pourcentage }} %</strong> complété ({{ progression.renseignes }} sur {{ progression.total }} informations)</p>
+  <div class="jauge" role="progressbar" aria-labelledby="texte-profil-progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progression.pourcentage }}"><span class="jauge__rempli" style="width: {{ progression.pourcentage }}%"></span></div>
+  <details class="profil-progression__liste"{% if not compact %} open{% endif %}>
+    <summary>À compléter ({{ progression.restants|length }})</summary>
+    <ul>
+      {% for champ in progression.restants %}<li><strong>{{ champ.libelle }}</strong>{% if champ.fonctionnalites %} <span class="profil-progression__usage">— utile pour : {{ champ.fonctionnalites|join:", "|lower }}</span>{% endif %}</li>{% endfor %}
+    </ul>
+    <p><a class="lien-seul" href="{% url 'profils_informations' %}">Compléter mon profil</a></p>
+  </details>
+</section>{% endif %}

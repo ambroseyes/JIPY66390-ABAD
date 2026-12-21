@@ -1,0 +1,17 @@
+/* Profil progressif et navigation des paramètres du compte : jetons du système de conception seulement. */
+.compte-grille { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: var(--espace-5); align-items: start; }
+.compte-navigation ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-1); }
+.compte-navigation__lien { display: flex; align-items: center; gap: var(--espace-2); padding: var(--espace-2) var(--espace-3); border-radius: var(--rayon); color: var(--couleur-texte); text-decoration: none; }
+a.compte-navigation__lien:hover { background: var(--couleur-surface-douce); }
+a.compte-navigation__lien:focus-visible { outline: 2px solid var(--couleur-focus); outline-offset: 2px; }
+.compte-navigation__lien--actif { background: var(--couleur-teinte); font-weight: 600; }
+.compte-navigation__lien--inerte { color: var(--couleur-texte-secondaire); cursor: default; }
+.profil-progression { background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon); padding: var(--espace-4) var(--espace-5); margin-block: var(--espace-4); }
+.profil-progression__texte { margin: 0 0 var(--espace-2); }
+.jauge { height: 0.625rem; background: var(--couleur-surface-douce); border-radius: 999px; overflow: hidden; border: 1px solid var(--couleur-bordure); }
+.jauge__rempli { display: block; height: 100%; background: var(--couleur-primaire); }
+.profil-progression__liste { margin-top: var(--espace-3); }
+.profil-progression__liste summary { cursor: pointer; font-weight: 600; }
+.profil-progression__liste summary:focus-visible { outline: 2px solid var(--couleur-focus); outline-offset: 2px; }
+.profil-progression__usage { color: var(--couleur-texte-secondaire); }
+@media (max-width: 48rem) { .compte-grille { grid-template-columns: minmax(0, 1fr); } }
