@@ -2,7 +2,6 @@
 (recherche globale et accès au profil, à droite de la barre supérieure ; le fil d'Ariane et le bouton de menu sont dans `base_app.html`)."""
 from django import template
 
-from core import services
 from core.icones import svg
 from core.navigation import construire_navigation
 
@@ -33,4 +32,4 @@ def barre_haute(context):
         return {"utilisateur": None}
     nom = user.get_full_name().strip()
     initiales = "".join(partie[0] for partie in nom.split()[:2]) if nom else user.get_username()[:1]
-    return {"utilisateur": user, "plusieurs_agences": len(services.adhesions_de(user)) > 1, "nom_affiche": nom or user.get_username(), "initiales": initiales.upper()}
+    return {"utilisateur": user, "plusieurs_agences": getattr(getattr(user, "membre", None), "nb_agences", 1) > 1, "nom_affiche": nom or user.get_username(), "initiales": initiales.upper()}

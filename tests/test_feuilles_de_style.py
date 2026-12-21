@@ -1,5 +1,6 @@
 """Phase F : aucune feuille de style orpheline. Une feuille que ni un gabarit, ni un script, ni une autre feuille ne référence est du poids mort
 (et, quand deux applications servent le même chemin `css/x.css`, un piège : l'une masque l'autre)."""
+import json
 import re
 from pathlib import Path
 
@@ -108,7 +109,11 @@ class FichiersStatiquesTests(SimpleTestCase):
         self.assertEqual(orphelins, [])
 
     def test_no_image_or_font_is_left_without_a_reference(self):
-        actifs = [c for c in self.statiques if c.suffix not in (".css", ".js", ".map")]
+        # Les pictogrammes de `static/xxl-icons/` se citent par leur identifiant de catalogue (`{% xxl_icon "agence" %}`), jamais par leur nom de fichier :
+        # `tests.test_xxl_icons` garantit que chaque identifiant a ses trois variantes. Un fichier de ce dossier hors catalogue reste un orphelin.
+        catalogue = {i["id"] for i in json.loads((RACINE / "design" / "xxl-icons" / "catalogue.json").read_text(encoding="utf-8"))}
+        actifs = [c for c in self.statiques if c.suffix not in (".css", ".js", ".map")
+                  and not (c.parent.parent.name == "xxl-icons" and c.suffix == ".svg" and c.stem in catalogue)]
         orphelins = [str(c.relative_to(RACINE)) for c in actifs if not any(q != c and cite(c.name, t) for q, t in self.corpus.items())]
         self.assertEqual(orphelins, [], "images et polices que rien ne référence")
 

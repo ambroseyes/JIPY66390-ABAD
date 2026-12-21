@@ -63,7 +63,7 @@ class HomePageTests(TestCase):
         html = self.open_home()
         nav = re.search(r"<nav[^>]*>(.*?)</nav>", html, flags=re.S)
         self.assertIsNotNone(nav, "la page doit avoir une navigation <nav>")
-        links = re.findall(r'href="([^"#][^"]*)"', nav.group(1))
+        links = re.findall(r'<a\b[^>]*\bhref="([^"#][^"]*)"', nav.group(1))
         self.assertGreaterEqual(len(links), 8)
         for link in links:
             with self.subTest(lien=link):
