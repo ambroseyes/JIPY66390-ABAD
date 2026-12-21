@@ -158,7 +158,8 @@ class IsolationEtErreursTests(BaseParite):
         bail_etranger = EcheanceLoyer.objects.get(user=self.etranger).bail_id
         for nom in ("csv", "xlsx", "pdf"):
             r = self.client.get(reverse(f"releve_reglements_{nom}"), {**MOIS, "bail": bail_etranger})
-            self.assertEqual(r.status_code, 503, nom)
+            self.assertEqual(r.status_code, 404, nom)
+            self.assertNotIn("Retry-After", r.headers)
             self.assertNotIn(b"999.99", r.content)
         self.assertIn("Bail introuvable", self.client.get(reverse("releve_reglements"), {**MOIS, "bail": bail_etranger}).content.decode())
 

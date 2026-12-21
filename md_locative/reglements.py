@@ -15,10 +15,18 @@ from core.pannes import traduire_panne_de_base
 from core.scope import fiches_de_l_agence
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, MouvementLoyer, ReglementRefuseError
 
-__all__ = ["ReglementRefuseError", "Resultat", "Ecart", "Releve", "enregistrer_reglement", "annuler_reglement", "annuler_cumul", "rapprocher", "releve"]
+__all__ = ["ReglementRefuseError", "ReleveInvalide", "BailIntrouvable", "Resultat", "Ecart", "Releve", "enregistrer_reglement", "annuler_reglement", "annuler_cumul", "rapprocher", "releve"]
 
 journal = logging.getLogger(__name__)
 panne_de_base = traduire_panne_de_base(ReglementRefuseError, journal)
+
+class ReleveInvalide(ReglementRefuseError):
+    """Entrée invalide du relevé (période inversée, nature inconnue) : la demande est à corriger, ce n'est pas une panne."""
+
+
+class BailIntrouvable(ReleveInvalide):
+    """Bail inconnu ou d'une autre agence : indiscernables, pour ne rien révéler."""
+
 
 CENTIMES = Decimal("0.01")
 LONGUEUR_CLE_MAX = 100
@@ -201,14 +209,14 @@ def releve(user, debut: date, fin: date, *, bail_pk=None, sens=None) -> Releve:
     Filtres facultatifs, appliqués avant tout total : `bail_pk` (un bail de l'agence, sinon « introuvable ») et `sens` (règlement ou annulation).
     """
     if debut > fin:
-        raise ReglementRefuseError("La période est inversée : le début suit la fin.")
+        raise ReleveInvalide("La période est inversée : le début suit la fin.")
     if sens not in (None, MouvementLoyer.REGLEMENT, MouvementLoyer.ANNULATION):
-        raise ReglementRefuseError("Nature de mouvement inconnue.")
+        raise ReleveInvalide("Nature de mouvement inconnue.")
     echeances = fiches_de_l_agence(EcheanceLoyer.objects.all(), user)
     if bail_pk is not None:
         echeances = echeances.filter(bail_id=bail_pk)
         if not echeances.exists() and not fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.filter(pk=bail_pk), user).exists():
-            raise ReglementRefuseError("Bail introuvable.")
+            raise BailIntrouvable("Bail introuvable.")
     mouvements = MouvementLoyer.objects.filter(echeance__in=echeances, date_valeur__range=(debut, fin))
     if sens is not None:
         mouvements = mouvements.filter(sens=sens)
