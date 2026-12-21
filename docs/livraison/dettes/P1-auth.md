@@ -19,3 +19,7 @@
   `tests/test_p1_unicite_email_base.py` prouve, sur la base de test, qu'il refuse « BOB@x » après « bob@x », accepte plusieurs e-mails vides, échoue proprement sur des doublons existants et se retire.
 - **Avant d'appliquer** : (1) `python manage.py diagnostiquer_comptes --json` sur chaque base : `email_doublon` doit valoir 0 ; (2) une étape préalable `RunPython` qui lève une erreur explicite listant les identifiants numériques en doublon, sans rien modifier ; (3) migration en `accounts/migrations/` via `RunSQL(sql, reverse_sql)` avec test aller/retour ; (4) `UserForm.clean_email` reste en première ligne de défense.
 - **Décision à valider** : appliquer après diagnostic à zéro doublon (recommandé), ou conserver la seule garde applicative.
+
+## Mise à jour : D-P1-02 levée
+
+Les trois pages d'inscription par type (`register-particulier|pro|entrep`) affichent maintenant « Continuer avec Google / Microsoft / Apple » pour les seuls fournisseurs configurés, avec `?type=` (personnel, professionnel, entreprise) transmis au départ. Preuve : `tests/test_inscription_federee_boutons.py` (3 tests) et `tests/test_p1_type_compte.py`. Toujours **BLOCKED** (D-P1-01) : aucun identifiant réel, donc aucune preuve contre le vrai Google, Microsoft ou Apple.
