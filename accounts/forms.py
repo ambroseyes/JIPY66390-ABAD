@@ -30,6 +30,9 @@ class HabillageAcces:
 
 User = get_user_model()
 
+MESSAGE_ADRESSE_INDISPONIBLE = ("Cette adresse ne peut pas servir à créer un compte. Si elle est la vôtre, vous pouvez vous connecter "
+                                "ou utiliser « Mot de passe oublié » depuis la page de connexion.")
+
 class UserForm(forms.ModelForm):
     class Meta:
         model=User
@@ -39,7 +42,7 @@ class UserForm(forms.ModelForm):
         """L'adresse identifie un compte sans tenir compte de la casse : « Bob@x » n'est pas un autre compte que « bob@x » (audit identité)."""
         email = (self.cleaned_data.get("email") or "").strip()
         if email and User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
-            raise forms.ValidationError("Email déjà pris en compte", code="unique")
+            raise forms.ValidationError(MESSAGE_ADRESSE_INDISPONIBLE, code="unique")
         return email
 
 class LoginForm(HabillageAcces, forms.Form):
