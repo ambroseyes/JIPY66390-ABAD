@@ -1,0 +1,34 @@
+"""Formulaires de l'état des lieux (INV-11). Les règles restent dans `md_etat_lieu.service`."""
+from django import forms
+
+from md_etat_lieu.models import EtatDesLieux, PieceEtatDesLieux, ReserveEtatDesLieux
+from md_reg.forms import appliquer_les_styles
+
+
+class _Styled(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        appliquer_les_styles(self)
+
+
+class OuvertureForm(_Styled):
+    type = forms.ChoiceField(label="Type", choices=EtatDesLieux.TYPES)
+    date_constat = forms.DateField(label="Date du constat", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), input_formats=["%Y-%m-%d"])
+
+
+class PieceForm(_Styled):
+    constat = forms.ChoiceField(label="Constat", choices=PieceEtatDesLieux.CONSTATS, required=False)
+    observation = forms.CharField(label="Observations", required=False, max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+class PhotoForm(_Styled):
+    photo = forms.FileField(label="Photo (PNG ou JPEG)", error_messages={"required": "Choisissez une photo."})
+
+
+class ReserveForm(_Styled):
+    auteur_role = forms.ChoiceField(label="Formulée par", choices=ReserveEtatDesLieux.AUTEURS)
+    texte = forms.CharField(label="Réserve", max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+class LeveeForm(_Styled):
+    motif = forms.CharField(label="Motif de la levée", max_length=300)

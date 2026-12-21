@@ -1,0 +1,29 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}{{ piece.nom }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" etape2="État des lieux" url2="detail_etat_lieux" arg2=edl.pk %}{{ piece.nom }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{{ piece.nom }}</h1>
+{% if not brouillon %}<p role="status">Cet état des lieux est validé : le constat et les photos ne se modifient plus. Une réserve peut encore être ajoutée.</p>{% endif %}
+<p>Constat actuel : <strong>{{ piece.get_constat_display }}</strong>{% if piece.observation %} — {{ piece.observation }}{% endif %}</p>
+{% url 'detail_etat_lieux' edl.pk as retour %}
+{% if brouillon %}
+<form method="post" class="formulaire">{% csrf_token %}<input type="hidden" name="envoi" value="piece">
+{% include "composants/resume_erreurs.html" with form=form_piece %}
+{% for field in form_piece.visible_fields %}{% include "champ_formulaire.html" with field=field %}{% endfor %}
+<div class="actions-formulaire"><button class="bouton" type="submit">Enregistrer le constat</button></div></form>
+<form method="post" enctype="multipart/form-data" class="formulaire">{% csrf_token %}<input type="hidden" name="envoi" value="photo">
+{% include "composants/resume_erreurs.html" with form=form_photo %}
+{% for field in form_photo.visible_fields %}{% include "champ_formulaire.html" with field=field %}{% endfor %}
+<div class="actions-formulaire"><button class="bouton" type="submit">Ajouter la photo</button></div></form>
+{% endif %}
+<h2>Photos</h2>
+{% for photo in photos %}{% if forloop.first %}<ul>{% endif %}<li><a class="lien-seul" href="{% url 'photo_etat_lieux' photo.pk %}">Photo {{ forloop.counter }} ({{ photo.cree_le|date:"d/m/Y" }})</a></li>{% if forloop.last %}</ul>{% endif %}{% empty %}<p>Aucune photo.</p>{% endfor %}
+<h2>Réserves contradictoires</h2>
+{% for r in reserves %}<div class="carte"><p><strong>{{ r.get_auteur_role_display }}</strong> ({{ r.get_statut_display }}) : {{ r.texte }}{% if r.motif_levee %} — levée : {{ r.motif_levee }}{% endif %}</p>
+{% if peut_ecrire and r.statut == "ouverte" %}<form method="post" action="{% url 'lever_reserve_etat_lieux' r.pk %}">{% csrf_token %}<label for="levee-{{ r.pk }}">Motif de la levée</label> <input class="champ" id="levee-{{ r.pk }}" name="l-motif" maxlength="300" required> <button class="bouton bouton--secondaire" type="submit">Lever la réserve</button></form>{% endif %}</div>{% empty %}<p>Aucune réserve.</p>{% endfor %}
+<form method="post" class="formulaire">{% csrf_token %}<input type="hidden" name="envoi" value="reserve">
+{% include "composants/resume_erreurs.html" with form=form_reserve %}
+{% for field in form_reserve.visible_fields %}{% include "champ_formulaire.html" with field=field %}{% endfor %}
+<div class="actions-formulaire"><button class="bouton" type="submit">Ajouter la réserve</button> <a class="bouton bouton--secondaire" href="{{ retour }}">Retour</a></div></form>
+{% endblock %}

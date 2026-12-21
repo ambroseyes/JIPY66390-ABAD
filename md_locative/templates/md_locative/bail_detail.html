@@ -31,6 +31,7 @@
 </tbody></table>{% else %}<p>Aucune opération enregistrée.</p>{% endif %}
 <div class="actions">
   <a class="bouton bouton--secondaire" href="{% url 'liste_loyers' bail.pk %}">{% xxl_icon "loyer" size=20 %}<span>Voir les loyers</span></a>
+  <a class="bouton bouton--secondaire" href="{% url 'etats_du_bail' bail.pk %}"><span>États des lieux</span></a>
   <a class="bouton bouton--secondaire" href="{% url 'acces_du_bail' bail.pk %}"><span>Accès externes</span></a>
   {% if peut_ecrire %}<a class="bouton bouton--secondaire" href="{% url 'depot_bail' bail.pk %}">{% xxl_icon "importer" size=20 %}<span>Déposer le bail (PDF ou scan)</span></a>{% endif %}
   {% if peut_ecrire and bail.etat_cycle == "en_vigueur" %}<a class="bouton" href="{% url 'modifier_bail' bail.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le bail</span></a>{% endif %}
