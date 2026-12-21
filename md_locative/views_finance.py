@@ -1,5 +1,6 @@
 """Écrans en lecture seule du journal des règlements : relevé sur une période et rapprochement avec les cumuls (D-FIN-6)."""
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
@@ -7,6 +8,7 @@ from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
 from core.http import forbidden
 from core.periode import lire_periode
+from md_locative.export_releve import csv_du_releve
 from md_locative.reglements import ReglementRefuseError, rapprocher, releve
 
 
@@ -36,3 +38,21 @@ def rapprochement_reglements(request):
     except ReglementRefuseError as refus:
         erreur = str(refus)
     return render(request, "md_locative/rapprochement_reglements.html", {"ecarts": ecarts, "erreur": erreur})
+
+
+@login_required(login_url="accounts_login")
+@require_GET
+def releve_reglements_csv(request):
+    """Le relevé de l'écran, en CSV : mêmes lignes et mêmes totaux (ceux du service `releve`), même périmètre d'agence."""
+    if not peut(request.user, DONNEES_LIRE):
+        return forbidden(request)
+    debut, fin, erreur = lire_periode(request.GET)
+    if erreur is not None:
+        return HttpResponseBadRequest(erreur, content_type="text/plain; charset=utf-8")
+    try:
+        resultat = releve(request.user, debut, fin)
+    except ReglementRefuseError as refus:
+        return HttpResponse(str(refus), status=503, content_type="text/plain; charset=utf-8", headers={"Retry-After": "30"})
+    reponse = HttpResponse(csv_du_releve(resultat), content_type="text/csv; charset=utf-8")
+    reponse["Content-Disposition"] = f'attachment; filename="releve-reglements-{debut.isoformat()}-{fin.isoformat()}.csv"'
+    return reponse

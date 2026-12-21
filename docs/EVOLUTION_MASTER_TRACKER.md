@@ -23,7 +23,7 @@ Contrainte transverse : un module doit être utilisable avant de passer au suiva
 
 | ID | Fonctionnalité | État initial | Statut actuel | Preuve | Blocage |
 |---|---|---|---|---|---|
-| INV-19 | Exports PDF, Excel, CSV | PDF seul (quittances, relances) ; aucun CSV ni Excel `V` | TODO | `V` aucun `csv.writer` ni bibliothèque Excel hors tests | Choix de la bibliothèque Excel : dépendance à ajouter, à justifier |
+| INV-19 | Exports PDF, Excel, CSV | PDF seul (quittances, relances) ; aucun CSV ni Excel `V` | IN_PROGRESS | CSV du relevé des règlements VERIFIED : `tests/test_export_releve_csv.py` (18 tests : accès, parité des totaux avec le service, isolation d'agence, neutralisation des formules, erreurs 400/503) ; suite complète 3083 OK. Reste : Excel (.xlsx), PDF du relevé, autres jeux (échéances, impayés) | Excel : dépendance à ajouter (bibliothèque à justifier). Traçabilité des exports dans le journal d'audit : à décider (migration des actions d'audit) |
 | INV-02 | Analyse de rentabilité du patrimoine | Absente `V` | TODO | `V` aucune occurrence de « rentabilité » dans le code applicatif | Dépend d'INV-19 pour l'export |
 | INV-06 | Cycle de vie du bail | Statut calculé par dates ; pas de transitions `V` | TODO | `V` aucun avenant, renouvellement ni restitution hors données de démonstration | Migration sur base peuplée |
 | INV-11 | État des lieux numérique | Application squelette `V` | TODO | `V` `md_etat_lieu` sans `urls.py` ni champ photo ; non routée | INV-06 (sortie) |
