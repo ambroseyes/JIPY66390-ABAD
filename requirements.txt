@@ -2,14 +2,22 @@
 #    uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
 asgiref==3.13.0
     # via django
+authlib==1.9.12
+    # via xxl-webdesign-django
 boto3==1.44.12
     # via django-storages
 botocore==1.44.12
     # via
     #   boto3
     #   s3transfer
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
 charset-normalizer==3.5.3
     # via reportlab
+cryptography==50.0.2
+    # via
+    #   authlib
+    #   joserfc
 django==6.1.3
     # via
     #   django-phonenumber-field
@@ -32,6 +40,8 @@ jmespath==1.1.0
     # via
     #   boto3
     #   botocore
+joserfc==1.8.0
+    # via authlib
 openpyxl==3.1.5
     # via xxl-webdesign-django
 phonenumbers==9.0.44
@@ -44,6 +54,8 @@ psycopg==3.3.9
     # via xxl-webdesign-django
 psycopg-binary==3.3.9 ; implementation_name != 'pypy'
     # via psycopg
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
 python-dateutil==2.9.0.post0
     # via botocore
 redis==8.2.0
