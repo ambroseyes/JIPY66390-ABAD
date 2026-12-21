@@ -22,13 +22,14 @@ class RegistreTests(TestCase):
     def test_seven_sections_in_the_documented_order(self):
         self.assertEqual([s.cle for s in sections_du_compte(self.user)], ORDRE)
 
-    def test_my_two_sections_are_available_and_the_unplugged_ones_are_inert(self):
+    def test_the_seven_sections_are_plugged_to_real_screens(self):
         par_cle = {s.cle: s for s in sections_du_compte(self.user)}
-        self.assertTrue(par_cle["informations_personnelles"].disponible)
+        self.assertEqual(len(par_cle), 7)
         self.assertEqual(par_cle["informations_personnelles"].url, reverse("profils_informations"))
-        self.assertFalse(par_cle["methodes_connexion"].disponible)
-        self.assertIsNone(par_cle["methodes_connexion"].url)
-        self.assertFalse(par_cle["evolution_compte"].disponible)
+        self.assertEqual(par_cle["methodes_connexion"].url, reverse("identites_methodes"))
+        self.assertEqual(par_cle["offre_abonnement"].url, reverse("offre_abonnement"))
+        self.assertEqual(par_cle["evolution_compte"].url, reverse("comptes_evolution"))
+        self.assertTrue(all(section.disponible for section in par_cle.values()))
 
     def test_another_app_can_plug_its_section_by_key(self):
         enregistrer_section(Section(cle="methodes_connexion", libelle="Méthodes de connexion", icone="cles", url_name="accounts_mon_compte"))
@@ -60,10 +61,10 @@ class RegistreTests(TestCase):
         with self.assertRaises(AttributeError):
             sections_du_compte(self.user)[0].libelle = "x"  # type: ignore[misc]
 
-    def test_my_account_page_lists_the_sections_with_inert_ones_marked(self):
+    def test_my_account_page_lists_every_section_as_available(self):
         self.client.force_login(self.user)
         reponse = self.client.get(reverse("accounts_mon_compte"))
         self.assertContains(reponse, "Informations personnelles")
         self.assertContains(reponse, "Évolution du compte")
-        self.assertContains(reponse, 'aria-disabled="true"')
-        self.assertContains(reponse, "Bientôt")
+        self.assertContains(reponse, reverse("comptes_evolution"))
+        self.assertNotContains(reponse, 'aria-disabled="true"')

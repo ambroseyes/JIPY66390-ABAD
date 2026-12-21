@@ -42,11 +42,11 @@ class SectionAffichee:
 _EMPLACEMENTS = (
     Section("informations_personnelles", "Informations personnelles", "utilisateur", "profils_informations", "Nom, coordonnées, adresse et préférences."),
     Section("profil_professionnel", "Profil professionnel", "agence", "profils_professionnel", "Activité, entreprise et numéro d'immatriculation."),
-    Section("organisation", "Organisation", "equipe", "mes_agences", "Vos agences et votre équipe."),
-    Section("methodes_connexion", "Méthodes de connexion", "cles", None, "Fournisseurs d'identité liés à votre compte."),
+    Section("organisation", "Organisation", "equipe", "comptes_organisation", "Vos agences et votre équipe."),
+    Section("methodes_connexion", "Méthodes de connexion", "cles", "identites_methodes", "Fournisseurs d'identité liés à votre compte."),
     Section("securite", "Sécurité", "securite", "sessions_liste", "Sessions ouvertes et protection du compte."),
-    Section("offre_abonnement", "Offre et abonnement", "paiement", None, "Votre formule et ses limites."),
-    Section("evolution_compte", "Évolution du compte", "suivant", None, "Passer à un autre type de compte ou de formule."),
+    Section("offre_abonnement", "Offre et abonnement", "paiement", "offre_abonnement", "Votre formule et ses limites."),
+    Section("evolution_compte", "Évolution du compte", "suivant", "comptes_evolution", "Passer à un autre type de compte ou de formule."),
 )
 _REGISTRE: dict[str, Section] = {section.cle: replace(section, ordre=(rang + 1) * ECART) for rang, section in enumerate(_EMPLACEMENTS)}
 
