@@ -186,3 +186,24 @@ class VuesTests(BaseRelance):
         self.client.force_login(self.moi)
         contenu = self.client.get(reverse("liste_relances")).content.decode()
         self.assertIn("Aucun loyer en retard", contenu)   # soldé : la ligne a disparu de la liste des retards
+
+
+class EcransTests(BaseRelance):
+    def test_the_draft_page_shows_the_balance_read_at_opening_and_the_explanation_link(self):
+        relance = self.preparee()
+        self.client.force_login(self.moi)
+        contenu = self.client.get(reverse("modifier_relance", args=[relance.pk])).content.decode()
+        self.assertIn("reste à payer 450.00", contenu)
+        self.assertIn(reverse("solde_loyer", args=[self.echeance.pk]), contenu)
+
+    def test_the_draft_page_of_a_settled_due_date_says_the_draft_is_stale(self):
+        relance = self.preparee()
+        self.regler("450.00", "k2")
+        self.client.force_login(self.moi)
+        contenu = self.client.get(reverse("modifier_relance", args=[relance.pk])).content.decode()
+        self.assertIn("Brouillon périmé", contenu)
+
+    def test_the_list_offers_the_balance_explanation_in_one_click_from_the_priorities_screen(self):
+        self.client.force_login(self.moi)
+        contenu = self.client.get(reverse("liste_relances")).content.decode()
+        self.assertIn(reverse("solde_loyer", args=[self.echeance.pk]), contenu)

@@ -452,6 +452,9 @@ def creer_relance(request, pk, niveau):
 def modifier_relance(request, pk):
     relance = get_object_or_404(_relances_de_l_agence(request), pk=pk)
     contexte = {"nav_actif": "baux", "relance": relance, "email_actif": settings.RENT_REMINDER_EMAIL_ENABLED}
+    if relance.statut != RelanceLoyer.STATUT_ENVOYEE:   # solde relu à l'ouverture : ce que la personne voit est ce que la confirmation recontrôlera
+        contexte.update(reste_actuel=relance.echeance.reste_a_payer,
+                        motif_peremption=relance_assistee.motif_de_peremption(relance, relance.echeance, timezone.localdate()))
     if relance.statut == RelanceLoyer.STATUT_ENVOYEE:
         if request.method == "POST":
             messages.error(request, "Cette relance est déjà envoyée : elle n'est plus modifiable.")
