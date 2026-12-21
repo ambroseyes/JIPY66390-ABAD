@@ -145,6 +145,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'abonnements.middleware.AbonnementMiddleware',
     'core.middleware.RolesMiddleware',
+    'core.reacceptation.ReacceptationMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 

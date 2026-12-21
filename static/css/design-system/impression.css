@@ -1,0 +1,17 @@
+/* Impression (UI-05) : chargée avec media="print". Fond clair quel que soit le thème de l'écran, navigation et contrôles masqués,
+   zones à défilement local déroulées. Les jetons neutres sont redéfinis ; les couleurs d'état restent celles du thème clair de la charte. */
+:root:root:root {
+  color-scheme: light;
+  --couleur-fond: #FFFFFF;
+  --couleur-surface: #FFFFFF;
+  --couleur-surface-douce: #FFFFFF;
+  --couleur-texte: #000000;
+  --couleur-texte-secondaire: #333333;
+  --couleur-discret: #333333;
+  --couleur-bordure: #999999;
+  --couleur-bordure-champ: #666666;
+}
+.barre-laterale, .barre-haute, .choix-theme, .pied-institutionnel__reseaux, .lien-evitement, .voile, .bandeau-demo { display: none; }
+.coque { display: block; }
+.texte-defilant { max-height: none; overflow: visible; }
+a[href^="http"]::after { content: " (" attr(href) ")"; }

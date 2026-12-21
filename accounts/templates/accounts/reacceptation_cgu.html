@@ -1,0 +1,41 @@
+{% extends 'base_acces.html' %}
+{% load xxl_icons %}
+{% block titre %}Nouvelles conditions générales{% endblock %}
+{% block classe_acces %} acces--seul acces--document{% endblock %}
+{% block panneau %}{% endblock %}
+{% block content %}
+<h1>Nouvelles conditions générales d'utilisation</h1>
+<p class="intro">Version {{ document.version }} · en vigueur depuis le {{ document.en_vigueur_le|date:"d/m/Y" }}. Pour continuer à utiliser XXL-Lockimmo, lisez puis acceptez cette version.</p>
+{% if erreur %}<p class="message message--error" role="alert" id="erreur-cgu">{{ erreur }}</p>{% endif %}
+<section aria-labelledby="resume-cgu">
+  <h2 id="resume-cgu">Ce qui change</h2>
+  <p>{% if document.resume_des_changements %}{{ document.resume_des_changements }}{% else %}Aucun résumé des changements n'a été publié avec cette version : lisez le texte complet.{% endif %}</p>
+</section>
+<section aria-labelledby="texte-cgu">
+  <h2 id="texte-cgu">Texte complet</h2>
+  <div class="texte-defilant" tabindex="0" role="region" aria-labelledby="texte-cgu">
+  {% for genre, contenu in blocs %}
+    {% if genre == "titre2" %}<h3>{% for texte, gras in contenu %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</h3>
+    {% elif genre == "titre3" %}<h4>{% for texte, gras in contenu %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</h4>
+    {% elif genre == "liste" %}<ul>{% for element in contenu %}<li>{% for texte, gras in element %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</li>{% endfor %}</ul>
+    {% else %}<p>{% for texte, gras in contenu %}{% if gras %}<strong>{{ texte }}</strong>{% else %}{{ texte }}{% endif %}{% endfor %}</p>{% endif %}
+  {% endfor %}
+  </div>
+</section>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="version_cgu" value="{{ document.pk }}">
+  <input type="hidden" name="empreinte_cgu" value="{{ document.empreinte }}">
+  <input type="hidden" name="suite" value="{{ suite }}">
+  <div class="champ-groupe">
+    <label class="case-label" for="accepte-cgu">
+      <input type="checkbox" class="case" name="accepte_cgu" id="accepte-cgu"{% if erreur %} aria-invalid="true" aria-describedby="erreur-cgu"{% endif %}>
+      <span>J'ai lu la version {{ document.version }} des conditions générales d'utilisation et je l'accepte.</span>
+    </label>
+  </div>
+  <div class="actions-formulaire">
+    <button type="submit" class="bouton">{% xxl_icon "valider" size=20 %}<span>Accepter et continuer</span></button>
+    <a class="bouton bouton--secondaire" href="{% url 'reacceptation_cgu_refus' %}">Je ne souhaite pas accepter</a>
+  </div>
+</form>
+{% endblock %}

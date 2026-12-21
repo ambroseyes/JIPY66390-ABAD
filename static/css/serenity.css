@@ -534,6 +534,8 @@ th[aria-sort="descending"] .lien-tri::after { content: " \25BC"; }
 .acces__carte { width: 100%; max-width: 40rem; margin: 0 auto; padding: var(--espace-5); }
 .acces--large .acces__carte, .acces--seul .acces__carte { max-width: none; }
 .acces--document .acces__carte { max-width: 52rem; margin-inline: auto; overflow-wrap: anywhere; }   /* les textes juridiques citent de longues adresses */
+.texte-defilant { max-height: 22rem; overflow-y: auto; padding: var(--espace-3); border: 1px solid var(--couleur-bordure-champ); border-radius: var(--rayon-champ); }   /* zone de lecture locale : pas de défilement horizontal global */
+.texte-defilant:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
 .acces .etape { color: var(--couleur-texte-secondaire); font-weight: 600; font-size: 0.9375rem; }
 .acces__alternative { margin: var(--espace-4) 0 0; }
 .acces__accroche { font-size: 1.375rem; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }

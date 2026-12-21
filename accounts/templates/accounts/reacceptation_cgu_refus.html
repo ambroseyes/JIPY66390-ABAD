@@ -1,0 +1,20 @@
+{% extends 'base_acces.html' %}
+{% block titre %}Refus des nouvelles conditions{% endblock %}
+{% block classe_acces %} acces--seul{% endblock %}
+{% block panneau %}{% endblock %}
+{% block content %}
+<h1>Vous ne souhaitez pas accepter ?</h1>
+<p class="intro">Sans acceptation de la nouvelle version, l'accès aux écrans de l'application reste fermé. Votre compte et vos données ne sont ni supprimés ni modifiés par ce choix.</p>
+<h2>Vos options</h2>
+<ul>
+  <li><a href="{% url 'reacceptation_cgu' %}">Relire la nouvelle version et l'accepter</a></li>
+  <li><a href="{% url 'conditions_generales' %}">Consulter le texte des conditions générales</a> et <a href="{% url 'politique_de_confidentialite' %}">la politique de confidentialité</a></li>
+  <li><a href="{% url 'aide' %}">Contacter l'assistance</a> pour une question, l'exercice de vos droits sur vos données ou la fin de votre utilisation</li>
+</ul>
+<form method="post">
+  {% csrf_token %}
+  <div class="actions-formulaire">
+    <button type="submit" class="bouton bouton--secondaire">Me déconnecter sans accepter</button>
+  </div>
+</form>
+{% endblock %}
