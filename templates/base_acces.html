@@ -10,6 +10,7 @@
   <link rel="preload" href="{% static 'fonts/inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/serenity.css' %}">
   <link rel="stylesheet" href="{% static 'xxl/brand.css' %}">
+  <link rel="stylesheet" href="{% static 'css/design-system/acces.css' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'xxl/icon-32.png' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'xxl/icon.svg' %}">
   <link rel="apple-touch-icon" href="{% static 'xxl/icon-180.png' %}">
@@ -30,6 +31,11 @@
 
   <main id="contenu" class="acces{% block classe_acces %}{% endblock %}">
     {% block panneau %}<aside class="acces__panneau">
+      <picture class="acces__illustration">
+        <img src="{% static 'img/diorama-parisien-768.webp' %}"
+             srcset="{% static 'img/diorama-parisien-768.webp' %} 768w, {% static 'img/diorama-parisien-1536.webp' %} 1536w"
+             sizes="(min-width: 68rem) 28rem, 40vw" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+      </picture>
       <p class="acces__accroche">La gestion immobilière où l'application suggère et la personne décide.</p>
       <ul class="acces__atouts">
         <li><strong>Chaque agence chez elle.</strong> Une agence ne voit jamais les données d'une autre.</li>
