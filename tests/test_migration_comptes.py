@@ -71,7 +71,7 @@ class PagesComptesTests(TestCase):
                 self.assertEqual(corps.count("<main"), 1)
                 self.assertEqual(corps.count("<h1"), 1)
                 self.assertIn('href="#contenu"', corps)
-                self.assertEqual(len(re.findall(r'<link rel="stylesheet"', corps)), 2)  # serenity.css + xxl/brand.css
+                self.assertEqual(len(re.findall(r'<link rel="stylesheet"', corps)), 3)  # serenity.css + xxl/brand.css + design-system/acces.css
                 self.assertNotRegex(corps, r'(?:src|href)="https?://(?!www\.(?:facebook|twitter|linkedin|instagram)\.com)')
 
     def test_the_four_reset_pages_use_the_same_card_as_the_login(self):

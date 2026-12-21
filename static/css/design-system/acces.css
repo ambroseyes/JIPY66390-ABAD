@@ -1,0 +1,15 @@
+/* Pages d'accès : illustration « Diorama parisien, clé émeraude » dans le panneau d'accroche.
+   Le panneau n'existe qu'à partir de 48 rem (serenity.css) ; l'image est décorative, posée AU-DESSUS du texte
+   (jamais dessous) : le texte reste sur le fond opaque `--couleur-teinte`, donc le contraste ne dépend pas de l'illustration.
+   Même illustration en thème clair et sombre : seul le liseré suit les jetons. */
+.acces__illustration { display: block; margin: 0 0 var(--espace-5); }
+.acces__illustration img {
+  display: block;
+  width: 100%;
+  height: auto;               /* le rapport vient des attributs width/height : pas de décalage de mise en page */
+  aspect-ratio: 3 / 2;
+  border-radius: var(--rayon);
+  background: var(--couleur-teinte);
+  outline: 1px solid var(--couleur-bordure, transparent);
+  outline-offset: -1px;
+}
