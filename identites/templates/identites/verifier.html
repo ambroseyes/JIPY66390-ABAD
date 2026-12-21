@@ -8,7 +8,7 @@
 {% include "messages_app.html" %}
 {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
 {% if mot_de_passe %}
-<form method="post" action="{% url 'identites_reauth' %}" class="formulaire">{% csrf_token %}
+<form method="post" action="{% url 'identites_reauth' %}">{% csrf_token %}
   <label for="password">Mot de passe</label>
   <input type="password" name="password" id="password" autocomplete="current-password" required>
   <div class="actions-formulaire"><button class="bouton" type="submit">Confirmer</button></div>
