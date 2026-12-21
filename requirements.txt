@@ -24,12 +24,16 @@ django-templated-mail==1.1.1
     # via xxl-webdesign-django
 django-widget-tweaks==1.6.0
     # via xxl-webdesign-django
+et-xmlfile==2.0.0
+    # via openpyxl
 gunicorn==27.0.1
     # via xxl-webdesign-django
 jmespath==1.1.0
     # via
     #   boto3
     #   botocore
+openpyxl==3.1.5
+    # via xxl-webdesign-django
 phonenumbers==9.0.44
     # via django-phonenumber-field
 pillow==13.0.0
