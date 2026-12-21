@@ -29,6 +29,7 @@ from md_locative.models import (AccesExterne, DroitAcces, DroitPiece, EcheanceLo
 VALIDITE_PAR_DEFAUT = datetime.timedelta(days=30)
 VALIDITE_MAXIMALE = datetime.timedelta(days=365)
 TAILLE_MAX_JETON = 100
+INTERVALLE_USAGE = datetime.timedelta(minutes=1)     # au plus une écriture de `derniere_utilisation_le` par minute et par accès
 
 
 class AccesRefuse(Exception):
@@ -144,7 +145,9 @@ def resoudre(jeton):
     acces = AccesExterne.objects.select_related("locataire", "proprietaire", "organisation").filter(jeton_hash=hacher(jeton)).first()
     if acces is None or acces.revoque_le is not None or acces.expire_le <= timezone.now():
         return None
-    AccesExterne.objects.filter(pk=acces.pk).update(derniere_utilisation_le=timezone.now())
+    maintenant = timezone.now()
+    AccesExterne.objects.filter(pk=acces.pk).filter(
+        Q(derniere_utilisation_le__isnull=True) | Q(derniere_utilisation_le__lt=maintenant - INTERVALLE_USAGE)).update(derniere_utilisation_le=maintenant)
     return acces
 
 

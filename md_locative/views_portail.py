@@ -15,11 +15,13 @@ from audit.services import record
 from core.http import forbidden
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
+from identites.limitation import LIMITE_PORTAIL, limiter
 from md_locative import portail
 from md_locative.forms_portail import AccesExterneForm
 from md_locative.models import AccesExterne, FICHE_CONTRAT_BAIL_locat
 
 LOGIN = "accounts_login"
+URL_PORTAIL = "/XXL-IMMO/md_locative/portail/{}/"
 LIEN_PERIME = "Ce lien n'est plus valable. Demandez-en un nouveau à votre agence."
 
 
@@ -30,6 +32,7 @@ def _protegee(reponse):
     return reponse
 
 
+@limiter("portail", LIMITE_PORTAIL)
 @require_GET
 def portail_accueil(request, jeton):
     acces = portail.resoudre(jeton)
@@ -39,6 +42,7 @@ def portail_accueil(request, jeton):
         "acces": acces, "lots": portail.contenu(acces, timezone.localdate()), "documents": portail.documents_visibles(acces), "jeton": jeton}))
 
 
+@limiter("portail", LIMITE_PORTAIL)
 @require_GET
 def portail_document(request, jeton, document_pk):
     document = portail.document_autorise(jeton, document_pk)       # relit l'accès à CHAQUE téléchargement
@@ -67,11 +71,15 @@ def acces_du_bail(request, pk):
             formulaire.add_error(None, str(refus))
         else:
             if emission.jeton:
-                lien = request.build_absolute_uri(f"/XXL-IMMO/md_locative/portail/{emission.jeton}/")
+                lien = request.build_absolute_uri(URL_PORTAIL.format(emission.jeton))
                 messages.success(request, "Accès créé. Copiez le lien ci-dessous : il ne sera plus affiché.")
                 formulaire = AccesExterneForm(user=request.user, bail=bail)
             else:
                 messages.info(request, "Cet accès existait déjà : rien n'a été dupliqué.")
+    return _page_acces(request, bail, formulaire, lien)
+
+
+def _page_acces(request, bail, formulaire, lien=None):
     acces = AccesExterne.objects.filter(droits__bail=bail, organisation=bail.organisation).order_by("-cree_le")
     reponse = render(request, "md_locative/acces_bail.html", {"nav_actif": "baux", "bail": bail, "form": formulaire, "acces_liste": acces, "lien": lien,
                                                                "maintenant": timezone.now()})
@@ -87,7 +95,7 @@ def revoquer_acces(request, pk):
     try:
         if request.POST.get("action") == "renouveler":
             jeton = portail.renouveler_lien(request.user, pk)
-            messages.success(request, "Nouveau lien : " + request.build_absolute_uri(f"/XXL-IMMO/md_locative/portail/{jeton}/"))
+            return _afficher_lien_renouvele(request, acces, request.build_absolute_uri(URL_PORTAIL.format(jeton)))
         else:
             portail.revoquer(request.user, pk)
             messages.info(request, "Accès révoqué : le lien ne fonctionne plus.")
@@ -97,3 +105,12 @@ def revoquer_acces(request, pk):
         messages.error(request, str(refus))
     bail_id = acces.droits.values_list("bail_id", flat=True).first()
     return redirect("acces_du_bail", pk=bail_id)
+
+
+def _afficher_lien_renouvele(request, acces, lien):
+    """Le nouveau lien n'est jamais mis dans `messages` (stocké puis rendu sur une autre page) : réponse directe, en-têtes de protection."""
+    bail = fiches_de_l_agence(FICHE_CONTRAT_BAIL_locat.objects.select_related("locataire", "proprietaire"), request.user).filter(
+        pk=acces.droits.values_list("bail_id", flat=True).first()).first()
+    if bail is None:
+        raise Http404
+    return _page_acces(request, bail, AccesExterneForm(user=request.user, bail=bail), lien)

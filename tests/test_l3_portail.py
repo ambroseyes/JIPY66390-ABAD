@@ -8,6 +8,8 @@ import shutil
 import tempfile
 from decimal import Decimal
 
+from django.contrib.messages import get_messages
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.test import override_settings
 from django.urls import reverse
@@ -26,6 +28,7 @@ SECRET = b"contenu-prive-du-bail"
 class BasePortail(BaseGraphe):
     def setUp(self):
         super().setUp()
+        cache.clear()
         racine = tempfile.mkdtemp(prefix="lockimmo-portail-")
         self.addCleanup(shutil.rmtree, racine, True)
         reglage = override_settings(PRIVATE_MEDIA_ROOT=racine)
@@ -299,3 +302,38 @@ class RelationVivanteTests(BasePortail):
             portail.renouveler_lien(self.moi, pk, validite=datetime.timedelta(days=400))
         with self.assertRaises(portail.AccesRefuse):
             portail.renouveler_lien(self.moi, pk, validite=datetime.timedelta(0))
+
+
+class LienRenouveleEtDebitTests(BasePortail):
+    """D-R-05 : lien renouvelé hors `messages`, horodatage d'usage espacé, limitation de débit du portail."""
+
+    def test_the_renewed_link_is_shown_in_the_protected_response_and_never_in_messages(self):
+        self.emettre()
+        pk = AccesExterne.objects.get().pk
+        self.client.force_login(self.moi)
+        reponse = self.client.post(reverse("revoquer_acces", args=[pk]), {"action": "renouveler"})
+        self.assertEqual(reponse.status_code, 200)
+        nouveau = portail.resoudre(reponse.context["lien"].rstrip("/").rsplit("/", 1)[1])
+        self.assertIsNotNone(nouveau)
+        self.assertIn("no-store", reponse["Cache-Control"])
+        self.assertEqual(reponse["Referrer-Policy"], "no-referrer")
+        self.assertNotIn("/portail/", " ".join(str(m) for m in get_messages(reponse.wsgi_request)))
+        suite = self.client.get(reverse("acces_du_bail", args=[self.bail_a.pk]))
+        self.assertNotIn(reponse.context["lien"], suite.content.decode())
+
+    def test_the_last_use_is_written_at_most_once_a_minute(self):
+        jeton = self.emettre().jeton
+        portail.resoudre(jeton)
+        premiere = AccesExterne.objects.get().derniere_utilisation_le
+        portail.resoudre(jeton)
+        self.assertEqual(AccesExterne.objects.get().derniere_utilisation_le, premiere)
+        AccesExterne.objects.update(derniere_utilisation_le=timezone.now() - datetime.timedelta(minutes=2))
+        ancienne = AccesExterne.objects.get().derniere_utilisation_le
+        portail.resoudre(jeton)
+        self.assertGreater(AccesExterne.objects.get().derniere_utilisation_le, ancienne)
+
+    def test_the_public_portal_route_is_rate_limited_per_client(self):
+        from identites.limitation import LIMITE_PORTAIL
+        for _ in range(LIMITE_PORTAIL):
+            self.assertEqual(self.page("inconnu").status_code, 403)
+        self.assertEqual(self.page("inconnu").status_code, 429)
