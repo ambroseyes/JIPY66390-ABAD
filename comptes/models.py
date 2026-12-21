@@ -27,6 +27,17 @@ class ProfilProfessionnel(models.Model):
         return self.raison_sociale
 
 
+class ProprieteOrganisation(models.Model):
+    """Propriétaire explicite d'une agence (un seul). Sans ligne : le gérant actif le plus ancien est propriétaire implicite (voir `comptes.droits.proprietaire_de`).
+
+    Le propriétaire est distinct du rôle de gérant : une agence peut avoir plusieurs gérants, un seul propriétaire. Il change uniquement par transfert confirmé.
+    """
+
+    organisation = models.OneToOneField(Organisation, on_delete=models.CASCADE, related_name="propriete")
+    proprietaire = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    depuis = models.DateTimeField(default=timezone.now)
+
+
 class EvenementCompte(ModeleImmuable):
     """Une transformation appliquée : qui, quand, pourquoi, état avant et après (JSON). Écrit dans la même transaction que le changement."""
 

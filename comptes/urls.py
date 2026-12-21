@@ -8,4 +8,7 @@ urlpatterns = [
     path("compte/organisation/", views.organisation, name="comptes_organisation"),
     path("compte/organisation/membres/<int:membre_id>/promouvoir/", views.promouvoir, name="comptes_promouvoir"),
     path("compte/organisation/rejoindre/<str:jeton>/", views.rejoindre, name="comptes_rejoindre"),
+    path("compte/organisation/quitter/", views.quitter, name="comptes_quitter"),
+    path("compte/organisation/transferer/", views.transferer, name="comptes_transferer"),
+    path("compte/organisation/invitations/<int:invitation_id>/revoquer/", views.revoquer_invitation, name="comptes_revoquer_invitation"),
 ]

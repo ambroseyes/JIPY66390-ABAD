@@ -7,13 +7,19 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from comptes import registre
+from comptes import droits, registre
 from comptes.erreurs import TransformationNonAutoriseeError, TransformationRefuseeError
 from comptes.models import EvenementCompte
-from comptes.transformations import PromotionAdministrateur, RattachementOrganisation
+from comptes.transformations import (
+    DepartOrganisation,
+    PromotionAdministrateur,
+    RattachementOrganisation,
+    RevocationInvitation,
+    TransfertPropriete,
+)
 from core import services
 from core.http import forbidden
-from core.models import Membre
+from core.models import Invitation, Membre
 from core.pannes import sans_panne_de_base
 
 LOGIN = "accounts_login"
@@ -74,7 +80,8 @@ def organisation(request):
     adhesions = Membre.objects.filter(organisation=agence).select_related("user").order_by("pk")
     moi = next((a for a in adhesions if a.user_id == request.user.pk), None)
     contexte = {"organisation": agence, "adhesions": adhesions, "mon_role": moi.get_role_display() if moi else "",
-                "je_suis_gerant": moi is not None and moi.role == "gerant", "profil": getattr(agence, "profil_professionnel", None),
+                "je_suis_gerant": moi is not None and moi.role == "gerant", "profil": getattr(agence, "profil_professionnel", None), "invitations": Invitation.objects.filter(organisation=agence).en_attente(),
+                "je_suis_proprietaire": droits.proprietaire_de(agence) == request.user,
                 "mot": registre.MOT_DE_CONFIRMATION}
     return render(request, "comptes/organisation.html", contexte)
 
@@ -123,4 +130,54 @@ def rejoindre(request, jeton):
     return redirect("mes_agences")
 
 
-__all__ = ["evolution", "evolution_appliquer", "organisation", "promouvoir", "rejoindre"]
+def _appliquer_sur_organisation(request, transformation, succes):
+    """POST commun : confirmation explicite, application, retour à la page Organisation avec un message (refus = message, rien n'est modifié)."""
+    if not registre.confirmation_donnee(request.POST):
+        messages.error(request, f"Cochez la case et saisissez « {registre.MOT_DE_CONFIRMATION} » pour confirmer : rien n'a été modifié.")
+        return redirect("comptes_organisation")
+    try:
+        transformation.appliquer(motif=request.POST.get("motif", ""))
+    except TransformationNonAutoriseeError as refus:
+        return forbidden(request, str(refus))
+    except TransformationRefuseeError as refus:
+        messages.error(request, " ".join(refus.bloqueurs))
+        return redirect("comptes_organisation")
+    messages.success(request, succes)
+    return redirect("comptes_organisation")
+
+
+@sans_panne
+@login_required(login_url=LOGIN)
+@require_POST
+def quitter(request):
+    agence = services.organisation_de(request.user)
+    if agence is None:
+        raise Http404
+    reponse = _appliquer_sur_organisation(request, DepartOrganisation(auteur=request.user, organisation=agence), "Vous avez quitté l'organisation ; vos données personnelles sont intactes.")
+    return redirect("mes_agences") if not Membre.objects.filter(user=request.user, organisation=agence).exists() else reponse
+
+
+@sans_panne
+@login_required(login_url=LOGIN)
+@require_POST
+def transferer(request):
+    agence = services.organisation_de(request.user)
+    if agence is None:
+        raise Http404
+    adhesion = get_object_or_404(Membre.objects.select_related("user"), pk=request.POST.get("membre_id") or 0, organisation=agence)
+    transformation = TransfertPropriete(auteur=request.user, organisation=agence, cible=adhesion.user, mot_de_passe=request.POST.get("mot_de_passe", ""))
+    return _appliquer_sur_organisation(request, transformation, "La propriété de l'organisation a été transférée ; le transfert est journalisé.")
+
+
+@sans_panne
+@login_required(login_url=LOGIN)
+@require_POST
+def revoquer_invitation(request, invitation_id):
+    agence = services.organisation_de(request.user)
+    if agence is None:
+        raise Http404
+    get_object_or_404(Invitation, pk=invitation_id, organisation=agence)        # jamais l'invitation d'une autre organisation
+    return _appliquer_sur_organisation(request, RevocationInvitation(auteur=request.user, organisation=agence, invitation_id=invitation_id), "Invitation révoquée ; son lien ne fonctionne plus.")
+
+
+__all__ = ["evolution", "evolution_appliquer", "organisation", "promouvoir", "quitter", "rejoindre", "revoquer_invitation", "transferer"]

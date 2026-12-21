@@ -1,7 +1,29 @@
 {% extends "base_app.html" %}
 {% load composants %}
-{% block titre %}Organisation{% endblock %}
-{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Organisation{% endfil_ariane %}{% endblock %}
+{% block titre %}Organisation<section aria-labelledby="invitations"><h2 id="invitations">Invitations en attente ({{ invitations|length }})</h2>
+<ul class="liste-simple">{% for i in invitations %}<li class="carte">{{ i.email }} — {{ i.get_role_display }}
+<form method="post" action="{% url 'comptes_revoquer_invitation' i.pk %}">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form></li>{% empty %}<li>Aucune.</li>{% endfor %}</ul></section>
+{% if je_suis_proprietaire %}<section aria-labelledby="transfert"><h2 id="transfert">Transférer la propriété</h2>
+<form method="post" action="{% url 'comptes_transferer' %}">{% csrf_token %}
+<p><label for="membre_id">Nouveau propriétaire</label> <select id="membre_id" name="membre_id" required>{% for a in adhesions %}{% if a.user_id != request.user.pk %}<option value="{{ a.pk }}">{{ a.user.get_full_name|default:a.user.email }}</option>{% endif %}{% endfor %}</select></p>
+<p><label for="mot_de_passe">Votre mot de passe (ré-authentification)</label> <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></p>
+{% include "comptes/_confirmation.html" with motif_obligatoire=True saisie=None %}</form></section>{% endif %}
+<section aria-labelledby="depart"><h2 id="depart">Quitter l'organisation</h2>
+<p>Vos données personnelles et vos autres agences ne sont pas touchées. Le propriétaire et le dernier gérant ne peuvent pas partir sans transfert.</p>
+<form method="post" action="{% url 'comptes_quitter' %}">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form></section>
+{% endblock %}
+{% block fil %}{% fil_ariane etape1="Mon compte" url1="accounts_mon_compte" %}Organisation{% endfil_ariane %}<section aria-labelledby="invitations"><h2 id="invitations">Invitations en attente ({{ invitations|length }})</h2>
+<ul class="liste-simple">{% for i in invitations %}<li class="carte">{{ i.email }} — {{ i.get_role_display }}
+<form method="post" action="{% url 'comptes_revoquer_invitation' i.pk %}">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form></li>{% empty %}<li>Aucune.</li>{% endfor %}</ul></section>
+{% if je_suis_proprietaire %}<section aria-labelledby="transfert"><h2 id="transfert">Transférer la propriété</h2>
+<form method="post" action="{% url 'comptes_transferer' %}">{% csrf_token %}
+<p><label for="membre_id">Nouveau propriétaire</label> <select id="membre_id" name="membre_id" required>{% for a in adhesions %}{% if a.user_id != request.user.pk %}<option value="{{ a.pk }}">{{ a.user.get_full_name|default:a.user.email }}</option>{% endif %}{% endfor %}</select></p>
+<p><label for="mot_de_passe">Votre mot de passe (ré-authentification)</label> <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></p>
+{% include "comptes/_confirmation.html" with motif_obligatoire=True saisie=None %}</form></section>{% endif %}
+<section aria-labelledby="depart"><h2 id="depart">Quitter l'organisation</h2>
+<p>Vos données personnelles et vos autres agences ne sont pas touchées. Le propriétaire et le dernier gérant ne peuvent pas partir sans transfert.</p>
+<form method="post" action="{% url 'comptes_quitter' %}">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form></section>
+{% endblock %}
 {% block content %}
 <h1>Organisation</h1>
 <section class="carte"><h2>{{ organisation.nom }}</h2>
@@ -11,4 +33,15 @@
 <ul class="liste-simple">{% for a in adhesions %}<li class="carte">{{ a.user.get_full_name|default:a.user.email }} — {{ a.get_role_display }}
 {% if je_suis_gerant and a.role != "gerant" %}<form method="post" action="{% url 'comptes_promouvoir' a.pk %}">{% csrf_token %}
 {% include "comptes/_confirmation.html" with motif_obligatoire=True saisie=None %}</form>{% endif %}</li>{% endfor %}</ul></section>
+<section aria-labelledby="invitations"><h2 id="invitations">Invitations en attente ({{ invitations|length }})</h2>
+<ul class="liste-simple">{% for i in invitations %}<li class="carte">{{ i.email }} — {{ i.get_role_display }}
+<form method="post" action="{% url 'comptes_revoquer_invitation' i.pk %}">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form></li>{% empty %}<li>Aucune.</li>{% endfor %}</ul></section>
+{% if je_suis_proprietaire %}<section aria-labelledby="transfert"><h2 id="transfert">Transférer la propriété</h2>
+<form method="post" action="{% url 'comptes_transferer' %}">{% csrf_token %}
+<p><label for="membre_id">Nouveau propriétaire</label> <select id="membre_id" name="membre_id" required>{% for a in adhesions %}{% if a.user_id != request.user.pk %}<option value="{{ a.pk }}">{{ a.user.get_full_name|default:a.user.email }}</option>{% endif %}{% endfor %}</select></p>
+<p><label for="mot_de_passe">Votre mot de passe (ré-authentification)</label> <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required></p>
+{% include "comptes/_confirmation.html" with motif_obligatoire=True saisie=None %}</form></section>{% endif %}
+<section aria-labelledby="depart"><h2 id="depart">Quitter l'organisation</h2>
+<p>Vos données personnelles et vos autres agences ne sont pas touchées. Le propriétaire et le dernier gérant ne peuvent pas partir sans transfert.</p>
+<form method="post" action="{% url 'comptes_quitter' %}">{% csrf_token %}{% include "comptes/_confirmation.html" with motif_obligatoire=False saisie=None %}</form></section>
 {% endblock %}
