@@ -15,7 +15,7 @@ class Entree:
     cle: str
     libelle: str
     url_name: str
-    icone: str = ""         # pictogramme de la barre latérale (core/icones.py) ; vide pour un écran imbriqué sous son groupe
+    icone: str = ""         # identifiant Façades 2.0 (static/xxl-icons) de l'écran, affiché dans le sous-menu du groupe actif
 
 
 @dataclass(frozen=True)
@@ -30,15 +30,15 @@ class Groupe:
 GROUPES = (
     Groupe("accueil", "Tableau de bord", "index_annones", icone="tableau"),
     Groupe("location", "Location", "index_reg", (
-        Entree("mandats", "Mandats", "index_reg"), Entree("baux", "Baux", "liste_baux"),
-        Entree("locataires", "Locataires", "liste_locataires"), Entree("biens", "Biens", "liste_biens"), Entree("types_bail", "Types de bail", "liste_types_bail"), Entree("lieux", "Lieux", "liste_lieux"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET")), icone="cles"),
-    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX"), Entree("types_travaux", "Types de travaux", "liste_types_travaux")), icone="travaux"),
-    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets"), Entree("comptabilite", "Comptabilité", "index_md_comptable")), icone="banque"),
+        Entree("mandats", "Mandats", "index_reg", "signature"), Entree("baux", "Baux", "liste_baux", "bail"),
+        Entree("locataires", "Locataires", "liste_locataires", "locataire"), Entree("biens", "Biens", "liste_biens", "maison"), Entree("types_bail", "Types de bail", "liste_types_bail", "reglages"), Entree("lieux", "Lieux", "liste_lieux", "carte"), Entree("proprietaires", "Espace propriétaires", "index_EXTRANET", "extranet")), icone="cles"),
+    Groupe("travaux", "Travaux", "index_TRAVAUX", (Entree("travaux", "Travaux", "index_TRAVAUX", "travaux"), Entree("types_travaux", "Types de travaux", "liste_types_travaux", "types-travaux")), icone="travaux"),
+    Groupe("finance", "Finance", "list_prets", (Entree("prets", "Prêts", "list_prets", "banque"), Entree("comptabilite", "Comptabilité", "index_md_comptable", "comptabilite")), icone="banque"),
     Groupe("conformite_documents", "Conformité et documents", "liste_echeances_conformite", (
-        Entree("conformite", "Conformité", "liste_echeances_conformite"), Entree("documents", "Documents", "index_GED")), icone="conformite"),
+        Entree("conformite", "Conformité", "liste_echeances_conformite", "conformite"), Entree("documents", "Documents", "index_GED", "dossier")), icone="conformite"),
     Groupe("analyse", "Analyse", "graphe_recherche", (
-        Entree("recherche", "Recherche", "graphe_recherche"), Entree("qualite", "Qualité des données", "graphe_qualite"),
-        Entree("contexte", "Recherches ciblées", "graphe_contexte"), Entree("maintenance", "Maintenance", "maintenance_tableau"), Entree("taches", "Tâches", "taches_liste")), icone="analyse"),
+        Entree("recherche", "Recherche", "graphe_recherche", "rechercher"), Entree("qualite", "Qualité des données", "graphe_qualite", "valider"),
+        Entree("contexte", "Recherches ciblées", "graphe_contexte", "filtre"), Entree("maintenance", "Maintenance", "maintenance_tableau", "historique"), Entree("taches", "Tâches", "taches_liste", "automatisation")), icone="analyse"),
 )
 UTILITAIRES = (Entree("compte", "Mon compte", "accounts_mon_compte", "utilisateur"), Entree("equipe", "Équipe", "equipe_membres", "equipe"),
                Entree("aide", "Aide", "aide", "aide"))
