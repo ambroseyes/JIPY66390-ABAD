@@ -13,7 +13,7 @@ Branche `ui/docs`. Seuls les fichiers de ce dossier sont écrits ; le code est e
 | `07_ICONES_COMPLEMENTAIRES.md` | Six icônes ajoutées hors Façades 2.0 |
 | `08_ACCESSIBILITE.md` | Ce qui est en place, tests qui le prouvent, ce qui n'est pas vérifié, recette manuelle (clavier, VoiceOver, zoom) |
 | `09_PERFORMANCE.md` | Poids mesurés, chargement par gabarit de base, cache, statiques versionnés (réserve `collectstatic`), Font Awesome présent mais non chargé par les pages |
-| `10_TESTS_VISUELS.md` | **À venir** (captures en cours de production par un autre processus) |
+| `10_TESTS_VISUELS.md` | Captures avant/après, contrôles mesurés, défauts corrigés et restes (images dans `screenshots/`) |
 | `11_NON_REGRESSION.md` | Méthode, suite complète (3057 OK, 19 ignorés), tests ajoutés, garanties, retour arrière, plan de retrait de Font Awesome |
 | `12_RAPPORT_FINAL.md` | Décision, tableau de contrôles, reste à faire |
 
