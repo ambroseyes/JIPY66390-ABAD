@@ -1,14 +1,11 @@
 /* Tableau de bord et pages de modules : icônes métier (mono = currentColor, donc le thème clair/sombre s'applique seul).
-   `.carte--interactive` n'existe pas encore dans serenity.css : équivalents préfixés `.tb-`. */
+   */
 
 .tb-titre { display: flex; align-items: center; gap: var(--espace-3, .75rem); }
 .tb-titre .xxl-icon { color: var(--couleur-accent); }
 
-/* Indicateur : l'icône soutient le chiffre, elle ne le remplace pas */
-.tb-kpi { flex-direction: row !important; align-items: flex-start; gap: var(--espace-3, .75rem) !important; min-height: 2.75rem; }
-.tb-kpi:hover { box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
-.tb-kpi:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
-.tb-kpi__icone { flex: none; color: var(--couleur-accent); opacity: .85; line-height: 0; padding-top: .15rem; }
+/* Indicateur : l'icône est sur sa propre ligne au-dessus du chiffre (la carte garde toute sa largeur pour le montant et le libellé) ; survol et focus : `.carte--interactive` (serenity.css) */
+.tb-kpi__icone { color: var(--couleur-accent); opacity: .85; line-height: 0; }
 .tb-kpi__corps { display: flex; flex-direction: column; gap: var(--espace-1, .25rem); min-width: 0; }
 
 /* Statut : toujours un texte précédé d'une forme, jamais la couleur seule */
