@@ -1,9 +1,9 @@
 {% extends "base_app.html" %}
-{% load composants %}
+{% load composants xxl_icons %}
 {% block titre %}Maintenance{% endblock %}
 {% block fil %}{% fil_ariane etape1="Analyse" url1="graphe_recherche" %}Maintenance{% endfil_ariane %}{% endblock %}
 {% block content %}
-<h1>Maintenance</h1>
+<h1 class="tb-titre">{% xxl_icon "travaux" size=40 %}<span>Maintenance</span></h1>
 <p>Chaque alerte vient d'une règle ou d'une statistique lue dans les fiches de votre agence, avec sa méthode, ses limites et l'action recommandée. Aucun score n'est calculé et aucune panne n'est prédite : les seuils sont des hypothèses à valider.</p>
 <nav aria-label="Filtrer par niveau"><ul class="liste-inline">
   <li>{% if not niveau %}<strong>Tous ({{ total }})</strong>{% else %}<a href="{% url 'maintenance_tableau' %}">Tous ({{ total }})</a>{% endif %}</li>

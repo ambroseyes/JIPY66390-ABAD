@@ -1,0 +1,30 @@
+/* Tableau de bord et pages de modules : icônes métier (mono = currentColor, donc le thème clair/sombre s'applique seul).
+   `.carte--interactive` n'existe pas encore dans serenity.css : équivalents préfixés `.tb-`. */
+
+.tb-titre { display: flex; align-items: center; gap: var(--espace-3, .75rem); }
+.tb-titre .xxl-icon { color: var(--couleur-accent); }
+
+/* Indicateur : l'icône soutient le chiffre, elle ne le remplace pas */
+.tb-kpi { flex-direction: row !important; align-items: flex-start; gap: var(--espace-3, .75rem) !important; min-height: 2.75rem; }
+.tb-kpi:hover { box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
+.tb-kpi:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
+.tb-kpi__icone { flex: none; color: var(--couleur-accent); opacity: .85; line-height: 0; padding-top: .15rem; }
+.tb-kpi__corps { display: flex; flex-direction: column; gap: var(--espace-1, .25rem); min-width: 0; }
+
+/* Statut : toujours un texte précédé d'une forme, jamais la couleur seule */
+.tb-statut { align-self: flex-start; display: inline-flex; align-items: center; gap: .35rem; font-size: .875rem; font-weight: 700; padding: .1rem .5rem; border: 2px solid currentColor; border-radius: .25rem; }
+.tb-statut::before { content: ""; width: .6rem; height: .6rem; background: currentColor; }
+.tb-statut--alerte { color: var(--couleur-danger); }
+.tb-statut--alerte::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }   /* triangle */
+.tb-statut--attention { color: var(--couleur-alerte); }
+.tb-statut--attention::before { border-radius: 50%; }                          /* disque */
+
+/* Raccourcis principaux : icône 48 px + libellé visible, cible ≥ 44 px */
+.tb-raccourcis { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--espace-3, .75rem); }
+.tb-raccourci { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--espace-2, .5rem); min-height: 6rem; text-align: center; text-decoration: none; }
+.tb-raccourci .xxl-icon { color: var(--couleur-accent); }
+.tb-raccourci:hover .xxl-icon { transform: translateY(-2px); }
+.tb-raccourci:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .tb-raccourci:hover .xxl-icon { transform: none; } }
+@media (forced-colors: active) { .tb-statut { border-color: CanvasText; color: CanvasText; } }
