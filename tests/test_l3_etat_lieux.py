@@ -6,6 +6,7 @@ le constat validé ne change plus, les réserves restent visibles et rien n'est 
 import io
 import shutil
 import tempfile
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -222,3 +223,36 @@ class EntreeEtEdlTests(BaseEdl):
         edl = EtatDesLieux.objects.get(bail=resume.entree.bail)
         self.assertEqual((edl.type, edl.etat, edl.date_constat, EtatDesLieux.objects.filter(bail=resume.entree.bail).count()), ("entree", "brouillon", jour(3, 1, 2026), 1))
         self.assertEqual(resume.entree.etapes.get(etape="etat_des_lieux").etat, "faite")
+
+
+class EcritureTardiveApresValidationTests(BaseEdl):
+    """D-R-02 : une écriture lue avant la validation ne passe jamais après elle (verrou + revérification)."""
+
+    def _perimee(self):
+        piece = self.piece()                     # lue quand l'état est encore un brouillon
+        self.tout_constater()
+        service.valider(self.moi, self.edl.pk)   # l'autre requête valide entre la lecture et l'écriture
+        return piece
+
+    def test_a_stale_piece_never_gets_a_constat_after_validation(self):
+        piece = self._perimee()
+        with mock.patch.object(service, "_piece", return_value=piece):
+            with self.assertRaises(service.EtatDesLieuxRefuse):
+                service.renseigner(self.moi, piece.pk, "degrade", "trop tard")
+        self.assertEqual(self.piece().constat, "bon")
+
+    def test_a_stale_edl_never_gets_a_piece_after_validation(self):
+        perimee = EtatDesLieux.objects.get(pk=self.edl.pk)
+        self.tout_constater()
+        service.valider(self.moi, self.edl.pk)
+        with mock.patch.object(service, "_edl", return_value=perimee):
+            with self.assertRaises(service.EtatDesLieuxRefuse):
+                service.ajouter_piece(self.moi, self.edl.pk, "Cave")
+        self.assertFalse(self.edl.pieces.filter(nom="Cave").exists())
+
+    def test_a_stale_piece_never_gets_a_photo_after_validation(self):
+        piece = self._perimee()
+        with mock.patch.object(service, "_piece", return_value=piece):
+            with self.assertRaises(service.EtatDesLieuxRefuse):
+                service.ajouter_photo(self.moi, piece.pk, "p.png", image())
+        self.assertEqual(PhotoEtatDesLieux.objects.count(), 0)
