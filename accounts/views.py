@@ -135,7 +135,7 @@ def accounts_login(request):
 
 
 # Un plafond d'envois partagé par les trois inscriptions par e-mail ; l'affichage des pages (GET) ne compte pas.
-limiter_inscription = method_decorator(limiter("inscription-email", LIMITE_ENTREE), name="post")
+limiter_inscription = method_decorator(limiter("inscription-email", LIMITE_ENTREE, champ_compte="email"), name="post")
 
 
 @limiter_inscription

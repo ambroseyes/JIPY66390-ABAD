@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import validate_email
+from types import SimpleNamespace
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 from core.mot_de_passe import aide_nouveau_mot_de_passe
@@ -62,6 +63,14 @@ class HabillageAcces:
                 self.fields[nom].widget.attrs.update({"autocapitalize": "none", "spellcheck": "false"})
 
 
+# Champs de profil comparés au mot de passe (SEC-09) ; les mêmes noms figurent dans AUTH_PASSWORD_VALIDATORS (`user_attributes`).
+CHAMPS_COMPARES_AU_MOT_DE_PASSE = ("email", "nom", "prenom", "nom_entreprise", "nom_representant", "nom_etabl", "nom_representant_etabl")
+
+LIBELLES_COMPARES = {
+    "username": "adresse e-mail", "email": "adresse e-mail", "nom": "nom", "prenom": "prénom", "nom_entreprise": "nom de l'entreprise",
+    "nom_representant": "nom du représentant", "nom_etabl": "nom de l'établissement", "nom_representant_etabl": "nom du représentant",
+}
+
 MESSAGE_ADRESSE_INVALIDE = "Saisissez une adresse e-mail valide, par exemple nom@exemple.fr."
 
 
@@ -95,8 +104,26 @@ class ChampsDeConnexion(forms.Form):
         cd = self.cleaned_data
         if cd.get('password') != cd.get('password2'):
             raise forms.ValidationError('Les deux mots de passe ne correspondent pas : saisissez le même mot de passe dans les deux champs.')
-        validate_password(cd['password2'])
         return cd['password2']
+
+    def clean(self):
+        """SEC-09 : la similarité se juge sur l'ensemble du formulaire (e-mail, nom, prénom, raison sociale) : le validateur reçoit un profil provisoire.
+        Le contrôle ne consulte jamais la base : sa réponse ne dépend pas de l'existence de l'adresse (D-R-03)."""
+        cd = super().clean()
+        mot_de_passe = cd.get("password2")
+        if mot_de_passe and not self.has_error("password2"):
+            try:
+                validate_password(mot_de_passe, user=self._profil_provisoire(cd))
+            except forms.ValidationError as erreur:
+                self.add_error("password2", erreur)
+        return cd
+
+    @staticmethod
+    def _profil_provisoire(cd):
+        profil = SimpleNamespace(username=cd.get("email"), **{nom: cd.get(nom) for nom in CHAMPS_COMPARES_AU_MOT_DE_PASSE})
+        # Le validateur lit le libellé du champ dans `_meta` pour son message d'erreur.
+        profil._meta = SimpleNamespace(get_field=lambda nom: SimpleNamespace(verbose_name=LIBELLES_COMPARES.get(nom, nom)))
+        return profil
 
 User = get_user_model()
 
