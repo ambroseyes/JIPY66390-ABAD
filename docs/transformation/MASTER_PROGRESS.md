@@ -1,6 +1,9 @@
 # MASTER_PROGRESS — suivi des chantiers de transformation
 
-Date : 22/12/2026 · Branche `livraison/v2-premium` · dépôt lu à `3affcc0` · suite complète du 22/12/2026 sur `4695b5d`. Serveur de recette 192.168.88.148 : code `574497b` ; les correctifs plus tardifs ne sont pas déployés (`docs/livraison/AVANCEMENT.md`).
+Date : 22/12/2026 · Branche `livraison/v2-premium` · dépôt lu à `3affcc0` · suite complète du 22/12/2026 sur `4695b5d`. Serveur de recette 192.168.88.148 : code `8d04ef7` (poussé et déployé le 22/12/2026, après sauvegarde `abad-20261222T135855Z.dump`) ; ancienne mention : `574497b` ; les correctifs plus tardifs ne sont pas déployés (`docs/livraison/AVANCEMENT.md`).
+
+> **Mise à jour du 22/12/2026 après déploiement (prévaut sur les lignes ci-dessous qui disent « non déployé »).** `livraison/v2-premium` a été poussée sur GitHub (`5cc835f..8d04ef7`) puis déployée sur la 148 après sauvegarde de la base (`abad-20261222T135855Z.dump`). Suite complète sur `8d04ef7` : **3 878 tests, OK, 24 ignorés**, SQLite (PostgreSQL non exécuté). Vérifié sur la 148 : conteneurs sains, `manage.py check` sans anomalie, aucune migration en attente, `.env` absent de l'image `app` reconstruite (SEC-01 pour cette image), `Cache-Control: no-store, private`, `Permissions-Policy` et CSP en rapport seul présents (SEC-04, SEC-05), page protégée sans session → 302 vers `/XXL-IMMO?next=…` (UX-02), durée d'inscription égalisée (SEC-02 : médianes 0,853 s / 0,845 s). **CH-03, CH-05, CH-12 (hors HSTS), CH-18 et CH-30 sont donc déployés** ; HSTS, CSP bloquante, journaux gunicorn (jetons dans le chemin), rotation des secrets, certificat de confiance et SEC-03 restent ouverts. Les chiffres de P0 sont recalculés dans `09_MASTER_ROADMAP.md` §2.2.
+
 
 Documents liés : `08_TECHNICAL_DEBT_REGISTER.md` (dettes), `09_MASTER_ROADMAP.md` (phases P0 à P4, calcul de l'avancement de P0), `02_ARCHITECTURE_TO_BE.md` (décisions ARCH-Dnn), `01` et `03` à `07` (diagnostics).
 
@@ -10,7 +13,7 @@ Documents liés : `08_TECHNICAL_DEBT_REGISTER.md` (dettes), `09_MASTER_ROADMAP.m
 
 | Phase | Avancement | Base du chiffre |
 |---|---|---|
-| P0 Stabilisation | **16,7 %** démontré (4 tâches sur 24) ; 33,3 % avec 4 corrections locales non déployées | `09` §2.2 : tâches listées, preuve citée pour chaque « fait » |
+| P0 Stabilisation | **33,3 %** démontré (8 tâches sur 24, après déploiement du 22/12/2026) ; aucune correction locale en attente | `09` §2.2 : tâches listées, preuve citée pour chaque « fait » |
 | P1 Cœur métier | **0 %**, non démarrée | `09` §3 |
 | P2 GED, OCR, conformité | **0 %**, non démarrée | `09` §4 |
 | P3 Automatisation et intégrations | **0 %**, non démarrée | `09` §5 |

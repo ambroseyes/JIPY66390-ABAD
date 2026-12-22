@@ -120,3 +120,17 @@ Réserves à lire telles quelles : rendu mesuré sur pages enregistrées chargé
 - Lots du mandat : 0 DONE, 3 VERIFIED (L1, L3, L4), 2 IMPLEMENTED (L0, L2), 1 IN_PROGRESS (L6), 1 TODO (L5). Aucun lot n'est DONE : chacun a une réserve écrite.
 - Les six parcours Premium V2 (UI-01 à UI-06) et les vingt innovations (INV-01 à INV-20) ne sont pas recomptés ici ; le détail par identifiant est dans les fichiers par lot. Le tableau « route, rôle, résultat, test, limite, décision » exigé par le mandat (§9) pour chaque UI et INV n'a pas été produit par ce document.
 - Non fait et à ne pas présumer : démonstration de trois minutes, captures des six parcours, patch complet vérifié sur copie propre, décision GO / NO-GO.
+
+
+## Mise à jour du 22/12/2026 — poussée et déploiement de `8d04ef7`
+
+| Élément | Statut | Preuve |
+|---|---|---|
+| Poussée GitHub `5cc835f..8d04ef7` | VERIFIED | `git rev-parse origin/livraison/v2-premium` = `8d04ef7` |
+| Suite complète sur `8d04ef7` | VERIFIED (SQLite) | 3 878 tests, OK, 24 ignorés, 625 s |
+| Déploiement sur la 148 | VERIFIED | sauvegarde `abad-20261222T135855Z.dump` ; conteneurs sains ; `check` sans anomalie ; 0 migration en attente (`RECETTE.md` « Déploiement du 22/12/2026 ») |
+| SEC-01 (image sans `.env`) | VERIFIED pour l'image reconstruite | `ls` dans le conteneur ; rotation des secrets déjà exposés : non faite (DÉCISION) |
+| SEC-02 durée d'inscription | VERIFIED sur la 148 | médianes 0,853 s / 0,845 s |
+| SEC-04 / SEC-05 en-têtes | VERIFIED sur la 148 (CSP en rapport seul ; HSTS à 0) | `curl -sI` |
+| Parcours E2E navigateur (`scripts/e2e/`) | VERIFIED en local | 14 pages × 5 largeurs, 0 anomalie (`docs/transformation/E2E_RESULTATS.md`) |
+| Tests PostgreSQL, couverture, recette sur appareils réels, GO / NO-GO | TODO | non exécutés ; la livraison V2 Premium n'est pas déclarée terminée |

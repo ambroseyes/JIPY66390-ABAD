@@ -8,7 +8,7 @@ Statuts : CONFIRMÉ, VÉRIFIÉ, À VÉRIFIER, BLOQUÉ, REPORTÉ, DÉCISION ATTEN
 
 | Phase | Objet | Avancement | État réel |
 |---|---|---|---|
-| **P0** | Stabilisation | **16,7 % démontré (4 tâches sur 24)** ; 33,3 % (8 sur 24) si l'on compte quatre tâches corrigées en local mais non déployées | EN COURS, partiel (§2) |
+| **P0** | Stabilisation | **33,3 % démontré (8 tâches sur 24)** après le déploiement du 22/12/2026 ; aucune correction locale en attente | EN COURS, partiel (§2) |
 | **P1** | Cœur métier | **0 %**, non démarrée | des composants préexistants existent (grand livre, règlements), mais aucune tâche P1 n'a été entreprise comme telle |
 | **P2** | GED, OCR, conformité | **0 %**, non démarrée | OCR bloqué (moteur absent) ; matrice réglementaire bloquée |
 | **P3** | Automatisation et intégrations | **0 %**, non démarrée | intégrations externes bloquées (identifiants, fournisseur de paiement) |
@@ -36,8 +36,8 @@ Règle de passage d'une phase à la suivante : pas de phase dépendante tant que
 | P0-01 | Artefacts du dépôt | Fichiers non suivis à la racine (PDF, PNG, ZIP, `.claude/`) triés : suivis, déplacés ou ignorés | NON FAIT | `git status --short` du 22/12/2026 : `?? .claude/`, PNG et PDF à la racine ; `01` en-tête | Décision humaine sur ce qui se garde (certains sont des références de conception, `XXL-Lockimmo_Mission_Claude_Code_V2.md` §2) |
 | P0-02 | Artefacts du dépôt | `media/` et `private_media/` : 358 fichiers résiduels attribués, test de garde de non-pollution | NON FAIT | `07` TEST-06 (origine « À VÉRIFIER ») | Aucun test de garde ; origine non attribuée |
 | P0-03 | Secrets exposés | Secrets de l'historique Git renouvelés (`docs/ops/ROTATION_SECRETS.md`) | NON FAIT | D-GOV-1 : « action de l'administrateur : non faite » ; `docs/TRANSFORMATION_MASTER_PLAN.md` §5 | Action humaine ; aucune vérification possible depuis le dépôt |
-| P0-04 | Secrets exposés | Fichiers `.env` imbriqués exclus du contexte de build Docker | FAIT EN LOCAL | `eb82226` ; `tests/test_container_files.py::test_an_environment_file_in_a_subfolder_stays_out_of_the_build_context` ; suite 3 853 OK sur `4695b5d` | Non déployé ; le test lit `.dockerignore`, il ne construit pas d'image (test de clôture `04` non exécuté) ; rotation des secrets d'une image déjà partagée non établie |
-| P0-05 | Configuration | `LOGIN_URL` défini (UX-02) | FAIT EN LOCAL | `fad63cf` ; `tests/test_reacceptation_cgu.py` (2 tests) | Non déployé : le lien 404 vu sur la 148 reste en ligne |
+| P0-04 | Secrets exposés | Fichiers `.env` imbriqués exclus du contexte de build Docker | FAIT (déployé le 22/12/2026, `8d04ef7` ; `.env` absent de l'image reconstruite, vérifié par `ls` dans le conteneur) | `eb82226` ; `tests/test_container_files.py::test_an_environment_file_in_a_subfolder_stays_out_of_the_build_context` ; suite 3 853 OK sur `4695b5d` | Non déployé ; le test lit `.dockerignore`, il ne construit pas d'image (test de clôture `04` non exécuté) ; rotation des secrets d'une image déjà partagée non établie |
+| P0-05 | Configuration | `LOGIN_URL` défini (UX-02) | FAIT (déployé le 22/12/2026 ; page protégée sans session → 302 vers `/XXL-IMMO?next=…`, mesuré sur la 148) | `fad63cf` ; `tests/test_reacceptation_cgu.py` (2 tests) | Non déployé : le lien 404 vu sur la 148 reste en ligne |
 | P0-06 | Configuration | Réglages de production : durée de session (SEC-10), Redis et proxy TLS obligatoires hors DEBUG (SEC-07), mode démo/inscription publique du serveur (SEC-15), `/admin/` restreint (SEC-13) | NON FAIT | `04` SEC-07, 10, 13, 15 | SEC-15 : DÉCISION ATTENDUE (serveur : données fictives uniquement ?) |
 | P0-07 | Tests instables | Isolation du cache entre tests (TEST-01) | FAIT | `28c5501`, `4a0292b` ; `tests/test_isolation_cache.py` (7 tests) ; suite 3 853 OK ; antécédent : `4446f45` avait 7 échecs (6 `test_siret`, 1 `test_feuilles_de_style`) dont 6 de cause TEST-01 (`docs/livraison/RAPPORT_INTERVENTION_2026-12-22.md` §3) | Changement de code de test, rien à déployer. Tests de clôture (b) et (c) de `07` non rejoués. Les échecs de `test_feuilles_de_style` (copies d'agents) relevaient d'une autre cause |
 | P0-08 | Tests instables | Horloge réelle et dates codées (TEST-05), états globaux et fichiers résiduels (TEST-06), ordre jamais éprouvé (TEST-09) | NON FAIT | `07` TEST-05, 06, 09 | Aucun garde-fou ; `--shuffle`/`--reverse` jamais lancés |
@@ -45,8 +45,8 @@ Règle de passage d'une phase à la suivante : pas de phase dépendante tant que
 | P0-10 | HTTPS | Redirection HTTP → HTTPS sur le proxy de recette | FAIT | `1a079fc` (`Caddyfile`, `http_redirect`) ; `docs/livraison/RECETTE.md` « Recette du 22/12/2026 » : 308 vers `https://` ; `docs/livraison/AVANCEMENT.md` : VÉRIFIÉ côté serveur | À VÉRIFIER sur un téléphone réel (bogue du `.txt`) ; contrôle par requêtes HTTP seulement, aucun navigateur |
 | P0-11 | HTTPS | Certificat reconnu par les appareils (autorité interne installée ou certificat public) | NON FAIT | `RAPPORT_INTERVENTION` §5 : certificat auto-signé, anomalie « majeure » | Action humaine : installer l'autorité interne sur les appareils |
 | P0-12 | En-têtes | HSTS actif (SEC-04, `security.W004`) | NON FAIT | `04` SEC-04 ; `DJANGO_HSTS_SECONDS: "0"` dans `deploy/local/docker-compose.yml:61` | Durée à décider (ARCH-D08) |
-| P0-13 | En-têtes | `Content-Security-Policy` (d'abord Report-Only) et `Permissions-Policy` (SEC-04, UX-18) | FAIT LOCAL (non déployé) : `2d9650f`, `tests/test_en_tetes_securite.py` ; CSP en rapport seul uniquement | `04` SEC-04 ; `06` UX-18 | Inventaire des scripts et styles en ligne préalable (UX-13) |
-| P0-14 | En-têtes | `Cache-Control: no-store, private` sur les pages authentifiées (SEC-05) | FAIT LOCAL (non déployé) : `2d9650f`, `tests/test_en_tetes_securite.py` | `04` SEC-05 | — |
+| P0-13 | En-têtes | `Content-Security-Policy` (d'abord Report-Only) et `Permissions-Policy` (SEC-04, UX-18) | FAIT (déployé le 22/12/2026, `curl -sI` : `Permissions-Policy` et `Content-Security-Policy-Report-Only` présents) : `2d9650f`, `tests/test_en_tetes_securite.py` ; CSP en rapport seul uniquement | `04` SEC-04 ; `06` UX-18 | Inventaire des scripts et styles en ligne préalable (UX-13) |
+| P0-14 | En-têtes | `Cache-Control: no-store, private` sur les pages authentifiées (SEC-05) | FAIT (déployé le 22/12/2026, `curl -sI` : `Cache-Control: no-store, private`) : `2d9650f`, `tests/test_en_tetes_securite.py` | `04` SEC-05 | — |
 | P0-15 | PostgreSQL | Moteur PostgreSQL en service sur la recette | FAIT | `RAPPORT_INTERVENTION` §1 ligne 2 (sauvegarde de base avant déploiement), `docs/livraison/AVANCEMENT.md` (services `app`, `db`, `cache`, base sauvegardée) ; `05` DB-13 (`pg_dump`) ; `04` SEC-01 (mots de passe PostgreSQL du compose) | Preuve **indirecte** (documents, non une requête de version faite dans cette mission) ; version non relevée |
 | P0-16 | PostgreSQL | Suite complète exécutée sur PostgreSQL 16, sortie archivée, ignorés ≤ 3 (TEST-02) | NON FAIT | `docs/livraison/AVANCEMENT.md` : « Tests PostgreSQL : À VÉRIFIER » ; `07` TEST-02 | 19 tests de concurrence réelle jamais exécutés |
 | P0-17 | PostgreSQL | Migrations depuis une base vide sous PostgreSQL ; `makemigrations --check --dry-run` sans argument code 0 (DB-12, DB-04) | NON FAIT | `05` DB-04 (code 1 vérifié), DB-12 | Monkeypatch `auth.User` non traité |
@@ -62,13 +62,13 @@ Règle de passage d'une phase à la suivante : pas de phase dépendante tant que
 
 | Catégorie | Nombre | Tâches |
 |---|---|---|
-| FAIT | **4** | P0-07, P0-10, P0-15, P0-19 |
-| FAIT EN LOCAL (non déployé) | **2** | P0-04, P0-05 |
-| NON FAIT | **18** | P0-01, 02, 03, 06, 08, 09, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24 |
+| FAIT | **8** | P0-04, P0-05, P0-07, P0-10, P0-13, P0-14, P0-15, P0-19 |
+| FAIT EN LOCAL (non déployé) | **0** | — |
+| NON FAIT | **16** | P0-01, 02, 03, 06, 08, 09, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24 |
 | **Total** | **24** | |
 
-- Avancement démontré (FAIT / total) : 4 / 24 = **16,7 %**.
-- Avancement en comptant les corrections locales non déployées : 8 / 24 = **33,3 %** (dont P0-13 et P0-14, commit `2d9650f`, fusionné dans `18167dd`, non poussé, non déployé).
+- Avancement démontré (FAIT / total) : 8 / 24 = **33,3 %** (après le déploiement du 22/12/2026 ; avant : 4 / 24 = 16,7 %).
+- Corrections locales non déployées : aucune (tout ce qui était local au 22/12 a été poussé et déployé sur `8d04ef7`). P0-13 n'est fait qu'en mode rapport seul ; HSTS (P0-12) reste non fait.
 - Même en acceptant que les quatre FAIT soient tous solides, **trois sur quatre portent une réserve** (P0-10 : téléphone non essayé ; P0-15 : preuve indirecte ; P0-19 : SQLite seulement, pas de test sur le serveur) ; P0-07 est le seul FAIT sans réserve de fond, parce qu'il ne touche que du code de test.
 - Si P0-15 et P0-19 étaient requalifiés « partiel » faute de mesure directe, le chiffre démontré tomberait à 2 / 24 = 8,3 %. Ce choix de classement est celui du rédacteur ; il est écrit pour être contesté.
 - P0 n'est **pas terminée** et ne peut l'être sans actions humaines : P0-01, P0-03, P0-06 (partiel), P0-11, P0-21, P0-22 à P0-24 (décision QA-5).

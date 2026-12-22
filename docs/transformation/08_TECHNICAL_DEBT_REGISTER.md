@@ -2,6 +2,9 @@
 
 Date : 22/12/2026 · Branche `livraison/v2-premium` · dépôt lu à `3affcc0` ; suite complète du 22/12/2026 sur `4695b5d` (3 853 tests, OK, 24 ignorés, **SQLite, pas PostgreSQL**) · serveur de recette 192.168.88.148 : code `574497b` (`docs/livraison/AVANCEMENT.md`). **Les correctifs du 22/12/2026 postérieurs à `574497b` ne sont pas déployés.**
 
+> **Mise à jour du 22/12/2026 après déploiement (prévaut sur les lignes ci-dessous qui disent « non déployé »).** `livraison/v2-premium` a été poussée sur GitHub (`5cc835f..8d04ef7`) puis déployée sur la 148 après sauvegarde de la base (`abad-20261222T135855Z.dump`). Suite complète sur `8d04ef7` : **3 878 tests, OK, 24 ignorés**, SQLite (PostgreSQL non exécuté). Vérifié sur la 148 : conteneurs sains, `manage.py check` sans anomalie, aucune migration en attente, `.env` absent de l'image `app` reconstruite (SEC-01 pour cette image), `Cache-Control: no-store, private`, `Permissions-Policy` et CSP en rapport seul présents (SEC-04, SEC-05), page protégée sans session → 302 vers `/XXL-IMMO?next=…` (UX-02), durée d'inscription égalisée (SEC-02 : médianes 0,853 s / 0,845 s). **CH-03, CH-05, CH-12 (hors HSTS), CH-18 et CH-30 sont donc déployés** ; HSTS, CSP bloquante, journaux gunicorn (jetons dans le chemin), rotation des secrets, certificat de confiance et SEC-03 restent ouverts. Les chiffres de P0 sont recalculés dans `09_MASTER_ROADMAP.md` §2.2.
+
+
 Ce registre est un **index**. Il reprend chaque constat par son identifiant et renvoie à la source ; il ne réécrit ni la preuve, ni la correction, ni le test de clôture, qui restent dans :
 `01_ARCHITECTURE_AS_IS.md`, `03_MODULE_AUDIT_MATRIX.md`, `04_SECURITY_ASSESSMENT.md` (SEC), `05_DATABASE_ASSESSMENT.md` (DB), `06_UX_UI_AUDIT.md` (UX), `07_TESTING_ASSESSMENT.md` (TEST), `docs/livraison/DETTES.md` (D-L*, D-P1-*, D-R-*), `docs/DETTES_TECHNIQUES.md` (D-FIN, D-PERF, D-SAAS, D-IAM, D-QA, D-GOV, D-REV).
 
@@ -42,7 +45,7 @@ Les sources `04`, `06`, `07` n'ont pas été mises à jour après ces commits : 
 | ID | Gravité | Statut du constat | Correction | Rapprochements |
 |---|---|---|---|---|
 | SEC-01 | Élevée | VÉRIFIÉ (lecture) | corrigé en local, non déployé (§1) | D-GOV-1 |
-| SEC-02 | Moyenne | CONFIRMÉ (écart mesuré 1,45 s / 0,05 s) | partiel, non déployé (§1) | D-R-03, D-P1-03 |
+| SEC-02 | Moyenne | CONFIRMÉ (écart mesuré 1,45 s / 0,05 s) puis VÉRIFIÉ après correctif : médianes 0,853 s (adresse neuve) / 0,845 s (adresse connue), 5 essais chacune, tous 302, sur la 148 le 22/12/2026 | corrigé et déployé (`8d04ef7`) ; reste : latence SMTP réelle non égalisée | D-R-03, D-P1-03 |
 | SEC-03 | Moyenne | VÉRIFIÉ (lecture) ; mesure serveur À VÉRIFIER | non corrigé | D-R-03 |
 | SEC-04 | Moyenne | CONFIRMÉ | corrigé en local (`2d9650f`, CSP en rapport seul, HSTS à décider), non déployé | UX-18, `02` ARCH-D08 |
 | SEC-05 | Moyenne | CONFIRMÉ | corrigé en local (`2d9650f`), non déployé | `02` ARCH-D08 |
