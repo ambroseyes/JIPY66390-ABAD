@@ -1,8 +1,10 @@
 # Index consolidé des dettes — livraison V2 Premium
 
-Branche `livraison/v2-premium`, HEAD `2c8973a`. Cet index **renvoie** aux fichiers sources de `docs/livraison/dettes/` : il ne reformule pas les décisions, le coût, la correction ni le test de clôture, qui restent dans la source. Rien n'est « soldé » ici.
+Branche `livraison/v2-premium`, HEAD `067009e` (mise à jour du 22/12/2026 ; les statuts non mentionnés ci-dessous datent de `2c8973a`). Cet index **renvoie** aux fichiers sources de `docs/livraison/dettes/` : il ne reformule pas les décisions, le coût, la correction ni le test de clôture, qui restent dans la source. Rien n'est « soldé » ici.
 
 Le classement par gravité est celui du rédacteur de l'index (sécurité, intégrité des données, exactitude juridique, preuve manquante en haut ; confort et écarts de méthode en bas). Il est à valider ; il ne figure pas dans les fichiers sources, sauf pour `R-relecture-fusion.md` qui est déjà ordonné par priorité.
+
+Statuts d'intervention du 22/12/2026 (à utiliser pour toute mise à jour) : CONFIRMÉ (prouvé par un journal ou une mesure lue), VÉRIFIÉ (contrôle réel fait, réserves écrites), À VÉRIFIER, BLOQUÉ, REPORTÉ, DÉCISION ATTENDUE.
 
 Statuts : TODO, BLOCKED (externe), DEFERRED (décision prise de reporter), DÉCISION (attend un humain), LEVÉE (levée selon la source), À RÉVISER (la source est périmée, voir la note).
 
@@ -28,7 +30,7 @@ Total indexé : 8 + 8 + 9 + 8 + 7 + 11 = **51 dettes** numérotées, plus les é
 | D-P1-01 | Aucun identifiant réel Google / Microsoft / Apple : conformité aux vrais fournisseurs non prouvée | BLOCKED | `dettes/P1-auth.md` |
 | D-R-01 | Accès externe (portail) non revérifié après émission | TODO | `dettes/R-relecture-fusion.md` |
 | D-R-02 | État des lieux : écritures lues sans verrou, une écriture peut passer après validation | TODO | `dettes/R-relecture-fusion.md` |
-| D-R-03 | Énumération d'adresses e-mail, inscription non limitée en débit, fusion sur e-mail Microsoft non vérifié | TODO | `dettes/R-relecture-fusion.md` |
+| D-R-03 | Énumération d'adresses e-mail, inscription non limitée en débit, fusion sur e-mail Microsoft non vérifié | PARTIEL : inscription par e-mail VÉRIFIÉ par tests (`23d4a38`, `067009e`), NON DÉPLOYÉ ; À VÉRIFIER : écart de durée de réponse ; TODO : fusion sur e-mail fournisseur non vérifié, unicité annoncée par le profil | `dettes/R-relecture-fusion.md` |
 | D-P1-03 | Inscription par e-mail : un refus visible permet de déduire une adresse prise | DEFERRED | `dettes/P1-auth.md` |
 | D-P1-05 | Limitation de débit absente des 3 routes d'inscription par e-mail | DEFERRED | `dettes/P1-auth.md` |
 | D-P1-07 | Unicité de l'e-mail seulement en mémoire, pas en base (décision écrite dans la source) | DEFERRED, DÉCISION | `dettes/P1-auth.md` |
@@ -73,7 +75,7 @@ Total indexé : 8 + 8 + 9 + 8 + 7 + 11 = **51 dettes** numérotées, plus les é
 
 | ID | Objet | Statut | Source |
 |---|---|---|---|
-| D-R-08 | Trois `post()` d'inscription quasi identiques, URL de portail en dur | TODO | `dettes/R-relecture-fusion.md` |
+| D-R-08 | Trois `post()` d'inscription quasi identiques, URL de portail en dur | PARTIEL : D-R-08b (URL via `reverse`) VÉRIFIÉ par test (`ed5b809`), NON DÉPLOYÉ ; D-R-08a : le code a une classe de base unique (`c32ffd9`), statut de la source À VÉRIFIER | `dettes/R-relecture-fusion.md` |
 | D-L1-02 | Un brouillon de relance périmé est invalidé, jamais réécrit | TODO | `dettes/L1-pilote.md` |
 | D-L1-03 | Pas d'action d'audit dédiée à la confirmation d'un champ de bail | TODO | `dettes/L1-pilote.md` |
 | D-L1-06 | Marquage « envoyée à la main » possible sur brouillon périmé | DÉCISION prise, aucune correction | `dettes/L1-pilote.md` |

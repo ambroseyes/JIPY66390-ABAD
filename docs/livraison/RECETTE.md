@@ -1,8 +1,29 @@
 # Recette — inscription, authentification et affichage
 
-Branche `livraison/v2-premium`, HEAD `2c8973a`. Cette procédure se déroule pas à pas dans un navigateur sur le serveur déployé. Elle sépare ce qui a déjà été prouvé de ce qui ne l'a pas été.
+**Mise à jour du 22/12/2026 :** la section « Recette du 22/12/2026 sur le serveur » ci-dessous complète les tableaux datés de `2c8973a`.
+
+Branche `livraison/v2-premium`, HEAD `2c8973a` à la rédaction d'origine. Cette procédure se déroule pas à pas dans un navigateur sur le serveur déployé. Elle sépare ce qui a déjà été prouvé de ce qui ne l'a pas été.
 
 Le mandat (`XXL-Lockimmo_Mission_Claude_Code_V2.md`, §9) demande aussi, dans ce fichier, un tableau « route, rôle, résultat, test, limite, décision » pour chaque UI et chaque INV. **Ce tableau n'est pas produit ici** : le détail par identifiant est dans `docs/livraison/avancement/L1-pilote.md` à `L4-pilotage.md`.
+
+## Recette du 22/12/2026 sur le serveur (192.168.88.148:9011, code `4446f45` + `Caddyfile`)
+
+Méthode : requêtes HTTP (≈ 375), anonymes puis connectées avec 3 comptes de recette. Aucun navigateur, aucun appareil réel.
+
+| Contrôle | Résultat | Statut |
+|---|---|---|
+| Pages publiques (accueil, 3 inscriptions, CGU, connexion, récupération), `healthz`, `readyz` | 200, `text/html` ou JSON, un `<h1>`, `viewport` | VÉRIFIÉ |
+| 19 ressources statiques (CSS, JS, police, images, manifeste) | 200, bon type | VÉRIFIÉ |
+| 34 routes protégées en anonyme | 302 vers la connexion (`/admin/` : vers `/admin/login/`), `/metrics/` 403, aucun export accessible | VÉRIFIÉ |
+| Inscription puis connexion, 3 types | 302 vers `/XXL-IMMO`, puis `/XXL-IMMO/accueil` | VÉRIFIÉ |
+| ≈ 60 pages d'espace par type | 200, sans erreur 500 | VÉRIFIÉ |
+| Déconnexion (POST) puis accès protégé | refermé (302) | VÉRIFIÉ |
+| Mot de passe oublié, adresse inconnue | même réponse qu'une adresse connue | VÉRIFIÉ |
+| `http://…:9011/` après correctif | 308 vers `https://…:9011/` ; avant : 400 sans `Content-Type` | VÉRIFIÉ ; À VÉRIFIER sur téléphone |
+| Mêmes réponses pour iPhone, iPad, Android, ordinateur | identiques | VÉRIFIÉ |
+| Soumission des formulaires de création, pages à identifiant, exports et téléchargements, e-mails reçus, isolation entre agences | non testés | À VÉRIFIER |
+
+Défauts relevés : lien de réacceptation des CGU vers `/accounts/login/` (404) ; `<title>` de `/compte/organisation/` contenant du HTML brut ; HSTS, CSP et Permissions-Policy absents ; `robots.txt`, `sitemap.xml`, `favicon.ico` en 404 ; 5 documents juridiques « non publié ».
 
 ## Niveaux de preuve (utilisés dans toute la page)
 
