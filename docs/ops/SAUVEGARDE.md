@@ -1,73 +1,96 @@
-# Sauvegarde et restauration (R4.4)
+# Sauvegarde chiffrée et restauration (P0-18)
 
-Principe : **une sauvegarde qu'on n'a jamais restaurée n'est pas une sauvegarde.** Cette phase livre donc trois choses : sauvegarder, restaurer, et un exercice qui enchaîne les deux et compare le résultat.
+Principe : **une sauvegarde qu'on n'a jamais restaurée n'est pas une sauvegarde.** Deux chaînes coexistent :
 
-Décision D4 : agnostique. Rien ici ne dépend d'un hébergeur. Les scripts exigent les outils clients PostgreSQL (`pg_dump`, `pg_restore`, `psql`), dans une version **au moins égale** à celle du serveur.
+- `scripts/sauvegarde.sh` / `scripts/restauration.sh` : sauvegarde **chiffrée** de la base (cette page). C'est la chaîne à planifier.
+- `scripts/backup.sh` / `scripts/restore.sh` / `scripts/restore_drill.sh` : chaîne antérieure **non chiffrée** (base + fichiers téléversés, exercice complet). Elle reste utile pour les fichiers de `DATA_DIR`, que la chaîne chiffrée ne couvre pas encore.
 
-## Sauvegarder
+**État réel : rien n'est installé sur le serveur 192.168.88.148, aucune planification n'est active, aucune copie hors machine n'existe.** Ce dépôt ne contient que les scripts, la preuve (test) et des modèles d'unité à installer.
+
+## Stratégie
+
+1. `pg_dump --format=custom --no-owner --no-privileges`, envoyé **directement** à `openssl enc -aes-256-cbc -pbkdf2 -iter 600000` : aucun dump en clair n'est écrit sur le disque.
+2. Contrôle de relecture avant d'annoncer le succès : le fichier est redéchiffré, son empreinte calculée, et `pg_restore --list` doit le lire.
+3. Fichiers produits (droits 600, dossier refusé s'il est modifiable par d'autres ou situé dans le dépôt) : `abad-AAAAMMJJTHHMMSSZ.dump.enc` (heure UTC), `….dump.enc.sha256` (somme du fichier chiffré, au format `shasum -c`), `….dump.clair.sha256` (somme du dump en clair).
+4. Rotation : `SAUVEGARDE_RETENTION` (défaut 14) sauvegardes conservées, les plus anciennes sont supprimées après un succès.
+5. Journal horodaté UTC sur stderr et dans `SAUVEGARDE_JOURNAL` : ni URL, ni mot de passe, ni phrase de passe. Code de sortie non nul au moindre échec, fichiers partiels retirés.
+
+**Outil de chiffrement : `openssl` seul** (`age` et `gpg` sont absents de la machine de développement ; rien n'a été installé). Inconvénient connu : `openssl enc` ne **authentifie** pas le chiffré (pas d'AEAD). L'altération est détectée par la somme du fichier chiffré **et** par la somme du dump en clair après déchiffrement ; mais quelqu'un qui peut réécrire le fichier **et** ses deux sommes n'est pas détecté. Si la sauvegarde sort de la machine, préférer `age` (authentifié, clé publique) : **à décider**.
+
+### Phrase de passe
+
+Lue uniquement dans `SAUVEGARDE_PASSPHRASE_FILE` (fichier en mode 600, **hors dépôt**, 16 caractères au moins) ou, à défaut, dans la variable `SAUVEGARDE_PASSPHRASE`. Jamais en argument de commande. **Sans cette phrase, les sauvegardes sont irrécupérables** : la conserver séparément des sauvegardes (coffre de mots de passe du propriétaire), et la remplacer = ré-chiffrer ou garder l'ancienne pour les anciennes sauvegardes.
 
 ```sh
-BACKUP_DIR=/dossier/privé/hors/du/dépôt \
-DATA_DIR=/data \
+umask 077; mkdir -p ~/.config/abad
+head -c 32 /dev/urandom | base64 > ~/.config/abad/phrase_sauvegarde     # une seule fois ; la noter dans le coffre
+```
+
+## Sauvegarder à la main
+
+```sh
 DJANGO_DATABASE_URL="postgresql://…" \
-  sh scripts/backup.sh          # affiche le dossier créé : abad-AAAAMMJJTHHMMSSZ
+SAUVEGARDE_DIR=~/abad-sauvegardes-chiffrees \
+SAUVEGARDE_PASSPHRASE_FILE=~/.config/abad/phrase_sauvegarde \
+SAUVEGARDE_RETENTION=14 \
+  bash scripts/sauvegarde.sh      # affiche le chemin du fichier .dump.enc
 ```
 
-Produit `base.dump` (format personnalisé), `fichiers.tar.gz` (si `DATA_DIR` est défini : fichiers téléversés et documents privés) et `SHA256SUMS`. Droits privés (`umask 077`). Une sauvegarde interrompue est retirée : un dossier partiel ne ressemble jamais à une sauvegarde valable. Le mot de passe passe par l'environnement du processus (`scripts/with_pg_env.py`), jamais par un argument de commande.
+Les outils clients PostgreSQL doivent être de version **au moins égale** à celle du serveur (`pg_dump` refuse sinon).
 
-## Restaurer
+## Restaurer, pas à pas
 
-```sh
-BACKUP=/dossier/abad-AAAAMMJJTHHMMSSZ \
-RESTORE_DATABASE_URL="postgresql://…/base_vide" \
-RESTORE_DATA_DIR=/data \
-  sh scripts/restore.sh
-psql … -v app_role=… -v db=… -f scripts/postgresql_roles.sql   # redonner leurs droits aux rôles
-```
+1. Récupérer les trois fichiers `abad-….dump.enc`, `….dump.enc.sha256`, `….dump.clair.sha256` et la phrase de passe.
+2. Choisir une base **cible inexistante** (de préférence) ou vide. Ne jamais viser la base en service.
+3. Lancer :
+   ```sh
+   SAUVEGARDE_FICHIER=/…/abad-AAAAMMJJTHHMMSSZ.dump.enc \
+   RESTORE_DATABASE_URL="postgresql://…/base_restauree" \
+   SAUVEGARDE_PASSPHRASE_FILE=~/.config/abad/phrase_sauvegarde \
+   RESTAURATION_CREER=oui \
+     bash scripts/restauration.sh
+   ```
+   Garde-fous, tous **avant** la moindre écriture : somme du fichier chiffré (échec : code 4) ; déchiffrement et somme du dump en clair (clé incorrecte : code 5) ; dump lisible (4) ; base cible inexistante sans `RESTAURATION_CREER=oui`, ou **non vide** sans `RESTAURATION_ECRASER=oui` (3). Restauration en **une seule transaction** : tout ou rien.
+4. Redonner leurs droits aux rôles (les rôles ne sont pas dans la sauvegarde) : `psql … -v app_role=… -v db=… -f scripts/postgresql_roles.sql`.
+5. Contrôler : `python manage.py migrate --check` sur la base restaurée ; comparer les effectifs de quelques tables avec la dernière valeur connue ; se connecter à l'application sur la base restaurée **avant** de basculer le trafic.
+6. Fichiers téléversés : `scripts/restore.sh` (chaîne non chiffrée) ou copie de `DATA_DIR` ; non couverts par la chaîne chiffrée.
 
-Garde-fous, dans cet ordre : (1) **intégrité** vérifiée avant toute écriture : un fichier altéré, manquant ou en trop fait refuser la restauration (code 4) ; (2) la base cible doit être **vide** : jamais d'écrasement (code 3) ; (3) restauration en **une seule transaction** (tout ou rien) ; (4) les fichiers ne sont extraits que dans un dossier vide.
+## Planifier (modèles, NON installés)
 
-## L'exercice de restauration
+- systemd : `docs/ops/abad-sauvegarde.service.exemple` + `abad-sauvegarde.timer.exemple`.
+- cron : `docs/ops/abad-sauvegarde.cron.exemple`.
 
-```sh
-DJANGO_DATABASE_URL="postgresql://…"   # rôle avec CREATEDB ; jamais la base de production elle-même
-  sh scripts/restore_drill.sh
-```
+Les chemins sont des variables à remplacer (`@…@`). Utilisateur dédié, rôle PostgreSQL en lecture seule pour `DJANGO_DATABASE_URL`, secrets dans des fichiers 600. Après installation, **vérifier le premier cycle** (fichier créé, journal sans erreur) et **rejouer une restauration** ; une alerte en cas d'absence de sauvegarde récente est à prévoir.
 
-Il crée des bases de contrôle, migre une source, la peuple (comptes, agence partagée, fiche, événements d'audit, fichiers), la sauvegarde avec `backup.sh`, la restaure avec `restore.sh`, puis compare : mêmes effectifs dans **toutes** les tables ; déclencheurs d'ajout seul de l'audit présents **et efficaces** ; `migrate --check` propre ; fichiers identiques (empreintes) ; écriture possible ensuite (séquences) ; sauvegarde altérée refusée ; base non vide refusée. Il fait partie de la suite de tests (`tests/test_backup_restore.py`) dès que PostgreSQL et ses outils clients sont disponibles ; il se saute sinon (SQLite), ou si les outils clients sont plus anciens que le serveur (code 77).
+## Objectifs : PROPOSITIONS, à décider par le propriétaire
 
-**Les bases de contrôle ne sont pas supprimées** : leurs noms sont affichés, à retirer après vérification (`dropdb`).
-
-## Vérifié (PostgreSQL 16.14 local jetable)
-
-- Exercice complet réussi : 73 tables, 386 lignes identiques ; déclencheurs restaurés et efficaces ; migrations à jour ; fichiers identiques ; insertion possible après restauration ; altération et base non vide refusées ; droits privés sur la sauvegarde.
-- **Sabotage volontaire** (sauvegarde qui omettrait les données d'audit) : l'exercice échoue en signalant `audit_auditevent : 3 → 0`. Il détecte donc une sauvegarde incomplète.
-- Suite complète : 270 tests OK sur PostgreSQL (exercice inclus) et sur SQLite.
-- Un défaut a été trouvé et corrigé en écrivant les tests : une apostrophe dans un message `${VAR:?…}` empêchait l'analyse du script par le `sh` de macOS (bash 3.2).
-
-## Non vérifié, et décisions qui restent à prendre
-
-- **Objectifs de reprise (D11)** : combien de données peut-on perdre (RPO), en combien de temps doit-on repartir (RTO) ? Non fixés ; la **fréquence** et la **durée de conservation** des sauvegardes en dépendent. Aucune planification (cron, CI planifiée) n'est installée.
-- **Chiffrement et copie hors site (D12)** : une sauvegarde contient des données personnelles (comptes, adresses e-mail, documents). Ces scripts ne la **chiffrent pas** et ne la **copient nulle part** : à chiffrer (par exemple avec `age` ou `gpg`, non essayés ici) et à stocker dans un lieu distinct de la base, dans l'UE. Une sauvegarde sur le même disque que la base ne protège pas d'une perte du disque.
-- **Droit à l'effacement et sauvegardes** : une donnée supprimée de la base reste dans les sauvegardes jusqu'à leur expiration ; la durée de conservation doit être cohérente avec la politique de conservation et le RGPD (question à poser au juridique, comme pour la durée de conservation de la piste d'audit).
-- **Restauration d'une version majeure PostgreSQL différente**, **volumes importants**, **restauration partielle**, **retour à un instant précis (PITR)** : non essayés. Les services gérés offrent souvent leurs propres instantanés, à évaluer au choix de l'hébergeur.
-- Les rôles (création, mots de passe) ne sont pas dans la sauvegarde (`--no-owner --no-privileges`) : à recréer, puis `scripts/postgresql_roles.sql`.
-- Sessions, caches et fichiers hors `DATA_DIR` ne sont pas sauvegardés. La base SQLite de développement n'est pas couverte (copier le fichier suffit).
-- L'extraction des fichiers repose sur `tar` (qui refuse les chemins absolus et `..` par défaut) ; le comportement face à une archive malveillante n'a pas été testé : la vérification d'intégrité n'authentifie pas l'origine de la sauvegarde (une empreinte stockée à côté du fichier ne protège pas d'un attaquant qui peut modifier les deux).
-- Le job PostgreSQL de la CI n'exécutera l'exercice que si les outils clients du runner sont assez récents ; jamais vérifié (dépôt non poussé).
-
-
-## Objectifs proposés et adoptés comme cible (D-SAAS-4, décision du 2026-12-03)
-
-Ce sont des **objectifs**, pas des garanties : rien ci-dessous n'est encore mis en œuvre automatiquement. Ils sont à confirmer avec vos clients.
-
-| Objectif | Valeur cible | État |
+| Sujet | Proposition (non décidée) | Conséquence |
 |---|---|---|
-| Perte de données maximale (RPO) | 24 h au départ, puis 1 h avec archivage des journaux PostgreSQL | sauvegarde manuelle seulement : `sh scripts/local.sh sauvegarde` |
-| Durée de remise en service (RTO) | 4 h | restauration documentée et éprouvée ci-dessus ; temps non chronométré |
-| Chiffrement | sauvegarde chiffrée avant toute copie hors machine | **à faire** (aujourd'hui : fichier privé, droits 600, non chiffré) |
-| Copie hors site | chez un hébergeur européen, hors de la machine | **à faire** |
-| Rétention | 30 sauvegardes quotidiennes et 12 mensuelles | **à faire** (purge non automatisée) |
-| Exercice de restauration | chaque trimestre, dans une base temporaire, avec comptage des tables et des lignes | fait une fois le 2026-12-02 ; non planifié |
+| RPO (perte de données maximale) | 24 h pour commencer (une sauvegarde par nuit) ; 1 h exigerait l'archivage des journaux WAL (PITR), non mis en place | à la panne, jusqu'à 24 h d'écritures perdues |
+| RTO (délai de remise en service) | 4 h | la restauration d'un jeu synthétique d'environ 1 Mo prend 1 à 2 s ; **le temps réel dépendra du volume et du serveur et n'est pas mesuré** |
+| Rétention | 14 quotidiennes (valeur par défaut du script) ; on a déjà évoqué 30 quotidiennes + 12 mensuelles : la rétention mensuelle n'est pas implémentée | durée à accorder avec la politique de conservation et le RGPD (une donnée effacée reste dans les sauvegardes jusqu'à expiration) |
+| Stockage hors machine | **À DÉCIDER** (hébergeur, pays — UE recommandée —, compte, droits). Aucune destination distante n'est choisie ni configurée | tant qu'il n'y en a pas, une perte de la machine ou du disque perd aussi les sauvegardes |
+| Gestion de la phrase de passe | **À DÉCIDER** (qui la détient, où, rotation) | perte de la phrase = sauvegardes illisibles |
+| Outil de chiffrement | `openssl` (disponible), ou `age` si la sauvegarde sort de la machine | voir plus haut |
 
-Prochaines étapes, par ordre : planifier la sauvegarde (cron ou launchd), la chiffrer, ajouter la purge selon la rétention, puis la copie hors site, puis le rappel trimestriel de l'exercice.
+## Preuve obtenue (instance PostgreSQL 16.14 éphémère, données synthétiques)
+
+`tests/test_sauvegarde_restauration.py` démarre une instance temporaire (127.0.0.1, port libre, `trust`), applique les migrations, crée un jeu synthétique (`scripts/jeu_synthetique.py` : 3 agences, 6 baux, 24 échéances, écritures et lignes comptables, événements d'audit), puis vérifie :
+
+- le fichier est bien chiffré (en-tête `Salted__`, ni `PGDMP` ni adresse du jeu de données en clair) et en mode 600 ;
+- restauration dans une seconde base : **mêmes 118 tables, mêmes effectifs et même empreinte MD5 des valeurs, table par table** (779 lignes au total lors de la mesure) ;
+- **mauvaise phrase de passe** refusée (code 5), base cible non créée ;
+- **un octet modifié** : refusé (code 4), base cible non créée ; même si la somme du fichier chiffré est recalculée, la somme du dump en clair le trahit ;
+- base non vide, base inexistante sans option : refusées (code 3) ;
+- aucun secret ni URL dans la sortie ni le journal ; configuration dangereuse refusée (phrase de passe absente, trop courte, fichier lisible par les autres, dossier dans le dépôt) ; échec de `pg_dump` : code non nul, aucun fichier restant ; rotation conforme.
+
+Le test **se saute** (raison affichée) si PostgreSQL ou `openssl` manque. L'instance et ses dossiers sont supprimés à la fin.
+
+## Non prouvé
+
+- Aucune sauvegarde ni restauration sur le serveur 192.168.88.148 ; aucune planification installée ; aucune copie hors machine.
+- Temps de restauration sur un volume réel, donc RTO non vérifié ; RPO sans objet tant que rien ne tourne.
+- Fichiers téléversés (`DATA_DIR`, `media`, `private_media`) : non couverts par la chaîne chiffrée.
+- Authenticité de la sauvegarde (voir limite d'`openssl enc`) ; compatibilité avec une autre version majeure de PostgreSQL ; PITR ; gros volumes.
+- Plateformes autres que macOS (scripts écrits en bash, outils POSIX ; non essayés sous Linux).
+- Les scripts supposent `PYTHON` capable d'importer `src/dburl.py` (aucune dépendance Django).

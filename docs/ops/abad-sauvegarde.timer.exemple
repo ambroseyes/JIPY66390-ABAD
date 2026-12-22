@@ -1,0 +1,12 @@
+# MODÈLE — NON INSTALLÉ. À copier à côté de l'unité de service (même nom de base : abad-sauvegarde.timer).
+[Unit]
+Description=Sauvegarde quotidienne de la base XXL-LOCKIMMO
+
+[Timer]
+# Heure PROPOSÉE (hors heures d'ouverture), à décider avec le RPO.
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
