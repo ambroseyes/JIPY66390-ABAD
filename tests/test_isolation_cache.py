@@ -51,3 +51,17 @@ class ViderLesCachesNeCasseQueEntreLesTests(TestCase):
         # setUp a posé CLE dans le cache par défaut ; les autres caches, s'il y en a, doivent être vides au départ.
         for alias in (a for a in caches if a != "default"):
             self.assertIsNone(caches[alias].get(CLE))
+
+
+class CachePartageJamaisVide(SimpleTestCase):
+    """Un cache partagé (Redis, Memcached) n'appartient pas au lanceur de tests : seul un cache en mémoire locale est vidé."""
+
+    def test_un_cache_qui_n_est_pas_en_memoire_locale_n_est_pas_vide(self):
+        from unittest import mock
+
+        from src.test_runner import vider_les_caches
+
+        partage = mock.Mock(spec=["clear"])
+        with mock.patch("src.test_runner.caches.all", return_value=[partage]):
+            vider_les_caches()
+        partage.clear.assert_not_called()

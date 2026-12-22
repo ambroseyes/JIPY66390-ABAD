@@ -19,13 +19,16 @@ import unittest
 from pathlib import Path
 
 from django.core.cache import caches
+from django.core.cache.backends.locmem import LocMemCache
 from django.test import override_settings
 from django.test.runner import DiscoverRunner
 
 
 def vider_les_caches():
+    """Vide les caches en mémoire locale ; un cache partagé (Redis, Memcached) n'appartient pas au lanceur de tests."""
     for cache in caches.all():
-        cache.clear()
+        if isinstance(cache, LocMemCache):
+            cache.clear()
 
 
 def avec_cache_vide(classe_resultat):
