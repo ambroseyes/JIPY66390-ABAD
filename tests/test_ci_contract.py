@@ -24,7 +24,7 @@ PRODUCTION = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsaf
               "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_HSTS_SECONDS": "3600",
               "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true", "DJANGO_HSTS_PRELOAD": "true",
               # Comme le serveur de recette (deploy/local/docker-compose.yml) : cache partagé et proxy TLS de confiance (SEC-07, identites.W001/W002).
-              "DJANGO_BEHIND_TLS_PROXY": "true", "DJANGO_REDIS_URL": "redis://:motdepasse-de-test@cache.exemple.test:6379/0"}
+              "DJANGO_BEHIND_TLS_PROXY": "true", "DJANGO_REDIS_URL": f"redis://:{secrets.token_urlsafe(16)}@cache.exemple.test:6379/0"}
 
 
 class ProductionConfigurationTests(unittest.TestCase):
