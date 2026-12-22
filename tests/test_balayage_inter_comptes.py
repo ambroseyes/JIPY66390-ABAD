@@ -125,6 +125,31 @@ def adresses_a_essayer(modele_d_adresse, parametres, identifiants):
         yield "/" + adresse
 
 
+def preparer_donnees_d_alice(cls):
+    """Pose sur `cls` les deux comptes (Alice, Bob), deux objets par modèle pour Alice, leurs marqueurs et les routes à identifiant.
+
+    Partagé avec les balayages d'écriture (tests/test_balayage_ecriture.py) : une seule définition de « ce qu'Alice possède »."""
+    cls.modeles = modeles_de_l_application()
+    remettre_les_compteurs_a_un(cls.modeles)
+    cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
+    cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
+    cls.non_crees = []
+    for modele in cls.modeles:
+        derniere_erreur = None
+        for _ in range(EXEMPLAIRES_PAR_MODELE):
+            try:
+                with transaction.atomic():
+                    make(modele, cls.alice, **VALEURS_IMPOSEES.get(modele._meta.label, {}))
+            except Exception as erreur:  # noqa: BLE001 - on recense ce que la fabrique ne sait pas construire, sans le taire
+                derniere_erreur = erreur
+                break
+        if not modele.objects.exists():   # un modèle « un seul par compte » garde son unique exemplaire : ce n'est pas un trou
+            cls.non_crees.append(f"{modele._meta.label} : {type(derniere_erreur).__name__} {str(derniere_erreur)[:90]}")
+    cls.marqueurs = marqueurs_de(cls.modeles)
+    cls.routes, cls.routes_ignorees = routes_a_parametres()
+    cls.identifiants = [1, 2]
+
+
 @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
 class BalayageInterComptesTests(TestCase):
     @classmethod
@@ -134,25 +159,7 @@ class BalayageInterComptesTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.modeles = modeles_de_l_application()
-        remettre_les_compteurs_a_un(cls.modeles)
-        cls.alice = User.objects.create_user("alice", "alice@agence-a.fr")
-        cls.bob = User.objects.create_user("bob", "bob@agence-b.fr")
-        cls.non_crees = []
-        for modele in cls.modeles:
-            derniere_erreur = None
-            for _ in range(EXEMPLAIRES_PAR_MODELE):
-                try:
-                    with transaction.atomic():
-                        make(modele, cls.alice, **VALEURS_IMPOSEES.get(modele._meta.label, {}))
-                except Exception as erreur:  # noqa: BLE001 - on recense ce que la fabrique ne sait pas construire, sans le taire
-                    derniere_erreur = erreur
-                    break
-            if not modele.objects.exists():   # un modèle « un seul par compte » garde son unique exemplaire : ce n'est pas un trou
-                cls.non_crees.append(f"{modele._meta.label} : {type(derniere_erreur).__name__} {str(derniere_erreur)[:90]}")
-        cls.marqueurs = marqueurs_de(cls.modeles)
-        cls.routes, cls.routes_ignorees = routes_a_parametres()
-        cls.identifiants = [1, 2]
+        preparer_donnees_d_alice(cls)
         cls.avant = contenu_des_tables(cls.modeles)
 
     def balayer(self, client, methode, identifiants=None):
