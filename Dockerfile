@@ -38,4 +38,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["pyt
 
 # Les migrations ne sont PAS lancées au démarrage (plusieurs instances se marcheraient dessus, et le rôle
 # d'exécution ne migre pas) : `docker run ... python manage.py migrate`, voir docs/ops/CONTENEUR.md.
-CMD ["gunicorn", "src.wsgi:application", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--access-logformat", "%(h)s %(t)s %(m)s %(U)s %(s)s %(b)s %(L)s"]
+CMD ["gunicorn", "src.wsgi:application", "--bind", "0.0.0.0:8000", "--logger-class", "src.journal_gunicorn.Logger", "--access-logfile", "-", "--access-logformat", "%(h)s %(t)s %(m)s %(U)s %(s)s %(b)s %(L)s"]
