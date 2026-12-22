@@ -143,9 +143,21 @@ class PorteeDeLExigenceTests(TestCase):
         client.force_login(utilisateur("sans-cgu", Role.GERANT))
         self.assertEqual(client.get(reverse(PAGE_METIER)).status_code, 200)
 
-    def test_an_anonymous_visitor_keeps_the_login_redirect_and_the_acceptance_page_requires_login(self):
-        self.assertEqual(Client().get(reverse("reacceptation_cgu")).status_code, 302)
-        self.assertIn("login", Client().get(reverse(PAGE_METIER))["Location"].lower() + "login")
+    def test_an_anonymous_visitor_is_sent_to_the_real_login_page_with_the_way_back(self):
+        """UX-02/UX-03 : sans LOGIN_URL, `@login_required` nu renvoyait vers /accounts/login/ (404)."""
+        cible = reverse("reacceptation_cgu")
+        reponse = Client().get(cible)
+        self.assertEqual(reponse.status_code, 302)
+        self.assertEqual(reponse["Location"], f"/XXL-IMMO?next={cible}")
+        self.assertNotIn("/accounts/login", reponse["Location"])
+
+    def test_mixin_views_send_an_anonymous_visitor_to_the_same_login_page(self):
+        for nom in ("list_classe_comptable", "list_cpt_comptable", "supprimer_echeance_conformite"):
+            with self.subTest(nom):
+                url = reverse(nom, args=[1]) if nom.startswith("supprimer") else reverse(nom)
+                reponse = Client().get(url)
+                self.assertEqual(reponse.status_code, 302)
+                self.assertEqual(reponse["Location"], f"/XXL-IMMO?next={url}")
 
     def test_a_fresh_verification_costs_no_check_on_the_next_requests(self):
         v1 = cgu_publiee("1.0")
