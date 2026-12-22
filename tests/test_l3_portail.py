@@ -337,3 +337,24 @@ class LienRenouveleEtDebitTests(BasePortail):
         for _ in range(LIMITE_PORTAIL):
             self.assertEqual(self.page("inconnu").status_code, 403)
         self.assertEqual(self.page("inconnu").status_code, 429)
+
+
+@override_settings(ROOT_URLCONF="tests.urls_prefixe_alt")
+class LienPortailSansUrlEnDurTests(BasePortail):
+    """D-R-08b : le lien affiché est `reverse("portail_accueil")`, pas un chemin écrit en dur."""
+
+    def test_the_issued_link_follows_the_routing_prefix(self):
+        self.client.force_login(self.moi)
+        url = reverse("acces_du_bail", args=[self.bail_a.pk])
+        reponse = self.client.post(url, {"cle": "k-lien", "role": "locataire", "email": "marie@locataire.test", "validite_jours": 30})
+        jeton = reponse.context["lien"].rstrip("/").rsplit("/", 1)[1]
+        self.assertEqual(reponse.context["lien"], "http://testserver" + reverse("portail_accueil", args=[jeton]))
+        self.assertIn("/AUTRE-PREFIXE/", reponse.context["lien"])
+
+    def test_the_renewed_link_follows_the_routing_prefix(self):
+        self.emettre()
+        pk = AccesExterne.objects.get().pk
+        self.client.force_login(self.moi)
+        reponse = self.client.post(reverse("revoquer_acces", args=[pk]), {"action": "renouveler"})
+        jeton = reponse.context["lien"].rstrip("/").rsplit("/", 1)[1]
+        self.assertEqual(reponse.context["lien"], "http://testserver" + reverse("portail_accueil", args=[jeton]))
