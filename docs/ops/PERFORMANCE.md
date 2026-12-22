@@ -18,9 +18,14 @@ Un banc temporaire (non conservé : il générait des données avec les fabrique
 
 Les trois écrans ne dépendent plus du volume (test d'égalité des compteurs à 2 puis 32 lignes). Les droits n'ont pas changé : les tests d'isolation entre agences passent (CI complète).
 
+## PERF-2 — mesure étendue (2026-12-22) : biens, locataires, baux, loyers, comptabilité, accueil
+
+27 routes (listes et détails de `md_locative`, `md_cptable`, `core`/`annonces`), 3 rôles (collaborateur, lecture seule, gérant), 5 puis 40 lignes liées : **aucune ne dépend du volume** (accueil 56 requêtes, listes 9–17, graphe d'un bien 36). Aucun N+1 restant ; le test `PagesLocativesEtComptablesSansN1` (`tests/test_performance_requetes.py`) garde ce résultat.
+Index ajouté : `echeance_loyer_impayes` (partiel, `organisation, date_echeance` où `montant_regle < montant`). `EXPLAIN QUERY PLAN` SQLite sur 20 000 échéances : sans lui, la requête « loyers en retard de l'agence » (accueil, relances, indicateurs) parcourt toute la table ; avec lui, recherche par index. Index `(organisation, date_ecriture)` et `(organisation, date_valeur)` **non ajoutés** : le plan ne s'en sert que pour `organisation`, déjà indexée. Preuve PostgreSQL à faire sur la recette (`EXPLAIN (ANALYZE, BUFFERS)`).
+
 ## Constats NON corrigés (à décider ou à mesurer en préproduction)
 
-- **Aucune pagination** dans l'application (aucun `Paginator`). `liste_baux` pèse environ 119 ko de HTML à 40 lignes. Tant que les agences ont quelques dizaines de fiches, ce n'est pas un goulot mesuré ; au-delà de quelques centaines de lignes par liste, il le devient. Correction à prévoir avec le tri et les filtres (UI-2).
+- (Périmé : `core/pagination.py` pagine désormais les listes principales à 50 lignes.) Restent non paginés : `liste_loyers` (échéances d'un bail), `rapprochement_reglements` (toute l'agence, en mémoire), balance du grand livre. `liste_baux` pèse environ 119 ko de HTML à 40 lignes. Tant que les agences ont quelques dizaines de fiches, ce n'est pas un goulot mesuré ; au-delà de quelques centaines de lignes par liste, il le devient. Correction à prévoir avec le tri et les filtres (UI-2).
 - **Accueil** : encore 40+ requêtes (indicateurs, urgences, projets). Chaque `COUNT` est indexé par agence ; les regrouper en agrégats est possible mais non démontré nécessaire. Mesuré sur PostgreSQL le 2026-12-02 (jeu de démonstration) : 53 requêtes, p50 62 ms, p95 71 ms ; le volume est trop petit pour décider, à refaire avec plusieurs milliers de fiches.
 - **Index** : les clés étrangères sont indexées par Django ; aucun index supplémentaire n'est ajouté sans plan d'exécution (`EXPLAIN`) sur PostgreSQL.
 - Le contexte de template des vues est déjà propre à chaque requête (`accounts/utility/request_context.py`) : vérifié, pas de partage entre utilisateurs.
