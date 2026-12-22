@@ -1,0 +1,7 @@
+# MODÈLE — NON INSTALLÉ. Alternative à systemd. À mettre dans la crontab de l'utilisateur de sauvegarde (crontab -e),
+# valeurs entre @ARROBASES@ à remplacer. Les secrets restent dans des fichiers en mode 600, hors dépôt :
+# jamais dans la crontab (visible de tous les comptes du serveur).
+#
+# m h dom mon dow  commande
+30 2 * * * . @CHEMIN_ENV@ && SAUVEGARDE_DIR=@DOSSIER_SAUVEGARDES@ SAUVEGARDE_PASSPHRASE_FILE=@CHEMIN_PHRASE_DE_PASSE@ SAUVEGARDE_RETENTION=14 SAUVEGARDE_JOURNAL=@DOSSIER_JOURNAUX@/sauvegarde.log PYTHON=@CHEMIN_PYTHON@ bash @RACINE_DEPOT@/scripts/sauvegarde.sh >/dev/null 2>&1
+#   (@CHEMIN_ENV@ contient : export DJANGO_DATABASE_URL=postgresql://...)
