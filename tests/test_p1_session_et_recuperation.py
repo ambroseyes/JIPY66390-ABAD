@@ -66,15 +66,19 @@ class EmailDejaUtiliseTests(TestCase):
         self.cgu = cgu_publiee()
         User.objects.create_user("jean@exemple.test", "jean@exemple.test", MOT_DE_PASSE)
 
-    def test_the_refusal_does_not_announce_that_an_account_exists_and_points_to_login_and_recovery(self):
+    def test_a_known_address_gets_the_same_answer_as_a_new_one_and_the_holder_is_pointed_to_login_and_recovery_by_email(self):
+        """D-R-03 : plus aucun refus visible pour doublon (il révélerait l'existence du compte) ; le titulaire est orienté par e-mail."""
         with override_settings(PUBLIC_SIGNUP=True):
             reponse = self.client.post(reverse("accounts_register_particulier"), {**PARTICULIER, "numero_tel1": "+33611111111", "numero_tel2": "+33622222222", **donnees_acceptation(self.cgu)})
-        self.assertEqual(reponse.status_code, 200)
-        erreurs = " ".join(str(e) for e in reponse.context["form"].errors.get("email", []))
-        self.assertNotIn("déjà", erreurs.lower())
-        self.assertNotIn("existe", erreurs.lower())
-        self.assertIn("connecter", erreurs)
-        self.assertIn("mot de passe oublié", erreurs.lower())
+        self.assertEqual((reponse.status_code, reponse["Location"]), (302, reverse("accounts_login")))
+        self.assertEqual(User.objects.count(), 1)                    # aucun second compte, aucun compte modifié
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["jean@exemple.test"])
+        corps = message.body.lower()
+        self.assertIn("connectez-vous", corps)
+        self.assertIn("mot de passe oublié", corps)
+        self.assertNotIn("http", corps)                              # aucun lien : rien à cliquer, rien à intercepter
 
 
 class RecuperationTests(TestCase):
