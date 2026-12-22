@@ -1,3 +1,5 @@
+> **Historique (bandeau ajouté le 22/12/2026).** Document historique, ne pas utiliser pour l'état du code. Mesures au 22/12/2026 (commit `0b4d8d9`) : `md_etat_lieu` « SQUELETTE, 4 modèles, aucun écran, GELER » est périmé (8 modèles, 7 routes) ; les statuts de module datent du 24/11/2026 et n'ont pas été réalignés ligne à ligne, les lignes non citées ici sont **non vérifiées**. Référence à jour : `docs/conception_v2/` (dossier de conception v2, décrit `4de350a`, écarts mesurés dans `docs/conception_v2/ECARTS_DEPUIS_LE_DOSSIER.md`) et `docs/transformation/01_ARCHITECTURE_AS_IS.md`.
+
 # FEATURE_INVENTORY — inventaire fonctionnel de JIPY66390-ABAD
 
 Date : 24 novembre 2026. Les identifiants MOD-xx viennent du CDC v3.0 ; la correspondance avec le code reprend `AUDIT-01-gap-map.md`, **revérifiée contre le code actuel**.

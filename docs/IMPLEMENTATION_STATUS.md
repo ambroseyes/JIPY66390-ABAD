@@ -1,3 +1,5 @@
+> **Historique (bandeau ajouté le 22/12/2026).** Document historique, ne pas utiliser pour l'état du code. Mesures au 22/12/2026 (commit `0b4d8d9`) : la ligne « Mission 1 » cite « 78 tests » contre 234 fichiers `test_*.py` et 3 715 méthodes `def test…` ; le tableau d'ensemble date du 26/11/2026 et les sections détaillées ne sont pas réalignées, les autres lignes sont **non vérifiées**. Le suivi courant est `docs/transformation/MASTER_PROGRESS.md` et `docs/livraison/AVANCEMENT.md`. Référence à jour : `docs/conception_v2/` (dossier de conception v2, décrit `4de350a`, écarts mesurés dans `docs/conception_v2/ECARTS_DEPUIS_LE_DOSSIER.md`) et `docs/transformation/01_ARCHITECTURE_AS_IS.md`.
+
 # IMPLEMENTATION_STATUS — état d'avancement de JIPY66390-ABAD
 
 Dernière mise à jour du tableau d'ensemble : 26 novembre 2026 (les sections détaillées sont datées). Ce fichier reflète la **réalité du code** ; il est mis à jour à chaque incrément.

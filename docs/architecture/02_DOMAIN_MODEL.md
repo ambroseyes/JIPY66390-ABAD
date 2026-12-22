@@ -1,3 +1,5 @@
+> **Historique (bandeau ajouté le 22/12/2026).** Modèle **cible** proposé le 24/11/2026, non un état du code. Il ne décrit pas l'existant : 102 modèles concrets sont réalisés au 22/12/2026 (commit `0b4d8d9`), dont `core.Organisation` et `core.Membre`. Écart entre cette cible et le code non revérifié entité par entité (**non vérifié**). Pour l'existant : `docs/conception_v2/04_MODELE_DONNEES.md`, `docs/conception_v2/05_DICTIONNAIRE_DONNEES.md` et `docs/transformation/01_ARCHITECTURE_AS_IS.md`.
+
 # 02 — Modèle de domaine cible
 
 Date : 24 novembre 2026 · Statut : **PROPOSÉ**. Le modèle cible est un **point d'arrivée progressif** : chaque entité n'est créée que lorsque son module est engagé (cf. `ROADMAP.md`). Les entités des modules gelés ou conditionnels sont esquissées pour fixer les frontières, pas pour être construites maintenant.
