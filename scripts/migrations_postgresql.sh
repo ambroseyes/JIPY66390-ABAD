@@ -13,15 +13,19 @@ PORT=${MIGRATIONS_PG_PORT:-55433}
 MIN_FREE_MB=300
 export PYTHONDONTWRITEBYTECODE=1
 
+WORK=${MIGRATIONS_PG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/pg_migrations.XXXXXX")}
+# Le dossier est SUPPRIMÉ à la sortie : il doit être neuf (absent ou vide), jamais un dossier existant qui contient autre chose.
+if [ -e "$WORK" ] && { [ ! -d "$WORK" ] || [ -n "$(ls -A "$WORK" 2>/dev/null)" ]; }; then
+    echo "$WORK existe et n'est pas un dossier vide : dossier neuf exigé, rien n'a été touché" >&2
+    exit 2
+fi
+mkdir -p "$WORK"
+
 if [ -z "${PG_BIN:-}" ]; then
     if command -v pg_ctl >/dev/null 2>&1; then PG_BIN=$(dirname "$(command -v pg_ctl)")
     else PG_BIN=/opt/homebrew/opt/postgresql@16/bin; fi
 fi
 [ -x "$PG_BIN/initdb" ] || { echo "PostgreSQL introuvable (PG_BIN=$PG_BIN)" >&2; exit 2; }
-
-WORK=${MIGRATIONS_PG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/pg_migrations.XXXXXX")}
-if [ -e "$WORK/data" ]; then echo "$WORK/data existe déjà : dossier neuf exigé" >&2; exit 2; fi
-mkdir -p "$WORK"
 
 free_mb=$(df -Pm "$WORK" | awk 'NR==2 {print $4}')
 if [ "$free_mb" -lt "$MIN_FREE_MB" ]; then
