@@ -134,3 +134,10 @@ Réserves à lire telles quelles : rendu mesuré sur pages enregistrées chargé
 | SEC-04 / SEC-05 en-têtes | VERIFIED sur la 148 (CSP en rapport seul ; HSTS à 0) | `curl -sI` |
 | Parcours E2E navigateur (`scripts/e2e/`) | VERIFIED en local | 14 pages × 5 largeurs, 0 anomalie (`docs/transformation/E2E_RESULTATS.md`) |
 | Tests PostgreSQL, couverture, recette sur appareils réels, GO / NO-GO | TODO | non exécutés ; la livraison V2 Premium n'est pas déclarée terminée |
+
+## Mise à jour du 22/12/2026 (suite) : déploiement de `0b4d8d9` et lots de mise à niveau
+
+- Déployé sur le 148 : `0b4d8d9` (sauvegarde préalable, `manage.py check` sans problème, 0 migration en attente, `/`, `/XXL-IMMO`, `/healthz/` en 200). Le jeton fictif n'apparaît plus dans les journaux ; durée d'un échec de connexion égalisée (médianes 1,645 s / 1,637 s).
+- Fusionné en local, NON déployé : SEC-07/09/10, SEC-11, index des échéances impayées, typages `md_finance`/`md_travaux`, gardes de tests, dossier de conception v2 importé dans `docs/conception_v2/`.
+- Suite complète sur `8f78e09` : 3 994 tests, 1 échec corrigé ensuite par `ca17381` (non rejoué en suite complète).
+- Avant tout déploiement des migrations : contrôler sur la base du 148 les durées de prêt non convertibles et les montants de travaux négatifs.

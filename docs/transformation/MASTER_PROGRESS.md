@@ -167,3 +167,21 @@ Les colonnes « Fichiers », « Tests », « Preuves » citent les sources ; une
 - Les statuts VERIFIED reposent sur des tests SQLite ; aucun chantier n'est vérifié sous PostgreSQL ni dans un navigateur.
 - Les 24 tests ignorés de la suite et le journal complet du 22/12/2026 ne sont pas versionnés ; le chiffre 3 853 est celui communiqué pour cette mission.
 - « Responsable » désigne un rôle, non une personne : aucune affectation nominative n'existe dans les sources.
+
+## Mise à jour du 22/12/2026 (après `ca17381`)
+
+Preuves : suite complète sur `8f78e09` = 3 994 tests, 24 ignorés, 1 échec (`tests.test_ci_contract`, avertissements `identites.W001/W002` du nouveau contrôle de déploiement), corrigé par `ca17381` ; cette correction n'a été vérifiée que par `tests.test_ci_contract` et `tests.test_sec07_check_deploiement` (37 OK), la suite complète n'a PAS été rejouée sur `ca17381`. SQLite uniquement, aucune exécution PostgreSQL.
+
+| Id | État | Preuve | Reste à faire |
+|---|---|---|---|
+| SEC-03 (durée de connexion) | VERIFIED | `1cb9b53` ; médianes mesurées sur le 148 : 1,645 s (compte existant) / 1,637 s (inconnu) | écart de latence base non mesuré |
+| SEC-06 (jetons dans les journaux) | VERIFIED sur le 148 | `b94a5bb`, `dff9ab8`, `0b4d8d9` ; 0 occurrence du jeton fictif dans les journaux après déploiement de `0b4d8d9` | jetons déjà écrits dans d'anciens journaux : à considérer comme exposés |
+| SEC-07 (plafond par compte, cache partagé) | IMPLEMENTED (non déployé) | `757da22`, 33 tests | durée et seuil à décider ; verrouillage possible par un tiers (≤ 1 h) |
+| SEC-09 (similarité mot de passe) | IMPLEMENTED (non déployé) | `757da22` | seuil 0,7 : « jean2026 » reste accepté ; longueur minimale (8 → 12) à décider |
+| SEC-10 (inactivité de session) | IMPLEMENTED, désactivée par défaut | `757da22` | durée à décider (8 à 12 h proposées) |
+| SEC-11 (contenu des fichiers) | IMPLEMENTED (non déployé), partiel | `68e2eb7`, 11 tests | antivirus et versioning BLOQUÉS (aucun moteur) ; plafond de corps Caddy non traité |
+| AM-7 / PERF-2 | IMPLEMENTED | `0ec8811` : aucun N+1 trouvé ; index partiel `echeance_loyer_impayes` prouvé par `EXPLAIN QUERY PLAN` (SQLite) | `AddIndexConcurrently` sous PostgreSQL ; pagination de `rapprochement_reglements` non traitée |
+| AM-9 / DB-05 (typages) | IMPLEMENTED (non déployé) | `9e12af7` ; migrations réversibles testées aller-retour sur SQLite | contrôle préalable des données du 148 (durées en jours, montants négatifs bloquent la migration) ; unité d'un nombre seul = mois (hypothèse) |
+| TEST-05/06/08/09, UX-05 | IMPLEMENTED | `fb233fb`, `a3b941f`, `43c9300`, `c732c98` ; 0 défaut d'isolation inter-agences ; 1 défaut de robustesse corrigé (POST extranet sans identifiant : 500 → 410) | démonstration par comparaison seule du test de non-pollution non faite ; second sabotage de TEST-08 non fait |
+
+Déploiement : le 148 tourne sur `0b4d8d9` (sauvegarde `abad-20261222T145428Z.dump`) ; il ne contient pas SEC-07/09/10, SEC-11, AM-7, AM-9. GitHub : `livraison/v2-premium` à `ce4ec5f` au moment de cette note.
