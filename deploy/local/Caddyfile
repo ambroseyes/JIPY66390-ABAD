@@ -4,6 +4,14 @@
 	auto_https disable_redirects
 	# Accès par adresse IP : le client n'envoie pas de SNI, Caddy sert alors le certificat de LOCAL_HOST.
 	default_sni {$LOCAL_HOST:localhost}
+	# Une requête en http:// sur le port HTTPS (adresse saisie sans https://, lien partagé en clair) recevait un « 400 » en texte brut sans
+	# Content-Type, que les navigateurs mobiles téléchargent comme un fichier .txt : elle est désormais redirigée vers https://.
+	servers {
+		listener_wrappers {
+			http_redirect
+			tls
+		}
+	}
 }
 
 {$LOCAL_HOST:localhost} {
