@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.core.mail import send_mail
 from templated_mail.mail import BaseEmailMessage
 
@@ -23,3 +24,9 @@ def send_email_login(request, user):
 def envoyer_information_adresse_connue(adresse):
     """Informe le titulaire d'un compte existant qu'une inscription a été tentée avec son adresse : texte seul, sans lien de connexion."""
     send_mail(SUJET_ADRESSE_CONNUE, CORPS_ADRESSE_CONNUE, settings.DEFAULT_FROM_EMAIL, [adresse])
+
+
+def hachage_factice(mot_de_passe):
+    """Égalise la durée des deux branches de l'inscription (D-R-03) : fait le même hachage coûteux (hacheur par défaut du projet) que la création d'un compte.
+    Le résultat est jeté : ni stocké, ni journalisé, ni renvoyé."""
+    make_password(mot_de_passe)

@@ -26,7 +26,7 @@ from accounts.forms import (
 )
 from accounts import retour_connexion
 from accounts.utility import login_throttle
-from accounts.utility.function import envoyer_information_adresse_connue, send_email_login
+from accounts.utility.function import envoyer_information_adresse_connue, hachage_factice, send_email_login
 from accounts.utility.public_signup import (
     InscriptionPubliqueRequise,
     inscription_publique_requise,
@@ -172,7 +172,7 @@ class _InscriptionParType(InscriptionPubliqueRequise, CguRequise, TemplateRespon
             return self._afficher(request, form)
         adresse = form.cleaned_data.get("email")
         if adresse and compte_portant_cet_email(adresse):
-            return self._adresse_deja_connue(request, adresse)
+            return self._adresse_deja_connue(request, adresse, form.cleaned_data['password'])
         try:
             _, mail_envoye = _creer_compte(request, form_user, form, acceptation, self.type_compte)
         except AcceptationRefusee:
@@ -180,7 +180,7 @@ class _InscriptionParType(InscriptionPubliqueRequise, CguRequise, TemplateRespon
         except (IntegrityError, DataError):
             logger.exception("inscription refusée par la base")
             if adresse and compte_portant_cet_email(adresse):         # course : l'adresse a été prise entre-temps
-                return self._adresse_deja_connue(request, adresse)
+                return self._adresse_deja_connue(request, adresse, form.cleaned_data['password'])
             form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
             return self._afficher(request, form)
         return self._reponse_unique(request, mail_envoye)
@@ -192,8 +192,10 @@ class _InscriptionParType(InscriptionPubliqueRequise, CguRequise, TemplateRespon
         messages.success(request, MESSAGE_COMPTE_CREE.format(type=self.libelle_type))
         return redirect('accounts_login')
 
-    def _adresse_deja_connue(self, request, adresse):
-        """Aucun compte créé, fusionné ni connecté : le titulaire est seulement prévenu par e-mail (texte, sans lien de connexion)."""
+    def _adresse_deja_connue(self, request, adresse, mot_de_passe):
+        """Aucun compte créé, fusionné ni connecté : le titulaire est seulement prévenu par e-mail (texte, sans lien de connexion).
+        Le hachage factice du mot de passe soumis (jeté aussitôt) donne à cette branche le coût de la création d'un compte : la durée ne trahit pas l'adresse."""
+        hachage_factice(mot_de_passe)
         try:
             envoyer_information_adresse_connue(adresse)
         except (OSError, smtplib.SMTPException, BadHeaderError):
