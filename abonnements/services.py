@@ -77,7 +77,7 @@ def date_du_jour() -> datetime.date:
 def _appliquer_transition(abonnement_pk) -> Abonnement:
     """Fait entrer en vigueur la descente de formule planifiée, une fois le préavis écoulé. Idempotent, verrouillé ; aucune donnée métier n'est touchée."""
     with transaction.atomic():
-        abonnement = Abonnement.objects.select_for_update().select_related("plan", "plan_suivant").get(pk=abonnement_pk)
+        abonnement = Abonnement.objects.select_for_update(of=("self",)).select_related("plan", "plan_suivant").get(pk=abonnement_pk)
         if abonnement.plan_suivant_id is None or abonnement.plan_suivant_le > date_du_jour():
             return abonnement
         EvenementAbonnement.objects.create(abonnement=abonnement, de_statut=abonnement.statut, vers_statut=abonnement.statut, auteur=None,

@@ -21,7 +21,8 @@ from tests.factories import make
 from tests.test_taux_et_montants import MOTIF_ABSENTE, MOTIF_HORS_BORNES, MOTIF_ILLISIBLE, BaseDeMigration
 
 D = decimal.Decimal
-VALEUR_A_NE_JAMAIS_AFFICHER = "texte-confidentiel-saisi-au-mauvais-endroit"
+# 18 caractères : la colonne ancienne `duree_pret` est un varchar(20), que PostgreSQL fait respecter (SQLite non).
+VALEUR_A_NE_JAMAIS_AFFICHER = "texte-confidentiel"
 
 
 class LireDureeTests(SimpleTestCase):
