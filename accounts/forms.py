@@ -5,7 +5,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import validate_email
-from django.db.models import Q
 
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 from core.mot_de_passe import aide_nouveau_mot_de_passe
@@ -64,14 +63,10 @@ class HabillageAcces:
 
 
 MESSAGE_ADRESSE_INVALIDE = "Saisissez une adresse e-mail valide, par exemple nom@exemple.fr."
-MESSAGE_ADRESSE_INDISPONIBLE = ("Cette adresse ne peut pas servir à créer un compte. Si elle est la vôtre, vous pouvez vous connecter "
-                                "ou utiliser « Mot de passe oublié » depuis la page de connexion.")
 
 
 class ChampsDeConnexion(forms.Form):
     """E-mail et mots de passe des trois inscriptions : mêmes champs, mêmes contrôles, mêmes messages (sans toucher à l'authentification elle-même)."""
-
-    email_deja_utilise = False      # vrai après un refus pour doublon : la page propose alors de se connecter ou de récupérer le mot de passe
 
     email = forms.CharField(
         max_length=150,  # l'adresse sert de nom d'utilisateur (150 caractères au plus)
@@ -94,10 +89,7 @@ class ChampsDeConnexion(forms.Form):
             validate_email(email)
         except forms.ValidationError:
             raise forms.ValidationError(MESSAGE_ADRESSE_INVALIDE, code="invalid") from None
-        if User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
-            self.email_deja_utilise = True
-            raise forms.ValidationError(MESSAGE_ADRESSE_INDISPONIBLE, code="unique")
-        return email
+        return email    # l'existence d'un compte n'est JAMAIS révélée ici : la vue y répond de la même façon qu'à une adresse neuve (D-R-03)
 
     def clean_password2(self):
         cd = self.cleaned_data
@@ -114,11 +106,14 @@ class UserForm(forms.ModelForm):
         fields=['email', 'password']
 
     def clean_email(self):
-        """L'adresse identifie un compte sans tenir compte de la casse : « Bob@x » n'est pas un autre compte que « bob@x » (audit identité)."""
-        email = (self.cleaned_data.get("email") or "").strip()
-        if email and User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
-            raise forms.ValidationError(MESSAGE_ADRESSE_INDISPONIBLE, code="unique")
-        return email
+        """Aucun refus pour doublon : il révélerait qu'un compte existe (énumération). La vue traite l'adresse déjà connue (D-R-03)."""
+        return (self.cleaned_data.get("email") or "").strip()
+
+    def validate_unique(self):
+        """`User.email` est déclaré unique (accounts/models.py) : le contrôle d'unicité du ModelForm répondrait « Email déjà pris en compte »,
+        soit la même fuite. L'unicité reste garantie par la base (identifiant unique) et par la vue."""
+        exclusions = self._get_validation_exclusions() | {"email"}
+        self.instance.validate_unique(exclude=exclusions)
 
 class LoginForm(HabillageAcces, forms.Form):
     email = forms.CharField(

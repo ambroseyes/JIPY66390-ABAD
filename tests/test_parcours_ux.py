@@ -88,27 +88,24 @@ class FormulairesTests(TestCase):
         self.assertIn("js/mot-de-passe-force.js", texte)
         self.assertNotIn(' style="', texte)
 
-    def test_a_duplicate_email_is_explained_next_to_the_field_with_login_and_recovery_links(self):
+    def test_a_duplicate_email_gets_the_same_answer_as_a_new_one_and_no_second_account(self):
         donnees = {**PARTICULIER, **donnees_acceptation(self.cgu)}
         self.client.post(reverse("accounts_register_particulier"), donnees)
         autre = {**donnees, "email": "JEAN@exemple.test", "numero_tel1": "+33611111111", "numero_tel2": "+33622222222"}   # autre casse, autres numéros
         reponse = self.client.post(reverse("accounts_register_particulier"), autre)
-        self.assertEqual(reponse.status_code, 200)
+        self.assertEqual(reponse.status_code, 302)
+        self.assertEqual(reponse["Location"], reverse("accounts_login"))
         self.assertEqual(User.objects.count(), 1)
-        self.assertContains(reponse, "Cette adresse ne peut pas servir à créer un compte.")
-        self.assertContains(reponse, "Cette adresse est déjà utilisée")
-        self.assertContains(reponse, f'href="{reverse("accounts_login")}">connectez-vous</a>')
-        self.assertContains(reponse, f'href="{reverse("password_reset")}">réinitialisez votre mot de passe</a>')
-        self.assertContains(reponse, 'id="resume-erreurs"')
 
-    def test_a_duplicate_email_is_refused_for_the_three_types(self):
+    def test_a_duplicate_email_never_says_the_address_is_taken_for_the_three_types(self):
         for nom, donnees in PARCOURS.items():
             with self.subTest(type=nom):
                 User.objects.filter(email=donnees["email"]).delete()
                 User.objects.create_user(username=donnees["email"], email=donnees["email"], password=MOT_DE_PASSE)
-                reponse = self.client.post(reverse(nom), {**donnees, **donnees_acceptation(self.cgu)})
-                self.assertEqual(reponse.status_code, 200)
-                self.assertContains(reponse, "Cette adresse ne peut pas servir à créer un compte.")
+                reponse = self.client.post(reverse(nom), {**donnees, **donnees_acceptation(self.cgu)}, follow=True)
+                self.assertEqual(reponse.redirect_chain[-1][0], reverse("accounts_login"))
+                self.assertNotContains(reponse, "déjà utilisée")
+                self.assertNotContains(reponse, "ne peut pas servir")
 
     def test_a_malformed_email_gets_a_clear_message_with_an_example(self):
         reponse = self.client.post(reverse("accounts_register_particulier"), {**PARTICULIER, **donnees_acceptation(self.cgu), "email": "pas-un-email"})
@@ -138,7 +135,7 @@ class FormulairesTests(TestCase):
             with self.subTest(type=nom):
                 reponse = self.client.post(reverse(nom), {**donnees, **donnees_acceptation(self.cgu)}, follow=True)
                 self.assertEqual(reponse.redirect_chain[-1][0], reverse("accounts_login"))
-                self.assertContains(reponse, "est créé. Connectez-vous avec votre adresse e-mail et votre mot de passe.")
+                self.assertContains(reponse, "est enregistrée. Un e-mail est envoyé à l&#x27;adresse indiquée.")
                 self.assertNotContains(reponse, "&lt;b&gt;")
                 self.client.logout()
 
