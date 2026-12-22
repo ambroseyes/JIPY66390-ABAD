@@ -3,6 +3,7 @@
 Avant : entier de 16 bits (PostgreSQL : jusqu'à 32 767), message de validation annonçant 15 chiffres, zéros initiaux perdus.
 """
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -30,6 +31,7 @@ def entreprise(**changes):
 @override_settings(PUBLIC_SIGNUP=True)
 class SiretRegistrationTests(TestCase):
     def setUp(self):
+        cache.clear()  # le limiteur d'inscription compte par adresse dans un cache partagé entre modules
         self.cgu = cgu_publiee()
         self.client.raise_request_exception = False
         self.url = reverse("accounts_register_entrep")
