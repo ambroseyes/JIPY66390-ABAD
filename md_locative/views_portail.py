@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.utils.text import slugify
@@ -21,7 +22,6 @@ from md_locative.forms_portail import AccesExterneForm
 from md_locative.models import AccesExterne, FICHE_CONTRAT_BAIL_locat
 
 LOGIN = "accounts_login"
-URL_PORTAIL = "/XXL-IMMO/md_locative/portail/{}/"
 LIEN_PERIME = "Ce lien n'est plus valable. Demandez-en un nouveau à votre agence."
 
 
@@ -56,6 +56,10 @@ def portail_document(request, jeton, document_pk):
     return _protegee(FileResponse(fichier, as_attachment=True, filename=f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"))
 
 
+def _lien_portail(request, jeton):
+    return request.build_absolute_uri(reverse("portail_accueil", args=[jeton]))
+
+
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
 def acces_du_bail(request, pk):
@@ -71,7 +75,7 @@ def acces_du_bail(request, pk):
             formulaire.add_error(None, str(refus))
         else:
             if emission.jeton:
-                lien = request.build_absolute_uri(URL_PORTAIL.format(emission.jeton))
+                lien = _lien_portail(request, emission.jeton)
                 messages.success(request, "Accès créé. Copiez le lien ci-dessous : il ne sera plus affiché.")
                 formulaire = AccesExterneForm(user=request.user, bail=bail)
             else:
@@ -95,7 +99,7 @@ def revoquer_acces(request, pk):
     try:
         if request.POST.get("action") == "renouveler":
             jeton = portail.renouveler_lien(request.user, pk)
-            return _afficher_lien_renouvele(request, acces, request.build_absolute_uri(URL_PORTAIL.format(jeton)))
+            return _afficher_lien_renouvele(request, acces, _lien_portail(request, jeton))
         else:
             portail.revoquer(request.user, pk)
             messages.info(request, "Accès révoqué : le lien ne fonctionne plus.")
