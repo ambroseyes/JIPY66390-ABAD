@@ -93,6 +93,9 @@ INSTALLED_APPS = [
 
 
 
+# Route nommée de la connexion : sans elle, `login_required` nu et `LoginRequiredMixin` renvoient vers /accounts/login/ (404).
+LOGIN_URL = "accounts_login"
+
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
     'accounts.authentication.EmailAuthBackend',
