@@ -60,3 +60,11 @@ class DockerignoreTests(unittest.TestCase):
                    if l.strip() and not l.startswith("#")}
         for required in (".git", ".env", "db.sqlite3", "media", "private_media", "tests", "docs", ".github", ".cto-toolkit"):
             self.assertIn(required, entries, f"{required} doit être exclu du contexte de construction")
+
+    def test_an_environment_file_in_a_subfolder_stays_out_of_the_build_context(self):
+        # SEC-01 : `.env` seul ne vise que la racine du contexte ; le fichier de déploiement
+        # `deploy/local/.env` (clé secrète, mots de passe) serait copié par `COPY . .`.
+        entries = {l.strip() for l in DOCKERIGNORE.read_text(encoding="utf-8").splitlines()
+                   if l.strip() and not l.startswith("#")}
+        self.assertIn("**/.env", entries)
+        self.assertIn("**/.env.*", entries)
