@@ -2,7 +2,7 @@
 
 > **Fichier GÉNÉRÉ** par `scripts/generer_chiffres.py --ecrire` : ne pas modifier à la main. `tests/test_chiffres_documentation.py` le compare à la mesure vivante et échoue au moindre écart.
 
-Date : 2026-12-22 · commit mesuré : `b4be449`.
+Date : 2026-12-22 · commit mesuré : `00da65d`.
 
 | Clé | Valeur | Périmètre de comptage |
 |---|---|---|
@@ -17,4 +17,4 @@ Date : 2026-12-22 · commit mesuré : `b4be449`.
 | `migrations` | 117 | Migrations sur disque des applications locales, lues par `MigrationLoader` (sans base : `connection=None`). |
 | `routes_hors_admin` | 230 | Routes feuilles (`URLPattern`) du résolveur racine (`ROOT_URLCONF`), obtenues en parcourant les `include()` récursivement. Exclues : tout le sous-arbre `admin/` (préfixe de premier niveau) et la route de service des fichiers médias (`django.views.static`, présente seulement si DEBUG). Une route avec plusieurs verbes compte une fois. |
 | `gabarits_html_suivis` | 192 | Fichiers `*.html` suivis par Git (`git ls-files`) dans les dossiers des applications locales et dans `templates/`. Hors kit `XXL-LOCKIMMO_UI_Premium_V2/`, hors `static/`, hors fichiers non suivis. |
-| `fichiers_de_test_suivis` | 244 | Fichiers dont le nom de base correspond à `test_*.py`, suivis par Git, à tout niveau (dossier `tests/` et applications). Hors kit `XXL-LOCKIMMO_UI_Premium_V2/`. Les modules d'appui (`support_*.py`, `factories.py`) ne sont pas comptés. |
+| `fichiers_de_test_suivis` | 246 | Fichiers dont le nom de base correspond à `test_*.py`, suivis par Git, à tout niveau (dossier `tests/` et applications). Hors kit `XXL-LOCKIMMO_UI_Premium_V2/`. Les modules d'appui (`support_*.py`, `factories.py`) ne sont pas comptés. |

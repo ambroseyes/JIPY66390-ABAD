@@ -46,6 +46,8 @@ class SauvegardeRestaurationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.work = Path(tempfile.mkdtemp(prefix="abad-p018-"))
+        # Chemin de socket Unix limité à ~103 caractères : le lanceur de tests redirige tempfile vers un chemin long.
+        cls.socket_dir = Path(tempfile.mkdtemp(prefix="abad-s-", dir="/tmp"))
         cls.addClassCleanup(cls.nettoyer)
         cls.port = port_libre()
         cls.data = cls.work / "pgdata"
@@ -59,7 +61,7 @@ class SauvegardeRestaurationTests(unittest.TestCase):
                    "PYTHONDONTWRITEBYTECODE": "1", "DJANGO_DEBUG": "true"}
         cls.sh(["initdb", "-D", str(cls.data), "-A", "trust", "-U", "owner", "--no-instructions", "-E", "UTF8"])
         cls.sh(["pg_ctl", "-D", str(cls.data), "-w", "-l", str(cls.work / "pg.log"), "-o",
-                f"-p {cls.port} -c listen_addresses=127.0.0.1 -c unix_socket_directories={cls.work} -c fsync=off", "start"])
+                f"-p {cls.port} -c listen_addresses=127.0.0.1 -c unix_socket_directories={cls.socket_dir} -c fsync=off", "start"])
         cls.sql("postgres", "CREATE DATABASE src")
         env = {**cls.env, "DJANGO_DATABASE_URL": cls.url("src")}
         for cmd in ([sys.executable, "manage.py", "migrate", "--noinput"], [sys.executable, "scripts/jeu_synthetique.py"]):
@@ -75,6 +77,7 @@ class SauvegardeRestaurationTests(unittest.TestCase):
         if getattr(cls, "data", None) and cls.data.exists():
             subprocess.run(["pg_ctl", "-D", str(cls.data), "-m", "immediate", "-w", "stop"], env=cls.env, capture_output=True)  # noqa: S603, S607
         shutil.rmtree(cls.work, ignore_errors=True)
+        shutil.rmtree(getattr(cls, "socket_dir", cls.work), ignore_errors=True)
 
     @classmethod
     def sh(cls, cmd):
