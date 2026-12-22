@@ -190,10 +190,12 @@ class InscriptionExtranet(TemplateResponseMixin, LoginRequiredMixin, View):
         return render(request, self.template_name, self.context)
     
 
-    def post(self, request, user_id, *args, **kwargs):
+    def post(self, request, user_id=None, *args, **kwargs):
         # Inscription désactivée (décision D5) : l'ancien code lisait des champs inexistants et prévoyait
         # d'envoyer un mot de passe par e-mail. À remplacer par un jeton d'activation avec MOD-08.
-        self.get_model(request, user_id)  # un propriétaire d'un autre compte reste un 404
+        # La route sans identifiant (page de liste) répond aussi 410 : sans valeur par défaut, un POST y levait un TypeError (500).
+        if user_id is not None:
+            self.get_model(request, user_id)  # un propriétaire d'un autre compte reste un 404
         return HttpResponse(
             "L'inscription à l'espace propriétaires est indisponible pour le moment.",
             status=410, content_type="text/plain; charset=utf-8",
