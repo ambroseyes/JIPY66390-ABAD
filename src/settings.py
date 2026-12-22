@@ -293,13 +293,15 @@ if not DEBUG:
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    # SEC-06 : les jetons portés par le chemin (portail, invitation, réinitialisation) ne sont jamais écrits dans les journaux.
+    'filters': {'masquage_chemin': {'()': 'src.masquage_chemin.FiltreChemin'}},
     'formatters': {
         'standard': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
         'json': {'()': 'core.journalisation.FormatJson'},
     },
     'handlers': {
         # DJANGO_LOG_FORMAT=json : une ligne JSON par événement, corrélée par l'identifiant de requête (exploitation).
-        'console': {'class': 'logging.StreamHandler', 'formatter': 'json' if os.environ.get('DJANGO_LOG_FORMAT') == 'json' else 'standard'},
+        'console': {'class': 'logging.StreamHandler', 'filters': ['masquage_chemin'], 'formatter': 'json' if os.environ.get('DJANGO_LOG_FORMAT') == 'json' else 'standard'},
     },
     'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'WARNING')},
     'loggers': {
