@@ -26,13 +26,14 @@ from accounts.forms import (
 )
 from accounts import retour_connexion
 from accounts.utility import login_throttle
-from accounts.utility.function import send_email_login
+from accounts.utility.function import envoyer_information_adresse_connue, send_email_login
 from accounts.utility.public_signup import (
     InscriptionPubliqueRequise,
     inscription_publique_requise,
 )
 from accounts.utility.request_context import request_context
 from django.utils.decorators import method_decorator
+from identites.comptes import compte_portant_cet_email
 from identites.limitation import LIMITE_ENTREE, limiter
 from audit.models import Action, Resultat
 from audit.services import record
@@ -53,7 +54,10 @@ def accounts_register_index(request):
 logger = logging.getLogger(__name__)
 
 # Après l'inscription on arrive sur la page de connexion (pas sur un formulaire d'inscription vide) : l'étape suivante est de se connecter.
-MESSAGE_COMPTE_CREE = "Votre compte {type} est créé. Connectez-vous avec votre adresse e-mail et votre mot de passe."
+# Réponse UNIQUE, que l'adresse ait déjà un compte ou non : elle ne doit jamais permettre de deviner si une adresse existe (D-R-03).
+MESSAGE_COMPTE_CREE = ("Votre demande d'inscription ({type}) est enregistrée. Un e-mail est envoyé à l'adresse indiquée. "
+                       "Connectez-vous ensuite avec votre adresse e-mail et votre mot de passe.")
+MESSAGE_MAIL_NON_ENVOYE = "L'e-mail n'a pas pu être envoyé. Si votre compte est créé, vous pouvez tout de même vous connecter."
 MESSAGE_IDENTIFIANTS_INCORRECTS = (
     "Données incorrectes : adresse e-mail ou mot de passe incorrect. Vérifiez votre saisie, ou utilisez « Mot de passe oublié ? » pour en choisir un nouveau."
 )
@@ -166,18 +170,36 @@ class _InscriptionParType(InscriptionPubliqueRequise, CguRequise, TemplateRespon
             return self.conflit(request, form)
         if not (formulaires_valides and acceptation):
             return self._afficher(request, form)
+        adresse = form.cleaned_data.get("email")
+        if adresse and compte_portant_cet_email(adresse):
+            return self._adresse_deja_connue(request, adresse)
         try:
             _, mail_envoye = _creer_compte(request, form_user, form, acceptation, self.type_compte)
         except AcceptationRefusee:
             return self.conflit(request, form)
         except (IntegrityError, DataError):
             logger.exception("inscription refusée par la base")
+            if adresse and compte_portant_cet_email(adresse):         # course : l'adresse a été prise entre-temps
+                return self._adresse_deja_connue(request, adresse)
             form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
             return self._afficher(request, form)
+        return self._reponse_unique(request, mail_envoye)
+
+    def _reponse_unique(self, request, mail_envoye):
+        """Même réponse (message, redirection) pour une adresse neuve et pour une adresse déjà connue."""
         if not mail_envoye:
-            messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
+            messages.warning(request, MESSAGE_MAIL_NON_ENVOYE)
         messages.success(request, MESSAGE_COMPTE_CREE.format(type=self.libelle_type))
         return redirect('accounts_login')
+
+    def _adresse_deja_connue(self, request, adresse):
+        """Aucun compte créé, fusionné ni connecté : le titulaire est seulement prévenu par e-mail (texte, sans lien de connexion)."""
+        try:
+            envoyer_information_adresse_connue(adresse)
+        except (OSError, smtplib.SMTPException, BadHeaderError):
+            logger.exception("e-mail d'information (adresse déjà connue) non envoyé")
+            return self._reponse_unique(request, False)
+        return self._reponse_unique(request, True)
 
 
 class AccountsRegisterParticulier(_InscriptionParType):

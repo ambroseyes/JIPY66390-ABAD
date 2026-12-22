@@ -22,7 +22,7 @@ class EmailInsensibleALaCasseTests(TestCase):
         donnees = {**PARTICULIER, "email": email, **tel, **donnees_acceptation(self.cgu)}
         return self.client.post(reverse("accounts_register_particulier"), donnees)
 
-    def test_a_case_variant_of_an_existing_email_is_refused(self):
+    def test_a_case_variant_of_an_existing_email_creates_no_second_account_and_answers_like_a_new_one(self):
         reponse = self._inscrire("Bob@Exemple.test", numero_tel1="+33611111111", numero_tel2="+33622222222")
-        self.assertEqual(reponse.status_code, 200)       # formulaire ré-affiché, pas de redirection
+        self.assertEqual(reponse.status_code, 302)       # même réponse qu'une adresse neuve (D-R-03), mais aucun second compte
         self.assertEqual(User.objects.filter(email__iexact="bob@exemple.test").count(), 1)
