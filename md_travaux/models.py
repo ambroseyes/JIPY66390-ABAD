@@ -17,6 +17,8 @@ from md_locative.models import (
 from md_syndic.models import FICHE_COPROPRIETE
 from core.models import RattacheAUneAgence
 
+MONTANT_POSITIF_OU_NUL = MinValueValidator(Decimal("0"))
+
 
 
 class FICHE_EQUIPEMENT(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
@@ -545,17 +547,20 @@ class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle
     montant_ht = models.DecimalField(
         "Montant HT",
         max_digits=10, 
-        decimal_places=2
+        decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
     )
     tva = models.DecimalField(
         "TVA", 
         max_digits=10, 
-        decimal_places=2
+        decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
     )
     montant_ttc = models.DecimalField(
         "Montant TTC", 
         max_digits=10, 
         decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
         null=True,
         blank=True,
     )
@@ -563,6 +568,7 @@ class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle
         "Acomptes", 
         max_digits=10, 
         decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
         null=True,
         blank=True,
     )
@@ -580,9 +586,15 @@ class FICHE_AUTRE_INFOS(models.Model):  # noqa: N801 - nom historique de modèle
         related_name='dossier_travaux_infos',
     )
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(montant_ht__gte=0, tva__gte=0, montant_ttc__gte=0, acomptes__gte=0),
+                                   name='fiche_autre_infos_montants_positifs_ou_nuls'),
+        ]
+
     def __str__(self):
         return f"{self.dossier_travaux}--infos supplémentaire"
-    
+
 
 class COMMONFIELD_PROPOSITION(models.Model):  # noqa: N801 - nom historique de modèle : tables, migrations et références en dépendent
     date = models.DateField(
@@ -598,21 +610,21 @@ class COMMONFIELD_PROPOSITION(models.Model):  # noqa: N801 - nom historique de m
     )
     montant_ht = models.DecimalField(
         "Montant HT", 
-        max_length=250,
         max_digits=10, 
         decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
     )
     tva = models.DecimalField(
         "TVA", 
-        max_length=250,
         max_digits=10, 
         decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
     )
     montant_ttc = models.DecimalField(
         "Montant TTC", 
-        max_length=250,
         max_digits=10, 
         decimal_places=2,
+        validators=[MONTANT_POSITIF_OU_NUL],
     )
     fin_validite = models.DateField(
         "Fin de validité", 
@@ -642,7 +654,11 @@ class COMMONFIELD_PROPOSITION(models.Model):  # noqa: N801 - nom historique de m
     )
 
     class Meta:
-        abstract=True
+        abstract = True
+        constraints = [
+            models.CheckConstraint(condition=models.Q(montant_ht__gte=0, tva__gte=0, montant_ttc__gte=0),
+                                   name='%(class)s_montants_positifs_ou_nuls'),
+        ]
 
 
 
