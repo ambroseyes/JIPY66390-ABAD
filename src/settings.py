@@ -150,6 +150,7 @@ MIDDLEWARE = [
     'core.middleware.RolesMiddleware',
     'core.reacceptation.ReacceptationMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'src.middleware_en_tetes.EnTetesSecuriteMiddleware',
 ]
 
 if not DEBUG:
