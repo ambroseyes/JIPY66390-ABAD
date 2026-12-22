@@ -61,12 +61,30 @@ def masquer_texte(texte):
     return _CHEMIN_DANS_UN_TEXTE.sub(lambda trouve: masquer_chemin(trouve.group(0)), texte)
 
 
+_CHAMPS_STANDARD = frozenset(logging.LogRecord("x", 0, "x", 0, "x", (), None).__dict__) | {"message", "asctime"}
+_TYPES_SIMPLES = (int, float, bool, bytes, type(None))
+
+
+def _masquer_valeur(valeur):
+    """Texte : chemins masqués. Objet (requête Django...) : sa représentation, si elle contient un chemin sensible. Le reste est conservé."""
+    if isinstance(valeur, str):
+        return masquer_texte(valeur)
+    if isinstance(valeur, _TYPES_SIMPLES + (dict, list, tuple)):
+        return valeur
+    texte = str(valeur)
+    masque = masquer_texte(texte)
+    return valeur if masque == texte else masque
+
+
 class FiltreChemin(logging.Filter):
-    """Filtre de journalisation : masque les chemins sensibles dans le message et dans les arguments textuels. Ne supprime jamais un enregistrement."""
+    """Filtre de journalisation : masque les chemins sensibles dans le message, les arguments textuels et les champs additionnels
+    (`extra.request` contient « <WSGIRequest: GET '/portail/<jeton>/'> »). Ne supprime jamais un enregistrement."""
 
     def filter(self, record):
         if isinstance(record.msg, str):
             record.msg = masquer_texte(record.msg)
         if isinstance(record.args, tuple):
             record.args = tuple(masquer_texte(argument) if isinstance(argument, str) else argument for argument in record.args)
+        for cle in [cle for cle in vars(record) if cle not in _CHAMPS_STANDARD]:
+            setattr(record, cle, _masquer_valeur(getattr(record, cle)))
         return True

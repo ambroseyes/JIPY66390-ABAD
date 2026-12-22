@@ -54,6 +54,36 @@ class FiltreCheminTests(SimpleTestCase):
         self.assertNotIn(JETON, flux.getvalue())
 
 
+class ChampsAdditionnelsTests(SimpleTestCase):
+    """La ligne JSON de production écrit aussi `extra.request` (« <WSGIRequest: GET '/portail/<jeton>/'> ») : constaté sur la 148."""
+
+    def test_a_request_object_with_a_token_in_its_representation_is_masked(self):
+        class Requete:
+            def __repr__(self):
+                return f"<WSGIRequest: GET '/portail/{JETON}/'>"
+
+        enregistrement = _enregistrement("Not Found: %s", "/portail/x/")
+        enregistrement.request = Requete()
+        enregistrement.status_code = 404
+        FiltreChemin().filter(enregistrement)
+        self.assertNotIn(JETON, str(enregistrement.request))
+        self.assertEqual(enregistrement.status_code, 404)
+
+    def test_a_text_extra_field_is_masked_and_the_json_line_carries_no_token(self):
+        from core.journalisation import FormatJson
+        enregistrement = _enregistrement("Not Found: %s", f"/invitation/{JETON}/")
+        enregistrement.url = f"/invitation/{JETON}/"
+        FiltreChemin().filter(enregistrement)
+        self.assertNotIn(JETON, FormatJson().format(enregistrement))
+
+    def test_an_ordinary_extra_field_is_left_as_it_was(self):
+        enregistrement = _enregistrement("ok")
+        enregistrement.duree = 0.5
+        enregistrement.chemin = "/baux/12/"
+        FiltreChemin().filter(enregistrement)
+        self.assertEqual((enregistrement.duree, enregistrement.chemin), (0.5, "/baux/12/"))
+
+
 class ConfigurationJournalTests(SimpleTestCase):
     def test_the_console_handler_carries_the_filter(self):
         from django.conf import settings
