@@ -1,8 +1,11 @@
+from pathlib import Path
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
+from core.controle_contenu import controler_contenu
 from md_extranet.models import FICHE_EXTRANET
 from md_extranet.telephone import MESSAGE, normaliser_telephone
 from md_reg.forms import appliquer_les_styles
@@ -11,6 +14,7 @@ from md_reg.forms import appliquer_les_styles
 
 
 LOGO_LIMITE_OCTETS = 2 * 1024 * 1024  # 2 Mo
+EXTENSIONS_LOGO_CONTROLEES = ("png", "jpg", "jpeg")  # les autres images (gif, webp…) restent vérifiées par Pillow seulement
 
 
 class ExtranetForm(PerAccountUniqueMixin, forms.ModelForm):
@@ -45,4 +49,8 @@ class ExtranetForm(PerAccountUniqueMixin, forms.ModelForm):
         logo = self.cleaned_data.get("image_logo")
         if isinstance(logo, UploadedFile) and logo.size > LOGO_LIMITE_OCTETS:
             raise forms.ValidationError("Le logo ne doit pas dépasser 2 Mo.")
+        if isinstance(logo, UploadedFile):
+            extension = Path(logo.name).suffix.lower().lstrip(".")
+            if extension in EXTENSIONS_LOGO_CONTROLEES:
+                controler_contenu(logo, extension)
         return logo

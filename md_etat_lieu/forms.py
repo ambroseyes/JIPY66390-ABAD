@@ -1,7 +1,10 @@
 """Formulaires de l'état des lieux (INV-11). Les règles restent dans `md_etat_lieu.service`."""
+from pathlib import Path
+
 from django import forms
 from django.conf import settings
 
+from core.controle_contenu import controler_contenu
 from md_etat_lieu.models import EtatDesLieux, PieceEtatDesLieux, ReserveEtatDesLieux
 from md_reg.forms import appliquer_les_styles
 
@@ -22,6 +25,9 @@ class PieceForm(_Styled):
     observation = forms.CharField(label="Observations", required=False, max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
 
 
+EXTENSIONS_PHOTO = ("png", "jpg", "jpeg")
+
+
 class PhotoForm(_Styled):
     photo = forms.FileField(label="Photo (PNG ou JPEG)", error_messages={"required": "Choisissez une photo."})
 
@@ -30,6 +36,10 @@ class PhotoForm(_Styled):
         fichier = self.cleaned_data["photo"]
         if fichier.size > settings.GED_TAILLE_MAX_OCTETS:
             raise forms.ValidationError(f"Le fichier dépasse la taille maximale de {settings.GED_TAILLE_MAX_OCTETS // (1024 * 1024)} Mo.")
+        extension = Path(fichier.name).suffix.lower().lstrip(".")
+        if extension not in EXTENSIONS_PHOTO:
+            raise forms.ValidationError("Une photo est au format PNG ou JPEG.")
+        controler_contenu(fichier, extension)
         return fichier
 
 
