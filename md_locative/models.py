@@ -212,6 +212,10 @@ class EcheanceLoyer(RattacheAUneAgence):
 
     class Meta:
         ordering = ["bail", "numero"]
+        # PERF-2 : les loyers EN RETARD d'une agence (accueil, relances, indicateurs, propositions) filtrent « non soldé » ET « date passée ». Sans cet
+        # index, le plan SQLite parcourait toute la table ; avec lui, seule la part non soldée de l'agence est lue (preuve : tests/test_performance_requetes.py).
+        indexes = [models.Index(fields=["organisation", "date_echeance"], condition=models.Q(montant_regle__lt=models.F("montant")),
+                                name="echeance_loyer_impayes")]
         constraints = [
             models.UniqueConstraint(fields=["bail", "numero"], name="echeance_loyer_numero_unique_par_bail"),
             models.UniqueConstraint(fields=["bail", "date_echeance"], name="echeance_loyer_date_unique_par_bail"),
