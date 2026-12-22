@@ -1,5 +1,7 @@
 """Documents (GED) : stockage privé, téléchargement contrôlé, validation des fichiers, isolation entre comptes."""
 import importlib
+import io
+import zipfile
 import os
 from html import unescape
 import shutil
@@ -21,6 +23,14 @@ from tests.factories import make
 PRIVATE_ROOT = tempfile.mkdtemp(prefix="xxl-tests-private-")
 PUBLIC_ROOT = tempfile.mkdtemp(prefix="xxl-tests-public-")
 PDF = b"%PDF-1.4 contenu confidentiel du bail"
+
+
+def zip_en_memoire(*entrees):
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w") as archive:
+        for nom in entrees:
+            archive.writestr(nom, "<x/>")
+    return tampon.getvalue()
 
 
 def tearDownModule():
@@ -103,9 +113,12 @@ class PrivateStorageTests(GedBase):
 class UploadValidationTests(GedBase):
     def test_allowed_types_are_accepted(self):
         self.as_user(self.alice)
-        for filename in ("bail.pdf", "photo.PNG", "etat.docx", "tableau.xlsx"):
+        contenus = {"bail.pdf": PDF, "photo.PNG": b"\x89PNG\r\n\x1a\n" + b"0" * 16,
+                    "etat.docx": zip_en_memoire("[Content_Types].xml", "word/document.xml"),
+                    "tableau.xlsx": zip_en_memoire("[Content_Types].xml", "xl/workbook.xml")}
+        for filename, contenu in contenus.items():
             with self.subTest(fichier=filename):
-                self.assertEqual(self.upload(name=f"doc {filename}", filename=filename).status_code, 302)
+                self.assertEqual(self.upload(name=f"doc {filename}", filename=filename, content=contenu).status_code, 302)
 
     def test_dangerous_types_are_refused_with_a_clear_message(self):
         self.as_user(self.alice)
@@ -150,23 +163,23 @@ class DocumentFlowTests(GedBase):
         doc = self.stored_document(self.alice)
         old_path = doc.fichier.path
         self.as_user(self.alice)
-        data = {"name": "Bail Dupont", "fichier": SimpleUploadedFile("nouveau.pdf", b"%PDF nouveau")}
+        data = {"name": "Bail Dupont", "fichier": SimpleUploadedFile("nouveau.pdf", b"%PDF-1.4 nouveau")}
         self.assertRedirects(self.client.post(reverse("update_docGD", args=[doc.pk]), data), reverse("list_docGD"))
         doc.refresh_from_db()
         self.assertFalse(Path(old_path).exists())
-        self.assertEqual(Path(doc.fichier.path).read_bytes(), b"%PDF nouveau")
+        self.assertEqual(Path(doc.fichier.path).read_bytes(), b"%PDF-1.4 nouveau")
 
     def test_a_failure_to_remove_the_old_file_does_not_block_the_replacement_and_is_logged(self):
         doc = self.stored_document(self.alice)
         ancien = Path(doc.fichier.path)
         self.as_user(self.alice)
-        data = {"name": "Bail Dupont", "fichier": SimpleUploadedFile("nouveau.pdf", b"%PDF nouveau")}
+        data = {"name": "Bail Dupont", "fichier": SimpleUploadedFile("nouveau.pdf", b"%PDF-1.4 nouveau")}
         erreur = PermissionError(13, "Permission denied", "/var/interne/disque")
         with mock.patch("md_GED.storage.StockagePrive.delete", side_effect=erreur), self.assertLogs("md_GED.views", level="ERROR"):
             reponse = self.client.post(reverse("update_docGD", args=[doc.pk]), data, follow=True)
         self.assertEqual(reponse.status_code, 200)
         doc.refresh_from_db()
-        self.assertEqual(Path(doc.fichier.path).read_bytes(), b"%PDF nouveau")      # le nouveau fichier est bien en place
+        self.assertEqual(Path(doc.fichier.path).read_bytes(), b"%PDF-1.4 nouveau")      # le nouveau fichier est bien en place
         self.assertTrue(ancien.exists())                                             # l'ancien reste (orphelin), journalisé
         self.assertNotIn("/var/interne", reponse.content.decode())
         self.assertNotIn("Permission denied", reponse.content.decode())

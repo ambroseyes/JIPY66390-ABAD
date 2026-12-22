@@ -12,6 +12,7 @@ Rien n'écrit le bail avant `confirmer` : seule la confirmation d'une personne a
 """
 import base64
 import hashlib
+import io
 import re
 import shutil
 import unicodedata
@@ -22,18 +23,19 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.autorisation import peut
 from core.catalogue import DONNEES_ECRIRE
+from core.controle_contenu import controler_contenu
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
 from md_locative.models import ChampBailExtrait, DepotBail, FICHE_CONTRAT_BAIL_locat
 
 EXTENSIONS = {"pdf": "pdf", "png": "png", "jpg": "jpg", "jpeg": "jpg"}
-SIGNATURES = {"pdf": (b"%PDF-",), "png": (b"\x89PNG\r\n\x1a\n",), "jpg": (b"\xff\xd8\xff",)}
 PAGES_MAX = 50
 FLUX_MAX = 400
 DECOMPRESSE_MAX = 5 * 1024 * 1024
@@ -71,8 +73,10 @@ def controler_fichier(nom, octets):
         raise DepotRefuse("Le fichier est vide.")
     if len(octets) > settings.GED_TAILLE_MAX_OCTETS:
         raise DepotRefuse(f"Le fichier dépasse la taille maximale de {settings.GED_TAILLE_MAX_OCTETS // (1024 * 1024)} Mo.")
-    if not any(octets.startswith(signature) for signature in SIGNATURES[format_]):
-        raise DepotRefuse("Le contenu du fichier ne correspond pas à son extension.")
+    try:
+        controler_contenu(io.BytesIO(octets), format_)
+    except ValidationError as refus:
+        raise DepotRefuse(refus.messages[0]) from None
     return format_
 
 

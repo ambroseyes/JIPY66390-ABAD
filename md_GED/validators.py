@@ -4,6 +4,8 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
+from core.controle_contenu import controler_contenu
+
 
 def _taille_lisible(octets):
     if octets >= 1024 * 1024:
@@ -22,3 +24,6 @@ def valider_fichier(fichier):
     if fichier.size > settings.GED_TAILLE_MAX_OCTETS:
         raise ValidationError(
             f"Le fichier dépasse la taille maximale autorisée ({_taille_lisible(settings.GED_TAILLE_MAX_OCTETS)}).")
+    if getattr(fichier, "_committed", False):
+        return  # fichier déjà enregistré (nouvelle validation de la fiche) : son contenu a été contrôlé à l'envoi
+    controler_contenu(fichier, extension)
