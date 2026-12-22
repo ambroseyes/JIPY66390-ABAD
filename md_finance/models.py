@@ -9,6 +9,7 @@ from md_cptable.models import FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_IMMEUBLE_locat, FICHE_PROPRIETAIRE_locat
 from md_syndic.models import FICHE_COPROPRIETE
 from core.models import RattacheAUneAgence
+from md_finance.lecture_duree import DUREE_MAXIMUM_EN_MOIS, DUREE_MINIMUM_EN_MOIS
 
 # Plus grand entier que la base stocke dans une colonne entière (4 octets) : au-delà, PostgreSQL répond par une erreur.
 ENTIER_MAX_EN_BASE = 2**31 - 1
@@ -70,14 +71,18 @@ class FICHE_PRET_IMMOBILIER(RattacheAUneAgence):  # noqa: N801 - nom historique 
     taux_interet = models.DecimalField("Taux d'intérêt (en %)", max_digits=6, decimal_places=3,
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
         help_text="en pourcentage, de 0 à 100, trois décimales au plus : 2,5")
-    duree_pret = models.CharField("Durée du pret", max_length=20, 
-        help_text="exemple: 12jr, 02mois, 5ans, etc...")
+    duree_pret = models.PositiveSmallIntegerField(
+        "Durée du prêt (en mois)",
+        validators=[MinValueValidator(DUREE_MINIMUM_EN_MOIS), MaxValueValidator(DUREE_MAXIMUM_EN_MOIS)],
+        help_text="en mois, de 1 à 600 ; « 5ans » est converti en 60 mois")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['user', 'code'], name='fiche_pret_immobilier_code_unique_par_compte'),
             models.CheckConstraint(condition=models.Q(taux_interet__gte=0, taux_interet__lte=100),
                                    name='fiche_pret_immobilier_taux_entre_0_et_100'),
+            models.CheckConstraint(condition=models.Q(duree_pret__gte=DUREE_MINIMUM_EN_MOIS, duree_pret__lte=DUREE_MAXIMUM_EN_MOIS),
+                                   name='fiche_pret_immobilier_duree_entre_1_et_600_mois'),
             models.UniqueConstraint(fields=['user', 'designation'], name='fiche_pret_immobilier_designation_unique_par_compte'),
         ]
 

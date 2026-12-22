@@ -4,6 +4,7 @@ from accounts.utility.per_account_unique import PerAccountUniqueMixin
 from md_cptable.models import FICHE_CLASSE_COMPTABLE, FICHE_COMPTE_COMPTABLE
 from md_locative.models import FICHE_PROPRIETAIRE_locat
 from core.lecture_valeurs import lire_montant_positif_ou_nul, lire_taux
+from md_finance.lecture_duree import lire_duree_en_mois
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_finance.simulation import DUREE_MAXIMALE, simuler_pret
 from md_reg.forms import appliquer_les_styles
@@ -11,6 +12,7 @@ from md_reg.forms import appliquer_les_styles
 
 
 MESSAGE_NUMERO_PRIS = "Ce numéro d'échéance existe déjà pour ce prêt."
+MESSAGE_DUREE = "Saisissez une durée en mois entiers, de 1 à 600 (« 240 », « 24mois » ou « 5ans » sont acceptés ; pas de jours)."
 MESSAGE_TAUX = "Saisissez un taux en pourcentage, de 0 à 100, avec au plus trois décimales, par exemple 2,5."
 
 
@@ -73,6 +75,9 @@ class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
     # Saisie en texte (« 2,5 », « 2 % ») : la lecture est faite par la règle partagée avec la commande de contrôle et la migration.
     taux_interet = forms.CharField(label="Taux d'intérêt (en %)", help_text="exemple : 2,5")
 
+    # Anciennes saisies (« 24mois », « 5ans ») toujours acceptées : la lecture est faite par la règle partagée avec la migration.
+    duree_pret = forms.CharField(label="Durée du prêt (en mois)", help_text="exemple : 240, ou 20ans")
+
     date_pret = forms.DateField(label="Date du prêt", 
         widget=forms.TextInput(attrs={'type':'date'}))
 
@@ -91,6 +96,12 @@ class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
             return lire_taux(self.cleaned_data.get("taux_interet"))
         except ValueError:
             raise forms.ValidationError(MESSAGE_TAUX) from None
+
+    def clean_duree_pret(self):
+        try:
+            return lire_duree_en_mois(self.cleaned_data.get("duree_pret"))
+        except ValueError:
+            raise forms.ValidationError(MESSAGE_DUREE) from None
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
