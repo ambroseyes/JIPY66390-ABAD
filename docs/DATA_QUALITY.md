@@ -1,3 +1,5 @@
+> **Historique (bandeau ajouté le 22/12/2026).** Document historique, ne pas utiliser pour l'état du code. Mesures au 22/12/2026 (commit `0b4d8d9`) : « les 62 modèles métier » est périmé : 102 modèles concrets dans les 19 applications locales (mesure par `apps.get_models()`). Les constats D1 à D9 ne sont pas revérifiés ici ; voir `docs/transformation/05_DATABASE_ASSESSMENT.md` (DB-14 signale déjà cet écart). Référence à jour : `docs/conception_v2/` (dossier de conception v2, décrit `4de350a`, écarts mesurés dans `docs/conception_v2/ECARTS_DEPUIS_LE_DOSSIER.md`) et `docs/transformation/01_ARCHITECTURE_AS_IS.md`.
+
 # DATA_QUALITY — rapport de qualité du modèle de données (2026-11-26)
 
 **Portée :** les 62 modèles métier de l'application (hors tables du cadre Django et journal d'audit). **Méthode :** inspection automatique des

@@ -1,3 +1,5 @@
+> **Historique (bandeau ajouté le 22/12/2026).** Document historique, ne pas utiliser pour l'état du code. Mesures au 22/12/2026 (commit `0b4d8d9`) : « SQLite en dur » est périmé (`DATABASES = {'default': database_from_env(...)}`, `src/settings.py:194`) ; « aucune notion d'organisation, d'agence ou d'équipe » est périmé (`core.Organisation` et `core.Membre` existent) ; « 142 `.py`, ≈ 5 800 lignes de Python applicatif » contre 353 fichiers et 26 837 lignes (apps + `src/`, hors migrations et tests) ; « 78 tests, 7 fichiers » contre 234 fichiers `test_*.py` et 3 715 méthodes `def test…` ; `md_locative` et `md_etat_lieu` « SQUELETTE, aucun écran » contre 23 modèles et 56 routes, 8 modèles et 7 routes. Référence à jour : `docs/conception_v2/` (dossier de conception v2, décrit `4de350a`, écarts mesurés dans `docs/conception_v2/ECARTS_DEPUIS_LE_DOSSIER.md`) et `docs/transformation/01_ARCHITECTURE_AS_IS.md`.
+
 # ARCHITECTURE_AS_IS — état réel de JIPY66390-ABAD
 
 Date : 24 novembre 2026 · Branche d'analyse : `docs/transformation-analysis` (aucune ligne de code modifiée).
