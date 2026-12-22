@@ -7,13 +7,40 @@ dépôt et chaque exécution les y laisse. `MEDIA_ROOT` et `PRIVATE_MEDIA_ROOT` 
 Le module `tempfile` est aussi redirigé vers un sous-dossier de ce dossier, car plusieurs modules de test appellent
 `tempfile.mkdtemp` à l'import (leur dossier de médias) sans jamais le supprimer : le lanceur prépare l'environnement AVANT de
 charger les tests, donc ces dossiers naissent dans le dossier du lanceur et disparaissent avec lui.
+
+Les caches Django sont vidés avant CHAQUE test (`startTest`, donc avant `setUp`) : les limiteurs de débit comptent par adresse
+(toujours 127.0.0.1 en test) dans un `LocMemCache` unique, et sans ce vidage un module qui frappe une route limitée fait
+répondre 429 aux modules suivants selon l'ordre. Un test qui compte des appels dans un même test n'est pas touché : le vidage
+a lieu entre les tests, jamais pendant. Garde : `tests/test_isolation_cache.py`.
 """
 import shutil
 import tempfile
+import unittest
 from pathlib import Path
 
+from django.core.cache import caches
+from django.core.cache.backends.locmem import LocMemCache
 from django.test import override_settings
 from django.test.runner import DiscoverRunner
+
+
+def vider_les_caches():
+    """Vide les caches en mémoire locale ; un cache partagé (Redis, Memcached) n'appartient pas au lanceur de tests."""
+    for cache in caches.all():
+        if isinstance(cache, LocMemCache):
+            cache.clear()
+
+
+def avec_cache_vide(classe_resultat):
+    """Dérive une classe de résultat qui vide les caches au début de chaque test."""
+
+    class ResultatCacheVide(classe_resultat):
+        def startTest(self, test):
+            vider_les_caches()
+            super().startTest(test)
+
+    ResultatCacheVide.__name__ = f"{classe_resultat.__name__}CacheVide"
+    return ResultatCacheVide
 
 
 class IsolatedFilesRunner(DiscoverRunner):
@@ -30,6 +57,9 @@ class IsolatedFilesRunner(DiscoverRunner):
         self._reglages = override_settings(MEDIA_ROOT=self._dossier_temporaire / "media",
                                            PRIVATE_MEDIA_ROOT=self._dossier_temporaire / "private_media")
         self._reglages.enable()
+
+    def get_resultclass(self):
+        return avec_cache_vide(super().get_resultclass() or unittest.TextTestResult)
 
     def teardown_test_environment(self, **kwargs):
         self._reglages.disable()

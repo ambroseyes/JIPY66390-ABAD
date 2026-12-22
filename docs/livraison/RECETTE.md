@@ -158,3 +158,12 @@ Après renseignement, dérouler la section 4 et une connexion réelle par fourni
 ## Retour arrière
 
 Le caractère additif de toutes les migrations de la livraison n'a pas été revérifié pour ce document (les fichiers par lot indiquent des migrations vérifiées aller/retour pour L3). Le retour arrière d'un déploiement applicatif consiste à redéployer l'image précédente ; aucune procédure de retour de base n'est écrite dans ce document. Voir `docs/ops/CONTENEUR.md` et `docs/ops/SAUVEGARDE.md`.
+
+
+## Déploiement du 22/12/2026 (`8d04ef7`) — vérifié sur la 148
+
+- Poussée de `livraison/v2-premium` : `5cc835f..8d04ef7` (`origin` relu = `8d04ef7`). Sauvegarde de la base avant déploiement : `~/abad-sauvegardes/abad-20261222T135855Z.dump` (667 647 octets). Code envoyé par `git archive`, image `app` reconstruite, `app` et `proxy` recréés ; `db` et `cache` non touchés.
+- **Vérifié** : quatre conteneurs sains ; `manage.py check` sans anomalie ; aucune migration en attente ; fichiers `.env` absents de l'image `app` (`ls` dans le conteneur) ; `/` 200, `/XXL-IMMO` 200, `/healthz/` 200 ; en-têtes `Cache-Control: no-store, private`, `Permissions-Policy`, `Content-Security-Policy-Report-Only` ; page protégée sans session → 302 vers `/XXL-IMMO?next=/compte/organisation/` ; iPhone et iPad : `text/html` 200 sans `Content-Disposition` (HTTP seulement, aucun appareil réel).
+- **Durée d'inscription (SEC-02 / D-R-03)** : avant correctif 1,45 s (neuve) / 0,05 s (connue) ; après correctif, médianes **0,853 s / 0,845 s** (5 essais chacune, tous 302, numéros de téléphone neufs à chaque essai). La latence SMTP réelle et les écritures en base ne sont pas égalisées. Six comptes de test `duree-…@exemple.test` ont été créés sur la 148 par cette mesure et n'ont pas été supprimés (décision de purge en attente).
+- **Constaté, non corrigé** : réutiliser un numéro de téléphone déjà pris renvoie 200 « Ce numéro est déjà pris en compte » (indice sur les champs uniques, reste de D-R-03) ; `/accounts/login/` reste 404 (chemin Django par défaut, sans route ; seule la redirection des pages protégées est corrigée).
+- **Non vérifié** : SEC-03 (durée de connexion) ; journaux du nouveau conteneur (erreur `/app/.gunicorn` non réexaminée) ; HSTS (valeur 0) ; certificat toujours auto-signé ; titre de page `/compte/organisation/` côté serveur ; PostgreSQL pour la suite de tests.

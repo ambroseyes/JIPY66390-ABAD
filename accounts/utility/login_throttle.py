@@ -17,11 +17,13 @@ import logging
 from django.core.cache import cache
 
 from audit.services import adresse_du_client
+from identites import limitation
 
 logger = logging.getLogger("accounts.login_throttle")
 
 MAX_FAILURES = 5
 LOCK_SECONDS = 15 * 60
+NOM_PLAFOND_COMPTE = "connexion"     # SEC-07 : plafond par compte visé, en plus du couple (adresse, identifiant)
 
 
 def _key(request, identifier):
@@ -31,13 +33,16 @@ def _key(request, identifier):
 
 def is_locked(request, identifier):
     try:
-        return cache.get(_key(request, identifier), 0) >= MAX_FAILURES
+        if cache.get(_key(request, identifier), 0) >= MAX_FAILURES:
+            return True
+        return limitation.compte_verrouille(NOM_PLAFOND_COMPTE, identifier)
     except Exception:
         logger.exception("cache indisponible : limitation de connexion suspendue")
         return False
 
 
 def record_failure(request, identifier):
+    limitation.noter_echec_compte(NOM_PLAFOND_COMPTE, identifier)
     key = _key(request, identifier)
     try:
         cache.add(key, 0, LOCK_SECONDS)  # crée le compteur avec son délai s'il n'existe pas
@@ -50,6 +55,7 @@ def record_failure(request, identifier):
 
 
 def reset(request, identifier):
+    limitation.oublier_compte(NOM_PLAFOND_COMPTE, identifier)
     try:
         cache.delete(_key(request, identifier))
     except Exception:

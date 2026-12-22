@@ -4,6 +4,8 @@
 .gitignore
 .env
 .env.*
+**/.env
+**/.env.*
 .venv
 .cto-toolkit
 db.sqlite3

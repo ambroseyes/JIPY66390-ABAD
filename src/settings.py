@@ -93,6 +93,9 @@ INSTALLED_APPS = [
 
 
 
+# Route nommée de la connexion : sans elle, `login_required` nu et `LoginRequiredMixin` renvoient vers /accounts/login/ (404).
+LOGIN_URL = "accounts_login"
+
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
     'accounts.authentication.EmailAuthBackend',
@@ -140,6 +143,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'src.middleware_inactivite.InactiviteSessionMiddleware',
     'core.middleware.AgenceActiveMiddleware',
     'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -147,6 +151,7 @@ MIDDLEWARE = [
     'core.middleware.RolesMiddleware',
     'core.reacceptation.ReacceptationMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'src.middleware_en_tetes.EnTetesSecuriteMiddleware',
 ]
 
 if not DEBUG:
@@ -208,12 +213,27 @@ CACHES, _MOTEUR_SESSION = session_et_cache_depuis_env()
 if _MOTEUR_SESSION:
     SESSION_ENGINE = _MOTEUR_SESSION
 
+# SEC-10 : délai d'inactivité de la session, en secondes. 0 (défaut) = désactivé : seule la durée absolue de Django (14 jours) s'applique.
+# La durée à retenir est une décision du propriétaire (SEC-10 propose 8 à 12 h : 28800 à 43200).
+from src.reglages_session import delai_inactivite_depuis_env, entier_positif_depuis_env
+
+SESSION_INACTIVITE_SECONDES = delai_inactivite_depuis_env()
+
+# SEC-07 : plafond d'échecs par compte visé (identifiant normalisé, haché), toutes adresses clientes confondues, sur une fenêtre glissante.
+IDENTITES_LIMITE_COMPTE = entier_positif_depuis_env('IDENTITES_LIMITE_COMPTE', 20)
+IDENTITES_FENETRE_COMPTE = entier_positif_depuis_env('IDENTITES_FENETRE_COMPTE', 3600)
+
 
 # Password validation
 
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # SEC-09 : l'inscription transmet les champs du profil (particulier, professionnel, entreprise) en plus des attributs du modèle User.
+        'OPTIONS': {'user_attributes': (
+            'username', 'first_name', 'last_name', 'email',
+            'nom', 'prenom', 'nom_entreprise', 'nom_representant', 'nom_etabl', 'nom_representant_etabl',
+        )},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
@@ -289,13 +309,15 @@ if not DEBUG:
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    # SEC-06 : les jetons portés par le chemin (portail, invitation, réinitialisation) ne sont jamais écrits dans les journaux.
+    'filters': {'masquage_chemin': {'()': 'src.masquage_chemin.FiltreChemin'}},
     'formatters': {
         'standard': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
         'json': {'()': 'core.journalisation.FormatJson'},
     },
     'handlers': {
         # DJANGO_LOG_FORMAT=json : une ligne JSON par événement, corrélée par l'identifiant de requête (exploitation).
-        'console': {'class': 'logging.StreamHandler', 'formatter': 'json' if os.environ.get('DJANGO_LOG_FORMAT') == 'json' else 'standard'},
+        'console': {'class': 'logging.StreamHandler', 'filters': ['masquage_chemin'], 'formatter': 'json' if os.environ.get('DJANGO_LOG_FORMAT') == 'json' else 'standard'},
     },
     'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'WARNING')},
     'loggers': {
