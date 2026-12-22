@@ -41,7 +41,7 @@ urlpatterns = [
 
     path(
         'reinitialiser-mot-de-passe/',
-        limiter("recuperation", LIMITE_ENTREE)(auth_views.PasswordResetView.as_view(
+        limiter("recuperation", LIMITE_ENTREE, champ_compte="email")(auth_views.PasswordResetView.as_view(
             template_name="reset_password/password_reset_form.html",
             form_class=UserPasswordResetForm
         )),

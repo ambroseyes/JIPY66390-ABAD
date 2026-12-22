@@ -143,6 +143,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'src.middleware_inactivite.InactiviteSessionMiddleware',
     'core.middleware.AgenceActiveMiddleware',
     'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -212,12 +213,27 @@ CACHES, _MOTEUR_SESSION = session_et_cache_depuis_env()
 if _MOTEUR_SESSION:
     SESSION_ENGINE = _MOTEUR_SESSION
 
+# SEC-10 : délai d'inactivité de la session, en secondes. 0 (défaut) = désactivé : seule la durée absolue de Django (14 jours) s'applique.
+# La durée à retenir est une décision du propriétaire (SEC-10 propose 8 à 12 h : 28800 à 43200).
+from src.reglages_session import delai_inactivite_depuis_env, entier_positif_depuis_env
+
+SESSION_INACTIVITE_SECONDES = delai_inactivite_depuis_env()
+
+# SEC-07 : plafond d'échecs par compte visé (identifiant normalisé, haché), toutes adresses clientes confondues, sur une fenêtre glissante.
+IDENTITES_LIMITE_COMPTE = entier_positif_depuis_env('IDENTITES_LIMITE_COMPTE', 20)
+IDENTITES_FENETRE_COMPTE = entier_positif_depuis_env('IDENTITES_FENETRE_COMPTE', 3600)
+
 
 # Password validation
 
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # SEC-09 : l'inscription transmet les champs du profil (particulier, professionnel, entreprise) en plus des attributs du modèle User.
+        'OPTIONS': {'user_attributes': (
+            'username', 'first_name', 'last_name', 'email',
+            'nom', 'prenom', 'nom_entreprise', 'nom_representant', 'nom_etabl', 'nom_representant_etabl',
+        )},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
