@@ -1,0 +1,9 @@
+{% extends 'base_acces.html' %}
+
+{% block titre %}Trop de tentatives{% endblock %}
+
+{% block content %}
+<h1>Trop de tentatives</h1>
+<p class="erreur" role="alert">{{ message }}</p>
+<p><a class="lien-seul" href="{% url 'accounts_login' %}">Retour à la connexion</a></p>
+{% endblock %}

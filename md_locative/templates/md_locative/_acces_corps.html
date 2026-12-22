@@ -1,0 +1,11 @@
+{% load composants %}{{ form.cle }}
+{% section_formulaire titre="Personne et durée" id="personne" icone="locataire" %}
+  {% include "champ_formulaire.html" with field=form.role %}
+  {% include "champ_formulaire.html" with field=form.email %}
+  {% include "champ_formulaire.html" with field=form.validite_jours %}
+{% endsection_formulaire %}
+{% section_formulaire titre="Ce qui est ouvert" aide="Le lot est ce bail. Les documents sont ouverts un par un." id="ouvert" icone="fichier" %}
+  {% include "champ_formulaire.html" with field=form.periode_debut %}
+  {% include "champ_formulaire.html" with field=form.periode_fin %}
+  {% include "champ_formulaire.html" with field=form.pieces %}
+{% endsection_formulaire %}

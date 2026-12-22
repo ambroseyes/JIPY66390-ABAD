@@ -8,12 +8,14 @@ from django.shortcuts import redirect
 from django.utils import timezone
 
 from identites import comptes, flux, liaison, session
+from identites import type_compte as types
 from identites.erreurs import ErreurFederation
 from identites.journal import consigner
 from identites.models import FluxAuthentification, IdentiteExterne, Intention, Resultat, TypeEvenement
 from identites.profil import Profil
 
 CLE_INSCRIPTION = "identites_inscription"
+CLE_TYPE = "type_compte"
 DUREE_INSCRIPTION = timedelta(minutes=15)
 MESSAGE_FUSION = ("Un compte existe déjà avec cette adresse e-mail. Pour votre sécurité, nous ne le relions pas automatiquement : "
                   "connectez-vous avec votre méthode habituelle, puis liez %s depuis Mon compte > Méthodes de connexion.")
@@ -56,7 +58,7 @@ def _garder_inscription(request, profil: Profil) -> None:
     maintenant = timezone.now()
     FluxAuthentification.objects.create(
         empreinte_state=flux.empreinte(jeton), fournisseur=profil.fournisseur, intention=Intention.CONNEXION,
-        expire_le=maintenant, utilise_le=maintenant, inscription=profil.en_dict(), inscription_expire_le=maintenant + DUREE_INSCRIPTION)
+        expire_le=maintenant, utilise_le=maintenant, inscription={**profil.en_dict(), CLE_TYPE: types.retirer(request)}, inscription_expire_le=maintenant + DUREE_INSCRIPTION)
     request.session[CLE_INSCRIPTION] = jeton
 
 
@@ -71,12 +73,14 @@ def inscription_en_attente(request) -> FluxAuthentification | None:
 
 def consommer_inscription(request, attente: FluxAuthentification, acceptation: dict):
     """Crée le compte une seule fois (consommation et création dans la même transaction) ; renvoie (utilisateur, profil)."""
-    profil = Profil(**attente.inscription)
+    donnees = dict(attente.inscription)
+    type_compte = types.normaliser(donnees.pop(CLE_TYPE, ""))
+    profil = Profil(**donnees)
     try:
         with transaction.atomic():
             if FluxAuthentification.objects.filter(pk=attente.pk, inscription_consommee=False).update(inscription_consommee=True) != 1:
                 raise ErreurFederation("rejeu")
-            user = comptes.creer_compte(profil, acceptation)
+            user = comptes.creer_compte(profil, acceptation, type_compte)
     except IntegrityError:
         raise ErreurFederation("etat_invalide") from None     # identité créée entre-temps ailleurs : rien n'est écrit
     request.session.pop(CLE_INSCRIPTION, None)

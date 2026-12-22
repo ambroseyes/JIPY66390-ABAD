@@ -21,6 +21,7 @@ from core import services
 from core.http import forbidden
 from core.models import Invitation, Membre
 from core.pannes import sans_panne_de_base
+from identites.limitation import LIMITE_TRANSFERT, limiter
 
 LOGIN = "accounts_login"
 sans_panne = sans_panne_de_base(logging.getLogger(__name__))
@@ -160,6 +161,7 @@ def quitter(request):
 @sans_panne
 @login_required(login_url=LOGIN)
 @require_POST
+@limiter("comptes-transfert", LIMITE_TRANSFERT)
 def transferer(request):
     agence = services.organisation_de(request.user)
     if agence is None:

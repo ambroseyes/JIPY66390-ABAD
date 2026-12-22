@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from annonces.encaissements import encaissements_par_mois
 from annonces.indicateurs import construire_indicateurs
+from annonces.premiers_pas import PremiersPas, premiers_pas
 from core.autorisation import role_et_permissions
 from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE, EQUIPE_GERER
 from core.models import Role
@@ -22,6 +23,8 @@ from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_GED.models import FICHE_DOCUMENT
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, RelanceLoyer
 from md_reg.models import FICHE_PROJET_MANDAT
+from profils.completude import progression
+from profils.valeurs import lire_valeurs
 from md_travaux.models import FICHE_DOSSIER_TRAVAUX
 
 logger = logging.getLogger(__name__)
@@ -71,6 +74,7 @@ class Accueil:
     indicateurs_disponibles: bool = True
     encaissements: tuple = ()
     profil: Profil = PROFIL_SANS_DROIT
+    premiers_pas: PremiersPas | None = None     # seulement quand le compte n'a encore rien enregistré
 
     @property
     def etat(self):
@@ -241,6 +245,12 @@ def _profil(user):
                   peut_ecrire=DONNEES_ECRIRE in permissions, peut_gerer_equipe=EQUIPE_GERER in permissions)
 
 
+def _premiers_pas(user, profil):
+    """Étapes de démarrage selon le type de compte (profil progressif existant : `profils.valeurs` et `profils.completude`)."""
+    return premiers_pas(lire_valeurs(user).get("type_utilisateur", ""), profil_complet=progression(user).complet,
+                        peut_ecrire=profil.peut_ecrire, peut_gerer_equipe=profil.peut_gerer_equipe)
+
+
 def construire_accueil(user, today=None):
     """Assemble l'accueil du compte `user` ; `today` permet de tester à une date donnée."""
     today = today or date.today()
@@ -261,6 +271,7 @@ def construire_accueil(user, today=None):
         or EcheanceConformite.objects.filter(perimetre.q).exists())
 
     indicateurs, encaissements, indicateurs_disponibles = _indicateurs_ou_rien(user, today)
+    profil = _profil(user)
 
     return Accueil(
         prenom=(user.first_name or "").strip(),
@@ -272,5 +283,6 @@ def construire_accueil(user, today=None):
         indicateurs=indicateurs,
         indicateurs_disponibles=indicateurs_disponibles,
         encaissements=encaissements,
-        profil=_profil(user),
+        profil=profil,
+        premiers_pas=None if a_des_donnees else _premiers_pas(user, profil),
     )

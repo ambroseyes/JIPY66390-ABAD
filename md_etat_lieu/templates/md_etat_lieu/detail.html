@@ -1,0 +1,15 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}{{ edl }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" etape2="États des lieux" url2="etats_du_bail" arg2=edl.bail_id %}{{ edl.get_type_display }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{{ edl }}</h1>
+<p>Date du constat : {{ edl.date_constat|date:"d/m/Y" }} · État : <strong>{{ edl.get_etat_display }}</strong>{% if edl.valide_le %} · validé le {{ edl.valide_le|date:"d/m/Y" }}{% endif %}</p>
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Pièces"><table class="tableau"><caption>Pièces</caption><thead><tr><th scope="col">Pièce</th><th scope="col">Constat</th><th scope="col">Photos</th><th scope="col">Réserves ouvertes</th></tr></thead><tbody>
+{% for p in pieces %}<tr><td><a class="lien-seul" href="{% url 'piece_etat_lieux' p.pk %}">{{ p.nom }}</a></td><td>{{ p.get_constat_display }}</td><td>{{ p.photos.all|length }}</td><td>{% for r in p.reserves.all %}{% if r.statut == "ouverte" %}<span>{{ r.get_auteur_role_display }}</span> {% endif %}{% endfor %}</td></tr>{% empty %}<tr><td colspan="4">Aucune pièce.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="actions">
+  <a class="bouton bouton--secondaire" href="{% url 'exporter_etat_lieux' edl.pk %}"><span>Exporter (CSV)</span></a>
+  {% if peut_ecrire and brouillon %}<form method="post" action="{% url 'valider_etat_lieux' edl.pk %}">{% csrf_token %}<button class="bouton" type="submit">Valider l'état des lieux</button></form>{% endif %}
+</div>
+{% endblock %}

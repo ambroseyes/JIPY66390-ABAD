@@ -8,7 +8,7 @@
 {% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_proprietaire' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un propriétaire</span></a></div>{% endif %}
 {% if proprietaires or etat_liste.terme %}{% recherche_liste "Rechercher un propriétaire" %}{% endif %}
 {% if proprietaires %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Propriétaires">
   <table class="tableau">
     <caption class="visuellement-cache">Propriétaires</caption>
     <thead><tr>{% en_tete_triable "nom" "Nom" %}{% en_tete_triable "email" "Adresse e-mail" %}{% en_tete_triable "adresse" "Adresse" %}</tr></thead>

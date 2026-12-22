@@ -1,0 +1,12 @@
+# Dettes L4 — pilotage
+
+| ID | Origine | Fichiers | Impact | Contournement | Coût | Correction | Test de clôture |
+|---|---|---|---|---|---|---|---|
+| D-L4-01 | Aucune valeur d'acquisition enregistrée pour un bien | `md_locative/rentabilite.py` | « Rentabilité » = taux d'encaissement, pas un rendement sur valeur ; dit sur l'écran | Formule et limite affichées | ½ j + migration additive validée | Champ prix/valeur sur le bien, rendement brut/net | Test : rendement avec dénominateur nul refusé explicitement |
+| D-L4-02 | Aucune devise stockée (loyers, mouvements, baux) : tout est en euros | `md_locative/releve_devises.py`, `export_releve*.py` | EUR/CHF séparés par les écrivains mais jamais produits par les données | Séparation testée sur lignes portant `devise` | ½ j + migration additive | Champ `devise` du bail, propagé aux échéances et mouvements ; politique de conversion décidée par le propriétaire | Test de parité EUR+CHF via les vues |
+| D-L4-03 | `releve()` additionne toutes les lignes dans `Releve.encaisse/annule/net` (mono-devise de fait) | `reglements.py` | Ces trois champs ne doivent pas être lus pour un relevé multi-devises ; les sorties utilisent `totaux_par_devise` | Convention documentée | ¼ j | Faire porter les totaux par `Releve` par devise | Test : `Releve` mixte |
+| D-L4-04 | Tests écrits après le service (INV-02) et non en RED préalable ; chiffres attendus calculés à la main | `tests/test_pilote_rentabilite.py` | Écart de méthode TDD | Revue des assertions à la main | — | — | — |
+| D-L4-05 | Hypothèses de base de la simulation de portefeuille saisies à la main, non lues dans la trésorerie ; pas d'indexation ni fiscalité | `simulation_portefeuille.py` | Résultat indicatif seulement | Avertissements affichés | 1 j | Préremplissage lecture seule | — |
+| D-L4-06 | PDF du relevé : police standard (latin-1), caractères hors police remplacés par « ? » et comptés | `export_releve_pdf.py` | Désignation en alphabet non latin dégradée dans le PDF seulement | Mention en tête du PDF | ½ j | Police TTF embarquée | Test d'un nom en cyrillique |
+| D-L4-07 | Format des montants sur l'écran dépend de la langue d'interface ; fichiers : point décimal | `releve_reglements.html` | Pas de règle fr-FR imposée à fr-CH/fr-BE/fr-LU ; non validé par locale | Fichiers en valeur exacte | — | Validation par pays | — |
+| D-L4-08 | Disque hôte quasi plein : suite complète jamais lancée ; `core.horloge` absent | — | Non-régression globale non prouvée | Tests ciblés par zone | — | Suite complète en L6 | CI complète |

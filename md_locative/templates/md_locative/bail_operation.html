@@ -1,0 +1,9 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}{{ titre_operation }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" etape2=bail.designation url2="detail_bail" arg2=bail.pk %}{{ titre_operation }}{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>{{ titre_operation }}</h1>
+<p>Bail « {{ bail.designation }} » · étape actuelle : <strong>{{ bail.get_etat_cycle_display }}</strong>. L'opération est inscrite à l'historique du bail, qui ne se modifie plus ensuite.</p>
+{% url 'detail_bail' bail.pk as retour %}{% include "composants/formulaire.html" with form=form bouton=titre_operation retour_url=retour corps_gabarit="md_locative/_cycle_corps.html" %}
+{% endblock %}

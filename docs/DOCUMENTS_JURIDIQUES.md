@@ -23,7 +23,7 @@ Six pages, une par document : `/conditions-generales/`, `/conditions-generales-d
 
 | Document | Fichier chargé | Marques de projet encore présentes |
 |---|---|---|
-| Conditions générales d'utilisation | `cgu-1.0.fr.md` (= `01-CGU.md`) | oui |
+| Conditions générales d'utilisation | `cgu-1.0.fr.md` (= `01-CGU.md`) | non : validée le 21/12/2026, publiable |
 | Conditions générales de vente et d'abonnement | `cgv-1.0.fr.md` (= `02-CGV.md`) | oui |
 | Mentions légales | `mentions_legales-1.0.fr.md` (= `03-…`) | oui (16 champs à compléter) |
 | Politique de confidentialité | `confidentialite-1.0.fr.md` (= `04-…`) | oui |

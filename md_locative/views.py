@@ -24,11 +24,12 @@ from audit.models import Action, Resultat
 from audit.services import record
 from md_locative.forms import BailForm, LocataireForm, ReglementForm, RelanceForm
 from md_locative.loyers import generer_echeances
-from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat, MouvementLoyer, RelanceLoyer
+from md_locative.models import (DepotBail, DroitAcces, EcheanceLoyer, EntreeLocataire, FICHE_CONTRAT_BAIL_locat, FICHE_LOCATAIRE_locat,
+                                HistoriqueBail, MouvementLoyer, RelanceLoyer)
 from core.pagination import paginer
 from md_locative.reglements import LONGUEUR_CLE_MAX, ReglementRefuseError, annuler_cumul
 from md_locative.reglements import enregistrer_reglement as enregistrer_reglement_du_journal
-from md_locative import relance_assistee
+from md_locative import cycle_bail, relance_assistee
 from md_locative.relances import (MESSAGE_VALIDATION_REQUISE, NIVEAUX, RelanceEnvoiError, RelanceImpossibleError,
                                   RelanceNonValideeError, contenu_pdf_relance, eligibilite,
                                   envoyer_par_email, rediger_relance, verifier)
@@ -151,7 +152,10 @@ def liste_baux(request):
 @require_GET
 def detail_bail(request, pk):
     bail = get_object_or_404(_baux_de_l_agence(request).select_related("locataire", "proprietaire").prefetch_related("colocataires"), pk=pk)
-    return render(request, "md_locative/bail_detail.html", {"nav_actif": "baux", "bail": bail, "statut": bail.statut(timezone.localdate())})
+    return render(request, "md_locative/bail_detail.html", {
+        "nav_actif": "baux", "bail": bail, "statut": bail.statut(timezone.localdate()),
+        "operations": [(nom, cycle_bail.LIBELLES[nom]) for nom in cycle_bail.operations_possibles(bail)],
+        "historique": bail.historique.select_related("acteur")})
 
 
 def _generer(bail):
@@ -200,7 +204,11 @@ def add_bail(request):
 @login_required(login_url=LOGIN)
 @require_http_methods(["GET", "POST"])
 def modifier_bail(request, pk):
-    return _formulaire_bail(request, get_object_or_404(_baux_de_l_agence(request), pk=pk))
+    bail = get_object_or_404(_baux_de_l_agence(request), pk=pk)
+    if not cycle_bail.modifiable_a_la_main(bail):
+        messages.error(request, "Ce bail n'est plus en vigueur : il ne se modifie plus par ce formulaire. Utilisez les opérations du cycle de vie du bail.")
+        return redirect("detail_bail", pk=bail.pk)
+    return _formulaire_bail(request, bail)
 
 
 def _reglements_du_bail(bail):
@@ -209,6 +217,21 @@ def _reglements_du_bail(bail):
 
 def _relances_du_bail(bail):
     return RelanceLoyer.objects.filter(echeance__bail=bail).count()
+
+
+def _liens_proteges_du_bail(bail):
+    """[(libellé, nombre)] des relations PROTECT récentes du bail (historique, entrée, états des lieux, accès externes, dépôts) : celles qui bloquent la suppression."""
+    comptes = (("Lignes d'historique", HistoriqueBail.objects.filter(bail=bail).count()),
+               ("Entrées de locataire", EntreeLocataire.objects.filter(bail=bail).count()),
+               ("États des lieux", bail.etats_des_lieux.count()),
+               ("Droits d'accès externes", DroitAcces.objects.filter(bail=bail).count()),
+               ("Dépôts de bail", DepotBail.objects.filter(bail=bail).count()))
+    return [(libelle, nombre) for libelle, nombre in comptes if nombre]
+
+
+def _refus_liens_proteges(liens):
+    detail = ", ".join(f"{nombre} {libelle[0].lower() + libelle[1:]}" for libelle, nombre in liens)
+    return f"Ce bail ne peut pas être supprimé : il est relié à {detail}. Archivez-le plutôt (l'historique se conserve)."
 
 
 class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
@@ -236,6 +259,7 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
         relances = _relances_du_bail(objet)
         if relances:
             details.append(("Relances enregistrées (suppression impossible)", str(relances)))
+        details.extend((f"{libelle} (suppression impossible)", str(nombre)) for libelle, nombre in _liens_proteges_du_bail(objet))
         return details
 
     def post(self, request, pk, *args, **kwargs):
@@ -251,7 +275,10 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
                 reglements = _reglements_du_bail(verrouille)
                 relances = _relances_du_bail(verrouille)
                 documents = FICHE_DOCUMENT.objects.filter(bail=verrouille).count()
-                if reglements:
+                liens = _liens_proteges_du_bail(verrouille)
+                if liens:
+                    refus = _refus_liens_proteges(liens)
+                elif reglements:
                     refus = f"Ce bail a {reglements} règlement(s) de loyer enregistré(s) : il ne peut pas être supprimé."
                 elif relances:
                     refus = f"Ce bail a {relances} relance(s) de loyer enregistrée(s) : il ne peut pas être supprimé."
@@ -262,7 +289,7 @@ class SupprimerBail(ConfirmDeleteMixin, LoginRequiredMixin, View):
                     verrouille.delete()
         except (ProtectedError, IntegrityError):
             logger.exception("suppression du bail %s refusée par la base", bail.pk)
-            refus = ("Ce bail est lié à des relances, des règlements ou des documents créés à l'instant : "
+            refus = ("Ce bail vient d'être relié à d'autres données (relances, règlements, documents, états des lieux…) : "
                      "il n'a pas été supprimé, rien n'est perdu.")
         if refus:
             messages.error(request, refus)

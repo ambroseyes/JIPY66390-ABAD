@@ -73,7 +73,7 @@ class HomePageTests(TestCase):
     def test_empty_account_gets_a_welcome_with_three_actions_and_no_claims(self):
         html = self.open_home()
         self.assertIn("Commençons simplement", html)
-        for name in ("add_mandat_reg", "add_dossier_travaux", "add_docGD"):
+        for name in ("add_mandat_reg", "add_bien", "add_docGD"):
             self.assertIn(reverse(name), html)
         self.assertNotIn("Tout est en ordre", html)
         self.assertNotIn("Action requise", html)

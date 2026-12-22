@@ -1,7 +1,7 @@
 # Conditions générales d'utilisation (CGU)
 
 XXL-LOCKIMMO — XXL-WebTechnologies SAS — Version 1.0
-Projet à valider • 5 décembre 2026 • Entrée en vigueur : [À COMPLÉTER]
+Validée le 21 décembre 2026 • Entrée en vigueur : 21 décembre 2026
 
 ## Article 1 — Objet et champ d'application
 Les présentes CGU régissent l'accès au site et au logiciel XXL-LOCKIMMO, édités par XXL-WebTechnologies, société par actions simplifiée de droit français, dont les coordonnées figurent dans les mentions légales. Elles s'appliquent aux visiteurs, titulaires d'un compte et utilisateurs invités ou habilités. Les services payants sont également soumis aux CGV et, le cas échéant, aux conditions particulières de commande. Le DPA régit spécifiquement les traitements réalisés pour le compte d'un client responsable de traitement.

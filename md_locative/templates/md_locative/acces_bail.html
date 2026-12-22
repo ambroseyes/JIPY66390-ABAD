@@ -1,0 +1,15 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Accès externes du bail {{ bail.designation }}{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" etape2=bail.designation url2="detail_bail" arg2=bail.pk %}Accès externes{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Accès externes du bail {{ bail.designation }}</h1>
+<p>Un lien personnel donne à un locataire ou à un propriétaire la lecture de ses seules données de ce bail. Vous pouvez le révoquer à tout moment.</p>
+{% if lien %}<p role="status">Lien à transmettre (affiché une seule fois) : <code>{{ lien }}</code></p>{% endif %}
+{% if acces_liste %}<div class="tableau-defilant" role="region" tabindex="0" aria-label="Accès ouverts"><table class="tableau"><caption>Accès ouverts</caption><thead><tr><th scope="col">Rôle</th><th scope="col">Adresse</th><th scope="col">Expire le</th><th scope="col">État</th><th scope="col">Action</th></tr></thead><tbody>
+{% for a in acces_liste %}<tr><td>{{ a.get_role_display }}</td><td>{{ a.email }}</td><td>{{ a.expire_le|date:"d/m/Y" }}</td>
+<td>{% if a.revoque_le %}Révoqué{% elif a.expire_le <= maintenant %}Expiré{% else %}Actif{% endif %}</td>
+<td>{% if peut_ecrire and not a.revoque_le %}<form method="post" action="{% url 'revoquer_acces' a.pk %}">{% csrf_token %}<button class="bouton bouton--secondaire" type="submit" name="action" value="renouveler">Nouveau lien</button> <button class="bouton bouton--secondaire" type="submit" name="action" value="revoquer">Révoquer</button></form>{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Aucun accès externe sur ce bail.</p>{% endif %}
+{% url 'detail_bail' bail.pk as retour %}{% include "composants/formulaire.html" with form=form bouton="Créer l'accès" retour_url=retour corps_gabarit="md_locative/_acces_corps.html" %}
+{% endblock %}

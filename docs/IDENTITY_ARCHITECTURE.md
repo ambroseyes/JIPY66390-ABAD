@@ -1,23 +1,36 @@
-# Architecture d'identité — état constaté et écarts
+# Architecture d'identité — état constaté
 
-Branche `feat/audit-identite` (base `efd2753` + authlib). Tout ce qui est dit « constaté » a été lu dans le code ; « prouvé » renvoie à un test exécuté (voir `IDENTITY_IMPLEMENTATION_STATUS.md`).
+Mis à jour sur `livraison/v2-premium` (HEAD `2c8973a`). Tout ce qui est dit « constaté » vient de la lecture de `accounts/`, `identites/`, `profils/`, `comptes/`, `abonnements/`, `audit/`, `src/settings.py`. Ce document remplace la version de la branche `feat/audit-identite` (base `efd2753`), qui décrivait ces applications comme « non fusionnées » : elles sont maintenant dans `INSTALLED_APPS`.
 
-## Architecture initiale constatée
+## Concepts et réalité dans le code
 
-| Concept cible | Réalité dans le code | Fichier |
+| Concept | Réalité | Fichier |
 |---|---|---|
-| User permanent | `django.contrib.auth.User` (un seul modèle utilisateur). L'identifiant interne est la clé primaire ; il ne dépend ni de l'abonnement ni de l'organisation. | `accounts/models.py` |
-| Type de compte | Trois profils 1‑1 optionnels (`entrep`, `etabl`, `particulier`) accrochés au `User` : le type ne crée pas un autre utilisateur. Rien n'empêche techniquement d'avoir plusieurs profils (signalé par le diagnostic). | `accounts/models.py` |
-| E‑mail | Sert d'identifiant de connexion (`EmailAuthBackend`) et de `username` à l'inscription. L'unicité n'est **pas** une contrainte de base : `User._meta.get_field('email')._unique = True` n'agit que sur la validation de formulaire (sensible à la casse). | `accounts/models.py`, `accounts/authentication.py` |
-| ExternalIdentity | Absent de cette branche. Fourni par la branche « identités fédérées » (app `identites`), **non encore fusionné**. | — |
-| UserProfile / complétude | Absent (profils par type de compte seulement). Fourni par la branche « profil progressif » (app `profils`), **non encore fusionné**. | — |
-| Vérification de l'e‑mail | Aucune : l'adresse n'est pas confirmée à l'inscription. | `accounts/views.py` |
-| Sessions | Table `SessionUtilisateur` (liste/fermeture), fermeture immédiate à la désactivation. Cookies `Secure` hors développement. CSRF actif ; `DJANGO_CSRF_TRUSTED_ORIGINS` sans joker. Pas de CORS configuré. | `core/sessions.py`, `src/settings.py` |
+| Utilisateur | Un seul modèle : `django.contrib.auth.User`. L'identifiant interne est la clé primaire. | `accounts/models.py` |
+| Type de compte | Profils 1-1 optionnels par type d'inscription (`UserImmoNoPro`, `EntrepriseUserImmo`, `EtablissementUserImmo`) ; type d'agence `core.models.TypeCompte` ; type déclaré `profils.models.TypeUtilisateur` (personnel, professionnel, équipe, entreprise). Le type ne crée pas un autre utilisateur. | `accounts/models.py`, `core/models.py`, `profils/models.py` |
+| Authentification par mot de passe | `ModelBackend` + `accounts.authentication.EmailAuthBackend` (l'e-mail sert d'identifiant). | `src/settings.py` |
+| Identité externe | `IdentiteExterne(user, fournisseur, sujet, email, email_verifie, …)` ; sujet = `sub` immuable ; contraintes d'unicité `(fournisseur, sujet)` et `(user, fournisseur)`. Fournisseurs enregistrés : Google, Microsoft, Apple. Aucun jeton conservé. | `identites/models.py`, `identites/fournisseurs/registre.py` |
+| Flux en cours | `FluxAuthentification` : `state` haché, nonce, vérificateur PKCE, usage unique, inscription en attente d'acceptation des CGU. | `identites/models.py`, `identites/flux.py` |
+| Journal d'authentification | `EvenementIdentite`, immuable (connexion, inscription, liaison, déliaison, réauthentification, échec, rejeu refusé, fusion refusée…). Pas de jeton, code ni sujet en clair. | `identites/models.py`, `identites/journal.py` |
+| Profil progressif | `ProfilUtilisateur` 1-1 avec `User`, tous champs facultatifs, statut explicite (`en_verification`, `suspendu`). États dérivés `INCOMPLETE`, `PENDING_VERIFICATION`, `COMPLETE`, `SUSPENDED` par `etat_profil(user)`. | `profils/models.py`, `profils/etat.py` |
+| Transformations de compte | Scénarios planifiés puis appliqués dans une transaction, journal immuable `EvenementCompte`, propriétaire d'organisation `ProprieteOrganisation`. Scénarios : `personnel_vers_professionnel`, `professionnel_vers_equipe`, `equipe_vers_entreprise`, `membre_vers_administrateur`, `rattachement_organisation`, `depart_organisation`, `revocation_invitation`, `transfert_propriete`. | `comptes/transformations/`, `comptes/models.py` |
+| Abonnement | `Plan`, `QuotaPlan`, `FonctionnalitePlan`, `Abonnement`, `EvenementAbonnement` (immuable), `PaiementRecu`, `ChangementFormule` (immuable) ; `AbonnementMiddleware`. Paiement : `FournisseurManuel` par défaut. | `abonnements/models.py`, `src/settings.py` |
+| Audit | `AuditEvent`, actions dont `connexion`, `connexion_bloquee`, `invitation_*`, `role_modifie`, `membre_*`, `gerant_cree`, `agence_changee`. | `audit/models.py` |
+| Sessions | Sessions Django, table `SessionUtilisateur` (liste et fermeture), cookies `Secure` hors développement. | `core/sessions.py`, `src/settings.py` |
 
-## Écarts relevés (code lu)
+## Règles constatées
 
-1. **Doublon d'e‑mail par la casse** : « Bob@x » et « bob@x » étaient deux comptes. **Corrigé** (voir statut).
-2. Unicité d'e‑mail non garantie en base : **non corrigé** (une contrainte exigerait de résoudre d'abord les doublons existants ; lancer `diagnostiquer_comptes`).
-3. Connexion sensible à la casse de l'e‑mail (un compte stocké en minuscules refuse « Bob@x »). Pas une faille ; confort à traiter avec l'unicité.
-4. Aucune ré‑authentification pour les opérations sensibles (voir `ACCESS_CONTROL_ARCHITECTURE.md`).
-5. Aucun secret OAuth dans le code de cette branche (authlib seul est ajouté ; la configuration relève de la branche fédérée).
+- **Jamais de fusion automatique** sur l'e-mail seul : un compte déjà porteur de l'e-mail reçu refuse la connexion fédérée (événement `fusion_refusee`).
+- Le type de compte choisi à l'inscription est conservé pendant le parcours par fournisseur (`identites/type_compte.py`, paramètre `?type=`).
+- Liaison, déliaison et réauthentification exigent une authentification récente (`IDENTITES_REAUTH_SECONDES`, 10 minutes par défaut) ; on ne retire jamais la dernière méthode de connexion.
+- Retour à la page demandée après connexion : `accounts/retour_connexion.py` (`next` en session, même site, usage unique).
+- Limitation de débit : `identites/limitation.py` (routes d'identités, récupération du mot de passe, transfert de propriété).
+
+## Écarts restants
+
+1. **Unicité de l'e-mail non garantie en base** : `_unique = True` n'agit que sur la validation de formulaire (`UserForm.clean_email`, insensible à la casse). Décision et index proposé dans `docs/livraison/dettes/P1-auth.md` (D-P1-07), non appliqué.
+2. **Aucune vérification de l'e-mail par jeton** à l'inscription (D-P1-04).
+3. **`etat_profil` ne restreint aucune opération** (D-P1-06).
+4. Limitation de débit absente de l'inscription par e-mail (D-P1-05) ; énumération d'adresses encore possible (D-P1-03, D-R-03).
+5. **Aucune preuve contre les vrais Google, Microsoft, Apple** : tout est testé avec un fournisseur factice signé (D-P1-01).
+6. Compte fédéré Microsoft : l'e-mail n'est jamais tenu pour vérifié, `User.email` reste vide (`docs/identites/DECISIONS.md`).

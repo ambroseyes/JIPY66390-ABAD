@@ -3,6 +3,7 @@ import datetime
 import decimal
 import itertools
 
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.paginator import Page
@@ -22,6 +23,15 @@ VALEURS_PAR_DEFAUT = {
                                     "fin": datetime.date(2099, 12, 31)},
 }
 
+# Valeurs qui dépendent du propriétaire de la fabrique (une contrainte de la base exige une fiche liée que la fabrique ne crée pas pour une clé facultative).
+# Chaque entrée reçoit (propriétaire, profondeur) et renvoie la valeur du champ.
+VALEURS_LIEES_AU_PROPRIETAIRE = {
+    "md_locative.AccesExterne": {
+        "role": lambda owner, depth: "locataire",
+        "locataire": lambda owner, depth: make(apps.get_model("md_locative", "FICHE_LOCATAIRE_locat"), owner, depth + 1),
+    },
+}
+
 
 def make(model, owner, _depth=0, **overrides):
     """Crée une instance minimale valide ; les parents obligatoires appartiennent aussi à `owner`.
@@ -30,7 +40,8 @@ def make(model, owner, _depth=0, **overrides):
     ce qui permet de casser une dépendance circulaire entre modèles.
     """
     par_defaut = {cle: (valeur() if callable(valeur) else valeur) for cle, valeur in VALEURS_PAR_DEFAUT.get(model._meta.label, {}).items()}
-    overrides = {**par_defaut, **overrides}
+    liees = {cle: valeur(owner, _depth) for cle, valeur in VALEURS_LIEES_AU_PROPRIETAIRE.get(model._meta.label, {}).items()}
+    overrides = {**par_defaut, **liees, **overrides}
     values = {}
     for field in model._meta.concrete_fields:
         if field.primary_key:

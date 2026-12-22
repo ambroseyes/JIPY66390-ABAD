@@ -8,7 +8,7 @@
 {% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_classGD' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un classeur</span></a></div>{% endif %}
 {% if lignes or etat_liste.terme %}{% recherche_liste "Rechercher un classeur" %}{% endif %}
 {% if lignes %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Classeurs">
   <table class="tableau">
     <caption class="visuellement-cache">Classeurs</caption>
     <thead><tr>{% en_tete_triable "nom" "Nom" %}{% en_tete_triable "documents" "Documents" %}<th scope="col">Actions</th></tr></thead>

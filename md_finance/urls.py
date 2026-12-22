@@ -1,11 +1,12 @@
 from django.urls import path
 
 
-from md_finance import views
+from md_finance import views, views_portefeuille
 
 
 urlpatterns = [
     path('', views.index_md_finance, name='index_md_finance'),
+    path('simulation-portefeuille/', views_portefeuille.simulation_portefeuille, name='simulation_portefeuille'),
     path('prets/', views.list_prets, name='list_prets'),
     path('prets/<int:pret_id>/echeances/', views.list_echeances, name='list_echeances'),
 

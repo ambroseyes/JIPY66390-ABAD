@@ -7,7 +7,7 @@
 <h1>Documents</h1>
 {% if peut_ecrire %}<div class="actions"><a class="bouton" href="{% url 'add_docGD' %}">{% xxl_icon "ajouter" size=20 %}<span>Ajouter un document</span></a></div>{% endif %}
 {% if documents %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Documents">
   <table class="tableau">
     <caption class="visuellement-cache">Documents</caption>
     <thead><tr><th scope="col">Nom</th><th scope="col">Classeur</th><th scope="col">Propriétaire</th><th scope="col">Interne</th><th scope="col">Actions</th></tr></thead>

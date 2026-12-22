@@ -146,8 +146,9 @@ class CommandeTests(TestCase):
         self.assertEqual(document.titre, "Conditions générales d'utilisation (CGU)")
         self.assertGreaterEqual(document.contenu.count("## Article"), 15)
         self.assertFalse(document.contenu.lstrip().startswith("# "))             # le titre n'est pas répété dans le contenu
-        with self.assertRaises(DocumentJuridiqueError):
-            document.publier()                                                  # marques de projet : pas publiable tel quel
+        self.assertEqual(document.marques_de_brouillon(), [])                    # CGU V1.0 validée le 21/12/2026 : plus de marque de projet
+        document.publier()                                                      # donc publiable (la commande, elle, ne publie jamais)
+        self.assertEqual(document.statut, "publie")
 
     def test_loading_twice_changes_nothing(self):
         self.charger()
@@ -326,7 +327,7 @@ class MarquesDuDossierTests(TestCase):
 
 
 class DossierCompletTests(TestCase):
-    def test_the_six_documents_of_the_dossier_load_as_drafts_and_none_can_be_published_as_is(self):
+    def test_the_six_documents_of_the_dossier_load_as_drafts_and_only_the_validated_cgu_can_be_published_as_is(self):
         call_command("charger_documents_juridiques", stdout=StringIO())
         self.assertEqual({d.type for d in DocumentJuridique.objects.all()}, set(FICHIERS_DU_DOSSIER))
         for type_, debut_du_titre in FICHIERS_DU_DOSSIER.items():
@@ -334,6 +335,9 @@ class DossierCompletTests(TestCase):
                 document = DocumentJuridique.objects.get(type=type_)
                 self.assertEqual(document.statut, "brouillon")
                 self.assertTrue(document.titre.startswith(debut_du_titre), document.titre)
+                if type_ == "cgu":      # validée le 21/12/2026 : sans marque de projet
+                    self.assertEqual(document.marques_de_brouillon(), [])
+                    continue
                 self.assertTrue(document.marques_de_brouillon(), "le dossier porte encore ses marques de projet")
                 with self.assertRaises(DocumentJuridiqueError):
                     document.publier()

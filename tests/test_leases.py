@@ -331,6 +331,24 @@ class DeleteTests(Base):
         self.assertContains(response, "document")
         self.assertTrue(FICHE_CONTRAT_BAIL_locat.objects.filter(pk=bail.pk).exists())
 
+    def test_a_lease_with_an_inspection_report_is_refused_with_an_explicit_reason(self):
+        """D-R-09 : une relation protégée récente (état des lieux) donne un refus explicite, pas le message sur les relances et règlements."""
+        from md_etat_lieu.models import EtatDesLieux
+        bail = lease(self.alice, self.camille)
+        EtatDesLieux.objects.create(user=self.alice, organisation=bail.organisation, bail=bail, type="entree", date_constat=datetime.date(2026, 1, 5))
+        response = self.as_user(self.alice).post(reverse("supprimer_bail", args=[bail.pk]), follow=True)
+        contenu = response.content.decode()
+        self.assertIn("1 états des lieux", contenu)
+        self.assertIn("ne peut pas être supprimé", contenu)
+        self.assertNotIn("relances, règlements ou documents", contenu)
+        self.assertTrue(FICHE_CONTRAT_BAIL_locat.objects.filter(pk=bail.pk).exists())
+
+    def test_the_confirmation_page_lists_the_protected_relations(self):
+        from md_etat_lieu.models import EtatDesLieux
+        bail = lease(self.alice, self.camille)
+        EtatDesLieux.objects.create(user=self.alice, organisation=bail.organisation, bail=bail, type="entree", date_constat=datetime.date(2026, 1, 5))
+        self.assertContains(self.as_user(self.alice).get(reverse("supprimer_bail", args=[bail.pk])), "États des lieux")
+
     def test_the_route_name_carries_the_deletion_marker(self):
         from django.urls import resolve
         self.assertIn("supprim", resolve(reverse("supprimer_bail", args=[1])).url_name)

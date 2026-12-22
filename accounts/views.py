@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import BadHeaderError
 from django.db import DataError, IntegrityError, transaction
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateResponseMixin, View
 
@@ -23,6 +24,7 @@ from accounts.forms import (
     UserForm,
     UserParticularForm,
 )
+from accounts import retour_connexion
 from accounts.utility import login_throttle
 from accounts.utility.function import send_email_login
 from accounts.utility.public_signup import (
@@ -30,11 +32,14 @@ from accounts.utility.public_signup import (
     inscription_publique_requise,
 )
 from accounts.utility.request_context import request_context
+from django.utils.decorators import method_decorator
+from identites.limitation import LIMITE_ENTREE, limiter
 from audit.models import Action, Resultat
 from audit.services import record
 from core.acceptations import AcceptationRefusee, enregistrer_acceptation
 from core.agence_active import CLE_SESSION_AGENCE
-from core.models import AcceptationJuridique, DocumentJuridique, Membre
+from core.models import AcceptationJuridique, DocumentJuridique, Membre, TypeCompte
+from identites.type_compte import appliquer as poser_type_compte
 from profils.sections import sections_du_compte
 
 
@@ -47,8 +52,25 @@ def accounts_register_index(request):
 
 logger = logging.getLogger(__name__)
 
+# Après l'inscription on arrive sur la page de connexion (pas sur un formulaire d'inscription vide) : l'étape suivante est de se connecter.
+MESSAGE_COMPTE_CREE = "Votre compte {type} est créé. Connectez-vous avec votre adresse e-mail et votre mot de passe."
+MESSAGE_IDENTIFIANTS_INCORRECTS = (
+    "Données incorrectes : adresse e-mail ou mot de passe incorrect. Vérifiez votre saisie, ou utilisez « Mot de passe oublié ? » pour en choisir un nouveau."
+)
 
-def _creer_compte(request, form_user, form, acceptation):
+
+def _valider(form_user, form) -> bool:
+    """Valide les deux formulaires ; l'erreur d'adresse du formulaire d'identifiants (adresse indisponible) est montrée sur le champ « e-mail »
+    de la page, qui n'affiche que le second formulaire : sans cela l'inscription échouait sans aucun message."""
+    identifiants_valides = form_user.is_valid()
+    valide = form.is_valid() and identifiants_valides
+    for erreur in form_user.errors.get("email", []):
+        if "email" in form.fields:
+            form.add_error("email", erreur)
+    return valide
+
+
+def _creer_compte(request, form_user, form, acceptation, type_compte=''):
     """Crée l'utilisateur, son profil ET la preuve d'acceptation des CGU dans UNE transaction (jamais d'utilisateur sans profil ni sans preuve),
     puis envoie l'e-mail. `AcceptationRefusee` annule tout : ni compte ni preuve.
 
@@ -64,6 +86,7 @@ def _creer_compte(request, form_user, form, acceptation):
         profil.user = new_user
         profil.save()
         enregistrer_acceptation(new_user, contexte=AcceptationJuridique.SIGNUP, **acceptation)
+        poser_type_compte(new_user, type_compte)
     try:
         send_email_login(request, new_user)
     except (OSError, smtplib.SMTPException, BadHeaderError):
@@ -94,151 +117,89 @@ def accounts_login(request):
                 record(Action.CONNEXION, request=request, user=user)
                 if Membre.objects.filter(user=user).count() > 1:
                     return redirect('mes_agences')              # plusieurs agences : l'utilisateur choisit où travailler
-                return redirect('index_annones')
+                return redirect(retour_connexion.destination(request, reverse('index_annones')))
             else:
                 login_throttle.record_failure(request, cd['email'])
                 # Ni l'identifiant saisi ni le mot de passe ne sont conservés : acteur inconnu, adresse seulement.
                 record(Action.CONNEXION, request=request, resultat=Resultat.ECHEC)
-                messages.error(request, "Données incorrectes")
-                redirect('accounts_login')
+                messages.error(request, MESSAGE_IDENTIFIANTS_INCORRECTS)
     else:
+        retour_connexion.memoriser(request)
         form = LoginForm()
 
     return render(request, 'accounts/login.html', {'form': form})
 
 
-class AccountsRegisterParticulier(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
-    form = UserParticularForm
+# Un plafond d'envois partagé par les trois inscriptions par e-mail ; l'affichage des pages (GET) ne compte pas.
+limiter_inscription = method_decorator(limiter("inscription-email", LIMITE_ENTREE), name="post")
+
+
+@limiter_inscription
+class _InscriptionParType(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
+    """Inscription publique : tout ce qui est commun aux trois types de compte. Chaque sous-classe ne fixe que son type, ses formulaires et son gabarit."""
+    type_compte = None
+    libelle_type = None
+    form = None
     form_user = UserForm
     context = request_context
-    template_name = "accounts/register-particulier.html"
-
+    template_name = None
+    expose_form_user = True       # le gabarit « particulier » n'affiche pas le second formulaire
 
     def get(self, request, *args, **kwargs):
         self.context['form'] = self.form()
+        if self.expose_form_user:
+            self.context['form_user'] = self.form_user()
+        return render(request, self.template_name, self.context)
+
+    def _afficher(self, request, form):
+        self.context['form'] = form
         return render(request, self.template_name, self.context)
 
     def post(self, request, *args, **kwargs):
         form_user = self.form_user(request.POST)
         form = self.form(request.POST)
-        
-        formulaires_valides = form_user.is_valid() and form.is_valid()
+        formulaires_valides = _valider(form_user, form)
         acceptation, message = lire_acceptation(request.POST)
         if message == MESSAGE_CASE:
             form.add_error(None, message)
         elif message:                                   # version illisible : ce n'est pas celle d'un formulaire que nous avons présenté
             return self.conflit(request, form)
-        if formulaires_valides and acceptation:
-            try:
-                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation)
-            except AcceptationRefusee:
-                return self.conflit(request, form)
-            except (IntegrityError, DataError):
-                logger.exception("inscription refusée par la base")
-                form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
-                self.context['form'] = form
-                return render(request, self.template_name, self.context)
-            if not mail_envoye:
-                messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
-            messages.success(
-                request, 
-                "Votre compte <b>PARTICULIER</b>  a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
-            )
-            return redirect('accounts_register_particulier')
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
+        if not (formulaires_valides and acceptation):
+            return self._afficher(request, form)
+        try:
+            _, mail_envoye = _creer_compte(request, form_user, form, acceptation, self.type_compte)
+        except AcceptationRefusee:
+            return self.conflit(request, form)
+        except (IntegrityError, DataError):
+            logger.exception("inscription refusée par la base")
+            form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
+            return self._afficher(request, form)
+        if not mail_envoye:
+            messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
+        messages.success(request, MESSAGE_COMPTE_CREE.format(type=self.libelle_type))
+        return redirect('accounts_login')
 
 
+class AccountsRegisterParticulier(_InscriptionParType):
+    type_compte = TypeCompte.PERSONNEL.value
+    libelle_type = "particulier"
+    form = UserParticularForm
+    template_name = "accounts/register-particulier.html"
+    expose_form_user = False
 
-class AccountsRegisterEntrep(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
+
+class AccountsRegisterEntrep(_InscriptionParType):
+    type_compte = TypeCompte.ENTREPRISE.value
+    libelle_type = "entreprise"
     form = UserEntrepriseForm
-    form_user = UserForm
-    context = request_context
     template_name = "accounts/register-entrep.html"
 
 
-    def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
-        self.context['form_user'] = self.form_user()
-        return render(request, self.template_name, self.context)
-
-    def post(self, request, *args, **kwargs):
-        form_user = self.form_user(request.POST)
-        form = self.form(request.POST)
-
-        formulaires_valides = form_user.is_valid() and form.is_valid()
-        acceptation, message = lire_acceptation(request.POST)
-        if message == MESSAGE_CASE:
-            form.add_error(None, message)
-        elif message:                                   # version illisible : ce n'est pas celle d'un formulaire que nous avons présenté
-            return self.conflit(request, form)
-        if formulaires_valides and acceptation:
-            try:
-                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation)
-            except AcceptationRefusee:
-                return self.conflit(request, form)
-            except (IntegrityError, DataError):
-                logger.exception("inscription refusée par la base")
-                form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
-                self.context['form'] = form
-                return render(request, self.template_name, self.context)
-            if not mail_envoye:
-                messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
-            messages.success(
-                request, 
-                "Votre compte <b>ENTREPRISE</b> a été crée avec succès<br> <b>un EMAIL avec le lien de connexion vous a été envoyer</b>"
-            )
-
-            return redirect('accounts_register_entrep')
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
-
-
-class AccountsRegisterPro(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
+class AccountsRegisterPro(_InscriptionParType):
+    type_compte = TypeCompte.PROFESSIONNEL.value
+    libelle_type = "professionnel"
     form = UserEtablissementForm
-    form_user = UserForm
-    context = request_context
     template_name = "accounts/register-pro.html"
-
-
-    def get(self, request, *args, **kwargs):
-        self.context['form'] = self.form()
-        self.context['form_user'] = self.form_user()
-        return render(request, self.template_name, self.context)
-
-    def post(self, request, *args, **kwargs):
-        form_user = self.form_user(request.POST)
-        form = self.form(request.POST)
-
-        formulaires_valides = form_user.is_valid() and form.is_valid()
-        acceptation, message = lire_acceptation(request.POST)
-        if message == MESSAGE_CASE:
-            form.add_error(None, message)
-        elif message:                                   # version illisible : ce n'est pas celle d'un formulaire que nous avons présenté
-            return self.conflit(request, form)
-        if formulaires_valides and acceptation:
-            try:
-                new_user, mail_envoye = _creer_compte(request, form_user, form, acceptation)
-            except AcceptationRefusee:
-                return self.conflit(request, form)
-            except (IntegrityError, DataError):
-                logger.exception("inscription refusée par la base")
-                form.add_error(None, "Ce compte n'a pas pu être créé : cette adresse ou ces coordonnées sont peut-être déjà utilisées.")
-                self.context['form'] = form
-                return render(request, self.template_name, self.context)
-            if not mail_envoye:
-                messages.warning(request, "Votre compte est créé, mais l'e-mail de connexion n'a pas pu être envoyé : vous pouvez tout de même vous connecter.")
-            messages.success(
-                request, 
-                "Votre compte <b>PRO</b> a été crée avec succès<br> <b>Merci de vous connecter</b>"
-            )
-            return redirect('accounts_register_pro')
-
-        self.context['form'] = form
-        return render(request, self.template_name, self.context)
-
 
 
 @login_required(login_url="accounts_login")

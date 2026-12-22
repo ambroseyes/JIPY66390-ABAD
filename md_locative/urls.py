@@ -1,13 +1,15 @@
 from django.urls import path
 
-from md_locative import views, views_finance, views_ocr, views_solde
+from md_locative import views, views_cycle, views_entree, views_finance, views_ocr, views_pilotage, views_portail, views_solde
 from md_locative import views_referentiels as ref
 
 urlpatterns = [
     path('reglements/releve/', views_finance.releve_reglements, name='releve_reglements'),
     path('reglements/releve.csv', views_finance.releve_reglements_csv, name='releve_reglements_csv'),
     path('reglements/releve.xlsx', views_finance.releve_reglements_xlsx, name='releve_reglements_xlsx'),
+    path('reglements/releve.pdf', views_finance.releve_reglements_pdf, name='releve_reglements_pdf'),
     path('reglements/tresorerie/', views_finance.tresorerie_previsionnelle, name='tresorerie_previsionnelle'),
+    path('reglements/rentabilite/', views_pilotage.variation_rentabilite, name='variation_rentabilite'),
     path('reglements/rapprochement/', views_finance.rapprochement_reglements, name='rapprochement_reglements'),
     path('biens/', ref.liste_biens, name='liste_biens'),
     path('biens/ajouter', ref.add_bien, name='add_bien'),
@@ -33,6 +35,14 @@ urlpatterns = [
     path('baux/<int:pk>/modifier/', views.modifier_bail, name='modifier_bail'),
     path('baux/<int:pk>/supprimer/', views.SupprimerBail.as_view(), name='supprimer_bail'),
 
+    path('baux/<int:pk>/cycle/<slug:operation>/', views_cycle.operation_bail, name='operation_bail'),
+    path('entrees/ajouter', views_entree.ajouter_entree, name='ajouter_entree'),
+    path('entrees/<int:pk>/', views_entree.detail_entree, name='detail_entree'),
+    path('entrees/<int:pk>/reprendre/', views_entree.reprendre_entree, name='reprendre_entree'),
+    path('baux/<int:pk>/acces/', views_portail.acces_du_bail, name='acces_du_bail'),
+    path('acces/<int:pk>/revoquer/', views_portail.revoquer_acces, name='revoquer_acces'),
+    path('portail/<str:jeton>/', views_portail.portail_accueil, name='portail_accueil'),
+    path('portail/<str:jeton>/documents/<int:document_pk>/', views_portail.portail_document, name='portail_document'),
     path('baux/<int:pk>/loyers/', views.liste_loyers, name='liste_loyers'),
     path('baux/<int:pk>/loyers/completer', views.completer_echeancier, name='completer_echeancier'),
     path('loyers/<int:pk>/reglement', views.enregistrer_reglement, name='enregistrer_reglement'),

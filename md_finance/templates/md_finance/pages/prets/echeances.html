@@ -11,7 +11,7 @@
   <a class="bouton bouton--secondaire" href="{% url 'update_pret_immo' pret.pk %}">{% xxl_icon "modifier" size=20 %}<span>Modifier le prêt</span></a>{% endif %}
 </div>
 {% if lignes %}
-<div class="tableau-defilant">
+<div class="tableau-defilant" role="region" tabindex="0" aria-label="Échéancier du prêt {{ pret.code }}">
   <table class="tableau">
     <caption class="visuellement-cache">Échéancier du prêt {{ pret.code }}</caption>
     <thead><tr><th scope="col">Échéance</th><th scope="col">Date</th><th scope="col">Capital</th><th scope="col">Intérêts</th><th scope="col">Assurance</th><th scope="col">Montant</th><th scope="col">Capital restant</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>

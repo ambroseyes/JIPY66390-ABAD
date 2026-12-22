@@ -5,19 +5,23 @@
 <form method="get" class="actions">
   <label>Du <input class="champ champ--auto" type="date" name="debut" value="{{ debut|date:'Y-m-d' }}"></label>
   <label>au <input class="champ champ--auto" type="date" name="fin" value="{{ fin|date:'Y-m-d' }}"></label>
+  <label>Bail <select class="champ champ--auto" name="bail"><option value="">Tous les baux</option>{% for b in baux %}<option value="{{ b.pk }}"{% if bail_choisi == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.designation }}</option>{% endfor %}</select></label>
+  <label>Nature <select class="champ champ--auto" name="sens"><option value="">Règlements et annulations</option><option value="reglement"{% if sens_choisi == "reglement" %} selected{% endif %}>Règlements</option><option value="annulation"{% if sens_choisi == "annulation" %} selected{% endif %}>Annulations</option></select></label>
   <button class="bouton bouton--secondaire" type="submit">Afficher</button>
 </form>
 {% if erreur %}<p class="alerte" role="alert">{{ erreur }}</p>{% endif %}
 {% if releve %}
-<p><a class="bouton bouton--secondaire" href="{% url 'releve_reglements_csv' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">Exporter en CSV</a>
-   <a class="bouton bouton--secondaire" href="{% url 'releve_reglements_xlsx' %}?debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}">Exporter en Excel</a></p>
-<p><strong>Encaissé :</strong> {{ releve.encaisse }} € · <strong>Annulé :</strong> {{ releve.annule }} € · <strong>Net :</strong> {{ releve.net }} €</p>
+<p><a class="bouton bouton--secondaire" href="{% url 'releve_reglements_csv' %}?{{ parametres }}">Exporter en CSV</a>
+   <a class="bouton bouton--secondaire" href="{% url 'releve_reglements_xlsx' %}?{{ parametres }}">Exporter en Excel</a>
+   <a class="bouton bouton--secondaire" href="{% url 'releve_reglements_pdf' %}?{{ parametres }}">Exporter en PDF</a></p>
+<p class="aide-champ">Les montants de devises différentes ne sont jamais additionnés ni convertis : un total par devise.</p>
+{% for t in totaux %}<p data-devise="{{ t.devise }}"><strong>{{ t.devise }} — Encaissé :</strong> {{ t.encaisse|floatformat:"2" }} · <strong>Annulé :</strong> {{ t.annule|floatformat:"2" }} · <strong>Net :</strong> {{ t.net|floatformat:"2" }}</p>{% endfor %}
 {% if releve.lignes %}
 <div class="tableau-defilant" role="region" tabindex="0" aria-label="Lignes du relevé">
   <table class="tableau">
     <thead><tr><th scope="col">Date de valeur</th><th scope="col">Bail</th><th scope="col">Nature</th><th scope="col">Montant</th></tr></thead>
     <tbody>{% for m in releve.lignes %}
-      <tr><td>{{ m.date_valeur|date:"d/m/Y" }}</td><td>{{ m.echeance.bail.designation }}</td><td>{{ m.get_sens_display }}</td><td>{{ m.montant }} €</td></tr>{% endfor %}
+      <tr><td>{{ m.date_valeur|date:"d/m/Y" }}</td><td>{{ m.echeance.bail.designation }}</td><td>{{ m.get_sens_display }}</td><td>{{ m.montant|floatformat:"2" }} {{ m.devise|default:"EUR" }}</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

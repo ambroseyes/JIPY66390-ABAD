@@ -1,0 +1,4 @@
+{% load composants %}{{ form.cle }}
+{% section_formulaire titre="Opération" id="operation" icone="modifier" %}
+  {% for field in form.visible_fields %}{% include "champ_formulaire.html" with field=field %}{% endfor %}
+{% endsection_formulaire %}

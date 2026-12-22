@@ -1,0 +1,9 @@
+{% extends "base_app.html" %}
+{% load composants %}
+{% block titre %}Entrée d'un locataire{% endblock %}
+{% block fil %}{% fil_ariane etape1="Baux" url1="liste_baux" %}Entrée d'un locataire{% endfil_ariane %}{% endblock %}
+{% block content %}
+<h1>Entrée d'un locataire</h1>
+<p>Un seul enregistrement crée le bail puis son échéancier de loyers. L'état des lieux et l'accès externe sont proposés dès que leurs modules sont branchés. En cas d'interruption, la reprise ne crée ni second bail, ni second échéancier.</p>
+{% url 'liste_baux' as retour %}{% include "composants/formulaire.html" with form=form bouton="Ouvrir l'entrée" retour_url=retour corps_gabarit="md_locative/_entree_corps.html" %}
+{% endblock %}
