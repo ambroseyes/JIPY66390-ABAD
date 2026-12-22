@@ -14,7 +14,9 @@ Détail et preuves : `docs/livraison/RAPPORT_INTERVENTION_2026-12-22.md`. Statut
 |---|---|---|
 | Suite complète sur `067009e` | CONFIRMÉ | 3 837 tests, OK, 24 ignorés (journal complet lu). Elle porte sur le HEAD, **pas** sur le code déployé. |
 | Suite complète sur `4446f45` (code déployé) | CONFIRMÉ | 3 830 tests, **7 échecs** : 6 dans `test_siret` (réponses 429 du limiteur partagé entre tests, défaut d'isolation des tests) et 1 dans `test_feuilles_de_style` (copies de travail d'agents prises pour des fichiers statiques). Aucun défaut applicatif établi. Ce commit n'a jamais eu de suite entièrement verte. |
-| Code déployé sur la 148 | VÉRIFIÉ | `4446f45` (contenu identique à `origin/master` `6074ec3`) + `Caddyfile` avec redirection HTTP→HTTPS. Les correctifs `ed5b809` (D-R-08b) et `23d4a38` (D-R-03) **ne sont pas déployés**. |
+| Code déployé sur la 148 | VÉRIFIÉ | Redéployé le 22/12/2026 à `574497b` (sauvegarde base `abad-20261222T124431Z.dump`, aucune migration, `manage.py check` sans erreur, `app` healthy). `ed5b809` et `23d4a38` sont en ligne. Poussé sur GitHub : `livraison/v2-premium` = `574497b`. |
+| Pages publiques, 4 profils d'appareil (iPhone, iPad, Android téléphone et tablette) | VÉRIFIÉ | HTTP → 308 → HTTPS 200 `text/html`, aucun `Content-Disposition`, viewport présent, 17 ressources statiques en 200. Aucun appareil réel : À VÉRIFIER. |
+| D-R-03 sur la 148 | VÉRIFIÉ / défaut CONFIRMÉ | Adresse neuve et adresse connue : même 302. Durée 1,45 s contre 0,05 s : l'existence d'une adresse reste devinable par la durée. |
 | Redirection `http://` → `https://` (bogue du `.txt` sur mobile) | VÉRIFIÉ côté serveur (308) ; À VÉRIFIER sur téléphone | Cause : réponse 400 du proxy sans `Content-Type`. |
 | Inscription → connexion → ≈ 60 pages d'espace, 3 types de compte, sur la 148 | VÉRIFIÉ | Requêtes HTTP seulement, aucun navigateur. |
 | Rendu visuel, JavaScript, responsive sur appareil | À VÉRIFIER | Jamais mesuré sur un vrai appareil. |

@@ -30,7 +30,7 @@ Total indexé : 8 + 8 + 9 + 8 + 7 + 11 = **51 dettes** numérotées, plus les é
 | D-P1-01 | Aucun identifiant réel Google / Microsoft / Apple : conformité aux vrais fournisseurs non prouvée | BLOCKED | `dettes/P1-auth.md` |
 | D-R-01 | Accès externe (portail) non revérifié après émission | TODO | `dettes/R-relecture-fusion.md` |
 | D-R-02 | État des lieux : écritures lues sans verrou, une écriture peut passer après validation | TODO | `dettes/R-relecture-fusion.md` |
-| D-R-03 | Énumération d'adresses e-mail, inscription non limitée en débit, fusion sur e-mail Microsoft non vérifié | PARTIEL : inscription par e-mail VÉRIFIÉ par tests (`23d4a38`, `067009e`), NON DÉPLOYÉ ; À VÉRIFIER : écart de durée de réponse ; TODO : fusion sur e-mail fournisseur non vérifié, unicité annoncée par le profil | `dettes/R-relecture-fusion.md` |
+| D-R-03 | Énumération d'adresses e-mail, inscription non limitée en débit, fusion sur e-mail Microsoft non vérifié | PARTIEL : inscription par e-mail VÉRIFIÉ par tests (`23d4a38`, `067009e`), DÉPLOYÉ le 22/12/2026 ; écart de durée CONFIRMÉ (1,45 s contre 0,05 s), NON CORRIGÉ ; TODO : fusion sur e-mail fournisseur non vérifié, unicité annoncée par le profil | `dettes/R-relecture-fusion.md` |
 | D-P1-03 | Inscription par e-mail : un refus visible permet de déduire une adresse prise | DEFERRED | `dettes/P1-auth.md` |
 | D-P1-05 | Limitation de débit absente des 3 routes d'inscription par e-mail | DEFERRED | `dettes/P1-auth.md` |
 | D-P1-07 | Unicité de l'e-mail seulement en mémoire, pas en base (décision écrite dans la source) | DEFERRED, DÉCISION | `dettes/P1-auth.md` |
@@ -75,7 +75,7 @@ Total indexé : 8 + 8 + 9 + 8 + 7 + 11 = **51 dettes** numérotées, plus les é
 
 | ID | Objet | Statut | Source |
 |---|---|---|---|
-| D-R-08 | Trois `post()` d'inscription quasi identiques, URL de portail en dur | PARTIEL : D-R-08b (URL via `reverse`) VÉRIFIÉ par test (`ed5b809`), NON DÉPLOYÉ ; D-R-08a : le code a une classe de base unique (`c32ffd9`), statut de la source À VÉRIFIER | `dettes/R-relecture-fusion.md` |
+| D-R-08 | Trois `post()` d'inscription quasi identiques, URL de portail en dur | PARTIEL : D-R-08b (URL via `reverse`) VÉRIFIÉ par test (`ed5b809`), DÉPLOYÉ le 22/12/2026 ; D-R-08a : le code a une classe de base unique (`c32ffd9`), statut de la source À VÉRIFIER | `dettes/R-relecture-fusion.md` |
 | D-L1-02 | Un brouillon de relance périmé est invalidé, jamais réécrit | TODO | `dettes/L1-pilote.md` |
 | D-L1-03 | Pas d'action d'audit dédiée à la confirmation d'un champ de bail | TODO | `dettes/L1-pilote.md` |
 | D-L1-06 | Marquage « envoyée à la main » possible sur brouillon périmé | DÉCISION prise, aucune correction | `dettes/L1-pilote.md` |
