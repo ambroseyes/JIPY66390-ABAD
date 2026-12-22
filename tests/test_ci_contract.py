@@ -54,6 +54,13 @@ class MigrationConsistencyTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, "modèle modifié sans migration :\n" + done.stdout + done.stderr)
 
 
+    def test_the_global_check_reports_nothing_outside_the_known_auth_state(self):
+        """DB-04 : `makemigrations --check --dry-run` sans argument ne signale QUE `auth` (décision humaine en attente) ; toute autre application (y compris celles absentes de OUR_APPS) fait échouer."""
+        done = run_manage("makemigrations", "--check", "--dry-run", env_extra={"DJANGO_DEBUG": "true"})
+        reported = set(re.findall(r"^Migrations for '([\w.]+)':", done.stdout, flags=re.MULTILINE))
+        self.assertLessEqual(reported, {"auth"}, "modèle modifié sans migration hors auth : " + done.stdout + done.stderr)
+
+
 class CiFilesTests(unittest.TestCase):
     def test_the_script_exists_is_executable_and_valid_shell(self):
         self.assertTrue(SCRIPT.is_file(), "scripts/ci.sh manquant")
