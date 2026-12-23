@@ -18,6 +18,7 @@ import verifier_production  # noqa: E402
 def depot_temporaire(tmp, fichiers):
     subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)  # noqa: S603, S607 - commande fixe
     for nom, contenu in fichiers.items():
+        (Path(tmp) / nom).parent.mkdir(parents=True, exist_ok=True)
         (Path(tmp) / nom).write_text(contenu, encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=tmp, check=True)  # noqa: S603, S607 - commande fixe
 
@@ -59,6 +60,87 @@ class DetectionDeSecretsTests(unittest.TestCase):
     def test_the_repository_itself_is_clean(self):
         fait = subprocess.run([sys.executable, str(ROOT / "scripts" / "analyse_secrets.py"), str(ROOT)], capture_output=True, text=True)  # noqa: S603
         self.assertEqual(fait.returncode, 0, fait.stdout)
+
+
+class DetectionDesAffectationsTests(unittest.TestCase):
+    """Valeurs tirées au hasard à l'exécution (jamais en dur) ; aucune valeur ne doit apparaître dans la sortie."""
+
+    def lancer(self, fichiers, fichiers_binaires=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            depot_temporaire(tmp, fichiers)
+            for nom, octets in (fichiers_binaires or {}).items():
+                (Path(tmp) / nom).write_bytes(octets)
+            subprocess.run(["git", "add", "-A"], cwd=tmp, check=True)  # noqa: S603, S607 - commande fixe
+            return subprocess.run([sys.executable, str(ROOT / "scripts" / "analyse_secrets.py"), tmp], capture_output=True, text=True)  # noqa: S603
+
+    def trouver(self, nom_fichier, gabarit, longueur=24):
+        valeur = secrets.token_urlsafe(longueur)
+        fait = self.lancer({nom_fichier: gabarit.format(v=valeur)})
+        self.assertEqual(fait.returncode, 1, f"{nom_fichier} : {gabarit.split('{')[0]}… non détecté")
+        self.assertIn(f"{nom_fichier}:1", fait.stdout)
+        self.assertNotIn(valeur, fait.stdout + fait.stderr)
+
+    def test_names_that_contain_a_secret_word_after_a_prefix_are_found(self):
+        for gabarit in ('DJANGO_SECRET_KEY = "{v}"\n', 'POSTGRES_PASSWORD="{v}"\n', "API_TOKEN = '{v}'\n", 'AWS_SECRET_ACCESS_KEY = "{v}"\n'):
+            with self.subTest(gabarit=gabarit.split("{")[0]):
+                self.trouver("conf.py", gabarit)
+
+    def test_unquoted_values_in_yaml_and_env_files_are_found(self):
+        self.trouver("compose.yml", "PASSWORD: {v}\n")
+        self.trouver("prod.env", "DB_PASSWORD={v}\n")
+
+    def test_short_secrets_and_special_characters_are_found(self):
+        valeur = "A!" + secrets.token_hex(2) + "#$@" + secrets.token_hex(1)
+        fait = self.lancer({"x.py": f'password = "{valeur}"\n'})
+        self.assertEqual(fait.returncode, 1)
+        self.assertNotIn(valeur, fait.stdout + fait.stderr)
+
+    def test_references_to_variables_the_environment_and_templates_are_not_findings(self):
+        fait = self.lancer({
+            "a.py": 'mot_de_passe = autre_variable_longue\nPASSWORD = os.environ["DB_PASSWORD"]\njeton = request.POST["jeton_secret"]\n',
+            "b.yml": "PASSWORD: ${DB_PASSWORD}\nSECRET: {{ secret }}\nTOKEN: <à renseigner>\n",
+            "c.md": "le jeton : valeurlongue dans la prose\n"})
+        self.assertEqual(fait.returncode, 0, fait.stdout)
+
+    def test_the_decoy_filter_applies_to_the_value_with_whole_words_only(self):
+        valeur = secrets.token_urlsafe(20)
+        ligne_attestation = f'password = "{valeur}"  # attestation de test\n'  # « test » dans le commentaire, pas dans la valeur
+        self.assertEqual(self.lancer({"a.py": ligne_attestation}).returncode, 1)
+        self.assertEqual(self.lancer({"b.py": f'password = "{valeur}attestation"\n'}).returncode, 1)  # « test » n'est pas un mot de cette valeur
+        self.assertEqual(self.lancer({"c.py": 'password = "motdepasse-exemple"\n'}).returncode, 0)
+        self.assertEqual(self.lancer({"d.py": 'password = "changeme-' + 'valeur"\n'}).returncode, 0)
+
+    def test_files_that_are_not_utf8_are_still_analysed(self):
+        valeur = secrets.token_urlsafe(24)
+        fait = self.lancer({}, {"latin.py": b"# caf\xe9\nSECRET_KEY = \"" + valeur.encode() + b"\"\n"})
+        self.assertEqual(fait.returncode, 1)
+        self.assertIn("latin.py:2", fait.stdout)
+
+    def test_large_files_are_analysed_and_unanalysed_files_are_listed(self):
+        valeur = secrets.token_urlsafe(24)
+        gros = b"x = 1\n" * 200000 + f'API_TOKEN = "{valeur}"\n'.encode()  # plus d'1 Mo
+        fait = self.lancer({}, {"gros.py": gros, "image.png": b"\x89PNG"})
+        self.assertEqual(fait.returncode, 1)
+        self.assertIn("gros.py", fait.stdout)
+        self.assertIn("NON ANALYSÉ : image.png (binaire)", fait.stdout)
+
+    def test_a_tracked_file_that_cannot_be_read_is_never_reported_as_a_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            depot_temporaire(tmp, {"ok.py": "x = 1\n"})
+            os.symlink(Path(tmp) / "inexistant", Path(tmp) / "lien.py")
+            subprocess.run(["git", "add", "-A"], cwd=tmp, check=True)  # noqa: S603, S607 - commande fixe
+            fait = subprocess.run([sys.executable, str(ROOT / "scripts" / "analyse_secrets.py"), tmp], capture_output=True, text=True)  # noqa: S603
+        self.assertEqual(fait.returncode, 2)
+        self.assertIn("ILLISIBLE : lien.py", fait.stderr)
+
+    def test_test_files_are_scanned_and_only_the_fingerprints_of_known_decoys_are_allowed(self):
+        valeur = secrets.token_urlsafe(20)
+        self.assertEqual(self.lancer({"tests/test_x.py": f'client.login(password="{valeur}")\n'}).returncode, 1)
+        import hashlib
+        empreinte = hashlib.sha256(valeur.encode()).hexdigest()
+        fait = self.lancer({"tests/test_x.py": f'client.login(password="{valeur}")\n', "scripts/secrets_factices.txt": f"{empreinte}  # compte de test fictif\n"})
+        self.assertEqual(fait.returncode, 0, fait.stdout)
+        self.assertNotIn(valeur, fait.stdout)
 
 
 class VerificationDeProductionTests(unittest.TestCase):
