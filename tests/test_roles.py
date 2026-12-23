@@ -82,7 +82,9 @@ class RoleEnforcementTests(TestCase):
         Membre.objects.filter(user=user).delete()
         self.client.force_login(user)
         self.assertEqual(self.client.post(reverse("add_classe_comptable"), {"designation": "X"}).status_code, 403)
-        self.assertEqual(self.client.get(reverse("list_classe_comptable")).status_code, 200)
+        # SEC-04 : sans adhésion, pas de droit financier : la comptabilité est refusée en lecture aussi (refus par défaut ; elle répondait 200 avant).
+        self.assertEqual(self.client.get(reverse("list_classe_comptable")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("liste_baux")).status_code, 200)
 
     def test_a_role_change_applies_to_the_next_request(self):
         user = user_with_role("evolue", Role.LECTURE_SEULE)

@@ -12,7 +12,7 @@ from django.db.models import F, Q
 from django.urls import reverse
 
 from core.autorisation import peut
-from core.catalogue import DONNEES_LIRE
+from core.catalogue import DONNEES_LIRE, FINANCE_CONSULTER
 from core.graphe import biens_visibles
 from core.qualite_donnees import HAUTE, analyser_qualite
 from core.recherche import baux_arrivant_a_echeance, biens_sans_document
@@ -72,14 +72,14 @@ def construire_indicateurs(user, aujourd_hui) -> tuple:
     en_retard = FICHE_DOSSIER_TRAVAUX.objects.filter(perimetre.q, date_fin__lt=aujourd_hui).exclude(statut="terminee").count()
     anomalies = sum(1 for anomalie in analyser_qualite(user, aujourd_hui) if anomalie.gravite == HAUTE)
     sans_document = len(biens_sans_document(user))
-    retard, regles = _loyers(perimetre, aujourd_hui)
+    loyers = _loyers(perimetre, aujourd_hui) if peut(user, FINANCE_CONSULTER) else ()   # SEC-04 : les montants de loyers exigent le droit financier
     contexte = reverse("graphe_contexte")
     return (
         Indicateur("biens_suivis", "Biens suivis", biens, "Biens cités par au moins une de vos fiches", reverse("graphe_recherche"), NEUTRE),
         Indicateur("baux_en_cours", "Baux en cours", en_cours, "Début passé, fin absente ou à venir", reverse("liste_baux"), NEUTRE),
         Indicateur("baux_a_echeance", "Baux à échéance", a_echeance, f"Fin dans les {HORIZON_BAUX_JOURS} prochains jours",
                    f"{contexte}?vue=baux", _niveau_si_positif(a_echeance, ATTENTION)),
-        retard, regles,
+        *loyers,
         Indicateur("sinistres_ouverts", "Sinistres ouverts", sinistres, "Sinistres non clos", reverse("index_TRAVAUX"), _niveau_si_positif(sinistres, ATTENTION)),
         Indicateur("travaux_en_retard", "Travaux en retard", en_retard, "Dossiers non terminés dont la fin est dépassée", reverse("index_TRAVAUX"),
                    _niveau_si_positif(en_retard, ALERTE)),
