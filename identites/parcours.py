@@ -31,7 +31,8 @@ def _connexion(request, fournisseur, profil: Profil):
     identite = IdentiteExterne.objects.select_related("user").filter(fournisseur=profil.fournisseur, sujet=profil.sujet).first()
     if identite is not None:
         return _connecter(request, identite, profil)
-    existant = comptes.compte_portant_cet_email(profil.email)
+    # Une adresse que le fournisseur ne certifie pas n'est jamais comparée aux comptes : sinon la réponse révélerait qu'un compte la porte.
+    existant = comptes.compte_portant_cet_email(profil.email) if profil.email_verifie else None
     if existant is not None:
         consigner(TypeEvenement.FUSION_REFUSEE, Resultat.REFUS, request=request, fournisseur=profil.fournisseur, user=existant,
                   sujet=profil.sujet, code="email_deja_utilise")
