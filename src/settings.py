@@ -328,6 +328,7 @@ if FICHIERS_STOCKAGE == 's3':
 
 # SEC-13 : second facteur (TOTP) obligatoire pour l'administration, ré-authentification pour les opérations sensibles, session administrative courte.
 # Vrais par défaut hors développement ; les désactiver hors développement arrête le démarrage (src/reglages_securite.py).
+from src.reglages_reseau import hsts_depuis_env  # noqa: E402
 from src.reglages_securite import exigence_depuis_env, inactivite_admin_depuis_env, validite_mfa_depuis_env, VARIABLE_MFA, VARIABLE_REAUTH
 
 SECURITE_MFA_ADMIN_OBLIGATOIRE = exigence_depuis_env(VARIABLE_MFA, DEBUG)
