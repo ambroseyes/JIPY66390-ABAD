@@ -108,6 +108,8 @@ def revoquer_acces(request, pk):
     except portail.AccesRefuse as refus:
         messages.error(request, str(refus))
     bail_id = acces.droits.values_list("bail_id", flat=True).first()
+    if bail_id is None:        # accès sans aucun droit restant : pas de page de bail où revenir (SEC-04-F2, 500 avant)
+        return redirect("liste_baux")
     return redirect("acces_du_bail", pk=bail_id)
 
 

@@ -21,7 +21,7 @@ from md_locative.export_releve_pdf import pdf_du_releve
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat, MouvementLoyer
 from md_locative.releve_devises import totaux_par_devise
 from md_locative.reglements import BailIntrouvable, ReglementRefuseError, ReleveInvalide, rapprocher, releve
-from md_locative.tresorerie import previsionnel
+from md_locative.tresorerie import FILTRE_INTROUVABLE, previsionnel
 from core.scope import fiches_de_l_agence
 
 journal = logging.getLogger(__name__)
@@ -163,7 +163,7 @@ def tresorerie_previsionnelle(request):
     organisation = Organisation.objects.filter(pk=_entier(request.GET.get("agence"))).first() if request.GET.get("agence") else None
     bien = FICHE_BIEN_LOCATIVE_locat.objects.filter(pk=_entier(request.GET.get("bien"))).first() if request.GET.get("bien") else None
     if (request.GET.get("agence") and organisation is None) or (request.GET.get("bien") and bien is None):
-        erreur = erreur or "Ce filtre ne correspond à rien dans vos agences."
+        erreur = erreur or FILTRE_INTROUVABLE
     if erreur is None:
         try:
             resultat = previsionnel(request.user, debut, fin, timezone.localdate(), bien=bien, organisation=organisation,

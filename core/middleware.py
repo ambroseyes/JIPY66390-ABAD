@@ -18,7 +18,7 @@ from audit.models import Action, Resultat
 from audit.services import record
 from core.agence_active import CLE_SESSION_AGENCE, activer
 from core.autorisation import peut
-from core.catalogue import DONNEES_ECRIRE, DONNEES_SUPPRIMER
+from core.catalogue import DONNEES_ECRIRE, DONNEES_SUPPRIMER, FINANCE_CONSULTER
 from core.http import forbidden
 from core.models import Membre
 
@@ -29,6 +29,20 @@ BUSINESS_MODULE_PREFIXES = ("md_", "annonces", "core.")
 
 
 DELETION_ROUTE_MARKER = "supprim"
+
+# SEC-04 : les écrans et exports FINANCIERS exigent le droit « finance.consulter » (lecture comme écriture), en plus du droit de lecture générale.
+# Refus par défaut : tout module de ce préfixe est financier, une route de plus n'a donc rien à déclarer. Les routes financières hébergées dans un
+# module mixte (`md_locative.views`) sont nommées une à une ; un test échoue si une route de loyers, de règlements ou de relances n'y figure pas.
+FINANCIAL_MODULE_PREFIXES = ("md_cptable.", "md_finance.", "md_locative.views_finance", "md_locative.views_solde", "md_locative.views_pilotage")
+FINANCIAL_ROUTE_NAMES = frozenset({
+    "liste_loyers", "completer_echeancier", "enregistrer_reglement", "telecharger_quittance", "supprimer_reglement",
+    "liste_relances", "creer_relance", "modifier_relance", "valider_relance", "marquer_relance_envoyee", "envoyer_relance_email",
+    "telecharger_relance", "supprimer_relance",
+})
+
+
+def is_financial_route(match) -> bool:
+    return match.func.__module__.startswith(FINANCIAL_MODULE_PREFIXES) or (match.url_name or "") in FINANCIAL_ROUTE_NAMES
 
 
 def _business_match(request):
@@ -61,6 +75,9 @@ class RolesMiddleware:
         if DELETION_ROUTE_MARKER in (match.url_name or "") and not peut(user, DONNEES_SUPPRIMER):
             return _refusal(request, user, "Seul le gérant de l'agence peut supprimer des données.",
                             "suppression_reservee_au_gerant", match.url_name)
+        if is_financial_route(match) and not peut(user, FINANCE_CONSULTER):
+            return _refusal(request, user, "Votre rôle ne donne pas accès aux données financières de l'agence.",
+                            "finance_non_autorisee", match.url_name)
         if request.method not in SAFE_METHODS and not peut(user, DONNEES_ECRIRE):
             return _refusal(request, user, "Votre rôle (lecture seule) ne permet pas de modifier les données de l'agence.",
                             "lecture_seule", match.url_name)
