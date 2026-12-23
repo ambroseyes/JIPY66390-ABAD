@@ -62,6 +62,19 @@ Devise : EUR implicite pour les loyers (aucune conversion). Abonnements : devise
 ### FIN-06 — `is_regle` et `capital_restant` d'une échéance de prêt
 - Saisis par l'utilisateur de l'agence sur un échéancier de suivi ; aucun montant ni règlement n'en dépend côté serveur. **Statut** : NOT APPLICABLE (si l'on veut un statut dérivé d'un paiement, c'est une décision produit).
 
+### Compléments après relecture indépendante
+
+- **Collision de migration** : `md_locative/0019_contraintes_montants_positifs` porte le même numéro que la migration 0019 de la branche « fichiers ». Elle n'est volontairement PAS renumérotée ici ; la résolution (renumérotation ou migration de fusion) est faite à la fusion par le coordinateur. `accounts/0008_contraintes_montants_positifs` : même vigilance si une autre branche ajoute une 0008.
+- **Migrations de contraintes (FIN-02, FIN-03)** : chaque migration commence par une opération `RunPython` réversible (inverse : `noop`), en lecture seule, qui refuse la migration avec un message clair (table, nombre de lignes, aucune valeur, « Aucune donnée n'a été modifiée ») si des montants négatifs existent. Les données ne sont jamais corrigées par la migration (décision métier). Tests : `tests/test_migration_contraintes_montants.py` — RED : message illisible (`CHECK constraint failed: bail_charges_positives`) ; GREEN : message clair. **Vérification à lancer avant déploiement** (SQL, lecture seule) :
+  - `SELECT count(*) FROM md_locative_fiche_contrat_bail_locat WHERE charges_mensuelles < 0 OR depot_garantie < 0;`
+  - `SELECT count(*) FROM accounts_module WHERE prix < 0;`
+  Les deux doivent renvoyer 0. Prouvé sous SQLite ; sous PostgreSQL voir la section « Preuves » plus bas.
+- **Trace des refus (WH-01)** : le modèle `NotificationRefusee` (migration additive `abonnements/0006_notification_refusee`, réversible, immuable) enregistre, pour une notification **authentifiée** refusée sur son contenu : fournisseur, référence, abonnement désigné, montant et devise reçus, motif (`montant_inattendu`, `devise_inattendue`, `reference_rejouee_incoherente`, `abonnement_inconnu`), horodatage. Jamais la signature, le corps brut ni les en-têtes. Les notifications non authentifiées ne sont pas tracées en base (anti-remplissage), seulement journalisées. Le refus (400) reste le comportement par défaut ; la trace est écrite hors de la transaction annulée, et une panne d'écriture de la trace ne masque pas le refus.
+- **Cas légitimes aujourd'hui refusés — décision à prendre, non élargie** : paiement annuel, prorata, frais de changement de formule (`ChangementFormule.frais`), prix du plan modifié entre l'émission et la réception, remises, avoir/remboursement. Chacun demande une règle de montant attendu explicite (qui la fixe, d'où vient-elle) ; tant qu'elle n'existe pas, le refus et sa trace permettent le rapprochement manuel.
+- **Horodatage démesuré** : `emis_le` = 10^400 levait `OverflowError` (500) ; maintenant 400 (RED/GREEN réels, `test_a_gigantic_integer_timestamp_is_a_400_not_a_500`).
+- **Limite de test** : `test_the_comparison_of_signatures_goes_through_compare_digest` prouve l'appel à `hmac.compare_digest`, pas le temps constant lui-même (non mesurable de façon stable).
+- **Test de prêt** : le test « plus grand montant » est réécrit (la somme doit tenir dans la colonne) et un test vérifie chaque composante seule à son maximum, avec le total serveur égal à ce maximum.
+
 ## 3. Atomicité, idempotence, concurrence
 
 - Règlement : `transaction.atomic` + `select_for_update` sur l'échéance ; clé d'idempotence unique (échéance, clé) ; contraintes base : pas de trop-perçu, montant ≥ 0, une annulation par règlement.
