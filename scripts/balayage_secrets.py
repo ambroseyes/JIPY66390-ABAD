@@ -3,13 +3,17 @@
 
 Modes (un seul à la fois) :
   --diff [BASE]   lignes ajoutées par l'index (défaut) ou par BASE...HEAD : pre-commit et CI ;
-  --tree          fichiers suivis par Git (et fichiers non suivis non ignorés) dans l'arbre de travail ;
-  --history       toutes les branches, tous les tags, les remisages et les objets inaccessibles (fichiers supprimés).
+  --tree          fichiers suivis par Git (et non suivis non ignorés) de l'arbre de travail ;
+  --history       toutes les branches, tags, remisages, journaux de références et objets inaccessibles.
 
-Sortie : un constat par ligne, « type | emplacement | empreinte | détail ». L'empreinte est un SHA-256 tronqué à 8
-caractères : elle permet de reconnaître une valeur déjà vue sans la révéler. Code de sortie 1 s'il y a un constat,
-sauf avec --rapport-seul. Les valeurs de remplissage évidentes (exemple, CHANGER, ${VAR}, <...>) sont ignorées ;
-les empreintes listées dans scripts/balayage_secrets_connus.txt (décisions humaines motivées) sont ignorées aussi.
+Sortie : « type | emplacement | empreinte | détail ». L'empreinte est le début (12 caractères) du SHA-256 de la valeur :
+elle permet de reconnaître une valeur sans la révéler. Les fichiers qui ne sont pas lus sont listés :
+`NON ANALYSÉ : chemin (raison)`.
+
+Codes de sortie : 0 aucun constat ; 1 au moins un constat ; 2 fichier suivi illisible ou erreur Git (jamais traité comme un succès).
+Valeurs factices connues : `scripts/balayage_secrets_connus.txt` du dépôt analysé, une empreinte (12 caractères au moins, 64 de préférence)
+par ligne et un motif ; la valeur n'y est jamais écrite. Il n'y a aucune marque d'exemption dans les fichiers analysés.
+Limites : une valeur entre guillemets qui contient une espace est ignorée ; ce n'est pas un remplaçant de gitleaks.
 """
 import argparse
 import hashlib
@@ -19,41 +23,50 @@ import subprocess
 import sys
 from collections import OrderedDict
 from pathlib import Path
+from typing import Iterator, NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-DEPOT = ROOT  # dépôt analysé ; --depot le change (dépôts temporaires des tests)
-CONNUS = ROOT / "scripts" / "balayage_secrets_connus.txt"
-LONGUEUR_MAX_LIGNE = 2000  # les fichiers minifiés produisent des lignes énormes : on borne le travail
-TAILLE_MAX_BLOB = 2_000_000
+LISTE_CONNUS = Path("scripts") / "balayage_secrets_connus.txt"
+LONGUEUR_FENETRE = 2000  # une ligne plus longue (fichier minifié) est analysée par fenêtres qui se recouvrent
+RECOUVREMENT = 300
+TAILLE_MAX = 5_000_000
+EMPREINTE_MIN = 12  # caractères minimum d'une entrée de la liste des valeurs connues
+EMPREINTE_AFFICHEE = 12
 
-# (type, expression, groupe contenant la valeur)
-MOTIFS = [
-    ("clé privée PEM", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), 0),
+EXTENSIONS_NON_TEXTE = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".pdf", ".zip", ".svg", ".map",
+                        ".xlsx", ".docx", ".sqlite3", ".sqlite", ".db", ".mo", ".gz", ".whl"}
+FICHIERS_NON_ANALYSES = {"uv.lock": "verrou de dépendances (empreintes de paquets)", "package-lock.json": "verrou de dépendances (empreintes de paquets)"}
+# Hors code : une valeur nue (sans guillemets) y est une affectation. En code, `x = autre_variable` n'en est pas une.
+EXTENSIONS_SANS_VALEUR_NUE = {".py", ".js", ".ts", ".html", ".css", ".sh", ".md", ".rst", ".txt"}
+CHEMINS_SENSIBLES = re.compile(r"(?i)(^|/)(\.env(\.(?!example|sample|exemple)[^/]*)?|id_rsa|id_ed25519|[^/]+\.(pem|p12|pfx|jks|keystore|sqlite3?|db))$")
+
+NOM_SENSIBLE = r"[\w.-]*(?:secret|passw(?:or)?d|pwd|token|api[_-]?key|private[_-]?key|access[_-]?key|credential)[\w.-]*"
+MOTIFS_FIXES = (  # (type, expression, groupe contenant la valeur)
     ("clé d'accès AWS", re.compile(r"\b((?:AKIA|ASIA)[0-9A-Z]{16})\b"), 1),
     ("jeton GitHub", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})\b"), 1),
     ("jeton Slack", re.compile(r"\b(xox[baprs]-[A-Za-z0-9-]{10,})\b"), 1),
+    ("URL de webhook Slack", re.compile(r"hooks\.slack\.com/services/[A-Za-z0-9]+/[A-Za-z0-9]+/([A-Za-z0-9]{16,})"), 1),
     ("clé Stripe", re.compile(r"\b((?:sk|rk)_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,})\b"), 1),
     ("clé d'API Google", re.compile(r"\b(AIza[0-9A-Za-z_-]{35})\b"), 1),
     ("jeton JWT", re.compile(r"\b(eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b"), 1),
-    ("mot de passe dans une URL", re.compile(r"\b[a-z][a-z0-9+.-]{1,20}://[^\s:/@'\"<>${}]+:([^\s@'\"/<>${}]{6,})@"), 1),
     ("SECRET_KEY Django littérale", re.compile(r"""SECRET_KEY\s*=\s*['"]([^'"\s]{20,})['"]"""), 1),
-    ("mot de passe en commentaire", re.compile(r"""(?i)#.{0,40}\bpass(?:word)?\b[^=:\n]{0,25}[=:]\s*([^\s'"]{6,})"""), 1),
-    ("affectation littérale de secret", re.compile(
-        r"""(?i)\b\w*(?:secret|passw(?:or)?d|passwd|pwd|token|api[_-]?key|private[_-]?key|credential)\w*"?\s*[:=]\s*['"]([^'"\s]{12,})['"]"""), 1),
-]
-# Variables d'environnement : NOM=valeur (fichiers .env, Dockerfile, compose, CI).
-AFFECTATION_ENV = re.compile(r"""(?i)^\s*(?:export\s+|ENV\s+)?([A-Z0-9_]*(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE_?KEY)[A-Z0-9_]*)\s*[:=]\s*([^\s#'"]{12,})\s*(?:#.*)?$""")
+)
+MOTIF_PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+MOTIF_BEARER = re.compile(r"""(?i)\bauthorization\b["']?\s*[:=]\s*["']?(?:bearer|basic|token)\s+([A-Za-z0-9._~+/=-]{16,})""")
+MOTIF_URL = re.compile(r"""\b[a-z][a-z0-9+.-]*://[^\s/:@'"{}$<>]+:((?![$<{*%])[^\s/@'"{}$<>]{3,})@[^\s'"/]+""", re.IGNORECASE)
+# Nom évocateur, puis « : » ou « = », puis une valeur entre guillemets (8 caractères au moins) ou, hors code, une valeur nue.
+MOTIF_AFFECTATION = re.compile(
+    rf"""(?ix)\b{NOM_SENSIBLE}["']?\s*[:=](?!:)\s*(?:"(?P<dq>[^"\n]{{8,}})"|'(?P<sq>[^'\n]{{8,}})'|(?P<nue>[^\s"'#,;=$<{{(\[][^\s"'#,;]{{7,}}))""")
+MOTIF_COMMENTAIRE = re.compile(r"""(?i)#.{0,40}\bpass(?:word)?\b[^=:\n]{0,25}[=:]\s*([^\s'"]{6,})""")
 
-REMPLISSAGE = re.compile(
-    r"(?i)(exemple|example|changer|change.?me|placeholder|votre|your[_-]|xxx|\.\.\.|…|<[^>]*>|^\$\{?[A-Za-z_]+\}?$|\$\{|%\(|\{\{|\{[a-z_]+\}"
-    r"|os\.environ|getenv|token_urlsafe|get_random|secrets\.|motdepasse|mot-de-passe|\bpassword\b|\bdummy|\bfake|factice|fictif|\btest|aleatoire|aléatoire"
-    r"|^(?:none|null|true|false)$|redacted|masqué|\*{3,})")
-CHEMINS_SENSIBLES = re.compile(r"(?i)(^|/)(\.env(\.(?!example|sample|exemple)[^/]*)?|id_rsa|id_ed25519|[^/]+\.(pem|p12|pfx|jks|keystore|sqlite3?|db))$")
-CHEMINS_IGNORES = re.compile(r"(^|/)(uv\.lock|package-lock\.json|[^/]+\.(min\.js|map|svg|woff2?|png|jpe?g|gif|ico|pdf|zip))$")
+# Mots ENTIERS qui désignent une valeur factice (jamais une sous-chaîne : « attestation » ne contient pas le mot « test »).
+MOTS_FACTICES = {"exemple", "example", "changeme", "changer", "placeholder", "dummy", "factice", "fictif", "fictive", "motdepasse",
+                 "votre", "your", "test", "xxx", "xxxx", "password", "passwd", "pass"}
+MODELE_FACTICE = re.compile(r"(?i)(<[^>]*>|\$\{|%\(|\{\{|\.\.\.|…|redacted|masqué|\*{3,})")
 
 
 def empreinte(valeur: str) -> str:
-    return hashlib.sha256(valeur.encode("utf-8", "replace")).hexdigest()[:8]
+    return hashlib.sha256(valeur.encode("utf-8", "replace")).hexdigest()
 
 
 def entropie(texte: str) -> float:
@@ -62,149 +75,216 @@ def entropie(texte: str) -> float:
     return -sum((texte.count(c) / len(texte)) * math.log2(texte.count(c) / len(texte)) for c in set(texte))
 
 
-def empreintes_connues() -> set:
-    if not CONNUS.exists():
-        return set()
-    lignes = (ligne.split("#", 1)[0].strip() for ligne in CONNUS.read_text(encoding="utf-8").splitlines())
-    return {ligne.split()[0] for ligne in lignes if ligne}
-
-
-def valeur_plausible(valeur: str, generique: bool) -> bool:
-    if REMPLISSAGE.search(valeur):
-        return False
-    if not generique:
+def est_factice(valeur: str) -> bool:
+    mots = [m for m in re.split(r"[^a-z0-9]+", valeur.lower()) if m]
+    if set(mots) & MOTS_FACTICES or "".join(mots) == "motdepasse":
         return True
-    # Affectation générique : une vraie valeur mélange lettres et chiffres/symboles et n'est pas un mot courant.
-    return entropie(valeur) >= 2.5 and bool(re.search(r"[A-Za-z]", valeur))
+    if re.fullmatch(r"[x*0-]{4,}", valeur.lower()) or valeur.startswith(("$", "{", "<", "%(")):
+        return True
+    return bool(MODELE_FACTICE.search(valeur))
 
 
-def constats_ligne(ligne: str, connus: set, chemin: str = ""):
-    """Types et empreintes trouvés dans UNE ligne (jamais la valeur)."""
-    if len(ligne) > LONGUEUR_MAX_LIGNE:
+class Constat(NamedTuple):
+    commit: str
+    chemin: str
+    numero: int
+    type_: str
+    empreinte: str  # SHA-256 complet : jamais la valeur
+
+
+def charger_connus(depot: Path) -> list:
+    chemin = depot / LISTE_CONNUS
+    if not chemin.is_file():
+        return []
+    entrees = [ligne.split("#", 1)[0].strip().lower() for ligne in chemin.read_text(encoding="utf-8").splitlines()]
+    entrees = [e for e in entrees if e]
+    trop_courtes = [e for e in entrees if len(e) < EMPREINTE_MIN or not re.fullmatch(r"[0-9a-f]+", e)]
+    if trop_courtes:
+        print(f"{LISTE_CONNUS} : {len(trop_courtes)} entrée(s) de moins de {EMPREINTE_MIN} caractères hexadécimaux, refusées.", file=sys.stderr)
+        raise SystemExit(2)
+    return entrees
+
+
+def fenetres(ligne: str) -> Iterator[str]:
+    if len(ligne) <= LONGUEUR_FENETRE:
+        yield ligne
         return
-    vus = set()
-    for type_, motif, groupe in MOTIFS:
-        for trouve in motif.finditer(ligne):
-            valeur = trouve.group(groupe)
-            generique = type_ in ("affectation littérale de secret", "mot de passe en commentaire")
-            if type_ == "clé privée PEM" or valeur_plausible(valeur, generique):
-                vus.add((type_, empreinte(valeur)))
-    # Affectations NOM=valeur : fichiers de configuration seulement (en Python, `x = f(y)` est du code, couvert par les motifs ci-dessus).
-    env = None if chemin.endswith(".py") else AFFECTATION_ENV.match(ligne)
-    if env and valeur_plausible(env.group(2), True):
-        vus.add(("variable d'environnement renseignée", empreinte(env.group(2))))
-    for type_, empr in sorted(vus):
-        if empr not in connus:
-            yield type_, empr
+    for debut in range(0, len(ligne), LONGUEUR_FENETRE - RECOUVREMENT):
+        yield ligne[debut:debut + LONGUEUR_FENETRE]
 
 
-def constats_chemin(chemin: str, connus: set):
-    if CHEMINS_SENSIBLES.search(chemin):
-        empr = empreinte("chemin:" + chemin)
-        if empr not in connus:
-            yield "fichier sensible suivi", empr
+class Balayage:
+    """Un dépôt analysé, avec la liste des valeurs connues, les fichiers non analysés et les fichiers illisibles."""
 
+    def __init__(self, depot: Path):
+        self.depot = depot
+        self.connus = charger_connus(depot)
+        self.non_analyses: dict = {}
+        self.illisibles: list = []
 
-def git_octets(*args: str) -> bytes:
-    done = subprocess.run(["git", *args], cwd=DEPOT, capture_output=True, check=False)  # noqa: S603, S607 - arguments internes, sans shell
-    if done.returncode != 0:
-        raise SystemExit(f"git {args[0]} a échoué : {done.stderr.decode('utf-8', 'replace')[:200]}")
-    return done.stdout
+    # --- Git -------------------------------------------------------------------------------------------------------
+    def git_octets(self, *args: str) -> bytes:
+        done = subprocess.run(["git", *args], cwd=self.depot, capture_output=True, check=False)  # noqa: S603, S607 - arguments internes, sans shell
+        if done.returncode != 0:
+            print(f"git {args[0]} a échoué : {done.stderr.decode('utf-8', 'replace')[:200]}", file=sys.stderr)
+            raise SystemExit(2)
+        return done.stdout
 
+    def git(self, *args: str) -> str:
+        return self.git_octets(*args).decode("utf-8", "replace")
 
-def git(*args: str) -> str:
-    return git_octets(*args).decode("utf-8", "replace")
+    # --- Règles ----------------------------------------------------------------------------------------------------
+    def est_connu(self, complet: str) -> bool:
+        return any(complet.startswith(entree) for entree in self.connus)
 
+    def raison_non_analyse(self, chemin: str):
+        nom = chemin.rsplit("/", 1)[-1]
+        if nom in FICHIERS_NON_ANALYSES:
+            return FICHIERS_NON_ANALYSES[nom]
+        if Path(chemin).suffix.lower() in EXTENSIONS_NON_TEXTE or nom.endswith(".min.js"):
+            return "binaire ou non texte"
+        return None
 
-def balayer_diff(texte: str, connus: set):
-    """Lignes ajoutées d'un `git diff`/`git log -p` : produit (commit, chemin, numéro, type, empreinte)."""
-    commit, chemin, numero = "", "", 0
-    for brute in texte.splitlines():
-        if brute.startswith("\x01commit "):
-            commit = brute[8:20]
-        elif brute.startswith("+++ "):
-            continue
-        elif brute.startswith("diff --git "):
-            correspond = re.search(r" b/(.+)$", brute)
-            chemin = correspond.group(1) if correspond else ""
-            for type_, empr in constats_chemin(chemin, connus) if chemin else ():
-                yield commit, chemin, 0, type_, empr
-        elif brute.startswith("@@"):
-            correspond = re.search(r"\+(\d+)", brute)
-            numero = int(correspond.group(1)) - 1 if correspond else 0
-        elif brute.startswith("+") and chemin and not CHEMINS_IGNORES.search(chemin):
-            numero += 1
-            for type_, empr in constats_ligne(brute[1:], connus, chemin):
-                yield commit, chemin, numero, type_, empr
-        elif not brute.startswith("-"):
-            numero += 1
+    def constats_chemin(self, chemin: str) -> Iterator[tuple]:
+        if CHEMINS_SENSIBLES.search(chemin):
+            complet = empreinte("chemin:" + chemin)
+            if not self.est_connu(complet):
+                yield "fichier sensible suivi", complet
 
+    def constats_ligne(self, ligne: str, chemin: str, numero: int) -> Iterator[tuple]:
+        """(type, empreinte complète) trouvés dans UNE ligne ; jamais la valeur."""
+        vus = set()
+        for fenetre in fenetres(ligne):
+            vus.update(self._constats_fenetre(fenetre, chemin, numero))
+        for type_, complet in sorted(vus):
+            if not self.est_connu(complet):
+                yield type_, complet
 
-def balayer_texte(chemin: str, contenu: str, connus: set):
-    for type_, empr in constats_chemin(chemin, connus):
-        yield "", chemin, 0, type_, empr
-    if CHEMINS_IGNORES.search(chemin):
-        return
-    for numero, ligne in enumerate(contenu.splitlines(), 1):
-        for type_, empr in constats_ligne(ligne, connus, chemin):
-            yield "", chemin, numero, type_, empr
+    def _constats_fenetre(self, ligne: str, chemin: str, numero: int) -> Iterator[tuple]:
+        if MOTIF_PEM.search(ligne):
+            yield "clé privée PEM", empreinte(f"{chemin}:{numero}")  # le corps de la clé est sur les lignes suivantes : emplacement
+        for type_, motif, groupe in MOTIFS_FIXES:
+            for trouve in motif.finditer(ligne):
+                valeur = trouve.group(groupe)
+                if type_ != "SECRET_KEY Django littérale" or not est_factice(valeur):
+                    yield type_, empreinte(valeur)
+        for trouve in MOTIF_BEARER.finditer(ligne):
+            if not est_factice(trouve.group(1)):
+                yield "en-tête Authorization", empreinte(trouve.group(1))
+        for trouve in MOTIF_URL.finditer(ligne):
+            if not est_factice(trouve.group(1)):
+                yield "mot de passe dans une URL", empreinte(trouve.group(1))
+        extension = Path(chemin).suffix.lower()
+        for trouve in MOTIF_AFFECTATION.finditer(ligne):
+            nue = trouve.group("nue") if extension not in EXTENSIONS_SANS_VALEUR_NUE else None
+            valeur = trouve.group("dq") or trouve.group("sq") or nue
+            if valeur and " " not in valeur and not est_factice(valeur):
+                yield "affectation littérale de secret", empreinte(valeur)
+        for trouve in MOTIF_COMMENTAIRE.finditer(ligne):
+            valeur = trouve.group(1)
+            if not est_factice(valeur) and entropie(valeur) >= 2.5:
+                yield "mot de passe en commentaire", empreinte(valeur)
 
+    # --- Parcours --------------------------------------------------------------------------------------------------
+    def balayer_texte(self, chemin: str, contenu: str) -> Iterator[Constat]:
+        for type_, complet in self.constats_chemin(chemin):
+            yield Constat("", chemin, 0, type_, complet)
+        raison = self.raison_non_analyse(chemin)
+        if raison:
+            self.non_analyses[chemin] = raison
+            return
+        for numero, ligne in enumerate(contenu.splitlines(), 1):
+            for type_, complet in self.constats_ligne(ligne, chemin, numero):
+                yield Constat("", chemin, numero, type_, complet)
 
-def constats_arbre(connus: set):
-    fichiers = git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
-    for chemin in filter(None, fichiers):
-        fichier = DEPOT / chemin
-        if not fichier.is_file() or fichier.stat().st_size > TAILLE_MAX_BLOB:
-            continue
-        try:
-            contenu = fichier.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            yield from balayer_texte(chemin, "", connus)  # binaire : seul le chemin est examiné
-            continue
-        yield from balayer_texte(chemin, contenu, connus)
-
-
-def constats_historique(connus: set):
-    sortie = git("log", "--all", "--reflog", "--root", "-p", "-m", "--first-parent", "--no-color", "--no-ext-diff", "--format=%x01commit %H")
-    # --first-parent : un secret introduit sur une branche apparaît à son commit ; les fusions n'ajoutent rien de neuf.
-    # Branches fusionnées non couvertes par la première lignée : second passage sans -m ni --first-parent.
-    yield from balayer_diff(sortie, connus)
-    sortie = git("log", "--all", "--reflog", "--root", "-p", "--no-color", "--no-ext-diff", "--format=%x01commit %H")
-    yield from balayer_diff(sortie, connus)
-    # Objets inaccessibles (fichiers supprimés puis purgés des références) : blobs orphelins.
-    for ligne in git("fsck", "--unreachable", "--no-reflogs", "--no-progress").splitlines():
-        morceaux = ligne.split()
-        if len(morceaux) == 3 and morceaux[1] == "blob":
-            taille = int(git("cat-file", "-s", morceaux[2]).strip() or 0)
-            if taille > TAILLE_MAX_BLOB:
+    def balayer_diff(self, texte: str) -> Iterator[Constat]:
+        """Lignes ajoutées d'un `git diff` / `git log -p`. L'en-tête d'un fichier va de « diff --git » au premier « @@ » :
+        une ligne ajoutée qui commence par `++ ` (donc `+++ ` dans le diff) après un « @@ » est du contenu, pas un en-tête."""
+        commit, chemin, numero, en_tete = "", "", 0, False
+        for brute in texte.splitlines():
+            if brute.startswith("\x01commit "):
+                commit, en_tete = brute[8:20], False
+            elif brute.startswith("diff --git "):
+                en_tete = True
+                trouve = re.search(r" b/(.+)$", brute)
+                chemin = trouve.group(1) if trouve else ""
+                for type_, complet in self.constats_chemin(chemin) if chemin else ():
+                    yield Constat(commit, chemin, 0, type_, complet)
+                raison = self.raison_non_analyse(chemin) if chemin else None
+                if raison:
+                    self.non_analyses[chemin] = raison
+            elif en_tete and not brute.startswith("@@"):
                 continue
-            contenu = git("cat-file", "-p", morceaux[2])
-            for _c, _p, numero, type_, empr in balayer_texte("(objet inaccessible)", contenu, connus):
-                yield "orphelin:" + morceaux[2][:8], "(objet inaccessible)", numero, type_, empr
+            elif brute.startswith("@@"):
+                en_tete = False
+                trouve = re.search(r"\+(\d+)", brute)
+                numero = int(trouve.group(1)) - 1 if trouve else 0
+            elif brute.startswith("\\"):
+                continue  # « \ No newline at end of file » : ne compte pas comme une ligne
+            elif brute.startswith("+") and chemin and chemin not in self.non_analyses:
+                numero += 1
+                for type_, complet in self.constats_ligne(brute[1:], chemin, numero):
+                    yield Constat(commit, chemin, numero, type_, complet)
+            elif not brute.startswith("-"):
+                numero += 1
+
+    def constats_arbre(self) -> Iterator[Constat]:
+        supprimes = set(filter(None, self.git("ls-files", "-z", "--deleted").split("\0")))
+        for chemin in sorted(set(filter(None, self.git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0"))) - supprimes):
+            fichier = self.depot / chemin
+            if fichier.is_dir() and not fichier.is_symlink():
+                continue  # sous-module
+            raison = self.raison_non_analyse(chemin)
+            try:
+                if raison:
+                    self.non_analyses[chemin] = raison
+                    yield from (Constat("", chemin, 0, t, e) for t, e in self.constats_chemin(chemin))
+                    continue
+                if fichier.stat().st_size > TAILLE_MAX:
+                    self.non_analyses[chemin] = f"plus de {TAILLE_MAX // 1_000_000} Mo"
+                    continue
+                contenu = fichier.read_bytes().decode("utf-8", errors="replace")
+            except OSError:
+                self.illisibles.append(chemin)
+                continue
+            if chemin == str(LISTE_CONNUS):
+                continue
+            yield from self.balayer_texte(chemin, contenu)
+
+    def constats_historique(self) -> Iterator[Constat]:
+        base = ("log", "--all", "--reflog", "--root", "-p", "--no-color", "--no-ext-diff", "--pretty=%x01commit %H")
+        yield from self.balayer_diff(self.git(*base, "-m", "--first-parent"))
+        yield from self.balayer_diff(self.git(*base))
+        # Objets inaccessibles (fichiers supprimés puis détachés des références) : blobs orphelins.
+        for ligne in self.git("fsck", "--unreachable", "--no-reflogs", "--no-progress").splitlines():
+            morceaux = ligne.split()
+            if len(morceaux) == 3 and morceaux[1] == "blob":
+                if int(self.git("cat-file", "-s", morceaux[2]).strip() or 0) > TAILLE_MAX:
+                    self.non_analyses["blob " + morceaux[2][:8]] = f"plus de {TAILLE_MAX // 1_000_000} Mo"
+                    continue
+                for c in self.balayer_texte("(objet inaccessible)", self.git("cat-file", "-p", morceaux[2])):
+                    yield c._replace(commit="orphelin:" + morceaux[2][:8])
+
+    def constats_diff(self, base) -> Iterator[Constat]:
+        arguments = ("diff", "--no-color", "--no-ext-diff", "-U0")
+        yield from self.balayer_diff(self.git(*arguments, f"{base}...HEAD") if base else self.git(*arguments, "--cached"))
+
+    def branches_contenant(self, commit: str) -> str:
+        if not commit or commit.startswith("orphelin:"):
+            return "-"
+        noms = [ligne.split()[-1].removeprefix("refs/") for ligne in self.git("for-each-ref", "--contains", commit).splitlines() if ligne.split()]
+        return (",".join(noms[:5]) + ("…" if len(noms) > 5 else "")) if noms else "(aucune référence)"
 
 
-def constats_diff(base, connus: set):
-    texte = git("diff", "--no-color", "--no-ext-diff", "-U0", f"{base}...HEAD") if base else git("diff", "--cached", "--no-color", "--no-ext-diff", "-U0")
-    yield from balayer_diff(texte, connus)
-
-
-def regrouper(constats):
-    groupes = OrderedDict()
-    for commit, chemin, numero, type_, empr in constats:
-        cle = (type_, empr, chemin)
-        entree = groupes.setdefault(cle, {"commits": [], "lignes": set()})
-        if commit and commit not in entree["commits"]:
-            entree["commits"].append(commit)
-        if numero:
-            entree["lignes"].add(numero)
+def regrouper(constats: Iterator[Constat]) -> OrderedDict:
+    groupes: OrderedDict = OrderedDict()
+    for c in constats:
+        entree = groupes.setdefault((c.type_, c.empreinte, c.chemin), {"commits": [], "lignes": set()})
+        if c.commit and c.commit not in entree["commits"]:
+            entree["commits"].append(c.commit)
+        if c.numero:
+            entree["lignes"].add(c.numero)
     return groupes
-
-
-def branches_contenant(commit: str) -> str:
-    if not commit or commit.startswith("orphelin:"):
-        return "-"
-    sortie = git("for-each-ref", "--contains", commit, "--format=%(refname:short)").split()
-    return ",".join(sortie[:5]) + ("…" if len(sortie) > 5 else "") if sortie else "(aucune référence)"
 
 
 def main(argv=None) -> int:
@@ -214,25 +294,31 @@ def main(argv=None) -> int:
     mode.add_argument("--tree", action="store_true", help="arbre de travail")
     mode.add_argument("--history", action="store_true", help="tout l'historique")
     analyse.add_argument("--depot", type=Path, default=ROOT, help="dépôt à analyser (défaut : celui du script)")
-    analyse.add_argument("--rapport-seul", action="store_true", help="code de sortie 0 même avec des constats")
+    analyse.add_argument("--empreintes-completes", action="store_true", help="affiche le SHA-256 complet (pour alimenter la liste des valeurs connues)")
+    analyse.add_argument("--rapport-seul", action="store_true", help="code de sortie 0 même avec des constats (jamais avec un fichier illisible)")
     args = analyse.parse_args(argv)
-    global DEPOT
-    DEPOT = args.depot.resolve()
-    connus = empreintes_connues()
+    balayage = Balayage(args.depot.resolve())
     if args.history:
-        constats, libelle = constats_historique(connus), "historique"
+        constats, libelle = balayage.constats_historique(), "historique"
     elif args.tree:
-        constats, libelle = constats_arbre(connus), "arbre"
+        constats, libelle = balayage.constats_arbre(), "arbre"
     else:
-        constats, libelle = constats_diff(args.diff or None, connus), "diff"
+        constats, libelle = balayage.constats_diff(args.diff or None), "diff"
     groupes = regrouper(constats)
-    for (type_, empr, chemin), entree in groupes.items():
+    longueur = None if args.empreintes_completes else EMPREINTE_AFFICHEE
+    for (type_, complet, chemin), entree in groupes.items():
         premier = entree["commits"][-1] if entree["commits"] else ""
         lignes = ",".join(str(n) for n in sorted(entree["lignes"])[:5])
-        where = f"{chemin}:{lignes}" if lignes else chemin
-        detail = f"commits={len(entree['commits'])} premier={premier[:8] or '-'} refs={branches_contenant(premier)}" if libelle == "historique" else ""
-        print(f"{type_} | {where} | {empr} | {detail}".rstrip(" |"))
-    print(f"[balayage {libelle}] {len(groupes)} constat(s)", file=sys.stderr)
+        emplacement = f"{chemin}:{lignes}" if lignes else chemin
+        detail = f"commits={len(entree['commits'])} premier={premier[:8] or '-'} refs={balayage.branches_contenant(premier)}" if libelle == "historique" else ""
+        print(f"{type_} | {emplacement} | {complet[:longueur]} | {detail}".rstrip(" |"))
+    for chemin, raison in sorted(balayage.non_analyses.items()):
+        print(f"NON ANALYSÉ : {chemin} ({raison})")
+    for chemin in balayage.illisibles:
+        print(f"ILLISIBLE : {chemin}", file=sys.stderr)
+    print(f"[balayage {libelle}] {len(groupes)} constat(s), {len(balayage.non_analyses)} non analysé(s), {len(balayage.illisibles)} illisible(s)", file=sys.stderr)
+    if balayage.illisibles:
+        return 2
     return 0 if (not groupes or args.rapport_seul) else 1
 
 
