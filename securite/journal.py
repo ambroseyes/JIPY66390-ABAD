@@ -22,4 +22,4 @@ def acteur_courant():
     return utilisateur if getattr(utilisateur, "is_authenticated", False) else None
 
 
-__all__ = ["Action", "Resultat", "consigner", "acteur_courant"]
+__all__ = ["Action", "Resultat", "acteur_courant", "consigner"]

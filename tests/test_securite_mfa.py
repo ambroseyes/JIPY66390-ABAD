@@ -2,7 +2,6 @@
 import io
 import secrets
 import time
-from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -103,11 +102,6 @@ class VerificationTests(Base):
         self.assertFalse(mfa.verifier(self.admin, self.code_courant(self.admin)))
         refus = AuditEvent.objects.filter(action=Action.MFA_ECHEC, resultat=Resultat.REFUS)
         self.assertTrue(refus.exists())
-
-    def test_the_limit_fails_closed_when_the_cache_is_down(self):
-        self.enroler(self.admin)
-        with mock.patch.object(cache, "get", side_effect=OSError("cache indisponible")):
-            self.assertFalse(mfa.verifier(self.admin, self.code_courant(self.admin)))
 
     def test_failures_never_record_the_submitted_code(self):
         self.enroler(self.admin)

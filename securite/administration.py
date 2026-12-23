@@ -10,7 +10,6 @@ Appliqué à CHAQUE ModelAdmin enregistré au démarrage (securiser_site), sans 
   - toute écriture est journalisée dans la piste d'audit.
 """
 from django.conf import settings
-from django.contrib import admin
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -137,9 +136,7 @@ def _exiger_mfa_pour_site(site):
     def has_permission(request):
         if not original(request):
             return False
-        if getattr(settings, "SECURITE_MFA_ADMIN_OBLIGATOIRE", False) and not mfa.est_verifie(request):
-            return False
-        return True
+        return not (getattr(settings, "SECURITE_MFA_ADMIN_OBLIGATOIRE", False) and not mfa.est_verifie(request))
 
     site.has_permission = has_permission
 

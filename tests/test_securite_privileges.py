@@ -12,7 +12,10 @@ from django.test import RequestFactory, TestCase
 from audit import context
 from audit.models import Action, AuditEvent
 from core.models import Membre, Role
-from securite.administration import AdministrationSecuriseeMixin, MODELES_PERSONNEL_AUTORISES
+from securite.administration import (
+    MODELES_PERSONNEL_AUTORISES,
+    AdministrationSecuriseeMixin,
+)
 from tests.factories import make
 
 PRIVILEGES = {"is_staff", "is_superuser", "user_permissions", "groups"}
@@ -96,12 +99,16 @@ class AucunFormulaireNExposeDePrivilegeTests(TestCase):
         import importlib
         import pkgutil
 
-        import accounts, comptes, core, identites, profils  # noqa: E401
+        import accounts
+        import comptes
+        import core
+        import identites
+        import profils
         for paquet in (accounts, comptes, core, identites, profils):
             for module in pkgutil.walk_packages(paquet.__path__, paquet.__name__ + "."):
                 try:
                     importlib.import_module(module.name)
-                except Exception:  # noqa: BLE001 - un module non importable seul ne dit rien des formulaires
+                except Exception:  # noqa: BLE001, S112 - un module non importable seul ne dit rien des formulaires
                     continue
         fautifs = []
         for classe in _toutes_les_sous_classes(forms.ModelForm):

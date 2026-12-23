@@ -1,6 +1,5 @@
 """SEC-19 : journal de sécurité centralisé dans la piste d'audit existante (ajout seul), structuré, corrélé, sans secret."""
 import secrets
-import time
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -68,8 +67,9 @@ class ReleveDesEvenementsTests(TestCase):
     def test_a_financial_record_change_is_recorded_without_values(self):
         user = User.objects.create_user("compta", "compta@agence.fr", self.mot_de_passe)
         self.client.force_login(user)
-        from audit import context
         from django.test import RequestFactory
+
+        from audit import context
         requete = RequestFactory().post("/x/")
         requete.user = user
         jeton = context.set_request(requete)
