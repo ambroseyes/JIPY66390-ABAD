@@ -5,6 +5,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from audit.models import Action, Resultat
@@ -29,6 +30,7 @@ def _page(request, modele, contexte, statut=200):
     return reponse
 
 
+@sensitive_post_parameters("code", "mot_de_passe")
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -49,6 +51,7 @@ def enroler(request):
     return _page(request, "enroler", {"formulaire": formulaire, "secret": secret, "uri": uri}, 400 if formulaire.errors else 200)
 
 
+@sensitive_post_parameters("code", "mot_de_passe")
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -66,13 +69,14 @@ def verifier(request):
     return _page(request, "verifier", {"formulaire": formulaire}, 400 if formulaire.errors else 200)
 
 
+@sensitive_post_parameters("code", "mot_de_passe")
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
 def reauthentifier(request):
     formulaire = MotDePasseForm(request.POST or None)
     if request.method == "POST" and formulaire.is_valid():
-        if limitation.verrouille(NOM_LIMITE_REAUTH, request.user.pk):
+        if not limitation.reserver(NOM_LIMITE_REAUTH, request.user.pk):
             consigner(Action.REAUTHENTIFICATION, request=request, resultat=Resultat.REFUS, details={"motif": "verrouille"})
         elif request.user.check_password(formulaire.cleaned_data["mot_de_passe"]):
             limitation.oublier(NOM_LIMITE_REAUTH, request.user.pk)
@@ -80,12 +84,12 @@ def reauthentifier(request):
             consigner(Action.REAUTHENTIFICATION, request=request)
             return HttpResponseRedirect(_destination(request, reverse("admin:index")))
         else:
-            limitation.noter_echec(NOM_LIMITE_REAUTH, request.user.pk)
             consigner(Action.REAUTHENTIFICATION, request=request, resultat=Resultat.ECHEC)
         formulaire.add_error("mot_de_passe", "Mot de passe incorrect ou compte temporairement verrouillé.")
     return _page(request, "reauth", {"formulaire": formulaire}, 400 if formulaire.errors else 200)
 
 
+@sensitive_post_parameters("code", "mot_de_passe")
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])

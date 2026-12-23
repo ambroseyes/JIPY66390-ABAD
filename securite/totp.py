@@ -39,7 +39,7 @@ def pas_courant(maintenant: float | None = None) -> int:
 def verifier(secret_b32: str, code: str, *, maintenant: float | None = None, apres_pas: int | None = None) -> int | None:
     """Le pas qui correspond au code, ou None. `apres_pas` : pas déjà consommé ; un pas inférieur ou égal est refusé (rejeu)."""
     saisi = (code or "").strip().replace(" ", "")
-    if len(saisi) != CHIFFRES or not saisi.isdigit():
+    if len(saisi) != CHIFFRES or not (saisi.isascii() and saisi.isdigit()):
         return None
     courant = pas_courant(maintenant)
     trouve = None
