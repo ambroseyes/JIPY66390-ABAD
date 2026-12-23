@@ -41,8 +41,8 @@ DJANGO_DEBUG=true DJANGO_STATIC_ROOT="$TMP/statiques" "$PYTHON" manage.py collec
 echo "== 5/6 configuration de production : check --deploy sans aucun avertissement"
 DJANGO_DEBUG=false \
 DJANGO_SECRET_KEY="$("$PYTHON" -c 'import secrets; print(secrets.token_urlsafe(60))')" \
-DJANGO_ALLOWED_HOSTS=exemple.test \
-DJANGO_HSTS_SECONDS=3600 DJANGO_HSTS_INCLUDE_SUBDOMAINS=true DJANGO_HSTS_PRELOAD=true \
+DJANGO_ALLOWED_HOSTS=exemple.test DJANGO_SQLITE_PATH="$TMP/production.sqlite3" \
+DJANGO_HSTS_SECONDS=31536000 DJANGO_HSTS_INCLUDE_SUBDOMAINS=true DJANGO_HSTS_PRELOAD=true \
   "$PYTHON" manage.py check --deploy --fail-level WARNING
 
 echo "== 6/6 tests mesurés par coverage (lignes et branches) ; le seuil est dans pyproject.toml"
