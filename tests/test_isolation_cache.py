@@ -7,6 +7,8 @@ route limitée fait répondre 429 aux modules suivants.
 Les deux tests sentinelles dépendent de l'ordre alphabétique de `unittest` (`test_a_` avant `test_b_`) : le premier laisse un
 état dans le cache, le second exige de ne pas le voir. Ils échouent si le lanceur ne vide pas le cache entre deux tests.
 """
+from unittest import mock
+
 from django.core.cache import cache, caches
 from django.test import SimpleTestCase, TestCase
 
@@ -57,11 +59,24 @@ class CachePartageJamaisVide(SimpleTestCase):
     """Un cache partagé (Redis, Memcached) n'appartient pas au lanceur de tests : seul un cache en mémoire locale est vidé."""
 
     def test_un_cache_qui_n_est_pas_en_memoire_locale_n_est_pas_vide(self):
-        from unittest import mock
-
         from src.test_runner import vider_les_caches
 
         partage = mock.Mock(spec=["clear"])
         with mock.patch("src.test_runner.caches.all", return_value=[partage]):
             vider_les_caches()
         partage.clear.assert_not_called()
+
+
+class SentinelleCacheDesMigrations(SimpleTestCase):
+    """`core.health` garde « tout est appliqué » 10 s dans une variable de module : sans remise à zéro entre deux tests, un test qui
+    simule des migrations en attente reçoit 200 selon l'ordre (graine 987654321, `test_observabilite`)."""
+
+    def test_a_laisse_le_cache_des_migrations_rempli(self):
+        from core import health
+        with mock.patch("core.health.migrations_en_attente", return_value=False):
+            self.assertTrue(health.migrations_appliquees_en_cache())
+        self.assertGreater(health._PRET_JUSQUA, 0.0)
+
+    def test_b_ne_voit_pas_le_cache_des_migrations_du_test_precedent(self):
+        from core import health
+        self.assertEqual(health._PRET_JUSQUA, 0.0, "le cache des migrations de /readyz/ n'est pas remis à zéro entre deux tests")
