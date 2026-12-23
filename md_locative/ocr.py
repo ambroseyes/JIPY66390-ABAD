@@ -30,7 +30,7 @@ from django.utils import timezone
 
 from core.autorisation import peut
 from core.catalogue import DONNEES_ECRIRE
-from core.controle_contenu import controler_contenu
+from core.controle_contenu import controler_contenu, controler_nom
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
 from md_locative.models import ChampBailExtrait, DepotBail, FICHE_CONTRAT_BAIL_locat
@@ -65,6 +65,10 @@ class Proposition:
 # ------------------------------------------------------------------------------------------------------------------ contrôle du fichier
 def controler_fichier(nom, octets):
     """Le format normalisé (`pdf`, `png`, `jpg`) ; `DepotRefuse` si l'extension, la signature ou la taille ne conviennent pas."""
+    try:
+        controler_nom(nom)
+    except ValidationError as refus:
+        raise DepotRefuse(refus.messages[0]) from None
     extension = Path(nom or "").suffix.lower().lstrip(".")
     format_ = EXTENSIONS.get(extension)
     if format_ is None:

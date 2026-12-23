@@ -4,7 +4,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
-from core.controle_contenu import controler_contenu
+from core.controle_contenu import controler_contenu, controler_nom
 
 
 def _taille_lisible(octets):
@@ -14,6 +14,7 @@ def _taille_lisible(octets):
 
 
 def valider_fichier(fichier):
+    controler_nom(fichier.name)
     extension = Path(fichier.name).suffix.lower().lstrip(".")
     autorisees = settings.GED_EXTENSIONS_AUTORISEES
     if extension not in autorisees:
