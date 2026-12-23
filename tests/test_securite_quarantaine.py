@@ -185,3 +185,12 @@ class QuarantaineTests(BaseGraphe):
         FICHE_DOCUMENT.objects.update(statut_controle="en_attente")
         call_command("analyser_fichiers_en_attente", stdout=StringIO())
         self.assertEqual(FICHE_DOCUMENT.objects.get(pk=document.pk).statut_controle, "en_attente")
+
+    def test_the_list_offers_no_download_link_for_a_pending_file(self):
+        document = make(FICHE_DOCUMENT, self.moi, name="attente")
+        document.fichier.save("x.pdf", ContentFile(PDF))
+        FICHE_DOCUMENT.objects.update(statut_controle="en_attente")
+        self.client.force_login(self.moi)
+        page = self.client.get(reverse("list_docGD")).content.decode()
+        self.assertNotIn(reverse("telecharger_docGD", args=[document.pk]), page)
+        self.assertIn("En attente d&#x27;analyse", page.replace("&#39;", "&#x27;"))
