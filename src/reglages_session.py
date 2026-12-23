@@ -15,11 +15,16 @@ def _entier_positif_ou_nul(nom: str, brut: str) -> int:
     return valeur
 
 
-def delai_inactivite_depuis_env(environ=None) -> int:
-    """Délai d'inactivité de session en secondes ; 0 (défaut, ou variable vide) = désactivé."""
+def delai_depuis_env(nom: str, defaut: int, environ=None) -> int:
+    """Délai de session en secondes ; `defaut` si la variable est absente ou vide ; 0 explicite = désactivé."""
     environ = os.environ if environ is None else environ
-    brut = environ.get(VARIABLE_INACTIVITE, "").strip()
-    return _entier_positif_ou_nul(VARIABLE_INACTIVITE, brut) if brut else 0
+    brut = environ.get(nom, "").strip()
+    return _entier_positif_ou_nul(nom, brut) if brut else defaut
+
+
+def delai_inactivite_depuis_env(environ=None, defaut: int = 0) -> int:
+    """Délai d'inactivité de session en secondes ; `defaut` (0 = désactivé) si la variable est absente ou vide."""
+    return delai_depuis_env(VARIABLE_INACTIVITE, defaut, environ)
 
 
 def entier_positif_depuis_env(nom: str, defaut: int, environ=None) -> int:
