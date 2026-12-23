@@ -3,6 +3,8 @@ from django.contrib.auth.hashers import make_password
 from django.core.mail import send_mail
 from templated_mail.mail import BaseEmailMessage
 
+from accounts import liens
+
 SUJET_ADRESSE_CONNUE = "XXL-IMMO : une inscription a été demandée avec votre adresse"
 CORPS_ADRESSE_CONNUE = (
     "Bonjour,\n\nQuelqu'un a demandé la création d'un compte XXL-IMMO avec cette adresse e-mail, qui est déjà associée à un compte.\n"
@@ -15,7 +17,7 @@ CORPS_ADRESSE_CONNUE = (
 def send_email_login(request, user):
     BaseEmailMessage(
         context={
-            'url': f"{request.get_host()}/XXL-IMMO"
+            'url': liens.url_absolue(request, "/XXL-IMMO")
         }, 
         template_name='email-login/send-login.html').send(to=[user.email]
     )

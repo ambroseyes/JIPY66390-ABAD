@@ -4,7 +4,10 @@ Les deux sont des jetons Django (HMAC lié au mot de passe, à la dernière conn
 Le sel de l'activation diffère : un jeton de réinitialisation n'est jamais reconnu comme jeton d'activation, et inversement.
 """
 from django.conf import settings
-from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
+from django.contrib.auth.tokens import (
+    PasswordResetTokenGenerator,
+    default_token_generator,
+)
 from django.utils.crypto import constant_time_compare
 from django.utils.http import base36_to_int
 

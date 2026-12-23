@@ -3,16 +3,18 @@ from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import PasswordResetForm
 
+from accounts import liens
 from accounts.jetons import GenerateurCombine
 from core import sessions as sessions_utilisateur
 
 
 class FormulaireReinitialisation(PasswordResetForm):
     def save(self, *args, **kwargs):
-        """Le domaine vient de DOMAINE_PUBLIC s'il est configuré ; le lien est en https hors développement (jamais un hôte non validé)."""
+        """Le domaine vient de DOMAINE_PUBLIC (obligatoire en production, sinon hôte validé en développement) ; le lien est en https hors développement."""
         if settings.DOMAINE_PUBLIC:
             kwargs["domain_override"] = settings.DOMAINE_PUBLIC
-        kwargs["use_https"] = True
+        requete = kwargs.get("request")
+        kwargs["use_https"] = True if requete is None else liens.utilise_https(requete)
         return super().save(*args, **kwargs)
 
 

@@ -230,6 +230,7 @@ PASSWORD_RESET_TIMEOUT = duree_depuis_env('DJANGO_PASSWORD_RESET_TIMEOUT', 1800)
 ACTIVATION_TIMEOUT = duree_depuis_env('DJANGO_ACTIVATION_TIMEOUT', 3 * 24 * 3600)
 # Domaine de confiance des liens envoyés par e-mail ; vide = l'hôte de la requête, déjà validé par ALLOWED_HOSTS (jamais X-Forwarded-Host).
 DOMAINE_PUBLIC = domaine_public_depuis_env()
+from src.controle_domaine_public import exiger_domaine_public; exiger_domaine_public(DEBUG, DOMAINE_PUBLIC)  # obligatoire hors développement
 
 # SEC-07 : plafond d'échecs par compte visé (identifiant normalisé, haché), toutes adresses clientes confondues, sur une fenêtre glissante.
 IDENTITES_LIMITE_COMPTE = entier_positif_depuis_env('IDENTITES_LIMITE_COMPTE', 20)
