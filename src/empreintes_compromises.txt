@@ -1,0 +1,3 @@
+# SHA-256 complets de clés secrètes divulguées (historique Git) : refusées au démarrage en production.
+# Jamais de valeur ici. Une clé divulguée se renouvelle (XXL-Lockimmo_Security/runbooks/rotation_secrets.md).
+75d08595631623a65d791650e8ad04f967f92ba1c9af3d71c47ecd320ff837e6  # clé littérale de src/settings.py au commit racine (octobre 2022)
