@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
@@ -13,6 +13,7 @@ from audit.models import Action
 from audit.services import record
 from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
+from core.fichiers import lecture_permise, refuser_lecture, refuser_non_valide, reponse_telechargement
 from core.http import forbidden
 from core.machine import PermissionRefusee, TransitionRefusee
 from core.scope import fiches_de_l_agence
@@ -146,10 +147,14 @@ def exporter_etat_lieux(request, pk):
 @login_required(login_url=LOGIN)
 @require_GET
 def photo_etat_lieux(request, pk):
+    if not lecture_permise(request.user):
+        return refuser_lecture(request, "photo_etat_lieux")
     photo = _ou_404(service.photo_de_l_agence, request.user, pk)
+    if photo.statut_controle != "valide":
+        return refuser_non_valide(request, "photo_etat_lieux")
     try:
         fichier = photo.fichier.open("rb")
     except (FileNotFoundError, ValueError) as erreur:
         raise Http404("Fichier introuvable") from erreur
     record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="photo_etat_lieux", objet_id=photo.pk)
-    return FileResponse(fichier, as_attachment=True, filename=f"photo-{photo.pk}{Path(photo.fichier.name).suffix.lower()}")
+    return reponse_telechargement(fichier, photo.fichier.name, f"photo-{photo.pk}{Path(photo.fichier.name).suffix.lower()}")

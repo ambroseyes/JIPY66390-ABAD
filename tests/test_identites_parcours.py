@@ -156,10 +156,13 @@ class DoublonsEtFusionTests(ParcoursBase):
         self.assertFalse(IdentiteExterne.objects.exists())
 
     def test_fusion_refusee_meme_si_l_email_n_est_pas_certifie(self):
-        User.objects.create_user("existant", "m7@exemple.test", secrets.token_urlsafe(16))
+        """Adresse non certifiée : jamais comparée aux comptes (sinon énumération) ; elle ne mène à aucun compte existant."""
+        existant = User.objects.create_user("existant", "m7@exemple.test", secrets.token_urlsafe(16))
         retour = self.aller_et_revenir("microsoft", self.prestataire("microsoft"), sub="m7")
-        self.assertRedirects(retour, reverse("accounts_login"), fetch_redirect_response=False)
+        self.assertRedirects(retour, reverse("identites_inscription"), fetch_redirect_response=False)
         self.assertFalse(IdentiteExterne.objects.exists())
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(User.objects.filter(pk=existant.pk).count(), 1)
 
     def test_connexion_suit_le_sujet_pas_l_email(self):
         faux = self.prestataire("google")

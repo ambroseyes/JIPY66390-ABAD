@@ -25,9 +25,10 @@ class LectureDeLEnvironnementTests(TestCase):
             with self.subTest(valeur), self.assertRaises(RuntimeError):
                 delai_inactivite_depuis_env({"DJANGO_SESSION_INACTIVITE_SECONDES": valeur})
 
-    def test_the_setting_is_disabled_by_default(self):
+    def test_the_setting_defaults_to_thirty_minutes_and_zero_stays_available_to_disable(self):
         from django.conf import settings
-        self.assertEqual(settings.SESSION_INACTIVITE_SECONDES, 0)
+        self.assertEqual(settings.SESSION_INACTIVITE_SECONDES, 1800)
+        self.assertEqual(delai_inactivite_depuis_env({"DJANGO_SESSION_INACTIVITE_SECONDES": "0"}, defaut=1800), 0)
         self.assertIn("src.middleware_inactivite.InactiviteSessionMiddleware", settings.MIDDLEWARE)
 
 
@@ -46,7 +47,7 @@ class InactiviteTests(TestCase):
         with mock.patch("src.middleware_inactivite.time.time", return_value=instant):
             return self.client.get(reverse("accounts_mon_compte"))
 
-    @override_settings(SESSION_INACTIVITE_SECONDES=0)
+    @override_settings(SESSION_INACTIVITE_SECONDES=0, SESSION_DUREE_ABSOLUE_SECONDES=0)
     def test_disabled_keeps_the_session_however_long_the_pause(self):
         self._connecter()
         self.assertEqual(self._acces(MAINTENANT + 10 * 24 * 3600).status_code, 200)

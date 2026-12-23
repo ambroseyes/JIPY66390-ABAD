@@ -140,6 +140,7 @@ MIDDLEWARE = [
     'core.observabilite.ObservabiliteMiddleware',
     'core.sondes.SondesMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'core.limite_corps.LimiteCorpsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -147,6 +148,7 @@ MIDDLEWARE = [
     'src.middleware_inactivite.InactiviteSessionMiddleware',
     'securite.middleware.AdministrationSecuriseeMiddleware',
     'core.middleware.AgenceActiveMiddleware',
+    'isolation_rls.middleware.ContexteRLSMiddleware',
     'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'abonnements.middleware.AbonnementMiddleware',
@@ -196,6 +198,10 @@ from src.dburl import database_from_env
 
 DATABASES = {'default': database_from_env(DEBUG, BASE_DIR)}
 
+# Row-Level Security PostgreSQL (SEC-04, docs : XXL-Lockimmo_Security/08_DATA_ISOLATION_RLS.md). COUPÉ par défaut : tant qu'il n'est pas validé en
+# recette, rien ne change. Pour l'activer : RLS_ENABLED=true PUIS `manage.py rls activer` (propriétaire) ; retour arrière dans l'ordre inverse.
+RLS_ENABLED = _env_bool('DJANGO_RLS_ENABLED', 'false')
+
 
 # Essai par défaut de 45 jours pour toutes les agences (D-SAAS-2, décision du 2026-12-02) : début de la politique, pour qu'une agence existante ne soit pas
 # fermée le jour du déploiement (son essai implicite court à partir de cette date au plus tôt).
@@ -215,11 +221,23 @@ CACHES, _MOTEUR_SESSION = session_et_cache_depuis_env()
 if _MOTEUR_SESSION:
     SESSION_ENGINE = _MOTEUR_SESSION
 
-# SEC-10 : délai d'inactivité de la session, en secondes. 0 (défaut) = désactivé : seule la durée absolue de Django (14 jours) s'applique.
-# La durée à retenir est une décision du propriétaire (SEC-10 propose 8 à 12 h : 28800 à 43200).
-from src.reglages_session import delai_inactivite_depuis_env, entier_positif_depuis_env
+# SEC-10 : sessions. Inactivité 30 min, administration 15 min, durée absolue 12 h (l'activité ne la prolonge pas) ; 0 explicite = désactivé.
+# Valeurs initiales proposées par la mission : à confirmer par le propriétaire (variables DJANGO_SESSION_*).
+from src.reglages_session import delai_depuis_env, delai_inactivite_depuis_env, domaine_public_depuis_env, duree_depuis_env, entier_positif_depuis_env
 
-SESSION_INACTIVITE_SECONDES = delai_inactivite_depuis_env()
+SESSION_INACTIVITE_SECONDES = delai_inactivite_depuis_env(defaut=1800)
+SESSION_INACTIVITE_ADMIN_SECONDES = delai_depuis_env('DJANGO_SESSION_INACTIVITE_ADMIN_SECONDES', 900)
+SESSION_DUREE_ABSOLUE_SECONDES = delai_depuis_env('DJANGO_SESSION_DUREE_ABSOLUE_SECONDES', 43200)
+SESSION_COOKIE_AGE = SESSION_DUREE_ABSOLUE_SECONDES or 14 * 24 * 3600     # le cookie ne survit pas à la durée absolue
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# SEC-11 : le lien de réinitialisation vaut 30 minutes (Django : 3 jours par défaut) ; le lien d'activation d'un gérant créé en ligne de commande garde sa propre durée.
+PASSWORD_RESET_TIMEOUT = duree_depuis_env('DJANGO_PASSWORD_RESET_TIMEOUT', 1800)
+ACTIVATION_TIMEOUT = duree_depuis_env('DJANGO_ACTIVATION_TIMEOUT', 3 * 24 * 3600)
+# Domaine de confiance des liens envoyés par e-mail ; vide = l'hôte de la requête, déjà validé par ALLOWED_HOSTS (jamais X-Forwarded-Host).
+DOMAINE_PUBLIC = domaine_public_depuis_env()
 
 # SEC-07 : plafond d'échecs par compte visé (identifiant normalisé, haché), toutes adresses clientes confondues, sur une fenêtre glissante.
 IDENTITES_LIMITE_COMPTE = entier_positif_depuis_env('IDENTITES_LIMITE_COMPTE', 20)
@@ -227,6 +245,10 @@ IDENTITES_FENETRE_COMPTE = entier_positif_depuis_env('IDENTITES_FENETRE_COMPTE',
 
 
 # Password validation
+
+from src.reglages_mots_de_passe import hacheurs_depuis_env
+
+PASSWORD_HASHERS = hacheurs_depuis_env()
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -239,6 +261,11 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 12},       # ASVS 2.1.1 : 12 caractères au moins
+    },
+    {
+        'NAME': 'accounts.validateurs.LongueurMaximaleValidator',
+        'OPTIONS': {'max_length': 128},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -268,6 +295,13 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT') or BASE_DIR / 'staticfiles')
+
+# Analyse antivirale (SEC-12) : DÉSACTIVÉE par défaut, aucun moteur n'est livré. Voir core/antivirus.py.
+ANTIVIRUS_BACKEND = os.environ.get('DJANGO_ANTIVIRUS', '')            # '', 'clamd' ou 'clamscan'
+ANTIVIRUS_FAIL_SECURE = _env_bool('DJANGO_ANTIVIRUS_FAIL_SECURE', 'true')
+ANTIVIRUS_CLAMD_HOTE = os.environ.get('DJANGO_CLAMD_HOST', '127.0.0.1')
+ANTIVIRUS_CLAMD_PORT = int(os.environ.get('DJANGO_CLAMD_PORT', '3310'))
+ANTIVIRUS_CLAMD_SOCKET = os.environ.get('DJANGO_CLAMD_SOCKET', '')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media')

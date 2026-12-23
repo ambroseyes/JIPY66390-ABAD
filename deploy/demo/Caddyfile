@@ -1,5 +1,9 @@
 # Caddy obtient et renouvelle seul le certificat HTTPS du nom public (DEMO_DOMAIN, par exemple demo.exemple.com).
 {$DEMO_DOMAIN} {
+	# Plafond des envois (SEC-12) : 10 Mo de fichier + marge de formulaire ; au-delà, 413 sans lire le corps.
+	request_body {
+		max_size 12MB
+	}
 	encode zstd gzip
 	reverse_proxy app:8000
 	header {

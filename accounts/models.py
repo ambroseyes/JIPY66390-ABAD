@@ -280,6 +280,7 @@ class Module(models.Model):
 
     class Meta:
         ordering = ('-activated_at',)
+        constraints = [models.CheckConstraint(condition=models.Q(prix__gte=0), name="module_prix_positif_ou_nul")]
 
 
     def __str__(self):

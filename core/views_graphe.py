@@ -33,7 +33,7 @@ from core.recherche import (
     rechercher,
 )
 from core.relations import cout_des_ordres_de_service
-from md_locative.models import FICHE_FOURNISSEUR, FICHE_BIEN_LOCATIVE_locat
+from md_locative.models import FICHE_BIEN_LOCATIVE_locat
 
 LOGIN = "accounts_login"
 JOURS_PAR_DEFAUT, JOURS_MAXIMUM = 90, 3650
@@ -110,7 +110,8 @@ def contexte(request):
         donnees["biens"] = biens_sans_document(request.user)
     elif vue == "prestataire":
         identifiant = _entier(request.GET.get("fournisseur"), None, maximum=2**62)
-        fournisseur = FICHE_FOURNISSEUR.objects.filter(pk=identifiant).first() if identifiant else None
+        # SEC-12 : l'identifiant n'est jamais une permission. Le prestataire n'est résolu que parmi ceux CITÉS par l'agence (annuaire global sans propriétaire).
+        fournisseur = next((f for f in fournisseurs_de_l_agence(request.user) if f.pk == identifiant), None) if identifiant else None
         if fournisseur is None:
             donnees["fournisseurs"] = fournisseurs_de_l_agence(request.user)
         else:

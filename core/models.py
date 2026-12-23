@@ -39,6 +39,21 @@ class Organisation(models.Model):
         return self.nom
 
 
+class FichierControle(models.Model):
+    """Quarantaine d'un fichier envoyé (SEC-12) : seul un fichier « validé » peut être téléchargé.
+
+    Le contrôle de contenu (`core.controle_contenu`) a lieu AVANT tout enregistrement, sur tous les chemins d'envoi : un fichier enregistré a donc déjà
+    passé ce contrôle, d'où la valeur par défaut « validé ». « En attente » apparaît quand un moteur antivirus est configuré mais ne répond pas
+    (fail secure) ; « refusé » quand une nouvelle analyse trouve un fichier infecté. Les lignes antérieures à ce champ sont validées (contrôle d'accès inchangé).
+    """
+
+    statut_controle = models.CharField("Contrôle du fichier", max_length=12, choices=[("en_attente", "En attente d'analyse"), ("valide", "Validé"), ("refuse", "Refusé")],
+                                       default="valide", db_index=True, editable=False)
+
+    class Meta:
+        abstract = True
+
+
 class RattacheAUneAgence(models.Model):
     """Fiche métier possédée par une AGENCE (IAM-3). `organisation` est posée à la création depuis l'agence de l'auteur (`user`) ; vide si l'auteur n'en a pas.
 

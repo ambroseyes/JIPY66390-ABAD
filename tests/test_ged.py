@@ -25,6 +25,13 @@ PUBLIC_ROOT = tempfile.mkdtemp(prefix="xxl-tests-public-")
 PDF = b"%PDF-1.4 contenu confidentiel du bail"
 
 
+def vraie_image(format_):
+    from PIL import Image
+    tampon = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(tampon, format_)
+    return tampon.getvalue()
+
+
 def zip_en_memoire(*entrees):
     tampon = io.BytesIO()
     with zipfile.ZipFile(tampon, "w") as archive:
@@ -113,7 +120,7 @@ class PrivateStorageTests(GedBase):
 class UploadValidationTests(GedBase):
     def test_allowed_types_are_accepted(self):
         self.as_user(self.alice)
-        contenus = {"bail.pdf": PDF, "photo.PNG": b"\x89PNG\r\n\x1a\n" + b"0" * 16,
+        contenus = {"bail.pdf": PDF, "photo.PNG": vraie_image("PNG"),
                     "etat.docx": zip_en_memoire("[Content_Types].xml", "word/document.xml"),
                     "tableau.xlsx": zip_en_memoire("[Content_Types].xml", "xl/workbook.xml")}
         for filename, contenu in contenus.items():

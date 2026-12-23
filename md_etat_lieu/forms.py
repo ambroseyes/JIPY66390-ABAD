@@ -4,7 +4,7 @@ from pathlib import Path
 from django import forms
 from django.conf import settings
 
-from core.controle_contenu import controler_contenu
+from core.controle_contenu import controler_contenu, controler_nom
 from md_etat_lieu.models import EtatDesLieux, PieceEtatDesLieux, ReserveEtatDesLieux
 from md_reg.forms import appliquer_les_styles
 
@@ -34,6 +34,7 @@ class PhotoForm(_Styled):
     def clean_photo(self):
         """La taille se contrôle sur `size` AVANT toute lecture en mémoire."""
         fichier = self.cleaned_data["photo"]
+        controler_nom(fichier.name)
         if fichier.size > settings.GED_TAILLE_MAX_OCTETS:
             raise forms.ValidationError(f"Le fichier dépasse la taille maximale de {settings.GED_TAILLE_MAX_OCTETS // (1024 * 1024)} Mo.")
         extension = Path(fichier.name).suffix.lower().lstrip(".")

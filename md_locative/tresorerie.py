@@ -57,6 +57,10 @@ class Tresorerie:
     mois: tuple
 
 
+# Un seul message pour « n'existe pas » et « existe mais n'est pas à vous » : l'identifiant d'une agence ou d'un bien d'autrui ne doit pas être sondable (SEC-04).
+FILTRE_INTROUVABLE = "Ce filtre ne correspond à rien dans vos agences."
+
+
 def _hypothese_valide(valeur):
     if not isinstance(valeur, Decimal) or not valeur.is_finite() or not Decimal(0) <= valeur <= CENT:
         raise ReglementRefuseError("L'hypothèse de recouvrement doit être un pourcentage entre 0 et 100.")
@@ -70,11 +74,11 @@ def _utilisateur_dans(user, organisation):
         adhesion = getattr(user, "membre", None)
         return user, (adhesion.organisation if adhesion is not None else None)
     if not Membre.objects.filter(user=user, organisation=organisation).exists():
-        raise ReglementRefuseError("Agence introuvable.")
+        raise ReglementRefuseError(FILTRE_INTROUVABLE)
     copie = copy.copy(user)
     activer(copie, organisation.pk)
     if not peut(copie, DONNEES_LIRE, organisation):
-        raise ReglementRefuseError("Agence introuvable.")
+        raise ReglementRefuseError(FILTRE_INTROUVABLE)
     return copie, organisation
 
 
@@ -82,7 +86,7 @@ def _baux_du_bien(perimetre, agence, bien):
     if bien is None:
         return None
     if agence is None or not FICHE_BIEN_LOCATIVE_locat.objects.filter(organisation=agence, pk=bien.pk).exists():   # un bien appartient à une agence
-        raise ReglementRefuseError("Bien introuvable.")
+        raise ReglementRefuseError(FILTRE_INTROUVABLE)
     baux, _ = _suggestions_par_adresse(perimetre, bien)
     return [bail.pk for bail in baux]
 

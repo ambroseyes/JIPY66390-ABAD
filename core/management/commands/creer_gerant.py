@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.tokens import default_token_generator
+from accounts.jetons import generateur_activation
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_email
@@ -49,8 +49,8 @@ class Command(BaseCommand):
             raise CommandError("Un compte existe déjà avec cette adresse (créé simultanément) : rien n'a été créé.") from None
         record(Action.GERANT_CREE, objet_type="utilisateur", objet_id=user.pk, details={"organisation": membre.organisation_id})
         chemin = reverse("password_reset_confirm", kwargs={
-            "uidb64": urlsafe_base64_encode(force_bytes(user.pk)), "token": default_token_generator.make_token(user)})
-        jours = settings.PASSWORD_RESET_TIMEOUT // SECONDES_PAR_JOUR
+            "uidb64": urlsafe_base64_encode(force_bytes(user.pk)), "token": generateur_activation.make_token(user)})
+        jours = settings.ACTIVATION_TIMEOUT // SECONDES_PAR_JOUR
         self.stdout.write(f"Gérant créé pour l'agence « {membre.organisation.nom} ».")
         self.stdout.write(f"Lien d'activation (valable {jours} jours, à usage unique) :")
         self.stdout.write(f"  {base}{chemin}")

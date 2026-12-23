@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.validators import validate_email
 from types import SimpleNamespace
 
+from accounts.reinitialisation import FormulaireReinitialisation
 from accounts.models import EntrepriseUserImmo, EtablissementUserImmo, UserImmoNoPro
 from core.mot_de_passe import aide_nouveau_mot_de_passe
 from md_reg.forms import appliquer_les_styles
@@ -157,7 +158,7 @@ class LoginForm(HabillageAcces, forms.Form):
     )
 
 
-class UserPasswordResetForm(HabillageAcces, PasswordResetForm):
+class UserPasswordResetForm(HabillageAcces, FormulaireReinitialisation):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
     email = forms.CharField(

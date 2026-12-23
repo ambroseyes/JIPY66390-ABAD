@@ -22,6 +22,7 @@ from django.urls import Resolver404, resolve
 
 from core.middleware import BUSINESS_MODULE_PREFIXES
 from core.models import Membre, Role
+from tests.support_matrice_acces import connecter
 from tests.test_balayage_inter_comptes import INSCRIPTIONS_FERMEES, adresses_a_essayer, contenu_des_tables, preparer_donnees_d_alice, routes_a_parametres
 
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix="xxl-balayage-ecriture-")
@@ -117,8 +118,7 @@ class BalayageEcritureTests(TestCase):
     def reconnecter(client, utilisateur):
         """Rouvre la session avant CHAQUE route : certaines routes ferment ou renouvellent la session, et sans cela les routes suivantes seraient jouées
         en visiteur (le balayage paraîtrait propre sans rien prouver). La session est créée dans le point de sauvegarde, annulé avec lui."""
-        if utilisateur is not None:
-            client.force_login(utilisateur)
+        connecter(client, utilisateur)            # SEC-04 : ouvre ET vérifie le profil (visiteur compris)
 
     def post_sans_parametre(self, client, utilisateur=None):
         """POST à vide sur chaque route sans paramètre rejouable. Renvoie (violations, statuts par adresse, erreurs d'exécution)."""
@@ -174,8 +174,8 @@ class BalayageEcritureTests(TestCase):
         violations, non_refusees = [], []
         for modele_d_adresse, parametres in self.routes:
             with transaction.atomic():
-                for adresse in adresses_a_essayer(modele_d_adresse, parametres, self.identifiants):
-                    self.client.force_login(self.lecteur)
+                for adresse in adresses_a_essayer(modele_d_adresse, parametres, self.identifiants, self.speciaux):
+                    connecter(self.client, self.lecteur)
                     reponse = self.client.post(adresse, {}, follow=False)
                     if est_route_metier(adresse.lstrip("/")) and reponse.status_code not in REFUS_ADMIS:
                         non_refusees.append(f"POST {adresse} : {reponse.status_code}")

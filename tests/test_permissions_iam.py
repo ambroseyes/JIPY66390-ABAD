@@ -12,7 +12,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.autorisation import peut
-from core.catalogue import (COMPTA_CLOTURER, DONNEES_ECRIRE, DONNEES_LIRE, DONNEES_SUPPRIMER, EQUIPE_GERER, PERMISSIONS, ROLES_SYSTEME, TACHES_CONFIGURER,
+from core.catalogue import (COMPTA_CLOTURER, DONNEES_ECRIRE, DONNEES_LIRE, DONNEES_SUPPRIMER, EQUIPE_GERER, FINANCE_CONSULTER, PERMISSIONS, ROLES_SYSTEME, TACHES_CONFIGURER,
                             TACHES_VALIDER, TACHES_VALIDER_SENSIBLE, _tables_presentes, assurer_catalogue)
 from core.models import Membre, Organisation, Permission, Role, RoleDefini
 from md_cptable.models import FICHE_CLASSE_COMPTABLE
@@ -42,9 +42,9 @@ class CatalogueTests(TestCase):
 
     def test_the_three_current_roles_keep_their_current_rights(self):
         self.assertEqual(set(ROLES_SYSTEME[Role.GERANT]), {DONNEES_LIRE, DONNEES_ECRIRE, DONNEES_SUPPRIMER, EQUIPE_GERER,
-                                                           TACHES_VALIDER, TACHES_VALIDER_SENSIBLE, TACHES_CONFIGURER, COMPTA_CLOTURER})
-        self.assertEqual(set(ROLES_SYSTEME[Role.COLLABORATEUR]), {DONNEES_LIRE, DONNEES_ECRIRE, TACHES_VALIDER})
-        self.assertEqual(set(ROLES_SYSTEME[Role.LECTURE_SEULE]), {DONNEES_LIRE})
+                                                           TACHES_VALIDER, TACHES_VALIDER_SENSIBLE, TACHES_CONFIGURER, COMPTA_CLOTURER, FINANCE_CONSULTER})
+        self.assertEqual(set(ROLES_SYSTEME[Role.COLLABORATEUR]), {DONNEES_LIRE, DONNEES_ECRIRE, TACHES_VALIDER, FINANCE_CONSULTER})
+        self.assertEqual(set(ROLES_SYSTEME[Role.LECTURE_SEULE]), {DONNEES_LIRE, FINANCE_CONSULTER})
 
     def test_syncing_is_idempotent(self):
         avant = (Permission.objects.count(), RoleDefini.objects.count(), RoleDefini.permissions.through.objects.count())
@@ -57,7 +57,7 @@ class CatalogueTests(TestCase):
         role = RoleDefini.objects.get(organisation__isnull=True, code=Role.LECTURE_SEULE)
         role.permissions.add(Permission.objects.get(code=DONNEES_SUPPRIMER))
         assurer_catalogue()
-        self.assertEqual(set(role.permissions.values_list("code", flat=True)), {DONNEES_LIRE})
+        self.assertEqual(set(role.permissions.values_list("code", flat=True)), {DONNEES_LIRE, FINANCE_CONSULTER})
 
     def test_the_tables_are_detected_on_a_migrated_database(self):
         self.assertTrue(_tables_presentes("default"))

@@ -1,0 +1,11 @@
+id,composant,fichier,criticite,statut,test,preuve
+FIN-01,Échéance de prêt (md_finance),md_finance/forms.py,Moyenne,FIXED AND VERIFIED,tests/test_securite_financiere.py::TotalDEcheanceDePretTests,RED 4 échecs puis GREEN ; SQLite et PostgreSQL
+FIN-02,Bail (md_locative),md_locative/models.py + migration 0019,Moyenne,FIXED AND VERIFIED,tests/test_securite_financiere.py::ContraintesDeBailTests,RED 2 échecs puis GREEN ; PostgreSQL appliqué
+FIN-03,Prix de module (accounts),accounts/models.py + migration 0008,Faible,FIXED AND VERIFIED,tests/test_securite_financiere.py::PrixDeModuleTests,RED puis GREEN
+WH-01,Webhook paiement,abonnements/paiement.py,Haute (si un fournisseur réel est branché),FIXED AND VERIFIED,tests/test_webhook_paiement_securise.py,RED 19 échecs puis GREEN ; montant et devise comparés au plan côté serveur
+WH-02,Webhook paiement,abonnements/paiement.py,Moyenne,FIXED AND VERIFIED,tests/test_webhook_paiement_securise.py,fenêtre anti-rejeu (horodatage signé obligatoire)
+WH-03,Webhook paiement,abonnements/paiement.py,Moyenne,FIXED AND VERIFIED,tests/test_webhook_paiement_securise.py::test_a_replayed_event_id_with_another_amount_is_refused,même identifiant d'événement avec un autre contenu : refusé
+FIN-04,Règlement de loyer / grand livre,md_locative/reglements.py,Critique (DB-01),NOT FIXED — décision humaine,—,règlement non relié au grand livre : aucune double écriture possible aujourd'hui car aucune écriture n'est créée
+FIN-05,Paiement réel,abonnements/paiement.py,—,BLOCKED,—,paiement simulé : aucun fournisseur réel ; le socle est prêt mais non éprouvé contre un prestataire
+FIN-06,Échéance de prêt is_regle / capital_restant,md_finance/forms.py,Faible,NOT APPLICABLE (suivi manuel déclaré),—,case de suivi saisie par l'utilisateur de l'agence ; aucune somme n'en dépend côté serveur
+FIN-07,Concurrence règlements / notifications / numérotation,md_locative/reglements.py ; abonnements/paiement.py ; md_cptable/grand_livre.py,Haute,PARTIALLY FIXED (déjà sûr) — VERIFIED sur PostgreSQL,tests/test_concurrence_financiere.py,3 tests verts sous PG ; mutation sans verrou : détectée pour le règlement seulement
