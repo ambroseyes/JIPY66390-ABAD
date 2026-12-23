@@ -1,5 +1,6 @@
 """SEC-04, SEC-05, SEC-06 : en-têtes de sécurité, cache des pages authentifiées, journaux d'accès gunicorn."""
 import os
+import tempfile
 import secrets
 import subprocess
 import sys
@@ -127,7 +128,7 @@ class HstsTests(TestCase):
 
     def _reglages_avec(self, **env):
         base = {k: v for k, v in os.environ.items() if not k.startswith("DJANGO_")}
-        base.update({"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(40), "PYTHONDONTWRITEBYTECODE": "1",
+        base.update({"DJANGO_DEBUG": "false", "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60), "DJANGO_SQLITE_PATH": os.path.join(tempfile.gettempdir(), "abad-hsts.sqlite3"), "PYTHONDONTWRITEBYTECODE": "1",
                      "DJANGO_SETTINGS_MODULE": "src.settings"}, **env)
         code = "from django.conf import settings as s; print(s.SECURE_HSTS_SECONDS, s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD)"
         sortie = subprocess.run([sys.executable, "-c", code], env=base, cwd=RACINE, capture_output=True, text=True, check=True)

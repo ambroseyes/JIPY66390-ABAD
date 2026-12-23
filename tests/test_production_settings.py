@@ -3,6 +3,7 @@
 Les réglages sont lus à l'import ; chaque cas s'exécute donc dans un interpréteur séparé
 avec un environnement entièrement contrôlé (aucune variable héritée).
 """
+import secrets
 import json
 import os
 import subprocess
@@ -11,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
+PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60), "DJANGO_SQLITE_PATH": "/srv/donnees/base.sqlite3", "DJANGO_ALLOWED_HOSTS": "exemple.test"}
 READ = ("import json, src.settings as s; print(json.dumps({k: getattr(s, k, None) for k in "
         "('SECURE_PROXY_SSL_HEADER','SECURE_SSL_REDIRECT','SESSION_COOKIE_SECURE','CSRF_COOKIE_SECURE',"
         "'SECURE_HSTS_SECONDS','SECURE_HSTS_INCLUDE_SUBDOMAINS','SECURE_HSTS_PRELOAD','LOGGING','CSRF_TRUSTED_ORIGINS')}))")

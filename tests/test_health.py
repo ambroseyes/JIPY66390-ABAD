@@ -1,4 +1,5 @@
 """R4.2 : point de santé pour le conteneur et l'orchestrateur ; réglages nécessaires au conteneur."""
+import secrets
 import json
 import os
 import subprocess
@@ -36,7 +37,7 @@ class HealthEndpointTests(TestCase):
 
 def settings_of(extra, names):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "false",
-           "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", **extra}
+           "DJANGO_SECRET_KEY": secrets.token_urlsafe(60), "DJANGO_SQLITE_PATH": "/srv/donnees/base.sqlite3", "DJANGO_ALLOWED_HOSTS": "exemple.test", **extra}
     code = "import json, src.settings as s; print(json.dumps({n: str(getattr(s, n, None)) for n in %r}))" % (names,)
     done = subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     assert done.returncode == 0, done.stderr[-300:]

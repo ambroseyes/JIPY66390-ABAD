@@ -29,7 +29,14 @@ if not SECRET_KEY:
     from django.core.management.utils import get_random_secret_key
     SECRET_KEY = get_random_secret_key()
 
-ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h]
+if DEBUG:
+    ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h]
+else:
+    # SEC-03 : hôtes, base et clé obligatoires et sans valeur d'exemple ; sinon le démarrage échoue (src/controles_demarrage.py).
+    from src import controles_demarrage
+    controles_demarrage.verifier_cle_secrete(SECRET_KEY)
+    controles_demarrage.verifier_choix_base(os.environ)
+    ALLOWED_HOSTS = controles_demarrage.hotes_autorises(os.environ.get('DJANGO_ALLOWED_HOSTS'))
 
 
 def _csrf_trusted_origins() -> list:

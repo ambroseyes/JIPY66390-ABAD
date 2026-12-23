@@ -4,6 +4,7 @@ Une inscription ouverte crée pour n'importe qui une agence vide : acceptable su
 fictives, pas sur une installation réelle. Fermée, les quatre pages d'inscription n'existent plus (404) et le lien de la
 page de connexion disparaît ; la connexion et la création de comptes par invitation ne changent pas.
 """
+import secrets
 import json
 import os
 import subprocess
@@ -82,7 +83,7 @@ def public_signup_for(env):
     return done
 
 
-PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
+PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60), "DJANGO_SQLITE_PATH": "/srv/donnees/base.sqlite3", "DJANGO_ALLOWED_HOSTS": "exemple.test"}
 
 
 class SignupSettingDefaultsTests(unittest.TestCase):
