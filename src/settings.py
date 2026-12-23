@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     'profils.apps.ProfilsConfig',
     'identites.apps.IdentitesConfig',
     'comptes.apps.ComptesConfig',
+    'securite.apps.SecuriteConfig',   # SEC-13/SEC-19 : MFA, administration sécurisée, journal ; en dernier, après l'auto-découverte de l'administration
 ]
 
 
@@ -144,6 +145,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'src.middleware_inactivite.InactiviteSessionMiddleware',
+    'securite.middleware.AdministrationSecuriseeMiddleware',
     'core.middleware.AgenceActiveMiddleware',
     'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -282,6 +284,14 @@ if FICHIERS_STOCKAGE == 's3':
     STORAGES.update(stockages_depuis_env(os.environ))
 
 #=================================== Default primary key field type
+
+# SEC-13 : second facteur (TOTP) obligatoire pour l'administration, ré-authentification pour les opérations sensibles, session administrative courte.
+# Vrais par défaut hors développement ; les désactiver hors développement arrête le démarrage (src/reglages_securite.py).
+from src.reglages_securite import exigence_depuis_env, inactivite_admin_depuis_env, VARIABLE_MFA, VARIABLE_REAUTH
+
+SECURITE_MFA_ADMIN_OBLIGATOIRE = exigence_depuis_env(VARIABLE_MFA, DEBUG)
+SECURITE_ADMIN_REAUTH_OBLIGATOIRE = exigence_depuis_env(VARIABLE_REAUTH, DEBUG)
+SECURITE_ADMIN_INACTIVITE_SECONDES = inactivite_admin_depuis_env()
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
