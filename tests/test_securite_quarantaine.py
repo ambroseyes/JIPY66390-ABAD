@@ -24,10 +24,9 @@ from audit.models import Action, AuditEvent, Resultat
 from core import antivirus
 from core.antivirus import Verdict
 from md_etat_lieu import service as edl_service
-from md_etat_lieu.models import FICHE_ELEMENT, PhotoEtatDesLieux
+from md_etat_lieu.models import FICHE_ELEMENT
 from md_GED.models import FICHE_DOCUMENT
 from md_locative import ocr
-from md_locative.models import DepotBail
 from tests.factories import make
 from tests.support_graphe import BaseGraphe, jour
 
@@ -194,3 +193,47 @@ class QuarantaineTests(BaseGraphe):
         page = self.client.get(reverse("list_docGD")).content.decode()
         self.assertNotIn(reverse("telecharger_docGD", args=[document.pk]), page)
         self.assertIn("En attente d&#x27;analyse", page.replace("&#39;", "&#x27;"))
+
+
+class JournalEtDoubleAnalyseTests(BaseGraphe):
+    def setUp(self):
+        super().setUp()
+        racine = tempfile.mkdtemp(prefix="lockimmo-quar2-")
+        self.addCleanup(shutil.rmtree, racine, True)
+        reglage = override_settings(PRIVATE_MEDIA_ROOT=racine)
+        reglage.enable()
+        self.addCleanup(reglage.disable)
+
+    @override_settings(ANTIVIRUS_BACKEND="clamscan")
+    def test_every_unavailable_verdict_is_logged_with_the_error_type_only(self):
+        with self.assertLogs("core.antivirus", "WARNING") as sortie, mock.patch("core.antivirus.subprocess.run", side_effect=FileNotFoundError("/chemin/secret/clamscan")):
+            self.assertEqual(antivirus.analyser(io.BytesIO(PDF + b"contenu-prive")), Verdict.INDISPONIBLE)
+        texte = "\n".join(sortie.output)
+        self.assertIn("FileNotFoundError", texte)
+        self.assertNotIn("secret", texte)
+        self.assertNotIn("contenu-prive", texte)
+
+    @override_settings(ANTIVIRUS_BACKEND="clamd", ANTIVIRUS_CLAMD_HOTE="127.0.0.1")
+    def test_unknown_clamd_reply_and_unknown_backend_are_logged_too(self):
+        with self.assertLogs("core.antivirus", "WARNING"), override_settings(ANTIVIRUS_CLAMD_PORT=faux_clamd(b"n'importe quoi")):
+            antivirus.analyser(io.BytesIO(PDF))
+        with self.assertLogs("core.antivirus", "WARNING"), override_settings(ANTIVIRUS_BACKEND="inconnu"):
+            antivirus.analyser(io.BytesIO(PDF))
+
+    def test_the_review_command_counts_unreadable_files_apart(self):
+        document = make(FICHE_DOCUMENT, self.moi, name="illisible")
+        document.fichier.save("x.pdf", ContentFile(PDF))
+        FICHE_DOCUMENT.objects.update(statut_controle="en_attente")
+        sortie = StringIO()
+        with override_settings(ANTIVIRUS_BACKEND="x"), mock.patch("core.antivirus.analyser", return_value=Verdict.INDISPONIBLE), \
+                mock.patch("django.db.models.fields.files.FieldFile.open", side_effect=OSError("disque")):
+            call_command("analyser_fichiers_en_attente", stdout=sortie)
+        self.assertIn("illisibles : 1", sortie.getvalue())
+        self.assertIn("inchangés : 0", sortie.getvalue())
+
+    def test_an_upload_is_analysed_once_not_twice(self):
+        self.client.force_login(self.moi)
+        with override_settings(ANTIVIRUS_BACKEND="x"), mock.patch("core.antivirus.analyser", return_value=Verdict.PROPRE) as analyse:
+            self.client.post(reverse("add_docGD"), {"name": "Doc", "fichier": SimpleUploadedFile("a.pdf", PDF)})
+        self.assertEqual(FICHE_DOCUMENT.objects.count(), 1)
+        self.assertEqual(analyse.call_count, 1)

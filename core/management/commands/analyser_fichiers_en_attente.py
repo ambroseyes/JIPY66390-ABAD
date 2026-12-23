@@ -18,14 +18,15 @@ class Command(BaseCommand):
         from md_etat_lieu.models import PhotoEtatDesLieux
         from md_GED.models import FICHE_DOCUMENT
         from md_locative.models import DepotBail
-        bilan = {antivirus.VALIDE: 0, antivirus.REFUSE: 0, "inchange": 0}
+        bilan = {antivirus.VALIDE: 0, antivirus.REFUSE: 0, "inchange": 0, "illisible": 0}
         for modele in (FICHE_DOCUMENT, DepotBail, PhotoEtatDesLieux):
             for objet in modele.objects.filter(statut_controle=antivirus.EN_ATTENTE).exclude(fichier=""):
                 try:
                     with objet.fichier.open("rb") as flux:
                         verdict = antivirus.analyser(flux)
                 except OSError:
-                    verdict = Verdict.INDISPONIBLE
+                    bilan["illisible"] += 1               # fichier absent ou illisible : à traiter par l'exploitation, jamais « inchangé » en silence
+                    continue
                 if verdict == Verdict.PROPRE:
                     nouveau = antivirus.VALIDE
                 elif verdict == Verdict.INFECTE:
@@ -35,4 +36,4 @@ class Command(BaseCommand):
                     continue
                 modele.objects.filter(pk=objet.pk).update(statut_controle=nouveau)
                 bilan[nouveau] += 1
-        self.stdout.write(f"Validés : {bilan[antivirus.VALIDE]} ; refusés : {bilan[antivirus.REFUSE]} ; inchangés : {bilan['inchange']}.")
+        self.stdout.write(f"Validés : {bilan[antivirus.VALIDE]} ; refusés : {bilan[antivirus.REFUSE]} ; inchangés : {bilan['inchange']} ; illisibles : {bilan['illisible']}.")

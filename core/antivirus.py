@@ -9,6 +9,7 @@ Fail secure : si le moteur est configuré mais ne répond pas (ou répond autre 
 avec `ANTIVIRUS_FAIL_SECURE` (vrai par défaut) le fichier reste alors « en attente » (non téléchargeable) jusqu'à une nouvelle analyse
 (`manage.py analyser_fichiers_en_attente`). Un fichier INFECTE est refusé à l'envoi.
 """
+import logging
 import socket
 import struct
 import subprocess
@@ -17,6 +18,7 @@ from enum import Enum
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
+journal = logging.getLogger(__name__)
 EN_ATTENTE, VALIDE, REFUSE = "en_attente", "valide", "refuse"
 STATUTS = [(EN_ATTENTE, "En attente d'analyse"), (VALIDE, "Validé"), (REFUSE, "Refusé")]
 MESSAGE_INFECTE = "Le fichier a été refusé par l'analyse de sécurité."
@@ -29,6 +31,12 @@ class Verdict(str, Enum):
     INFECTE = "infecte"
     INDISPONIBLE = "indisponible"        # moteur configuré mais sans réponse exploitable
     NON_CONFIGURE = "non_configure"      # aucun moteur : AUCUNE analyse n'a eu lieu
+
+
+def _indisponible(moteur: str, cause: str) -> Verdict:
+    """Verdict INDISPONIBLE, toujours journalisé : le moteur et le TYPE de l'erreur seulement (ni nom de fichier, ni contenu, ni chemin)."""
+    journal.warning("analyse antivirale indisponible : moteur=%s cause=%s", moteur, cause)
+    return Verdict.INDISPONIBLE
 
 
 def moteur_actif() -> bool:
@@ -66,9 +74,10 @@ def _analyser_clamd(flux) -> Verdict:
                 if not morceau:
                     break
                 reponse += morceau
-        return _verdict_clamd_reponse(reponse)
-    except (OSError, ValueError):
-        return Verdict.INDISPONIBLE
+        verdict = _verdict_clamd_reponse(reponse)
+        return verdict if verdict != Verdict.INDISPONIBLE else _indisponible("clamd", "réponse inattendue")
+    except (OSError, ValueError) as erreur:
+        return _indisponible("clamd", type(erreur).__name__)
     finally:
         flux.seek(0)
 
@@ -78,11 +87,12 @@ def _analyser_clamscan(flux) -> Verdict:
     try:
         flux.seek(0)
         resultat = subprocess.run([commande, "--no-summary", "-"], input=flux.read(), capture_output=True, timeout=DELAI_SECONDES, check=False)
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return Verdict.INDISPONIBLE
+    except (OSError, subprocess.SubprocessError, ValueError) as erreur:
+        return _indisponible("clamscan", type(erreur).__name__)
     finally:
         flux.seek(0)
-    return {0: Verdict.PROPRE, 1: Verdict.INFECTE}.get(resultat.returncode, Verdict.INDISPONIBLE)
+    verdict = {0: Verdict.PROPRE, 1: Verdict.INFECTE}.get(resultat.returncode)
+    return verdict if verdict is not None else _indisponible("clamscan", f"code de sortie {resultat.returncode}")
 
 
 MOTEURS = {"clamd": _analyser_clamd, "clamscan": _analyser_clamscan}
@@ -94,7 +104,7 @@ def analyser(flux) -> Verdict:
     if not nom:
         return Verdict.NON_CONFIGURE
     moteur = MOTEURS.get(nom)
-    return moteur(flux) if moteur else Verdict.INDISPONIBLE
+    return moteur(flux) if moteur else _indisponible(nom, "moteur inconnu")
 
 
 def statut_pour(verdict: Verdict) -> str:
@@ -108,4 +118,15 @@ def statut_pour(verdict: Verdict) -> str:
 
 def statut_du_flux(flux) -> str:
     """Analyse `flux` et rend son statut ; sans moteur, « validé » (le contrôle de contenu a déjà eu lieu, aucune analyse antivirale n'a été faite)."""
-    return statut_pour(analyser(flux)) if moteur_actif() else VALIDE
+    if not moteur_actif():
+        return VALIDE
+    deja = getattr(flux, "_statut_controle_memo", None) or getattr(getattr(flux, "file", None), "_statut_controle_memo", None)       # le validateur du formulaire puis `save()` voient le MÊME fichier : une seule analyse
+    if deja is not None:
+        return deja
+    statut = statut_pour(analyser(flux))
+    for support in (flux, getattr(flux, "file", None)):      # le champ de modèle ne garde que le fichier INTERNE du fichier envoyé
+        try:
+            support._statut_controle_memo = statut
+        except AttributeError:
+            pass
+    return statut
