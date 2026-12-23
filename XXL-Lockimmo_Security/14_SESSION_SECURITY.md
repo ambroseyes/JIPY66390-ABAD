@@ -17,6 +17,11 @@ Délai de 15 min pour les comptes `is_staff`/`is_superuser`. RED puis GREEN.
 `HttpOnly`, `SameSite=Lax` (session et CSRF) explicites ; `Secure` hors développement (déjà en place) vérifié par un sous-processus qui charge les réglages de production.
 ## SES-04 — Sans défaut (vert dès le départ) : NOT APPLICABLE
 Rotation de la clé à la connexion et ancienne clé inutilisable (fixation), suppression côté serveur à la déconnexion, fermeture des autres sessions après changement de mot de passe, perte de session immédiate d'un compte désactivé.
+## Contrat « dernière activité » (pour les autres branches, MFA comprise)
+- Clé de session : `_derniere_activite` (`src.middleware_inactivite.CLE_ACTIVITE`), horodatage `time.time()` ; accesseur `src.middleware_inactivite.derniere_activite(session)` (None si absente).
+- Posée à l'ouverture de session, puis réécrite au plus toutes les 60 s (`PAS_ECRITURE_SECONDES`) : elle n'est donc pas mise à jour à chaque requête mais avec un retard maximal de 60 s (choix : éviter une écriture de session par requête). Début absolu : `_debut_session`.
+- Source unique de l'inactivité administration : `SESSION_INACTIVITE_ADMIN_SECONDES` / `DJANGO_SESSION_INACTIVITE_ADMIN_SECONDES` (défaut 900). Contrat figé par `ContratDeLaDerniereActiviteTests`.
+
 ## Limites
 - Le début de session des sessions ouvertes avant le déploiement est posé à leur première requête (pas de rétroactivité).
 - Le magasin Redis n'a pas été exercé ici (sessions en base sous test).

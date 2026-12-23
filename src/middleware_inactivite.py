@@ -25,6 +25,11 @@ def _noter_le_debut(sender, request, user, **_kwargs):
         request.session[CLE_ACTIVITE] = time.time()
 
 
+def derniere_activite(session):
+    """Contrat public : horodatage (`time.time()`) de la dernière activité de la session, ou None. Réécrit au plus toutes les PAS_ECRITURE_SECONDES."""
+    return session.get(CLE_ACTIVITE)
+
+
 def delai_inactivite(user) -> int:
     """Délai applicable à ce compte : plus court pour l'administration."""
     if user.is_staff or user.is_superuser:
