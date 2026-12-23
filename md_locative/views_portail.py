@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from audit.models import Action
 from audit.services import record
+from core.fichiers import reponse_telechargement
 from core.http import forbidden
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
@@ -53,7 +54,7 @@ def portail_document(request, jeton, document_pk):
     except (FileNotFoundError, ValueError) as erreur:
         raise Http404("Fichier introuvable") from erreur
     record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="document", objet_id=document.pk, details={"acces_externe": True})
-    return _protegee(FileResponse(fichier, as_attachment=True, filename=f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"))
+    return _protegee(reponse_telechargement(fichier, document.fichier.name, f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"))
 
 
 def _lien_portail(request, jeton):

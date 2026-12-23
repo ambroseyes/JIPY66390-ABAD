@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from abonnements.services import AbonnementRefuseError, verifier_depot
+from core.fichiers import lecture_permise, refuser_lecture, reponse_telechargement
 from core.pagination import paginer
 from core.services import organisation_de
 from core.scope import fiches_de_l_agence
@@ -198,6 +199,8 @@ def supprimer_document(request, doc_id):
 @login_required(login_url=LOGIN)
 def telecharger_document(request, doc_id):
     """Seul le compte propriétaire reçoit le fichier, toujours en téléchargement (jamais affiché dans la page)."""
+    if not lecture_permise(request.user):
+        return refuser_lecture(request, "document")
     document = get_object_or_404(_mes_documents(request), pk=doc_id)
     try:
         fichier = document.fichier.open("rb")
@@ -205,4 +208,4 @@ def telecharger_document(request, doc_id):
         raise Http404("Fichier introuvable") from erreur  # la cause reste dans les journaux : un fichier manquant se diagnostique
     nom = f"{slugify(document.name) or 'document'}{Path(document.fichier.name).suffix.lower()}"
     record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="document", objet_id=document.pk)
-    return FileResponse(fichier, as_attachment=True, filename=nom)
+    return reponse_telechargement(fichier, document.fichier.name, nom)
