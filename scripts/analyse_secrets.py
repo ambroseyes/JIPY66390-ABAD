@@ -16,7 +16,10 @@ from pathlib import Path
 MOTIF_NOM_SENSIBLE = r"[\w.-]*(?:secret|passw(?:or)?d|token|api[_-]?key|private[_-]?key|access[_-]?key)[\w.-]*"
 REGLES = (
     ("clé privée", re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")),
-    ("clé d'accès AWS", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("clé d'accès AWS", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("clé API Google", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("jeton JWT", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
+    ("jeton GitHub à portée fine", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{22,}\b")),
     ("jeton GitHub", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
     ("jeton Slack", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b")),
     ("clé API Stripe", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}\b")),
@@ -63,7 +66,8 @@ def trouvailles_de_ligne(ligne: str, extension: str, autorisees: set):
         if not est_factice(m.group("valeur")) and empreinte(m.group("valeur")) not in autorisees:
             yield "identifiants dans une URL"
     for m in AFFECTATION.finditer(ligne):
-        valeur = m.group("dq") or m.group("sq") or (m.group("nue") if extension not in EXTENSIONS_SANS_VALEUR_NUE else None)
+        nue_admise = extension not in EXTENSIONS_SANS_VALEUR_NUE or (extension == ".sh" and ligne.lstrip().startswith("export "))
+        valeur = m.group("dq") or m.group("sq") or (m.group("nue") if nue_admise else None)
         if not valeur or valeur.startswith(("$", "{", "<", "%(")) or (" " in valeur) or est_factice(valeur) or empreinte(valeur) in autorisees:
             continue
         yield "secret littéral"

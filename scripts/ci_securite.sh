@@ -20,8 +20,15 @@ exiger() {
     echo "NON EXÉCUTÉ : $1 absent (installer : python -m pip install $2)"
 }
 
+# Détection de secrets : UN SEUL point d'appel. Après fusion avec la branche secrets, remplacer le corps par :
+#     "$PYTHON" scripts/balayage_secrets.py --tree
+# puis supprimer scripts/analyse_secrets.py, scripts/secrets_factices.txt et les tests de DetectionDe* (voir docs/ops/FUSION_SECURITE_INFRA.md).
+analyser_secrets() {
+    "$PYTHON" scripts/analyse_secrets.py .
+}
+
 echo "== 1/6 détection de secrets (fichiers suivis par Git, sans réseau)"
-"$PYTHON" scripts/analyse_secrets.py .
+analyser_secrets
 
 echo "== 2/6 configuration de production : seuls les avertissements décidés"
 "$PYTHON" scripts/verifier_production.py

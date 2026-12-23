@@ -142,6 +142,27 @@ class DetectionDesAffectationsTests(unittest.TestCase):
         self.assertEqual(fait.returncode, 0, fait.stdout)
         self.assertNotIn(valeur, fait.stdout)
 
+    def test_additional_credential_formats_are_found_without_printing_them(self):
+        alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        alea = lambda n, alphabet=alnum: "".join(secrets.choice(alphabet) for _ in range(n))  # noqa: E731
+        cas = {
+            "google.py": "CLE = '" + "AI" + "za" + alea(35, alnum + "_-") + "'\n",
+            "jwt.txt": "jeton " + "eyJ" + alea(20) + "." + "eyJ" + alea(20) + "." + alea(24) + "\n",
+            "temp.py": "ACCES = '" + "AS" + "IA" + alea(16, alnum.upper()[:26] + "234567") + "'\n",
+            "pat.py": "J = '" + "github" + "_pat_" + alea(40, alnum + "_") + "'\n",
+            "lancer.sh": "export DB_PASSWORD=" + alea(14) + "\n",
+        }
+        for nom, contenu in cas.items():
+            with self.subTest(fichier=nom):
+                fait = self.lancer({nom: contenu})
+                self.assertEqual(fait.returncode, 1, nom)
+                self.assertIn(f"{nom}:1", fait.stdout)
+                self.assertNotIn(contenu.split("'")[1] if "'" in contenu else contenu.strip().split("=")[-1], fait.stdout)
+
+    def test_a_shell_export_of_a_variable_or_a_command_is_not_a_finding(self):
+        fait = self.lancer({"ok.sh": 'export DB_PASSWORD="$(cat /run/secrets/db)"\nexport TOKEN_FILE=$HOME/jeton\nexport PASSWORD_MIN=12\n'})
+        self.assertEqual(fait.returncode, 0, fait.stdout)
+
 
 class VerificationDeProductionTests(unittest.TestCase):
     SORTIE = "WARNINGS:\n?: (security.W004) HSTS\n?: (security.W008) redirection\n?: (identites.W002) proxy\n"
@@ -174,6 +195,15 @@ class ScriptDeSecuriteTests(unittest.TestCase):
                         "tests.test_data_isolation", "tests.test_extranet_isolation", "tests.test_csrf", "tests.test_infra_securite"):
             self.assertIn(attendu, texte)
         self.assertNotRegex(texte, r"\|\|\s*true", "un contrôle de sécurité ne doit jamais être neutralisé")
+
+    def test_the_secret_scanner_is_called_from_one_single_replaceable_function(self):
+        """Une seule ligne appelle le scanner : la remplacer par `python scripts/balayage_secrets.py --tree` (autre branche) suffit."""
+        texte = SCRIPT.read_text(encoding="utf-8")
+        self.assertRegex(texte, r"(?m)^analyser_secrets\(\) \{\n[^\n]*\n\}$")
+        self.assertEqual(len(re.findall(r"analyse_secrets\.py", re.sub(r"(?m)^\s*#.*$", "", texte))), 1)
+        self.assertRegex(texte, r"(?m)^analyser_secrets$")
+        self.assertIn("balayage_secrets.py --tree", texte)
+        self.assertIn("balayage_secrets.py --tree", (ROOT / "docs" / "ops" / "FUSION_SECURITE_INFRA.md").read_text(encoding="utf-8"))
 
     def test_every_test_module_named_by_the_script_exists(self):
         for module in re.findall(r"tests\.(test_\w+)", SCRIPT.read_text(encoding="utf-8")):
