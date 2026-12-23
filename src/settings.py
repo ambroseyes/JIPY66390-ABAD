@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     'profils.apps.ProfilsConfig',
     'identites.apps.IdentitesConfig',
     'comptes.apps.ComptesConfig',
+    'isolation_rls.apps.IsolationRlsConfig',
 ]
 
 
@@ -146,6 +147,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'src.middleware_inactivite.InactiviteSessionMiddleware',
     'core.middleware.AgenceActiveMiddleware',
+    'isolation_rls.middleware.ContexteRLSMiddleware',
     'audit.middleware.AuditContextMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'abonnements.middleware.AbonnementMiddleware',
@@ -194,6 +196,10 @@ from src.dburl import database_from_env
 
 
 DATABASES = {'default': database_from_env(DEBUG, BASE_DIR)}
+
+# Row-Level Security PostgreSQL (SEC-04, docs : XXL-Lockimmo_Security/08_DATA_ISOLATION_RLS.md). COUPÉ par défaut : tant qu'il n'est pas validé en
+# recette, rien ne change. Pour l'activer : RLS_ENABLED=true PUIS `manage.py rls activer` (propriétaire) ; retour arrière dans l'ordre inverse.
+RLS_ENABLED = _env_bool('DJANGO_RLS_ENABLED', 'false')
 
 
 # Essai par défaut de 45 jours pour toutes les agences (D-SAAS-2, décision du 2026-12-02) : début de la politique, pour qu'une agence existante ne soit pas
