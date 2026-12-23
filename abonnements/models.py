@@ -93,7 +93,7 @@ class EvenementAbonnement(ModeleImmuable):
 class PaiementRecu(models.Model):
     """Un paiement confirmé par un fournisseur. Unique par (fournisseur, référence) : recevoir deux fois la même notification n'en compte qu'une.
 
-    Le montant est enregistré tel que reçu ; il n'est PAS comparé au prix du plan tant que les prix ne sont pas décidés (D-SAAS-1).
+    Registre des événements traités. Le montant et la devise sont vérifiés AVANT l'enregistrement contre le prix du plan (serveur) : voir `abonnements.paiement`.
     """
     fournisseur = models.SlugField("Fournisseur", max_length=40)
     reference = models.CharField("Référence du paiement", max_length=120)

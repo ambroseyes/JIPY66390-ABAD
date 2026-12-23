@@ -11,6 +11,8 @@ import hashlib
 import hmac
 import json
 import logging
+import math
+import time
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Mapping, Protocol
@@ -27,6 +29,8 @@ panne_de_base = traduire_panne_de_base(AbonnementRefuseError, journal)
 
 TAILLE_MAX_NOTIFICATION = 64 * 1024
 LONGUEUR_MAX_REFERENCE = 120
+TOLERANCE_HORLOGE_DEFAUT = 300       # secondes : fenêtre anti-rejeu d'une notification signée (réglage `ABONNEMENTS_WEBHOOK_TOLERANCE_SECONDES`)
+DEVISE_DEFAUT = "EUR"             # devise attendue (réglage `ABONNEMENTS_DEVISE`)
 STATUTS_ACTIVABLES_PAR_PAIEMENT = (Abonnement.ESSAI, Abonnement.IMPAYE)      # une suspension ou une résiliation est une décision de l'exploitant
 
 
@@ -40,6 +44,7 @@ class NotificationPaiement:
     abonnement_id: int
     montant: Decimal
     devise: str
+    emis_le: int | None = None       # horodatage signé du fournisseur (secondes) ; vérifié par le fournisseur, jamais par le navigateur
 
 
 class FournisseurPaiement(Protocol):
@@ -55,8 +60,18 @@ class FournisseurManuel:
         raise PaiementRefuseError("Ce mode de paiement n'envoie aucune notification : l'exploitant active l'abonnement.")
 
 
+def _horodatage_valide(valeur) -> int:
+    """Horodatage entier (secondes) dans la fenêtre anti-rejeu, sinon refus : une notification signée mais périmée ou datée du futur est rejouée ou forgée."""
+    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)) or not math.isfinite(valeur):
+        raise PaiementRefuseError("Notification incohérente.")
+    tolerance = getattr(settings, "ABONNEMENTS_WEBHOOK_TOLERANCE_SECONDES", TOLERANCE_HORLOGE_DEFAUT)
+    if abs(time.time() - valeur) > tolerance:
+        raise PaiementRefuseError("Notification périmée.")
+    return int(valeur)
+
+
 class FournisseurSigne:
-    """JSON `{reference, abonnement_id, montant, devise}` signé par l'en-tête `X-Signature: sha256=<HMAC-SHA256 du corps>` avec le secret partagé."""
+    """JSON `{reference, abonnement_id, montant, devise, emis_le}` (`emis_le` : secondes epoch, obligatoire, dans la fenêtre anti-rejeu) signé par l'en-tête `X-Signature: sha256=<HMAC-SHA256 du corps>` avec le secret partagé."""
     code = "signe"
 
     def lire_notification(self, corps, entetes):
@@ -73,11 +88,12 @@ class FournisseurSigne:
             devise = str(donnees["devise"] or "").strip().upper()
             montant = Decimal(str(donnees["montant"]))
             abonnement_id = int(donnees["abonnement_id"])
-        except (ValueError, TypeError, KeyError, InvalidOperation):
+            emis_le = _horodatage_valide(donnees["emis_le"])
+        except (ValueError, TypeError, KeyError, InvalidOperation, AttributeError):
             raise PaiementRefuseError("Notification illisible.") from None
         if not reference or len(reference) > LONGUEUR_MAX_REFERENCE or len(devise) != 3 or not montant.is_finite() or montant <= 0:
             raise PaiementRefuseError("Notification incohérente.")
-        return NotificationPaiement(reference, abonnement_id, montant, devise)
+        return NotificationPaiement(reference, abonnement_id, montant, devise, emis_le)
 
 
 def fournisseurs_disponibles() -> dict:
@@ -96,6 +112,22 @@ def fournisseur(code: str):
     return fournisseurs_disponibles()[code]
 
 
+def _rejeu_identique(paiement: PaiementRecu, notification: NotificationPaiement) -> PaiementRecu:
+    """Un identifiant d'événement déjà traité ne se rejoue que pour le MÊME paiement : même abonnement, même montant, même devise."""
+    if (paiement.abonnement_id, paiement.montant, paiement.devise) != (notification.abonnement_id, notification.montant, notification.devise):
+        raise PaiementRefuseError("Référence déjà utilisée pour un autre paiement.")
+    return paiement
+
+
+def _exiger_montant_et_devise_attendus(abonnement: Abonnement, notification: NotificationPaiement) -> None:
+    """Le montant attendu vient du plan de l'abonnement, côté serveur : jamais de la notification. Refus par défaut en cas de différence."""
+    devise = getattr(settings, "ABONNEMENTS_DEVISE", DEVISE_DEFAUT)
+    if notification.devise != devise:
+        raise PaiementRefuseError("Devise inattendue.")
+    if notification.montant != abonnement.plan.prix_mensuel:
+        raise PaiementRefuseError("Montant inattendu.")
+
+
 @panne_de_base
 def confirmer_paiement(notification: NotificationPaiement, code_fournisseur: str) -> PaiementRecu:
     """Enregistre le paiement et active l'abonnement (essai ou impayé). Idempotent : un paiement déjà reçu ne change rien et n'ajoute aucun événement."""
@@ -105,13 +137,14 @@ def confirmer_paiement(notification: NotificationPaiement, code_fournisseur: str
             raise PaiementRefuseError("Abonnement introuvable.")
         deja = PaiementRecu.objects.filter(fournisseur=code_fournisseur, reference=notification.reference).first()
         if deja is not None:
-            return deja
+            return _rejeu_identique(deja, notification)
+        _exiger_montant_et_devise_attendus(abonnement, notification)
         try:
             with transaction.atomic():
                 paiement = PaiementRecu.objects.create(fournisseur=code_fournisseur, reference=notification.reference, abonnement=abonnement,
                                                        montant=notification.montant, devise=notification.devise)
         except IntegrityError:
-            return PaiementRecu.objects.get(fournisseur=code_fournisseur, reference=notification.reference)
+            return _rejeu_identique(PaiementRecu.objects.get(fournisseur=code_fournisseur, reference=notification.reference), notification)
         if abonnement.statut in STATUTS_ACTIVABLES_PAR_PAIEMENT:
             EvenementAbonnement.objects.create(abonnement=abonnement, de_statut=abonnement.statut, vers_statut=Abonnement.ACTIF,
                                                motif=f"paiement {code_fournisseur} {notification.reference}"[:200], auteur=None)
