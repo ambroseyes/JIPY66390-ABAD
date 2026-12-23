@@ -2,7 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 
 from md_locative.models import FICHE_BIEN_LOCATIVE_locat, FICHE_CONTRAT_BAIL_locat
-from core.models import RattacheAUneAgence
+from core.models import FichierControle, RattacheAUneAgence
 import uuid
 from pathlib import Path
 
@@ -127,7 +127,7 @@ def chemin_photo(instance, nom):
     return f"etats_des_lieux/{instance.piece.edl.organisation_id or 0}/{uuid.uuid4().hex}{Path(nom).suffix.lower()}"
 
 
-class PhotoEtatDesLieux(models.Model):
+class PhotoEtatDesLieux(FichierControle):
     """Photo PRIVÉE d'une pièce (stockage hors média public) ; jamais servie sans contrôle d'agence."""
     piece = models.ForeignKey(PieceEtatDesLieux, on_delete=models.CASCADE, related_name="photos")
     fichier = models.FileField(storage=stockage_prive, upload_to=chemin_photo)

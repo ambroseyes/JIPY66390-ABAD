@@ -1,0 +1,25 @@
+# MODÈLE — NON INSTALLÉ. À copier dans /etc/systemd/system/ (ou ~/.config/systemd/user/) après avoir remplacé
+# les valeurs entre @ARROBASES@. Rien de ce fichier n'a été installé sur le serveur 192.168.88.148.
+[Unit]
+Description=Sauvegarde chiffrée de la base XXL-LOCKIMMO
+After=postgresql.service
+
+[Service]
+Type=oneshot
+# Utilisateur dédié, sans shell, qui ne possède que le dossier des sauvegardes.
+User=@UTILISATEUR_SAUVEGARDE@
+# Les secrets ne sont PAS dans l'unité : fichier en mode 600 hors dépôt, lu par systemd.
+#   @CHEMIN_ENV@ contient une ligne : DJANGO_DATABASE_URL=postgresql://...  (rôle en lecture seule recommandé)
+EnvironmentFile=@CHEMIN_ENV@
+Environment=SAUVEGARDE_DIR=@DOSSIER_SAUVEGARDES@
+Environment=SAUVEGARDE_PASSPHRASE_FILE=@CHEMIN_PHRASE_DE_PASSE@
+Environment=SAUVEGARDE_RETENTION=14
+Environment=SAUVEGARDE_JOURNAL=@DOSSIER_JOURNAUX@/sauvegarde.log
+Environment=PYTHON=@CHEMIN_PYTHON@
+ExecStart=/usr/bin/env bash @RACINE_DEPOT@/scripts/sauvegarde.sh
+# Durcissement
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=@DOSSIER_SAUVEGARDES@ @DOSSIER_JOURNAUX@
+UMask=0077

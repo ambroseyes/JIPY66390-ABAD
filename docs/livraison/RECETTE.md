@@ -167,3 +167,33 @@ Le caractère additif de toutes les migrations de la livraison n'a pas été rev
 - **Durée d'inscription (SEC-02 / D-R-03)** : avant correctif 1,45 s (neuve) / 0,05 s (connue) ; après correctif, médianes **0,853 s / 0,845 s** (5 essais chacune, tous 302, numéros de téléphone neufs à chaque essai). La latence SMTP réelle et les écritures en base ne sont pas égalisées. Six comptes de test `duree-…@exemple.test` ont été créés sur la 148 par cette mesure et n'ont pas été supprimés (décision de purge en attente).
 - **Constaté, non corrigé** : réutiliser un numéro de téléphone déjà pris renvoie 200 « Ce numéro est déjà pris en compte » (indice sur les champs uniques, reste de D-R-03) ; `/accounts/login/` reste 404 (chemin Django par défaut, sans route ; seule la redirection des pages protégées est corrigée).
 - **Non vérifié** : SEC-03 (durée de connexion) ; journaux du nouveau conteneur (erreur `/app/.gunicorn` non réexaminée) ; HSTS (valeur 0) ; certificat toujours auto-signé ; titre de page `/compte/organisation/` côté serveur ; PostgreSQL pour la suite de tests.
+
+## Déploiement du 22/12/2026 (`5628280`) — vérifié sur la 148
+
+Sauvegarde préalable de la base : `abad-20261222T155854Z.dump` (669 734 octets). Image `app` **et** image `init` reconstruites (l'image `init` a la sienne). Les migrations sont jouées avec le **rôle propriétaire** (`DJANGO_DATABASE_URL_OWNER`), jamais avec `abad_app` : un premier essai dans le conteneur `app` a échoué (« must be owner of table ») et PostgreSQL a tout annulé, rien n'a été appliqué.
+
+Migrations appliquées : `md_finance` 0008 et 0009, `md_locative` 0018, `md_travaux` 0009. Contrôle préalable en lecture seule : 2 durées de prêt, 0 inconvertible ; les trois tables `md_travaux` étaient vides.
+
+| Contrôle | Résultat mesuré |
+|---|---|
+| Services app, db, cache, proxy | tous démarrés |
+| `/`, `/XXL-IMMO`, `/healthz/`, `/readyz/` | 200 |
+| Migrations en attente | 0 |
+| Durées de prêt | entiers `[84, 240]` (étaient des chaînes) |
+| `check --deploy` | seul `security.W004` (HSTS à 0, connu) ; aucun `identites.W001/W002` |
+| Mot de passe proche de l'e-mail à l'inscription | refusé (200 avec message), compte non créé |
+| Mot de passe robuste | accepté (302) |
+| Échecs de connexion, compte existant et compte inconnu | `[200×5, 429×3]` dans les deux cas, corps du 429 identique (4 891 caractères) : pas d'énumération |
+
+Non prouvé sur la 148 : le plafond de 20 échecs par compte depuis des adresses différentes (il faut plusieurs adresses sources), l'inactivité de session (désactivée par défaut, aucune valeur choisie), le contrôle du contenu des fichiers (tests locaux seulement). Des comptes de test jetables `@exemple.test` ont été créés pour ces mesures et restent sur le serveur (19 comptes, aucun administrateur) ; leur suppression demande une autorisation.
+
+## État du 23/12/2026 : poussé mais non déployé
+
+`livraison/v2-premium` est poussée à `b56bc1c` (GitHub). La 148 est restée à `5628280` et est **injoignable depuis le 23/12** (SSH expire, ping à 100 % de perte) : aucune sauvegarde ni aucun déploiement n'a pu être fait depuis.
+
+À déployer, après sauvegarde, avec la procédure ci-dessus (image `app` et `init`, migrations en rôle propriétaire) :
+
+- `124dd96` : `select_for_update(of=("self",))` dans `abonnements/services.py`. Sous PostgreSQL, un verrou `FOR UPDATE` est refusé sur le côté nullable d'une jointure externe (`plan_suivant`) : le changement de formule d'abonnement échouerait probablement sur la 148. **Non vérifié sur le serveur.**
+- Garde `/readyz/` entre deux tests et scripts de contrôle (tests uniquement, sans effet sur l'application).
+
+Sans migration nouvelle dans ces commits.

@@ -18,7 +18,7 @@
         <td>{{ d.proprietaire.name|default:"—" }}</td>
         <td>{% if d.document_interne %}Oui{% else %}Non{% endif %}</td>
         <td><div class="tableau__actions">
-          <a class="lien-seul" href="{% url 'telecharger_docGD' d.pk %}" aria-label="Télécharger le document {{ d.name }}">{% xxl_icon "telecharger" size=18 %}<span>Télécharger</span></a>
+          {% if d.statut_controle == "valide" %}<a class="lien-seul" href="{% url 'telecharger_docGD' d.pk %}" aria-label="Télécharger le document {{ d.name }}">{% xxl_icon "telecharger" size=18 %}<span>Télécharger</span></a>{% else %}<span class="texte-secondaire">{{ d.get_statut_controle_display }}</span>{% endif %}
           <a class="lien-seul" href="{% url 'update_docGD' d.pk %}" aria-label="Modifier le document {{ d.name }}">{% xxl_icon "modifier" size=18 %}<span>Modifier</span></a>
           {% if peut_supprimer %}<a class="lien-seul" href="{% url 'supprimer_docGD' d.pk %}" aria-label="Supprimer le document {{ d.name }}">{% xxl_icon "supprimer" size=18 %}<span>Supprimer</span></a>{% endif %}
         </div></td>

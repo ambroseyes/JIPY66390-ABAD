@@ -22,7 +22,9 @@ def run_manage(*args, env_extra=None):
 # Clé tirée au hasard à chaque exécution : jamais de secret littéral dans le dépôt.
 PRODUCTION = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60),
               "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_HSTS_SECONDS": "3600",
-              "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true", "DJANGO_HSTS_PRELOAD": "true"}
+              "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true", "DJANGO_HSTS_PRELOAD": "true",
+              # Comme le serveur de recette (deploy/local/docker-compose.yml) : cache partagé et proxy TLS de confiance (SEC-07, identites.W001/W002).
+              "DJANGO_BEHIND_TLS_PROXY": "true", "DJANGO_REDIS_URL": f"redis://:{secrets.token_urlsafe(16)}@cache.exemple.test:6379/0"}
 
 
 class ProductionConfigurationTests(unittest.TestCase):
@@ -50,6 +52,13 @@ class MigrationConsistencyTests(unittest.TestCase):
     def test_our_models_have_no_unmigrated_change(self):
         done = run_manage("makemigrations", "--check", "--dry-run", *self.OUR_APPS, env_extra={"DJANGO_DEBUG": "true"})
         self.assertEqual(done.returncode, 0, "modèle modifié sans migration :\n" + done.stdout + done.stderr)
+
+
+    def test_the_global_check_reports_nothing_outside_the_known_auth_state(self):
+        """DB-04 : `makemigrations --check --dry-run` sans argument ne signale QUE `auth` (décision humaine en attente) ; toute autre application (y compris celles absentes de OUR_APPS) fait échouer."""
+        done = run_manage("makemigrations", "--check", "--dry-run", env_extra={"DJANGO_DEBUG": "true"})
+        reported = set(re.findall(r"^Migrations for '([\w.]+)':", done.stdout, flags=re.MULTILINE))
+        self.assertLessEqual(reported, {"auth"}, "modèle modifié sans migration hors auth : " + done.stdout + done.stderr)
 
 
 class CiFilesTests(unittest.TestCase):

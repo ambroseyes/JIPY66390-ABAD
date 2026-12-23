@@ -28,9 +28,12 @@ from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from abonnements.services import AbonnementRefuseError, verifier_stockage
+from core import antivirus
 from core.autorisation import peut
+from core.services import organisation_de
 from core.catalogue import DONNEES_ECRIRE
-from core.controle_contenu import controler_contenu
+from core.controle_contenu import controler_contenu, controler_nom
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
 from md_locative.models import ChampBailExtrait, DepotBail, FICHE_CONTRAT_BAIL_locat
@@ -65,6 +68,10 @@ class Proposition:
 # ------------------------------------------------------------------------------------------------------------------ contrôle du fichier
 def controler_fichier(nom, octets):
     """Le format normalisé (`pdf`, `png`, `jpg`) ; `DepotRefuse` si l'extension, la signature ou la taille ne conviennent pas."""
+    try:
+        controler_nom(nom)
+    except ValidationError as refus:
+        raise DepotRefuse(refus.messages[0]) from None
     extension = Path(nom or "").suffix.lower().lstrip(".")
     format_ = EXTENSIONS.get(extension)
     if format_ is None:
@@ -312,12 +319,20 @@ def deposer(user, bail_pk, nom, octets) -> tuple:
     existant = DepotBail.objects.filter(bail=bail, empreinte=empreinte).first()
     if existant is not None:
         return existant, False
+    try:
+        verifier_stockage(organisation_de(user), len(octets))
+    except AbonnementRefuseError as refus:
+        raise DepotRefuse(str(refus)) from None
+    try:
+        statut_controle = antivirus.statut_du_flux(io.BytesIO(octets))
+    except ValidationError as refus:
+        raise DepotRefuse(refus.messages[0]) from None
     pages, moteur, statut, message = _lire(octets, format_)
     propositions = extraire_champs(pages)
     try:
         with transaction.atomic():
             depot = DepotBail(user=user, bail=bail, nom_original=Path(nom).name[:200], format=format_, taille=len(octets), empreinte=empreinte,
-                              statut=statut, moteur=moteur, message=message, nombre_pages=len(pages))
+                              statut=statut, statut_controle=statut_controle, moteur=moteur, message=message, nombre_pages=len(pages))
             depot.fichier.save(f"bail.{format_}", ContentFile(octets), save=False)
             depot.save()
             for champ in CHAMPS:

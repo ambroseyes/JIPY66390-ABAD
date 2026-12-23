@@ -26,6 +26,7 @@ from abonnements.services import (
     verifier_quota,
 )
 from core.models import Membre, Organisation, Role
+from tests.support_nettoyage import supprimer_brut
 from tests.test_concurrence_agence import lancer_ensemble
 
 JOUR = datetime.date(2026, 12, 10)       # décembre : 31 jours, 22 restants (10 au 31 inclus)
@@ -274,6 +275,15 @@ class PasDePaiementSimuleTests(TestCase):
 
 @unittest.skipUnless(connection.vendor == "postgresql", "la concurrence réelle ne se prouve que sur PostgreSQL")
 class ConcurrenceTests(TransactionTestCase):
+    def _fixture_teardown(self):
+        # Le nettoyage habituel vide aussi le journal d'audit, que PostgreSQL protège (table en ajout seul) : il échouerait.
+        pass
+
+    def tearDown(self):
+        supprimer_brut(ChangementFormule.objects.filter(abonnement__organisation__nom="C"), EvenementAbonnement.objects.filter(abonnement__organisation__nom="C"),
+                       Abonnement.objects.filter(organisation__nom="C"))   # clés étrangères PROTECT : avant l'agence
+        Organisation.objects.filter(nom="C").delete()   # emporte en cascade membres, abonnement et changements ; l'audit n'est jamais supprimé
+
     def test_two_simultaneous_upgrades_apply_once(self):
         agence = Organisation.objects.create(nom="C")
         user = User.objects.create_user("gc", "gc@x.fr")

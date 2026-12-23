@@ -139,6 +139,7 @@ MIDDLEWARE = [
     'core.observabilite.ObservabiliteMiddleware',
     'core.sondes.SondesMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'core.limite_corps.LimiteCorpsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -266,6 +267,13 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT') or BASE_DIR / 'staticfiles')
+
+# Analyse antivirale (SEC-12) : DÉSACTIVÉE par défaut, aucun moteur n'est livré. Voir core/antivirus.py.
+ANTIVIRUS_BACKEND = os.environ.get('DJANGO_ANTIVIRUS', '')            # '', 'clamd' ou 'clamscan'
+ANTIVIRUS_FAIL_SECURE = _env_bool('DJANGO_ANTIVIRUS_FAIL_SECURE', 'true')
+ANTIVIRUS_CLAMD_HOTE = os.environ.get('DJANGO_CLAMD_HOST', '127.0.0.1')
+ANTIVIRUS_CLAMD_PORT = int(os.environ.get('DJANGO_CLAMD_PORT', '3310'))
+ANTIVIRUS_CLAMD_SOCKET = os.environ.get('DJANGO_CLAMD_SOCKET', '')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media')

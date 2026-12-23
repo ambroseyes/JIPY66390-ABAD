@@ -15,6 +15,7 @@ from django.test import TransactionTestCase
 from core.models import Organisation
 from md_locative.models import EcheanceLoyer, FICHE_CONTRAT_BAIL_locat, MouvementLoyer
 from md_locative.reglements import (ReglementRefuseError, annuler_cumul, annuler_reglement, enregistrer_reglement, rapprocher, releve)
+from tests.support_nettoyage import supprimer_brut
 from tests.factories import make
 from tests.support_graphe import BaseGraphe, jour, membre
 
@@ -276,7 +277,10 @@ class ConcurrenceTests(TransactionTestCase):
 
     def tearDown(self):
         if self.agence is not None:
-            Organisation.objects.filter(pk=self.agence.pk).delete()   # emporte en cascade les membres ; l'audit n'est jamais supprimé
+            # Clés étrangères PROTECT et journal de règlements immuable : suppression brute, dans l'ordre ; l'audit n'est jamais supprimé.
+            supprimer_brut(MouvementLoyer.objects.filter(organisation=self.agence), EcheanceLoyer.objects.filter(organisation=self.agence),
+                           FICHE_CONTRAT_BAIL_locat.objects.filter(organisation=self.agence))
+            Organisation.objects.filter(pk=self.agence.pk).delete()   # emporte en cascade les membres
 
     def test_parallel_payments_with_distinct_keys_never_overpay(self):
         if connection.vendor != "postgresql":

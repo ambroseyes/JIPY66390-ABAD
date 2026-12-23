@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 
 from core.immuable import ImmuabiliteError, ModeleImmuable
 from md_extranet.models import FICHE_EXTRANET
-from core.models import RattacheAUneAgence
+from core.models import FichierControle, RattacheAUneAgence
 from md_GED.storage import chemin_document, stockage_prive
 
 
@@ -212,6 +212,10 @@ class EcheanceLoyer(RattacheAUneAgence):
 
     class Meta:
         ordering = ["bail", "numero"]
+        # PERF-2 : les loyers EN RETARD d'une agence (accueil, relances, indicateurs, propositions) filtrent « non soldé » ET « date passée ». Sans cet
+        # index, le plan SQLite parcourait toute la table ; avec lui, seule la part non soldée de l'agence est lue (preuve : tests/test_performance_requetes.py).
+        indexes = [models.Index(fields=["organisation", "date_echeance"], condition=models.Q(montant_regle__lt=models.F("montant")),
+                                name="echeance_loyer_impayes")]
         constraints = [
             models.UniqueConstraint(fields=["bail", "numero"], name="echeance_loyer_numero_unique_par_bail"),
             models.UniqueConstraint(fields=["bail", "date_echeance"], name="echeance_loyer_date_unique_par_bail"),
@@ -343,7 +347,7 @@ class RelanceLoyer(RattacheAUneAgence):
 #====================================================================================================================================
 #====================== L1 PILOTE (INV-05) : LECTURE D'UN BAIL DÉPOSÉ, VALEURS PROPOSÉES À VALIDER =================================
 #====================================================================================================================================
-class DepotBail(RattacheAUneAgence):
+class DepotBail(RattacheAUneAgence, FichierControle):
     """Un PDF ou un scan de bail déposé dans le stockage privé, relié à un bail existant. Il ne modifie RIEN tant qu'une personne n'a pas confirmé un champ."""
     DEPOSE, ANALYSE, MOTEUR_ABSENT, ECHEC = "depose", "analyse", "moteur_absent", "echec"
     STATUTS = [(DEPOSE, "Déposé"), (ANALYSE, "Lu : valeurs à relire"), (MOTEUR_ABSENT, "Lecture automatique indisponible : saisie à faire"),

@@ -17,6 +17,7 @@ _unique = itertools.count(1)
 # Modèles dont une contrainte de la base exige une valeur que la fabrique ne peut pas deviner (champs facultatifs mais « l'un des deux »).
 # Une valeur appelable est évaluée à chaque fabrication (contrainte d'unicité : deux périodes ne peuvent pas commencer le même jour).
 VALEURS_PAR_DEFAUT = {
+    "md_finance.FICHE_PRET_IMMOBILIER": {"duree_pret": 240},   # mois : la base borne la durée de 1 à 600
     "md_cptable.OPERATION_DIVERSE": {"debit": decimal.Decimal("10.00")},
     "md_cptable.LigneEcriture": {"debit": decimal.Decimal("10.00")},
     "md_cptable.PeriodeComptable": {"debut": lambda: datetime.date(2000, 1, 1) + datetime.timedelta(days=next(_unique)),
@@ -68,7 +69,10 @@ def make(model, owner, _depth=0, **overrides):
             values[field.name] = field.choices[0][0]
         elif kind in ("CharField", "TextField", "SlugField", "EmailField"):
             n = next(_unique)
-            values[field.name] = f"u{n}@x.fr" if kind == "EmailField" else f"marqueur{n}"
+            texte = f"u{n}@x.fr" if kind == "EmailField" else f"marqueur{n}"
+            if field.max_length and len(texte) > field.max_length:
+                texte = f"m{n}"[:field.max_length]   # colonne courte (format, extension) : SQLite ignore la taille, PostgreSQL refuse le dépassement
+            values[field.name] = texte
         elif kind in ("FileField", "ImageField"):
             values[field.name] = ContentFile(b"x", name="x.txt")
         elif kind == "DateField":
@@ -105,7 +109,7 @@ def objects_in(context):
 
 
 # Colonnes de TEXTE dans l'ancien schéma devenues des nombres (D2) : un texte de remplissage y serait refusé par la migration, à raison.
-CHAMPS_ANCIENNEMENT_TEXTE_DEVENUS_NOMBRES = {"taux_interet", "taux_ht", "taux_tva", "honoraire_ht_rech_locat", "honoraire_ht_etat_lieu"}
+CHAMPS_ANCIENNEMENT_TEXTE_DEVENUS_NOMBRES = {"duree_pret", "taux_interet", "taux_ht", "taux_tva", "honoraire_ht_rech_locat", "honoraire_ht_etat_lieu"}
 
 
 def make_old(apps, model, owner, _depth=0, **overrides):
