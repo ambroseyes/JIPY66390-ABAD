@@ -144,7 +144,8 @@ class WebhookSecuriseTests(TestCase):
         from django.contrib.auth import get_user_model
         return get_user_model().objects.create_user(f"u-{secrets.token_hex(4)}", password=secrets.token_urlsafe(16))
 
-    def test_the_comparison_of_signatures_is_constant_time(self):
+    def test_the_comparison_of_signatures_goes_through_compare_digest(self):
+        """LIMITE : ce test prouve seulement que `hmac.compare_digest` est appelé ; il ne mesure PAS le temps d'exécution (une mesure de durée serait instable)."""
         with mock.patch("abonnements.paiement.hmac.compare_digest", wraps=hmac.compare_digest) as comparaison:
             corps, entetes = notification_signee(self.abonnement.pk)
             FournisseurSigne().lire_notification(corps, entetes)

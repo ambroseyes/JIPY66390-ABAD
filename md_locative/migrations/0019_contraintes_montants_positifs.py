@@ -4,6 +4,24 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def _refuser_les_montants_negatifs(apps, schema_editor):
+    """Contrôle PRÉALABLE, en lecture seule : refuse la migration (rien n'est modifié) si des lignes existantes ont un montant négatif.
+
+    Aucune valeur n'est affichée ; la correction des données est une décision métier. Réversible (inverse : aucune opération).
+    """
+    modele = apps.get_model("md_locative", "FICHE_CONTRAT_BAIL_locat")
+    champs = ('charges_mensuelles', 'depot_garantie')
+    filtre = models.Q()
+    for champ in champs:
+        filtre |= models.Q(**{f"{champ}__lt": 0})
+    fautives = modele.objects.using(schema_editor.connection.alias).filter(filtre).count()
+    if fautives:
+        raise RuntimeError(
+            f"Migration refusée : la table {modele._meta.db_table} contient {fautives} ligne(s) avec un montant négatif ({', '.join(champs)}). "
+            "Aucune donnée n'a été modifiée. Corrigez ces lignes (décision métier) puis relancez la migration. "
+            f"Vérification : SELECT count(*) FROM {modele._meta.db_table} WHERE charges_mensuelles < 0 OR depot_garantie < 0;")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -13,6 +31,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(_refuser_les_montants_negatifs, migrations.RunPython.noop),
         migrations.AddConstraint(
             model_name='fiche_contrat_bail_locat',
             constraint=models.CheckConstraint(condition=models.Q(('charges_mensuelles__gte', 0)), name='bail_charges_positives'),
