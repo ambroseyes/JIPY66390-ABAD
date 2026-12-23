@@ -3,6 +3,15 @@
 #
 # Exposition : seul le proxy publie un port, par défaut sur 127.0.0.1 seulement (LOCAL_BIND=0.0.0.0 pour ouvrir au réseau local, à vos risques).
 # L'application et la base ne publient aucun port. Les identifiants du rôle PROPRIÉTAIRE de la base ne vont qu'au service `init`.
+# Journaux des conteneurs : rotation obligatoire (disque borné) ; aucun service n'écrit de secret dans ses journaux (à vérifier en recette).
+x-journalisation: &journalisation
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# SEC-18 : tous les services retirent toutes les capacités Linux et interdisent d'en regagner ; seuls ceux qui en ont un besoin documenté en réajoutent.
+# Réseaux : `interne` (proxy <-> application) et `donnees` (application <-> base, cache ; SANS accès sortant ni lien avec le proxy).
 services:
   db:
     image: postgres:16-bookworm
@@ -11,6 +20,12 @@ services:
       POSTGRES_USER: ${POSTGRES_OWNER_USER}
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *journalisation
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]  # l'entrée de l'image PostgreSQL démarre en administrateur puis bascule vers `postgres`
+    read_only: true
+    tmpfs: [/tmp, /run/postgresql]
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -18,13 +33,18 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-    networks: [interne]
+    networks: [donnees]
 
   # Sessions et cache (D-QA-2) : une panne de la base n'empêche plus de lire la session. Réseau interne seulement, mot de passe, données persistées.
   cache:
     image: redis:7-alpine
     restart: unless-stopped
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --save 60 1"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *journalisation
+    read_only: true  # racine en lecture seule ; les données sont sur le volume /data
+    tmpfs: [/tmp]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
     volumes:
@@ -34,7 +54,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-    networks: [interne]
+    networks: [donnees]
 
   app:
     build:
@@ -47,6 +67,11 @@ services:
         condition: service_healthy
       init:
         condition: service_completed_successfully
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *journalisation
+    read_only: true
+    tmpfs: [/tmp]  # fichiers temporaires de gunicorn
     environment:
       DJANGO_DEBUG: "false"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
@@ -58,7 +83,7 @@ services:
       DJANGO_RENT_REMINDER_EMAIL: "false"
       DJANGO_PROPOSER_RELANCES: "false"
       DJANGO_BEHIND_TLS_PROXY: "true"
-      DJANGO_HSTS_SECONDS: "0"
+      DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-0}  # 0 = HSTS non activé (décision en attente) ; paliers dans XXL-Lockimmo_Security/09_HTTPS_TLS.md
       DJANGO_SSL_REDIRECT: "true"
       DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-WARNING}
       DJANGO_LOG_FORMAT: ${DJANGO_LOG_FORMAT:-json}
@@ -78,7 +103,7 @@ services:
       DJANGO_REDIS_URL: ${DJANGO_REDIS_URL}
     volumes:
       - app-data:/data
-    networks: [interne]
+    networks: [interne, donnees]
 
   # Une exécution par démarrage, relançable sans effet : migrations (rôle propriétaire), droits du rôle d'exécution, jeu fictif si le mode démo est actif.
   init:
@@ -87,16 +112,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *journalisation
+    read_only: true
+    tmpfs: [/tmp]
     env_file: .env
     entrypoint: ["sh", "scripts/local_init.sh"]
     volumes:
       - app-data:/data
     restart: "no"
-    networks: [interne]
+    networks: [donnees]
 
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *journalisation
+    cap_add: [NET_BIND_SERVICE]  # écoute sur le port 443 du conteneur
+    read_only: true
+    tmpfs: [/config, /tmp]
     depends_on:
       - app
     environment:
@@ -116,3 +152,6 @@ volumes:
 
 networks:
   interne:
+  # Base et cache : réseau interne (aucun accès sortant, aucune publication de port possible) ; le proxy n'y est pas rattaché.
+  donnees:
+    internal: true

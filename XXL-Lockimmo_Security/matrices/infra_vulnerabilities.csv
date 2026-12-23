@@ -1,0 +1,14 @@
+id,composant,fichier,criticite,statut,test,risque_residuel
+INF-01,Configuration Django (ALLOWED_HOSTS),src/settings.py; src/reglages_reseau.py,Haute,FIXED AND VERIFIED,tests/test_infra_securite.py::HoteAutoriseTests,Aucun pour la configuration ; le contrôle de l'hôte au proxy dépend de la recette
+INF-02,Configuration Django (HSTS),src/settings.py; src/reglages_reseau.py,Moyenne,FIXED AND VERIFIED,tests/test_infra_securite.py::HstsProgressifTests,Durée HSTS = décision humaine (0 tant que non décidée)
+INF-03,Configuration Django (cookies et en-têtes),src/settings.py,Faible,FIXED AND VERIFIED,tests/test_infra_securite.py::DurcissementNavigateurTests,Aucun
+INF-04,Proxy Caddy (chemins sensibles),deploy/local/Caddyfile; deploy/demo/Caddyfile,Moyenne,FIXED — TEST PENDING,tests/test_infra_securite.py::CaddyfileTests (regex et structure seulement),Syntaxe Caddy non validée (caddy absent) ; recette sur le serveur
+INF-05,Proxy Caddy (taille du corps),deploy/local/Caddyfile; deploy/demo/Caddyfile,Moyenne,FIXED — TEST PENDING,tests/test_infra_securite.py::CaddyfileTests,Plafond 15 MB à confirmer ; comportement 413 non observé
+INF-06,Proxy Caddy (en-têtes et API d'administration),deploy/local/Caddyfile; deploy/demo/Caddyfile,Faible,FIXED — TEST PENDING,tests/test_infra_securite.py::CaddyfileTests,Rechargement à chaud de Caddy impossible (admin off)
+INF-07,Conteneurs (capacités, privilèges),deploy/local/docker-compose.yml,Moyenne,FIXED — TEST PENDING,tests/test_infra_securite.py::ConteneursTests,Racine en lecture seule et capacités réduites non éprouvées à l'exécution (Docker arrêté)
+INF-08,Réseau des conteneurs,deploy/local/docker-compose.yml,Moyenne,FIXED — TEST PENDING,tests/test_infra_securite.py::ConteneursTests,Idem ; PostgreSQL sans TLS (sslmode=disable) sur réseau désormais isolé
+INF-09,Journaux des conteneurs,deploy/local/docker-compose.yml,Faible,FIXED — TEST PENDING,tests/test_infra_securite.py::ConteneursTests,Absence de secret dans les journaux non vérifiée sur serveur
+INF-10,Contexte de construction,.dockerignore,Faible,FIXED AND VERIFIED,tests/test_infra_securite.py::ContexteDeConstructionTests,Image non construite ici
+INF-11,Redis (utilisateur du processus),deploy/local/docker-compose.yml,Moyenne,PARTIALLY FIXED,tests/test_infra_securite.py::ConteneursTests (capacités seulement),Processus Redis exécuté en administrateur du conteneur : changement d'utilisateur = décision (migration du volume)
+INF-12,CI/CD (sécurité),.github/workflows/ci.yml; scripts/ci_securite.sh; scripts/analyse_secrets.py; scripts/verifier_production.py,Moyenne,FIXED — TEST PENDING,tests/test_ci_securite.py,bandit/semgrep/pip-audit NON EXÉCUTÉS localement ; CI distante bloquée (accès administrateur)
+INF-13,Image de base,Dockerfile,Faible,NOT VERIFIED,—,Tag non épinglé par empreinte : nécessite le réseau et une décision

@@ -20,3 +20,20 @@ __pycache__
 *.pyo
 .idea
 .vscode
+
+# SEC-18 : rapports, sauvegardes, clés, fichiers de déploiement et documents de sécurité ne vont jamais dans l'image.
+reports
+htmlcov
+.coverage
+.coverage.*
+*.dump
+*.dump.enc
+*.sql.gz
+*.bak
+*.pem
+*.key
+*.log
+deploy
+backups
+sauvegardes
+XXL-Lockimmo_Security
