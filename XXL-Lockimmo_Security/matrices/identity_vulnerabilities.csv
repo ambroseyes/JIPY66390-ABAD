@@ -2,7 +2,7 @@ id,composant,fichier,criticite,statut,test_red_puis_green,commit
 AUTH-01,reinitialisation,src/settings.py,Moyenne,FIXED AND VERIFIED,tests/test_auth_reinitialisation.py (DureeDuJetonTests; LimitesEtEntreesVidesTests),6cc8298
 AUTH-02,activation gerant,core/management/commands/creer_gerant.py,Faible,FIXED AND VERIFIED,tests/test_creer_gerant.py (vert apres 30 min),6cc8298
 AUTH-03,reinitialisation,accounts/reinitialisation.py,Moyenne,FIXED AND VERIFIED,test_the_link_of_a_deactivated_account_is_refused,6cc8298
-AUTH-04,liens e-mail (domaine et schema),accounts/liens.py,Moyenne,FIXED AND VERIFIED,tests/test_auth_liens_confiance.py,voir log
+AUTH-04,liens e-mail (domaine et schema),accounts/liens.py,Moyenne,FIXED AND VERIFIED,tests/test_auth_liens_confiance.py,de75aa3
 AUTH-05,reinitialisation (sessions),accounts/reinitialisation.py,Moyenne,FIXED AND VERIFIED,test_every_session_of_the_account_is_deleted_from_the_store_after_a_reset,6cc8298
 AUTH-06,connexion federee,identites/parcours.py,Moyenne,FIXED AND VERIFIED,tests/test_auth_federation_enumeration.py,ce98299
 AUTH-07,verification d'e-mail a l'inscription,accounts/views.py,Moyenne,NOT VERIFIED (decision),aucun,
