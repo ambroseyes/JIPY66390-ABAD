@@ -215,9 +215,15 @@ if _MOTEUR_SESSION:
 
 # SEC-10 : délai d'inactivité de la session, en secondes. 0 (défaut) = désactivé : seule la durée absolue de Django (14 jours) s'applique.
 # La durée à retenir est une décision du propriétaire (SEC-10 propose 8 à 12 h : 28800 à 43200).
-from src.reglages_session import delai_inactivite_depuis_env, entier_positif_depuis_env
+from src.reglages_session import delai_inactivite_depuis_env, domaine_public_depuis_env, duree_depuis_env, entier_positif_depuis_env
 
 SESSION_INACTIVITE_SECONDES = delai_inactivite_depuis_env()
+
+# SEC-11 : le lien de réinitialisation vaut 30 minutes (Django : 3 jours par défaut) ; le lien d'activation d'un gérant créé en ligne de commande garde sa propre durée.
+PASSWORD_RESET_TIMEOUT = duree_depuis_env('DJANGO_PASSWORD_RESET_TIMEOUT', 1800)
+ACTIVATION_TIMEOUT = duree_depuis_env('DJANGO_ACTIVATION_TIMEOUT', 3 * 24 * 3600)
+# Domaine de confiance des liens envoyés par e-mail ; vide = l'hôte de la requête, déjà validé par ALLOWED_HOSTS (jamais X-Forwarded-Host).
+DOMAINE_PUBLIC = domaine_public_depuis_env()
 
 # SEC-07 : plafond d'échecs par compte visé (identifiant normalisé, haché), toutes adresses clientes confondues, sur une fenêtre glissante.
 IDENTITES_LIMITE_COMPTE = entier_positif_depuis_env('IDENTITES_LIMITE_COMPTE', 20)
