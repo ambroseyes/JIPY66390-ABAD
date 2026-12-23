@@ -58,4 +58,4 @@ DJANGO_DATABASE_URL="$URL_PROPRIETAIRE" python manage.py loaddata export.json
 - Le job PostgreSQL de `.github/workflows/ci.yml` n'a jamais tourné (dépôt non poussé) ; son équivalent local a été exécuté.
 - `pip-audit` (le 2026-11-24, sur `requirements.txt`, option `--no-deps` car l'export est complet) : **aucune vulnérabilité connue**, `psycopg`, `psycopg-binary` et `gunicorn` compris. Cet audit date du jour ; il est à relancer régulièrement (la CI le prévoit, sans l'avoir jamais exécuté).
 - `sslmode=verify-full` : le paramètre `sslrootcert` n'est pas accepté dans l'URL (seul `sslmode` l'est). libpq lit normalement la variable d'environnement `PGSSLROOTCERT` ; **non essayé ici** (aucun serveur avec certificat).
-- Le moteur par défaut reste SQLite : rien n'empêche de lancer la production sans `DJANGO_DATABASE_URL`.
+- En développement, le moteur par défaut reste SQLite. En production (`DJANGO_DEBUG=false`), l'application refuse de démarrer sans `DJANGO_DATABASE_URL` ni `DJANGO_SQLITE_PATH` (choix explicite) et refuse un mot de passe d'exemple dans l'URL (SEC-03, `src/controles_demarrage.py`).

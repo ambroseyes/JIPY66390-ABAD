@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse le commit si une ligne ajoutée ressemble à un secret (SEC-03). Activation, une fois par copie du dépôt :
+#   git config core.hooksPath .githooks
+# Le rapport ne contient jamais la valeur, seulement le type, l'emplacement et une empreinte tronquée.
+# Interpréteur : $PYTHON, sinon le .venv du dépôt, sinon python3.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if [ -z "${PYTHON:-}" ]; then
+    if [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python; else PYTHON=python3; fi
+fi
+if ! "$PYTHON" scripts/balayage_secrets.py --diff; then
+    echo "Commit refusé : secret probable (voir ci-dessus). Retirer la valeur, la renouveler si elle a été réelle." >&2
+    echo "Faux positif examiné par un humain : ajouter son empreinte et un motif dans scripts/balayage_secrets_connus.txt." >&2
+    exit 1
+fi

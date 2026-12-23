@@ -43,6 +43,27 @@ jobs:
       # Les dépendances de développement (outillage de la CI) sont auditées aussi (QA-4).
       - run: pip-audit -r requirements-dev.txt
 
+  secrets:
+    # SEC-03/SEC-17 : échoue si un motif de secret apparaît dans un fichier suivi ou dans les lignes ajoutées par la modification.
+    # Balayage local (scripts/balayage_secrets.py) : sans réseau, sans secret, sans valeur dans le rapport.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Arbre : toujours. Lignes ajoutées : seulement si une base de comparaison existe (demande de fusion, ou envoi avec un commit précédent).
+      # BASE_SHA vide ou nul (première publication d'une branche) : seul l'arbre est contrôlé ; ce cas est affiché, jamais silencieux.
+      - run: python scripts/balayage_secrets.py --tree
+      - name: Lignes ajoutées par la modification
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          case "$BASE_SHA" in ""|0000000000000000000000000000000000000000) echo "Pas de base de comparaison : arbre seul." ;; *) python scripts/balayage_secrets.py --diff "$BASE_SHA" ;; esac
+
   tests-postgresql:
     # La production visée est PostgreSQL : la suite complète doit y passer aussi (les déclencheurs d'audit y diffèrent).
     runs-on: ubuntu-latest

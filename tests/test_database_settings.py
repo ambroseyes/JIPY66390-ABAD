@@ -13,7 +13,7 @@ READ = "import json, src.settings as s; print(json.dumps(s.DATABASES['default'],
 
 def load(extra=None, debug="true"):
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": debug,
-           "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", **(extra or {})}
+           "DJANGO_SECRET_KEY": secrets.token_urlsafe(60), "DJANGO_SQLITE_PATH": "/srv/donnees/base.sqlite3", "DJANGO_ALLOWED_HOSTS": "exemple.test", **(extra or {})}
     done = subprocess.run([sys.executable, "-c", READ], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "échec")
@@ -22,7 +22,7 @@ def load(extra=None, debug="true"):
 
 class DatabaseUrlTests(unittest.TestCase):
     def test_default_is_the_local_sqlite_file(self):
-        conf = load()
+        conf = load({"DJANGO_DEBUG": "true", "DJANGO_SQLITE_PATH": ""})  # en production, ce défaut est refusé (SEC-03)
         self.assertTrue(conf["ENGINE"].endswith("sqlite3") and conf["NAME"].endswith("db.sqlite3"))
 
     def test_a_postgres_url_is_parsed_into_settings(self):

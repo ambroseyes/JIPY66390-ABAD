@@ -22,7 +22,7 @@ def run_manage(*args, env_extra=None):
 # Clé tirée au hasard à chaque exécution : jamais de secret littéral dans le dépôt.
 PRODUCTION = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60),
               "DJANGO_SQLITE_PATH": os.path.join(tempfile.gettempdir(), "abad-ci-contract.sqlite3"),
-              "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_HSTS_SECONDS": "31536000",
+              "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_HSTS_SECONDS": "3600",
               "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true", "DJANGO_HSTS_PRELOAD": "true",
               # Comme le serveur de recette (deploy/local/docker-compose.yml) : cache partagé et proxy TLS de confiance (SEC-07, identites.W001/W002).
               "DJANGO_BEHIND_TLS_PROXY": "true", "DJANGO_REDIS_URL": f"redis://:{secrets.token_urlsafe(16)}@cache.exemple.test:6379/0"}
@@ -83,7 +83,8 @@ class CiFilesTests(unittest.TestCase):
         self.assertIn("sh scripts/ci.sh", text)
         self.assertIn("pull_request", text)
         self.assertRegex(text, r"permissions:\s*\n\s+contents:\s*read")
-        self.assertNotIn("secrets.", text, "la CI n'a besoin d'aucun secret")
+        # \b : « balayage_secrets.py » (script de détection) n'est pas le contexte GitHub `secrets.X`.
+        self.assertNotRegex(text, r"\bsecrets\.", "la CI n'a besoin d'aucun secret")
 
     def test_the_workflow_also_runs_the_suite_on_postgresql_without_any_password(self):
         text = WORKFLOW.read_text(encoding="utf-8")
