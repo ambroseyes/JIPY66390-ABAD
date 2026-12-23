@@ -139,6 +139,7 @@ MIDDLEWARE = [
     'core.observabilite.ObservabiliteMiddleware',
     'core.sondes.SondesMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'core.limite_corps.LimiteCorpsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
