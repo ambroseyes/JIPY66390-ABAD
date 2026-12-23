@@ -2,7 +2,6 @@
 import io
 from decimal import Decimal
 
-from django.urls import reverse
 from PIL import Image
 
 from abonnements.compteurs import compteur_de
@@ -13,8 +12,8 @@ from md_GED.models import FICHE_DOCUMENT
 from md_locative import ocr
 from tests.factories import make
 from tests.support_graphe import BaseGraphe, jour
-from tests.test_conformite_pieces import Base as BaseConformite, fichier
-from md_conformite.models import EcheanceConformite
+from tests.test_conformite_pieces import Base as BaseConformite
+from tests.test_conformite_pieces import fichier
 
 
 def png():

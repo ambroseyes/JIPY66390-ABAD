@@ -11,7 +11,7 @@ from django.test import SimpleTestCase
 from PIL import Image
 
 from core import controle_contenu
-from core.controle_contenu import MESSAGE_CONTENU, controler_contenu
+from core.controle_contenu import controler_contenu
 from md_GED.validators import valider_fichier
 
 PDF = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n"
@@ -137,3 +137,47 @@ class AutresPointsDEnvoiTests(SimpleTestCase):
         fichier.name = "a\x07.png"
         formulaire = PhotoForm({}, {"photo": fichier})
         self.assertFalse(formulaire.is_valid())
+
+
+def pdf_binaire(graine, octets):
+    """PDF plausible : en-tête, objet de flux dont le contenu est pseudo-aléatoire (compressé), pied. Généré à l'exécution, aucune donnée réelle."""
+    import random
+    contenu = random.Random(graine).randbytes(octets)
+    return (b"%PDF-1.7\n1 0 obj\n<< /Length " + str(octets).encode() + b" /Filter /FlateDecode >>\nstream\n") + contenu + b"\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%EOF\n"
+
+
+class PdfBinairesTests(SimpleTestCase):
+    def test_binary_pdfs_of_several_megabytes_are_accepted_on_many_seeds(self):
+        for megaoctets in (1, 5, 9):
+            for graine in range(8):
+                with self.subTest(mo=megaoctets, graine=graine):
+                    self.assertFalse(refuse("pdf", pdf_binaire(graine, megaoctets * 1024 * 1024)))
+
+    def test_markers_inside_a_stream_are_not_taken_for_active_content(self):
+        flux = b"%PDF-1.7\n1 0 obj\n<< /Length 30 >>\nstream\n/JS /AA /Launch /JavaScript\nendstream\nendobj\n"
+        self.assertFalse(refuse("pdf", flux))
+
+    def test_active_markers_outside_streams_are_still_refused_even_after_a_stream(self):
+        base = pdf_binaire(1, 4096)
+        for actif in (b"/JavaScript", b"/JS (x)", b"/Launch", b"/EmbeddedFile", b"/RichMedia", b"/AA << >>", b"/OpenAction 5 0 R", b"/Encrypt 5 0 R"):
+            with self.subTest(actif=actif):
+                self.assertTrue(refuse("pdf", base + b"2 0 obj << " + actif + b" >> endobj\n"))
+                self.assertTrue(refuse("pdf", b"%PDF-1.7\n2 0 obj << " + actif + b" >> endobj\n" + base[9:]))
+
+    def test_refusal_messages_name_the_cause_without_exploitable_detail(self):
+        cas = (("pdf", PDF + b"/JavaScript", "contenu actif"), ("pdf", PDF + b"/Encrypt 5 0 R", "protégé"),
+               ("docx", docx(("word/vbaProject.bin", b"x")), "macros"), ("png", png_declare(30000, 30000), "mégapixels"),
+               ("docx", zip_de([("[Content_Types].xml", "<x/>"), ("word/document.xml", "<w/>"), ("word/g.bin", b"\x00" * 5_000_000)]), "décompress"))
+        for extension, octets, mot in cas:
+            with self.subTest(mot=mot):
+                with mock.patch.object(controle_contenu, "ZIP_TAUX_SEUIL", 1000), self.assertRaises(ValidationError) as contexte:
+                    controler_contenu(io.BytesIO(octets), extension)
+                message = contexte.exception.messages[0]
+                self.assertIn(mot, message)
+                self.assertNotIn("JavaScript", message)
+                self.assertNotIn("vbaProject", message)
+
+
+class PillowGlobalTests(SimpleTestCase):
+    def test_importing_the_content_control_does_not_change_the_global_pillow_limit(self):
+        self.assertEqual(Image.MAX_IMAGE_PIXELS, 89478485)

@@ -25,13 +25,19 @@ ZIP_DECOMPRESSE_MAX = 100 * 1024 * 1024    # somme des tailles DÉCLARÉES aprè
 ZIP_TAUX_MAX = 200                         # taille déclarée / taille compressée, au-delà d'1 Mo décompressé
 ZIP_TAUX_SEUIL = 1024 * 1024
 SCAN_ACTIF_MAX = 32 * 1024 * 1024          # octets lus pour chercher un contenu actif (les envois sont limités à 10 Mo)
-Image.MAX_IMAGE_PIXELS = PIXELS_MAX         # Pillow refuse (DecompressionBombError) au-delà du double ; nous refusons dès PIXELS_MAX
 MACROS_FICHIERS = ("vbaproject.bin", "vbadata.xml")
 MACROS_OOXML_DOSSIERS = ("activex/", "macrosheets/")
 MACROS_ODF = ("basic/", "scripts/", "macros/")
-MARQUEURS_PDF_ACTIFS = (b"/javascript", b"/js", b"/launch", b"/embeddedfile", b"/richmedia", b"/aa", b"/encrypt", b"/submitform", b"/importdata")
+MARQUEURS_PDF_ACTIFS = (b"/javascript", b"/js", b"/launch", b"/embeddedfile", b"/richmedia", b"/aa", b"/openaction", b"/submitform", b"/importdata")
+MARQUEUR_PDF_CHIFFRE = b"/encrypt"
+FLUX_PDF = re.compile(rb">>\s*stream\r?\n.*?endstream", re.DOTALL)   # données d'un objet-flux : binaires, jamais des noms de dictionnaire
+MESSAGE_PDF_ACTIF = "Le PDF contient du contenu actif (script, lancement automatique ou pièce intégrée) : il est refusé."
+MESSAGE_PDF_PROTEGE = "Le PDF est protégé par un mot de passe ou chiffré : retirez la protection puis réessayez."
+MESSAGE_MACROS = "Le document contient des macros : enregistrez-le sans macros puis réessayez."
+MESSAGE_IMAGE_TROP_GRANDE = "L'image dépasse 40 mégapixels : réduisez sa définition puis réessayez."
+MESSAGE_ARCHIVE = "Le document est chiffré ou trop volumineux une fois décompressé : il est refusé."
 MARQUEURS_OLE_MACRO = (b"_VBA_PROJECT", b"VBA/", "VBA".encode("utf-16-le"), "Macros".encode("utf-16-le"))
-CARACTERES_NOM_INTERDITS = frozenset(range(0, 32)) | {127, ord("\\")}
+CARACTERES_NOM_INTERDITS = frozenset(range(32)) | {127, ord("\\")}
 MESSAGE_NOM = "Le nom du fichier contient des caractères non autorisés."
 
 SIGNATURES = {
@@ -45,7 +51,7 @@ SIGNATURES = {
 OOXML = {"docx": "word/", "xlsx": "xl/"}
 ODF = {"odt": b"application/vnd.oasis.opendocument.text", "ods": b"application/vnd.oasis.opendocument.spreadsheet"}
 TEXTE = ("txt", "csv")
-CONTROLES_TEXTE_INTERDITS = frozenset(range(0, 32)) - {9, 10, 12, 13}
+CONTROLES_TEXTE_INTERDITS = frozenset(range(32)) - {9, 10, 12, 13}
 
 
 def _refus():
@@ -86,8 +92,10 @@ def _zip_valide(flux, controle):
             noms = [info.filename for info in infos]
             if any(nom.startswith(("/", "\\")) or ".." in nom.split("/") for nom in noms):
                 return False
-            if not _archive_raisonnable(infos) or _macro_presente(noms):
-                return False
+            if _macro_presente(noms):
+                raise ValidationError(MESSAGE_MACROS)
+            if not _archive_raisonnable(infos):
+                raise ValidationError(MESSAGE_ARCHIVE)
             return controle(archive, noms)
     except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError):
         return False
@@ -133,16 +141,21 @@ def _odf_conforme(mimetype):
 
 
 def _image_raisonnable(flux):
-    """L'image s'ouvre (en-tête seulement, aucun pixel décodé) et sa taille déclarée reste bornée."""
+    """L'image s'ouvre (en-tête seulement, aucun pixel décodé) et sa taille déclarée reste bornée. Contrôle LOCAL : aucun réglage global de Pillow n'est modifié."""
     try:
         flux.seek(0)
         with Image.open(flux) as image:
             largeur, hauteur = image.size
-            return 0 < largeur * hauteur <= PIXELS_MAX
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError, SyntaxError, OverflowError):
+            taille = largeur * hauteur
+    except Image.DecompressionBombError:
+        raise ValidationError(MESSAGE_IMAGE_TROP_GRANDE) from None
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, OverflowError):
         return False
     finally:
         flux.seek(0)
+    if taille > PIXELS_MAX:
+        raise ValidationError(MESSAGE_IMAGE_TROP_GRANDE)
+    return taille > 0
 
 
 def _lire_tout_borne(flux):
@@ -159,23 +172,34 @@ def _decoder_noms_pdf(octets):
 
 
 def _pdf_sans_contenu_actif(flux):
+    """Cherche les marqueurs actifs HORS des données de flux (binaires, compressées : des octets aléatoires y imitent n'importe quel nom). Un marqueur dans un
+    flux d'objets compressé (`/ObjStm`) n'est pas vu : limite connue, documentée."""
     octets = _lire_tout_borne(flux)
     if len(octets) > SCAN_ACTIF_MAX:
-        return False
-    texte = _decoder_noms_pdf(octets)
-    for marqueur in MARQUEURS_PDF_ACTIFS:
-        position = texte.find(marqueur)
-        while position != -1:
-            suite = texte[position + len(marqueur):position + len(marqueur) + 1]
-            if not (suite[:1].isalnum()):     # `/JS` ne doit pas matcher `/JSomething` ; `/AA` ne doit pas matcher `/AAx`
-                return False
-            position = texte.find(marqueur, position + 1)
+        raise ValidationError(MESSAGE_ARCHIVE)
+    texte = _decoder_noms_pdf(FLUX_PDF.sub(b">>", octets))
+    if _nom_present(texte, MARQUEUR_PDF_CHIFFRE):
+        raise ValidationError(MESSAGE_PDF_PROTEGE)
+    if any(_nom_present(texte, marqueur) for marqueur in MARQUEURS_PDF_ACTIFS):
+        raise ValidationError(MESSAGE_PDF_ACTIF)
     return True
+
+
+def _nom_present(texte, marqueur):
+    position = texte.find(marqueur)
+    while position != -1:
+        suite = texte[position + len(marqueur):position + len(marqueur) + 1]
+        if not suite[:1].isalnum():     # `/JS` ne doit pas matcher `/JSomething` ; `/AA` ne doit pas matcher `/AAx`
+            return True
+        position = texte.find(marqueur, position + 1)
+    return False
 
 
 def _ole_sans_macro(flux):
     octets = _lire_tout_borne(flux)
-    return len(octets) <= SCAN_ACTIF_MAX and not any(marqueur in octets for marqueur in MARQUEURS_OLE_MACRO)
+    if len(octets) > SCAN_ACTIF_MAX or any(marqueur in octets for marqueur in MARQUEURS_OLE_MACRO):
+        raise ValidationError(MESSAGE_MACROS)
+    return True
 
 
 def controler_nom(nom):
