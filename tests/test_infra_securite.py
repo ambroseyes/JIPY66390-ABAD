@@ -347,6 +347,19 @@ class ConteneursTests(unittest.TestCase):
         self.assertNotIn("$$REDIS_PASSWORD\"", commande.group(1), "sans shell, `$$VAR` ne serait pas remplacé")
         self.assertIn("${REDIS_PASSWORD}", commande.group(1))
 
+    def test_redis_keeps_exactly_the_capabilities_the_image_entrypoint_needs(self):
+        """CHOWN (rendre /data à `redis`), SETUID et SETGID (abaisser les privilèges) : la liste exacte, ni plus ni moins.
+
+        Risque connu NON PROUVÉ (Docker arrêté) : sans DAC_READ_SEARCH, le parcours de /data par l'entrée pourrait échouer au second démarrage.
+        Ne PAS ajouter de capacité sans l'erreur observée : procédure et correction de repli dans docs/ops/REDIS_DEMARRAGE.md.
+        """
+        capacites = re.search(r"cap_add:\s*\[([^\]]*)\]", service("cache")).group(1)
+        self.assertEqual(sorted(c.strip() for c in capacites.split(",")), ["CHOWN", "SETGID", "SETUID"])
+        procedure = (ROOT / "docs" / "ops" / "REDIS_DEMARRAGE.md").read_text(encoding="utf-8")
+        self.assertIn("À EXÉCUTER AVANT RECETTE", procedure)
+        self.assertIn("DAC_READ_SEARCH", procedure)
+        self.assertIn("SECOND démarrage", procedure)
+
     def test_the_stateless_services_have_a_read_only_filesystem_with_tmpfs_for_scratch_space(self):
         for nom in ("app", "init", "proxy", "db"):
             with self.subTest(service=nom):
