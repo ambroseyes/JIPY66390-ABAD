@@ -31,6 +31,7 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from django.urls.resolvers import RoutePattern
 
 from tests.factories import make
+from tests.support_matrice_acces import connecter
 
 EXEMPLAIRES_PAR_MODELE = 2
 IDENTIFIANTS_ABSENTS = [0, 999999]
@@ -115,14 +116,71 @@ def remettre_les_compteurs_a_un(modeles):
             curseur.execute(requete)
 
 
-def adresses_a_essayer(modele_d_adresse, parametres, identifiants):
-    """Toutes les adresses possibles : chaque paramètre entier prend un des identifiants d'Alice ; un autre type prend un texte neutre."""
-    choix = [identifiants if convertisseur in CONVERTISSEURS_ENTIERS else ["x"] for convertisseur, _ in parametres]
+def valeurs_speciales(modeles):
+    """Valeurs RÉELLES pour les paramètres que « x » ne fait pas aboutir (SEC-04, balayage vacuous sinon) : sans elles, une route à UUID ou à opération nommée
+    répond 404 à tout le monde et le balayage la déclare sûre sans l'avoir exercée.
+
+    `__uuid__` : les UUID de toutes les fiches d'Alice dont la clé est un UUID ; `decision` et `operation` : les valeurs que les vues connaissent."""
+    from django.db.models import UUIDField
+    from md_locative.forms_cycle import FORMULAIRES
+    from core.views_taches import DECISIONS
+    uuids = [str(pk) for m in modeles if isinstance(m._meta.pk, UUIDField) for pk in m.objects.values_list("pk", flat=True)]
+    return {"__uuid__": uuids, "decision": list(DECISIONS), "operation": list(FORMULAIRES)}
+
+
+def adresses_a_essayer(modele_d_adresse, parametres, identifiants, speciaux=None):
+    """Toutes les adresses possibles : chaque paramètre entier prend un des identifiants d'Alice ; un UUID, un des siens ; un paramètre nommé
+    dans `speciaux`, ses valeurs connues ; un autre type prend un texte neutre."""
+    speciaux = speciaux or {}
+
+    def valeurs(convertisseur, nom):
+        if nom in speciaux:
+            return speciaux[nom]
+        if convertisseur == "uuid" and speciaux.get("__uuid__"):
+            return speciaux["__uuid__"]
+        return identifiants if convertisseur in CONVERTISSEURS_ENTIERS else ["x"]
+
+    choix = [valeurs(convertisseur, nom) for convertisseur, nom in parametres]
     for combinaison in itertools.product(*choix):
         adresse = modele_d_adresse
         for (_, nom), valeur in zip(parametres, combinaison):
             adresse = PARAMETRE.sub(str(valeur), adresse, count=1)
         yield "/" + adresse
+
+
+def rattacher_a_l_agence_d_alice(cls):
+    """SEC-04 : la fabrique crée une AUTRE organisation pour tout modèle qui porte directement une clé vers l'organisation (tâches, rôles, accès, abonnement…) : ces
+    lignes n'étaient donc pas dans l'agence d'Alice, et les balayages ne les exerçaient jamais (un identifiant ou un UUID d'Alice y répondait 404 pour tout le monde).
+    On les rattache ici à l'agence d'Alice. Renvoie les modèles qu'une contrainte d'unicité empêche de rattacher (à regarder, jamais tus)."""
+    from django.db import IntegrityError
+    from core.models import Membre, Organisation
+    agence = cls.alice.membre.organisation
+    refus = []
+    for modele in cls.modeles:
+        if modele is Membre or modele is Organisation or modele._meta.label in JOURNAUX_IMMUABLES:
+            continue
+        for champ in modele._meta.concrete_fields:
+            if champ.is_relation and champ.related_model is Organisation and champ.name == "organisation":
+                try:
+                    with transaction.atomic():
+                        modele.objects.exclude(**{champ.name: agence}).update(**{champ.name: agence})
+                except IntegrityError:        # un seul exemplaire par agence (ou code unique) : on rattache ligne à ligne ce qui passe, le reste est dit
+                    reste = 0
+                    for ligne in modele.objects.exclude(**{champ.name: agence}):
+                        try:
+                            with transaction.atomic():
+                                modele.objects.filter(pk=ligne.pk).update(**{champ.name: agence})
+                        except IntegrityError:
+                            reste += 1
+                    if not modele.objects.filter(**{champ.name: agence}).exists():
+                        refus.append(f"{modele._meta.label} : aucune ligne rattachable")
+                except Exception as erreur:  # noqa: BLE001 - recensé, pas tu
+                    refus.append(f"{modele._meta.label} : {type(erreur).__name__}")
+    return refus
+
+
+# Journaux en ajout seul, par conception non modifiables (comptabilité, loyers, historique de bail, événements de compte) : on ne les déplace pas d'agence.
+JOURNAUX_IMMUABLES = frozenset({"md_cptable.EcritureComptable", "md_locative.MouvementLoyer", "md_locative.HistoriqueBail", "comptes.EvenementCompte"})
 
 
 def preparer_donnees_d_alice(cls):
@@ -145,9 +203,11 @@ def preparer_donnees_d_alice(cls):
                 break
         if not modele.objects.exists():   # un modèle « un seul par compte » garde son unique exemplaire : ce n'est pas un trou
             cls.non_crees.append(f"{modele._meta.label} : {type(derniere_erreur).__name__} {str(derniere_erreur)[:90]}")
+    cls.non_rattachees = rattacher_a_l_agence_d_alice(cls)
     cls.marqueurs = marqueurs_de(cls.modeles)
     cls.routes, cls.routes_ignorees = routes_a_parametres()
     cls.identifiants = [1, 2]
+    cls.speciaux = valeurs_speciales(cls.modeles)
 
 
 @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_MEDIA_ROOT)
@@ -162,15 +222,18 @@ class BalayageInterComptesTests(TestCase):
         preparer_donnees_d_alice(cls)
         cls.avant = contenu_des_tables(cls.modeles)
 
-    def balayer(self, client, methode, identifiants=None):
-        """Joue chaque route avec les identifiants d'Alice (ou ceux donnés). Renvoie les violations (texte lisible), vide si tout va bien."""
+    def balayer(self, client, methode, identifiants=None, utilisateur=None):
+        """Joue chaque route avec les identifiants d'Alice (ou ceux donnés), en tant que `utilisateur` (None : visiteur). Renvoie les violations (texte lisible).
+
+        SEC-04 : le profil est rouvert ET VÉRIFIÉ avant CHAQUE requête (`connecter`) : une route qui ferme la session du client ne fait plus tourner la
+        suite du balayage en visiteur sans le dire. Les valeurs réelles de paramètres (UUID, opérations) sont jouées (`speciaux`)."""
         violations = []
         identifiants = self.identifiants if identifiants is None else identifiants
         for modele_d_adresse, parametres in self.routes:
             with transaction.atomic():
-                for adresse in adresses_a_essayer(modele_d_adresse, parametres, identifiants):
-                    reponse = getattr(client, methode)(adresse, {} if methode == "post" else None, follow=False) \
-                        if methode == "post" else client.get(adresse, follow=False)
+                for adresse in adresses_a_essayer(modele_d_adresse, parametres, identifiants, self.speciaux):
+                    connecter(client, utilisateur)
+                    reponse = client.post(adresse, {}, follow=False) if methode == "post" else client.get(adresse, follow=False)
                     if reponse.status_code == 200 and getattr(reponse, "streaming", False):
                         violations.append(f"{methode.upper()} {adresse} : un fichier est servi")
                     elif not getattr(reponse, "streaming", False):
@@ -190,12 +253,13 @@ class BalayageInterComptesTests(TestCase):
         self.assertGreater(len(self.routes), 150, "le balayage doit couvrir l'essentiel des routes à identifiant")
         self.assertGreater(len(self.marqueurs), 100, "les marqueurs d'Alice doivent exister, sinon le détecteur ne voit rien")
         self.assertEqual(self.non_crees, [], "modèles que la fabrique ne sait pas construire : à traiter, pas à taire")
+        self.assertEqual(self.non_rattachees, [], "modèles qu'on n'a pas pu rattacher à l'agence d'Alice : leurs routes ne seraient pas exercées")
 
     def test_the_detector_sees_the_data_when_the_owner_asks(self):
         self.client.force_login(self.alice)
         vues = 0
         for modele_d_adresse, parametres in self.routes:
-            for adresse in adresses_a_essayer(modele_d_adresse, parametres, self.identifiants):
+            for adresse in adresses_a_essayer(modele_d_adresse, parametres, self.identifiants, self.speciaux):
                 reponse = self.client.get(adresse)
                 if not getattr(reponse, "streaming", False) and set(MARQUEUR.findall(reponse.content.decode("utf-8", "replace"))) & self.marqueurs:
                     vues += 1
@@ -204,12 +268,10 @@ class BalayageInterComptesTests(TestCase):
     # --- ce que Bob et un anonyme ne doivent jamais pouvoir ---------------------------------------------------------------
 
     def test_another_account_reads_nothing_by_identifier(self):
-        self.client.force_login(self.bob)
-        self.assertEqual(self.balayer(self.client, "get"), [])
+        self.assertEqual(self.balayer(self.client, "get", utilisateur=self.bob), [])
 
     def test_another_account_changes_nothing_by_identifier(self):
-        self.client.force_login(self.bob)
-        self.assertEqual(self.balayer(self.client, "post"), [])
+        self.assertEqual(self.balayer(self.client, "post", utilisateur=self.bob), [])
         self.assertEqual(mail.outbox, [])
 
     def test_a_visitor_reads_nothing_by_identifier(self):
@@ -224,12 +286,12 @@ class BalayageInterComptesTests(TestCase):
     def test_pages_without_identifier_show_nothing_of_another_agency(self):
         routes, _ = routes_a_parametres(sans_parametre=True)
         self.assertGreater(len(routes), 80, "la matrice doit couvrir l'essentiel des pages sans identifiant")
-        self.client.force_login(self.bob)
         fuites, erreurs = [], []
         for adresse, _ in routes:
             if "admin" in adresse or "logout" in adresse or "deconnexion" in adresse:
                 continue
             with transaction.atomic():
+                connecter(self.client, self.bob)       # SEC-04 : profil rouvert et vérifié avant chaque page
                 reponse = self.client.get("/" + adresse, follow=False)
                 if reponse.status_code >= 500 and adresse not in INSCRIPTIONS_FERMEES:
                     erreurs.append(f"GET /{adresse} : {reponse.status_code}")
@@ -252,10 +314,9 @@ class BalayageInterComptesTests(TestCase):
 
     def test_absent_identifiers_never_crash_nor_leak_for_another_account(self):
         """Le client de test fait remonter toute exception : une erreur 500 sur un identifiant absent fait échouer ce test."""
-        self.client.force_login(self.bob)
         for methode in ("get", "post"):
             with self.subTest(methode=methode):
-                self.assertEqual(self.balayer(self.client, methode, IDENTIFIANTS_ABSENTS), [])
+                self.assertEqual(self.balayer(self.client, methode, IDENTIFIANTS_ABSENTS, utilisateur=self.bob), [])
 
     def test_absent_identifiers_never_crash_nor_leak_for_a_visitor(self):
         for methode in ("get", "post"):

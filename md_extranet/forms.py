@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import UploadedFile
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
 
 
-from core.controle_contenu import controler_contenu
+from core.controle_contenu import controler_contenu, controler_nom
 from md_extranet.models import FICHE_EXTRANET
 from md_extranet.telephone import MESSAGE, normaliser_telephone
 from md_reg.forms import appliquer_les_styles
@@ -50,6 +50,7 @@ class ExtranetForm(PerAccountUniqueMixin, forms.ModelForm):
         if isinstance(logo, UploadedFile) and logo.size > LOGO_LIMITE_OCTETS:
             raise forms.ValidationError("Le logo ne doit pas dépasser 2 Mo.")
         if isinstance(logo, UploadedFile):
+            controler_nom(logo.name)
             extension = Path(logo.name).suffix.lower().lstrip(".")
             if extension in EXTENSIONS_LOGO_CONTROLEES:
                 controler_contenu(logo, extension)

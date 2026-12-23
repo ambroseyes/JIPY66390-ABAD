@@ -132,7 +132,7 @@ def nombre_migrations() -> int:
 def _est_service_media(motif: URLPattern) -> bool:
     """Vrai pour la route de fichiers médias ajoutée par `static()` en DEBUG (dépend de l'environnement, exclue)."""
     rappel = getattr(motif.callback, "__module__", "")
-    return rappel == "django.views.static"
+    return rappel in ("django.views.static", "core.media_publics")   # SEC-12 : la route restreinte des logos remplace `static()`
 
 
 def _feuilles(resolveur: URLResolver, prefixe_ignore: str | None = None, niveau_racine: bool = True) -> Iterable[URLPattern]:

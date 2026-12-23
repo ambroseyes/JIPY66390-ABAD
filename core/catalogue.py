@@ -17,6 +17,7 @@ TACHES_VALIDER = "taches.valider"
 TACHES_VALIDER_SENSIBLE = "taches.valider_sensible"
 TACHES_CONFIGURER = "taches.configurer"
 COMPTA_CLOTURER = "compta.cloturer"
+FINANCE_CONSULTER = "finance.consulter"
 
 PERMISSIONS = (
     (DONNEES_LIRE, "Consulter les données de l'agence"),
@@ -27,13 +28,14 @@ PERMISSIONS = (
     (TACHES_VALIDER_SENSIBLE, "Valider ou reprendre une tâche financière, juridique, irréversible ou sensible"),
     (TACHES_CONFIGURER, "Régler le niveau d'autonomie des actions de l'agence"),
     (COMPTA_CLOTURER, "Clôturer une période comptable (irréversible)"),
+    (FINANCE_CONSULTER, "Consulter, modifier et exporter les données financières (loyers, règlements, relances, comptabilité, prêts, trésorerie)"),
 )
 
 ROLES_SYSTEME = {
     Role.GERANT: (DONNEES_LIRE, DONNEES_ECRIRE, DONNEES_SUPPRIMER, EQUIPE_GERER, TACHES_VALIDER, TACHES_VALIDER_SENSIBLE,
-                  TACHES_CONFIGURER, COMPTA_CLOTURER),
-    Role.COLLABORATEUR: (DONNEES_LIRE, DONNEES_ECRIRE, TACHES_VALIDER),
-    Role.LECTURE_SEULE: (DONNEES_LIRE,),
+                  TACHES_CONFIGURER, COMPTA_CLOTURER, FINANCE_CONSULTER),
+    Role.COLLABORATEUR: (DONNEES_LIRE, DONNEES_ECRIRE, TACHES_VALIDER, FINANCE_CONSULTER),
+    Role.LECTURE_SEULE: (DONNEES_LIRE, FINANCE_CONSULTER),
 }
 
 

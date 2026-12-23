@@ -15,9 +15,14 @@ class MdGedConfig(AppConfig):
         enregistrer_compteur("documents", documents)     # la facturation ne connaît pas la GED : c'est elle qui déclare son compteur
 
         def stockage_mo(organisation):
-            """Octets des fichiers de l'agence, arrondis au Mo supérieur ; un fichier introuvable compte pour 0."""
+            """Octets des fichiers de l'agence (documents, dépôts de baux, photos d'états des lieux), arrondis au Mo supérieur ; un fichier introuvable compte pour 0."""
+            from django.db.models import Sum
+            from md_etat_lieu.models import PhotoEtatDesLieux
             from md_GED.models import FICHE_DOCUMENT
+            from md_locative.models import DepotBail
             total = 0
+            total += DepotBail.objects.filter(organisation=organisation).aggregate(s=Sum("taille"))["s"] or 0
+            total += PhotoEtatDesLieux.objects.filter(piece__edl__organisation=organisation).aggregate(s=Sum("taille"))["s"] or 0
             for fiche in FICHE_DOCUMENT.objects.filter(organisation=organisation).exclude(fichier=""):
                 try:
                     total += fiche.fichier.size

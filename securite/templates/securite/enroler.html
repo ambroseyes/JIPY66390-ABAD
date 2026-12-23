@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Activer le second facteur</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem">
+<h1>Activer le second facteur</h1>
+<p>Ajoutez ce compte dans votre application d’authentification (TOTP) avec la clé ci-dessous, puis saisissez le code à 6 chiffres affiché.</p>
+<p>Clé : <code>{{ secret }}</code></p>
+<p>Adresse de configuration : <code style="word-break:break-all">{{ uri }}</code></p>
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">{{ formulaire.as_p }}<button type="submit">Activer</button></form>
+</body></html>

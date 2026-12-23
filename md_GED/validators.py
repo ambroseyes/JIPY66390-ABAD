@@ -4,7 +4,8 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
-from core.controle_contenu import controler_contenu
+from core import antivirus
+from core.controle_contenu import controler_contenu, controler_nom
 
 
 def _taille_lisible(octets):
@@ -14,6 +15,7 @@ def _taille_lisible(octets):
 
 
 def valider_fichier(fichier):
+    controler_nom(fichier.name)
     extension = Path(fichier.name).suffix.lower().lstrip(".")
     autorisees = settings.GED_EXTENSIONS_AUTORISEES
     if extension not in autorisees:
@@ -27,3 +29,4 @@ def valider_fichier(fichier):
     if getattr(fichier, "_committed", False):
         return  # fichier déjà enregistré (nouvelle validation de la fiche) : son contenu a été contrôlé à l'envoi
     controler_contenu(fichier, extension)
+    antivirus.statut_du_flux(fichier)      # lève ValidationError si le moteur (s'il est configuré) trouve un fichier infecté

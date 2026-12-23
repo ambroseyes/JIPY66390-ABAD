@@ -28,6 +28,20 @@ class Action(models.TextChoices):
     ECHEANCE_CONFORMITE = "echeance_conformite", "Échéance de conformité (création, modification, faite, rouverte)"
     AGENCE_CHANGEE = "agence_changee", "Agence active changée (de, vers)"
     REGLE_CONFORMITE = "regle_conformite", "Règle de la matrice réglementaire (création, modification, validation, retrait)"
+    # SEC-19 : second facteur, administration, privilèges, sessions, finances. Jamais de secret ni de code dans les détails.
+    MFA_ACTIVE = "mfa_active", "Second facteur activé"
+    MFA_REUSSI = "mfa_reussi", "Second facteur vérifié"
+    MFA_ECHEC = "mfa_echec", "Second facteur refusé ou bloqué"
+    MFA_CODE_SECOURS = "mfa_code_secours", "Code de secours utilisé ou régénéré"
+    MFA_REINITIALISE = "mfa_reinitialise", "Second facteur réinitialisé"
+    REAUTHENTIFICATION = "reauthentification", "Ré-authentification par mot de passe (opération sensible)"
+    COMPTE_PRIVILEGIE = "compte_privilegie", "Compte privilégié créé ou privilège accordé/retiré (is_staff, is_superuser)"
+    PERMISSIONS_MODIFIEES = "permissions_modifiees", "Permissions ou groupes d'un compte modifiés"
+    ELEVATION_REFUSEE = "elevation_refusee", "Tentative d'élévation de privilège refusée"
+    ACTION_ADMINISTRATION = "action_administration", "Action d'administration (ajout, modification, suppression, action groupée)"
+    SESSIONS_REVOQUEES = "sessions_revoquees", "Sessions d'un compte révoquées"
+    SESSION_ADMIN_EXPIREE = "session_admin_expiree", "Session d'administration expirée par inactivité"
+    MODIFICATION_FINANCIERE = "modification_financiere", "Fiche financière ou comptable créée ou modifiée"
 
 
 class Resultat(models.TextChoices):
@@ -57,6 +71,8 @@ class AuditEvent(models.Model):
     resultat = models.CharField(max_length=10, choices=Resultat.choices, default=Resultat.SUCCES)
     adresse_ip = models.GenericIPAddressField(null=True, blank=True)
     details = models.JSONField(default=dict, blank=True)
+    # SEC-19 : identifiant de corrélation (celui de la requête, en-tête X-Request-ID) pour relier les événements d'une même action.
+    correlation_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
 
     objects = AuditQuerySet.as_manager()
 

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
-from django.conf.urls.static import static
+from core.media_publics import routes_media_en_debug
 
 from accounts.admin_throttle import proteger_connexion_admin
 
@@ -21,6 +21,7 @@ urlpatterns = [
     path('XXL-IMMO/mon-compte/', include('profils.urls')),
     path('', include('identites.urls')),
     path('', include('comptes.urls')),
+    path('', include('securite.urls')),
     path('XXL-IMMO/', include('annonces.urls')),
     path('XXL-IMMO/md_reg/', include('md_reg.urls')),
     path('XXL-IMMO/md_finance/', include('md_finance.urls')),
@@ -32,7 +33,7 @@ urlpatterns = [
     path('XXL-IMMO/md_etat_lieu/', include('md_etat_lieu.urls')),
     path('XXL-IMMO/md_travaux/', include('md_travaux.urls')),
 
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+] + routes_media_en_debug()
 
 
 

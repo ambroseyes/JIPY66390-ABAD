@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -12,6 +12,7 @@ from audit.models import Action
 from audit.services import record
 from core.autorisation import peut
 from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE
+from core.fichiers import refuser_non_valide, reponse_telechargement
 from core.http import forbidden
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
@@ -92,9 +93,11 @@ def telecharger_depot_bail(request, pk):
     if not peut(request.user, DONNEES_LIRE):
         return forbidden(request)
     depot = _depot_de_l_agence(request, pk)
+    if depot.statut_controle != "valide":
+        return refuser_non_valide(request, "md_locative.depotbail")
     try:
         fichier = depot.fichier.open("rb")
     except (FileNotFoundError, ValueError) as erreur:
         raise Http404("Fichier introuvable") from erreur
     record(Action.TELECHARGEMENT_DOCUMENT, request=request, objet_type="md_locative.depotbail", objet_id=depot.pk)
-    return FileResponse(fichier, as_attachment=True, filename=f"{slugify(depot.bail.designation) or 'bail'}{Path(depot.fichier.name).suffix}")
+    return reponse_telechargement(fichier, depot.fichier.name, f"{slugify(depot.bail.designation) or 'bail'}{Path(depot.fichier.name).suffix.lower()}")

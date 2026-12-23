@@ -14,8 +14,8 @@ from django.urls import reverse
 from annonces.encaissements import encaissements_par_mois
 from annonces.indicateurs import construire_indicateurs
 from annonces.premiers_pas import PremiersPas, premiers_pas
-from core.autorisation import role_et_permissions
-from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE, EQUIPE_GERER
+from core.autorisation import peut, role_et_permissions
+from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE, EQUIPE_GERER, FINANCE_CONSULTER
 from core.models import Role
 from core.scope import perimetre_de
 from md_conformite.models import EcheanceConformite
@@ -118,6 +118,8 @@ def _mandats(user, today, horizon):
 
 
 def _echeances_de_pret(user, today, horizon):
+    if not peut(user, FINANCE_CONSULTER):      # SEC-04 : pas de droit financier, pas d'alerte financière (on garde seulement le décompte des prêts suivis)
+        return [], [], FICHE_PRET_IMMOBILIER.objects.filter(perimetre_de(user).q).count()
     echeances = FICHE_ECHEANCE.objects.filter(perimetre_de(user).via("pret_immo"), is_regle=False)
     url = reverse("list_prets")
     urgentes, a_preparer = [], []
@@ -143,6 +145,8 @@ def _echeances_de_pret(user, today, horizon):
 def _loyers(user, today, horizon):
     """Loyers impayés (échéance passée, règlement nul ou partiel) et loyers à encaisser d'ici l'horizon."""
     perimetre = perimetre_de(user)
+    if not peut(user, FINANCE_CONSULTER):      # SEC-04 : idem pour les loyers (impayés, relances à valider, loyers à encaisser)
+        return [], [], FICHE_CONTRAT_BAIL_locat.objects.filter(perimetre.q).count()
     non_regles = EcheanceLoyer.objects.filter(perimetre.q, montant_regle__lt=F("montant"))
     url = reverse("liste_baux")
     urgentes, a_preparer = [], []
@@ -233,7 +237,8 @@ def _indicateurs_ou_rien(user, today):
     """
     try:
         indicateurs = construire_indicateurs(user, today)   # vide sans droit de lecture : le droit est donc déjà contrôlé
-        return indicateurs, (encaissements_par_mois(user, today, droit_de_lecture_verifie=True) if indicateurs else ()), True
+        voit_les_encaissements = bool(indicateurs) and peut(user, FINANCE_CONSULTER)
+        return indicateurs, (encaissements_par_mois(user, today, droit_de_lecture_verifie=True) if voit_les_encaissements else ()), True
     except DatabaseError:
         logger.exception("accueil : indicateurs indisponibles (erreur de base de données)")
         return (), (), False

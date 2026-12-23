@@ -16,12 +16,14 @@ from django.utils import timezone
 from django.views import View
 from django.views.decorators.http import require_http_methods
 
+from abonnements.services import AbonnementRefuseError, verifier_depot
 from accounts.utility.confirm_delete import ConfirmDeleteMixin
 from audit.models import Action
 from audit.services import record
 from core.listes import ConfigurationListe, appliquer, lire_etat
 from core.pagination import paginer
 from core.scope import fiches_de_l_agence
+from core.services import organisation_de
 from md_conformite.autonomie import cloturer_taches_de
 from md_conformite.forms import (
     EcheanceConformiteForm,
@@ -59,6 +61,16 @@ def _echeance_verrouillee(request, pk):
     if echeance is None:
         raise Http404
     return echeance
+
+
+def _depot_permis(form, user) -> bool:
+    """Quotas de l'offre (documents, stockage) : une pièce est un document de la GED et compte comme tel ; un refus s'affiche dans le formulaire, rien n'est stocké."""
+    try:
+        verifier_depot(organisation_de(user), form.cleaned_data["fichier"].size)
+    except AbonnementRefuseError as refus:
+        form.add_error(None, str(refus))
+        return False
+    return True
 
 
 def _journaliser(request, echeance, operation, **details):
@@ -99,7 +111,7 @@ def detail_echeance_conformite(request, pk):
     """Une échéance, ses pièces (documents de la GED privée) et le dépôt d'une nouvelle pièce."""
     echeance = get_object_or_404(_echeances_de_l_agence(request), pk=pk)
     form = PieceEcheanceForm(request.POST or None, request.FILES if request.method == "POST" else None, user=request.user)
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and _depot_permis(form, request.user):
         piece = form.save(commit=False)
         piece.user, piece.echeance_conformite = request.user, echeance
         try:

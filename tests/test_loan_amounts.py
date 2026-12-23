@@ -67,9 +67,22 @@ class InstallmentAmountTests(TestCase):
                 self.assertEqual(self._count(), 0)
 
     def test_the_largest_amount_the_column_holds_is_accepted(self):
-        self.assertEqual(self._create(**{f: LARGEST_AMOUNT for f in AMOUNT_FIELDS}).status_code, 302)
+        # Le total est calculé par le serveur (capital + intérêts + assurance) : il ne tient dans la colonne que si la somme y tient.
+        plus_grand = {"capital": "0", "interet": "0", "assurance": LARGEST_AMOUNT, "echeance": LARGEST_AMOUNT, "capital_restant": LARGEST_AMOUNT}
+        self.assertEqual(self._create(**plus_grand).status_code, 302)
         saved = FICHE_ECHEANCE.objects.get(pret_immo=self.loan)
         self.assertEqual(saved.assurance, D(LARGEST_AMOUNT))
+
+    def test_each_component_alone_at_its_maximum_is_accepted_and_the_server_total_follows(self):
+        for rang, composante in enumerate(("capital", "interet", "assurance"), start=10):
+            with self.subTest(composante=composante):
+                zeros = {"capital": "0", "interet": "0", "assurance": "0", "echeance": "0", "capital_restant": LARGEST_AMOUNT}
+                numero = str(rang)
+                reponse = self._create(**{**zeros, composante: LARGEST_AMOUNT, "numero_echeance": numero})
+                self.assertEqual(reponse.status_code, 302)
+                enregistree = FICHE_ECHEANCE.objects.get(pret_immo=self.loan, numero_echeance=int(numero))
+                self.assertEqual((getattr(enregistree, composante), enregistree.echeance, enregistree.capital_restant),
+                                 (D(LARGEST_AMOUNT), D(LARGEST_AMOUNT), D(LARGEST_AMOUNT)))
 
     def test_the_installment_number_stays_inside_what_the_database_stores(self):
         self.assertEqual(self._create(numero_echeance=str(INT4_MAX + 1)).status_code, 200)

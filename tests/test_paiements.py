@@ -1,13 +1,14 @@
 """D-SAAS-1 (décision du 2026-12-02) : plusieurs systèmes de paiement peuvent être branchés, sans en figer un seul.
 
 Un fournisseur lit et AUTHENTIFIE une notification de paiement ; la confirmation, elle, est unique et idempotente : un même paiement reçu deux fois n'active qu'une fois.
-Aucun montant n'est comparé au prix du plan tant que les prix ne sont pas décidés ; aucune clé de prestataire n'est écrite dans le code.
+Le montant et la devise sont comparés au plan côté serveur (voir test_webhook_paiement_securise) ; aucune clé de prestataire n'est écrite dans le code.
 """
 import datetime
 import hashlib
 import hmac
 import json
 import secrets
+import time
 from decimal import Decimal
 from unittest import mock
 
@@ -30,7 +31,7 @@ MANUEL = "abonnements.paiement.FournisseurManuel"
 
 
 def corps_signe(**champs):
-    corps = json.dumps({"reference": REFERENCE, "abonnement_id": 0, "montant": MONTANT, "devise": DEVISE, **champs}).encode()
+    corps = json.dumps({"reference": REFERENCE, "abonnement_id": 0, "montant": MONTANT, "devise": DEVISE, "emis_le": int(time.time()), **champs}).encode()
     return corps, {"X-Signature": "sha256=" + hmac.new(SECRET.encode(), corps, hashlib.sha256).hexdigest()}
 
 
@@ -72,7 +73,7 @@ class FournisseurSigneTests(Base):
     def test_a_correctly_signed_notification_is_read(self):
         corps, entetes = corps_signe(abonnement_id=self.abonnement.pk)
         notification = self.lire(corps, entetes)
-        self.assertEqual(notification, NotificationPaiement(REFERENCE, self.abonnement.pk, Decimal(MONTANT), DEVISE))
+        self.assertEqual(notification, NotificationPaiement(REFERENCE, self.abonnement.pk, Decimal(MONTANT), DEVISE, notification.emis_le))
 
     def test_a_wrong_or_missing_signature_is_refused(self):
         corps, _ = corps_signe(abonnement_id=self.abonnement.pk)
@@ -112,7 +113,7 @@ class CasLimitesTests(Base):
             for valeur in (None, ""):
                 with self.subTest(champ=champ, valeur=valeur), self.assertRaises(PaiementRefuseError):
                     self.lire_json(**{champ: valeur})
-        corps = json.dumps({"reference": REFERENCE, "abonnement_id": self.abonnement.pk, "montant": MONTANT}).encode()      # devise absente
+        corps = json.dumps({"reference": REFERENCE, "abonnement_id": self.abonnement.pk, "montant": MONTANT, "emis_le": int(time.time())}).encode()      # devise absente
         entetes = {"X-Signature": "sha256=" + hmac.new(SECRET.encode(), corps, hashlib.sha256).hexdigest()}
         with self.assertRaises(PaiementRefuseError):
             FournisseurSigne().lire_notification(corps, entetes)
