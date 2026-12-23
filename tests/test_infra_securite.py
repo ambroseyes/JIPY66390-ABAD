@@ -11,12 +11,15 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CLE = secrets.token_urlsafe(60)  # tirée au hasard à chaque exécution : aucun secret littéral
-PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": CLE, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
+# Base choisie explicitement (chemin temporaire généré, jamais /dev/null) : une production sans base choisie est refusée au démarrage par la branche des secrets.
+BASE = os.path.join(tempfile.gettempdir(), f"abad-infra-{secrets.token_hex(6)}.sqlite3")
+PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": CLE, "DJANGO_SQLITE_PATH": BASE, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
 UN_AN = 31536000
 
 
@@ -43,7 +46,7 @@ def reponse_http(chemin="/", extra=None, **entetes):
         "r = Client(raise_request_exception=False).get(%r, **%r)\n"
         "print(json.dumps({'statut': r.status_code, 'location': r.headers.get('Location', '')}))\n" % (chemin, entetes)
     )
-    base = {"DJANGO_SETTINGS_MODULE": "src.settings", "DJANGO_SQLITE_PATH": "/dev/null"}
+    base = {"DJANGO_SETTINGS_MODULE": "src.settings"}
     fait = lancer(code, {**base, **(extra or {})})
     if fait.returncode != 0:
         raise AssertionError(fait.stderr[-500:])
@@ -59,6 +62,17 @@ class HoteAutoriseTests(unittest.TestCase):
                 with self.assertRaises(AssertionError) as erreur:
                     lire_reglages(["ALLOWED_HOSTS"], {"DJANGO_ALLOWED_HOSTS": valeur})
                 self.assertIn("DJANGO_ALLOWED_HOSTS", str(erreur.exception))
+
+    def test_an_empty_or_missing_allow_list_and_dotted_wildcards_are_refused_in_production(self):
+        """Une seule règle de validation des hôtes, stricte : liste vide (ou variable absente), `*` et `*.` finaux refusés."""
+        sans_hotes = {k: v for k, v in PROD.items() if k != "DJANGO_ALLOWED_HOSTS"}
+        for extra, produit in (({"DJANGO_ALLOWED_HOSTS": ""}, None), ({"DJANGO_ALLOWED_HOSTS": " , "}, None), ({}, sans_hotes),
+                               ({"DJANGO_ALLOWED_HOSTS": "exemple.test,.*"}, None), ({"DJANGO_ALLOWED_HOSTS": "api.*"}, None)):
+            with self.subTest(extra=extra, sans_variable=produit is not None):
+                code = "from django.conf import settings; settings.ALLOWED_HOSTS"
+                fait = lancer(code, {"DJANGO_SETTINGS_MODULE": "src.settings", **extra}, produit)
+                self.assertNotEqual(fait.returncode, 0)
+                self.assertIn("DJANGO_ALLOWED_HOSTS", fait.stderr)
 
     def test_a_wildcard_is_still_accepted_in_development(self):
         conf = lire_reglages(["ALLOWED_HOSTS"], {"DJANGO_DEBUG": "true", "DJANGO_ALLOWED_HOSTS": "*"})
@@ -154,7 +168,7 @@ class HstsProgressifTests(unittest.TestCase):
                 "from django.test import RequestFactory\n"
                 "r = SecurityMiddleware(lambda q: HttpResponse('x'))(RequestFactory().get('/', secure=True, HTTP_HOST='exemple.test'))\n"
                 "print(r.headers.get('Strict-Transport-Security', ''))\n")
-        base = {"DJANGO_SETTINGS_MODULE": "src.settings", "DJANGO_SQLITE_PATH": "/dev/null"}
+        base = {"DJANGO_SETTINGS_MODULE": "src.settings"}
         fait = lancer(code, {**base, "DJANGO_HSTS_SECONDS": "300"})
         self.assertEqual(fait.stdout.strip(), "max-age=300", fait.stderr[-300:])
 

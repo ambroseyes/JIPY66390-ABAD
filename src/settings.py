@@ -31,7 +31,7 @@ if not SECRET_KEY:
 
 from src.reglages_reseau import hotes_autorises, hsts_depuis_env  # noqa: E402
 
-ALLOWED_HOSTS = hotes_autorises(os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1'), DEBUG)
+ALLOWED_HOSTS = hotes_autorises(os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else ''), DEBUG)
 
 
 def _csrf_trusted_origins() -> list:

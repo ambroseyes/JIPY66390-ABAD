@@ -8,6 +8,7 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -22,6 +23,8 @@ def main() -> int:
     env = {
         "PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(RACINE), "PYTHONDONTWRITEBYTECODE": "1",
         "DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(60), "DJANGO_ALLOWED_HOSTS": "exemple.test",
+        # Base choisie explicitement (la production sans base choisie est refusée) : fichier temporaire, jamais créé ni migré par ce contrôle.
+        "DJANGO_SQLITE_PATH": os.path.join(tempfile.gettempdir(), f"abad-verifier-{secrets.token_hex(6)}.sqlite3"),
         # Comme deploy/local/docker-compose.yml : proxy TLS de confiance, cache partagé, HSTS non activé.
         "DJANGO_BEHIND_TLS_PROXY": "true", "DJANGO_REDIS_URL": f"redis://:{secrets.token_urlsafe(12)}@cache.exemple.test:6379/0",
         "DJANGO_HSTS_SECONDS": "0",

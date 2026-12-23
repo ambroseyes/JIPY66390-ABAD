@@ -6,9 +6,16 @@ UN_AN_EN_SECONDES = 31536000  # durée minimale exigée par la liste de préchar
 
 
 def hotes_autorises(valeur: str, debug: bool) -> list:
-    """Liste blanche des hôtes : séparés par des virgules, espaces retirés, joker `*` refusé hors développement (Host Header Injection)."""
-    hotes = [h.strip() for h in valeur.split(',') if h.strip()]
-    if not debug and '*' in hotes:
+    """Liste blanche des hôtes : séparés par des virgules, espaces retirés.
+
+    Hors développement : liste vide (ou variable absente), joker `*` et jokers finaux (`.*`, `nom.*`) refusés (Host Header Injection).
+    """
+    hotes = [h.strip() for h in (valeur or '').split(',') if h.strip()]
+    if debug:
+        return hotes
+    if not hotes:
+        raise RuntimeError("DJANGO_ALLOWED_HOSTS est obligatoire en production (noms d'hôte séparés par des virgules).")
+    if any(h == '*' or h.endswith('.*') for h in hotes):
         raise RuntimeError("DJANGO_ALLOWED_HOSTS : le joker « * » est refusé hors développement (liste blanche d'hôtes obligatoire).")
     return hotes
 
