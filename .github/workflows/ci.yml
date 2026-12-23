@@ -55,6 +55,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # Arbre : toujours. Lignes ajoutées : seulement si une base de comparaison existe (demande de fusion, ou envoi avec un commit précédent).
+      # BASE_SHA vide ou nul (première publication d'une branche) : seul l'arbre est contrôlé ; ce cas est affiché, jamais silencieux.
       - run: python scripts/balayage_secrets.py --tree
       - name: Lignes ajoutées par la modification
         env:
