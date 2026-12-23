@@ -141,3 +141,21 @@ Réserves à lire telles quelles : rendu mesuré sur pages enregistrées chargé
 - Fusionné en local, NON déployé : SEC-07/09/10, SEC-11, index des échéances impayées, typages `md_finance`/`md_travaux`, gardes de tests, dossier de conception v2 importé dans `docs/conception_v2/`.
 - Suite complète sur `8f78e09` : 3 994 tests, 1 échec corrigé ensuite par `ca17381` (non rejoué en suite complète).
 - Avant tout déploiement des migrations : contrôler sur la base du 148 les durées de prêt non convertibles et les montants de travaux négatifs.
+
+## Mise à jour du 23/12/2026 : déploiement de `5628280`, puis travaux PostgreSQL (poussés, non déployés)
+
+**Déployé le 22/12/2026 (`5628280`, preuves dans `RECETTE.md`)** : SEC-07/09/10/11, AM-7 (index partiel `echeance_loyer_impayes`), AM-9 (durée de prêt en mois, montants de travaux positifs). Migrations `md_finance` 0008-0009, `md_locative` 0018, `md_travaux` 0009 appliquées avec le rôle propriétaire. SEC-09 et le plafond par adresse de SEC-07 mesurés sur la 148 ; le plafond de 20 échecs par compte entre adresses, SEC-10 et SEC-11 ne le sont pas.
+
+**Poussé le 23/12/2026 (`b56bc1c`), non déployé** :
+
+| Travail | Commits | Ce qui est prouvé | Ce qui ne l'est pas |
+|---|---|---|---|
+| Migrations depuis une base vide sous PostgreSQL 16 (P0-17) | `6c2d31d`, `d15eb57` | `migrate` complet, droits du rôle d'exécution, aller-retour des migrations récentes avec valeurs conservées, instance jetable détruite | `makemigrations --check` **sans argument reste à 1** (seule l'application `auth` est signalée, DB-04 : décision humaine) ; verrous sur grosses tables, concurrence |
+| Sauvegarde chiffrée et restauration (P0-18) | `1bb8676`, `453d840` | sauvegarde chiffrée (`openssl`, AES-256), restauration identique sur données synthétiques (118 tables, 779 lignes), refus d'une mauvaise clé et d'un octet modifié | rien n'est installé ni planifié sur la 148 ; RPO 24 h et RTO 4 h sont des **propositions** ; stockage hors machine à décider ; fichiers téléversés non couverts |
+| Garde sur les chiffres de la documentation (P0-09) | `572ff80`, `50091e6` | 12 mesures tirées du code, test qui compare le fichier généré à la mesure | ne vérifie pas le texte libre des autres documents |
+| Suite complète sous PostgreSQL 16 (P0-16) | `124dd96` | un défaut réel corrigé (`select_for_update`, voir `RECETTE.md`) ; nettoyage des tests de concurrence | **rapport de l'agent non livré : nombre de tests, d'échecs et d'ignorés avant/après non confirmés** ; la suite n'a pas été rejouée en entier par moi |
+| Ordre aléatoire des tests (P0-08, TEST-09) | `9785a60` | remise à zéro du cache `/readyz/` entre tests, script de garde | **rapport non livré : trois graines vertes non confirmées** |
+
+Documentation : DB-08 corrigé (un « N+1 probable » est écarté après vérification, la vue précharge), DB-04 complété (l'e-mail n'est pas mis en minuscules à l'inscription : deux comptes `A@x.fr` et `a@x.fr` sont possibles, à confirmer sous PostgreSQL).
+
+**Blocage** : la 148 est injoignable depuis le 23/12 ; la réinitialisation des mots de passe des 19 comptes de test, demandée, n'a pas été faite (une sauvegarde préalable est exigée).

@@ -185,3 +185,20 @@ Preuves : suite complète sur `8f78e09` = 3 994 tests, 24 ignorés, 1 échec (`t
 | TEST-05/06/08/09, UX-05 | IMPLEMENTED | `fb233fb`, `a3b941f`, `43c9300`, `c732c98` ; 0 défaut d'isolation inter-agences ; 1 défaut de robustesse corrigé (POST extranet sans identifiant : 500 → 410) | démonstration par comparaison seule du test de non-pollution non faite ; second sabotage de TEST-08 non fait |
 
 Déploiement : le 148 tourne sur `0b4d8d9` (sauvegarde `abad-20261222T145428Z.dump`) ; il ne contient pas SEC-07/09/10, SEC-11, AM-7, AM-9. GitHub : `livraison/v2-premium` à `ce4ec5f` au moment de cette note.
+
+## Mise à jour du 23/12/2026 (après `b56bc1c`)
+
+Déploiement : la 148 tourne sur `5628280` (sauvegarde `abad-20261222T155854Z.dump`) et contient désormais SEC-07/09/10/11, AM-7 et AM-9, migrations appliquées. GitHub : `livraison/v2-premium` à `b56bc1c`. La 148 est **injoignable depuis le 23/12** : rien de ce qui suit n'y est déployé.
+
+| Id | État | Preuve | Reste à faire |
+|---|---|---|---|
+| SEC-07, SEC-09, SEC-10, SEC-11, AM-7, AM-9 | DEPLOYED sur la 148 (`5628280`) | `RECETTE.md`, section du 22/12/2026 (`5628280`) | plafond de 20 échecs par compte entre adresses non prouvé ; SEC-10 sans valeur ; SEC-11 testé en local seulement |
+| P0-17 (migrations sous PostgreSQL) | PARTIEL | `6c2d31d`, `d15eb57` : base vide, droits, aller-retour OK sur PostgreSQL 16 jetable | `makemigrations --check` sans argument reste à 1 (DB-04, décision humaine sur l'e-mail unique / utilisateur personnalisé) |
+| P0-18 (sauvegarde chiffrée) | PARTIEL | `1bb8676`, `453d840` : chiffrement et restauration prouvés sur données synthétiques | rien de planifié ni installé sur la 148 ; RPO/RTO et stockage hors machine à décider ; fichiers téléversés non couverts |
+| P0-09 (chiffres de la documentation) | IMPLEMENTED, réserve | `572ff80`, `50091e6` : test qui compare le fichier généré à l'introspection | ne couvre pas le texte libre des autres documents ; un premier lancement avait donné 16 échecs et 22 erreurs non expliqués |
+| P0-16 (suite sous PostgreSQL) | EN COURS, non démontré | `124dd96` : défaut réel corrigé dans `abonnements/services.py` (`select_for_update`) | rapport de l'agent non livré ; nombres avant/après et ignorés non confirmés ; correctif non déployé |
+| P0-08 (TEST-09, ordre aléatoire) | EN COURS, non démontré | `9785a60` : remise à zéro du cache `/readyz/`, script de garde | trois graines vertes non confirmées |
+
+**Comptage P0 : 8 / 24 démontrés, inchangé.** Aucune tâche nouvelle n'est passée à FAIT sur preuve complète : P0-17 et P0-18 sont partielles, P0-16 et P0-08 n'ont pas de rapport. P0-09 serait la neuvième (9 / 24 = 37,5 %) si on l'accepte avec la réserve ci-dessus ; ce classement revient au rédacteur du suivi, il n'est pas appliqué ici.
+
+Ouvert : réinitialisation des mots de passe des 19 comptes `@exemple.test` (demandée, exige une sauvegarde préalable et la 148 joignable) et fichier de comptes de test ; correctif `select_for_update` à déployer et à vérifier sur la 148 ; documents `08` et `09` non mis à jour pour ces points.
