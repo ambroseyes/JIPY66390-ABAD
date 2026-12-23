@@ -238,6 +238,10 @@ IDENTITES_FENETRE_COMPTE = entier_positif_depuis_env('IDENTITES_FENETRE_COMPTE',
 
 # Password validation
 
+from src.reglages_mots_de_passe import hacheurs_depuis_env
+
+PASSWORD_HASHERS = hacheurs_depuis_env()
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -249,6 +253,11 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 12},       # ASVS 2.1.1 : 12 caractères au moins
+    },
+    {
+        'NAME': 'accounts.validateurs.LongueurMaximaleValidator',
+        'OPTIONS': {'max_length': 128},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
