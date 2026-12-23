@@ -57,6 +57,7 @@ Preuves initiales assainies : réponses de tests exécutés (aucun nom, secret n
 - Test : `ArchivesTests`. **FIXED AND VERIFIED**. Résiduel : les tailles sont celles déclarées par l'archive.
 
 ### FILE-06 — Contenu actif des PDF · FILE-07 — Macros des anciens formats
+- **Correction après relecture** : la première version cherchait `/js` et `/aa` dans les octets bruts, flux compressés compris : des PDF binaires pseudo-aléatoires de 1, 5 et 9 Mo étaient refusés (RED mesuré : 20 des 24 PDF générés refusés, 8 graines × 3 tailles). Les marqueurs ne sont désormais cherchés que HORS des segments `>> stream … endstream` ; `/OpenAction` s'ajoute aux marqueurs. GREEN : les 24 PDF binaires sont acceptés, les PDF actifs (`/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia`, `/AA`, `/OpenAction`, `/Encrypt`) hors flux restent refusés, avant ou après un flux. Limites : un marqueur dans un flux d'objets compressé (`/ObjStm`) n'est pas vu ; un faux `>> stream` placé exprès avant un vrai dictionnaire peut en masquer un.
 - Preuve initiale (RED) : un PDF contenant `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia`, `/AA` ou `/Encrypt` était accepté ; un `.doc` contenant `_VBA_PROJECT_CUR` aussi.
 - Correction : recherche de marqueurs sur tout le fichier (≤ 32 Mo), noms PDF échappés (`/J#61vaScript`) normalisés avant recherche ; PDF chiffré refusé (non analysable) ; chaînes de macros OLE refusées.
 - Tests : `ContenusActifsTests`. Statut : **PARTIALLY FIXED** : une recherche par marqueurs ne voit pas un marqueur caché dans un flux d'objets compressé ni un `.doc` chiffré ; une vraie neutralisation exigerait un moteur dédié.
@@ -99,3 +100,20 @@ Preuves initiales assainies : réponses de tests exécutés (aucun nom, secret n
 
 ## 4. Non prouvé
 Antivirus réel ; syntaxe Caddy exécutée ; comportement sur S3 des nouveaux contrôles (le code lit via l'interface de stockage, aucun test S3) ; PostgreSQL pour les trois migrations (testé sur SQLite) ; usage de `md_travaux` par l'admin.
+
+## 5. Refus qui peuvent gêner des usages légitimes (décision à soumettre à l'utilisateur)
+Message d'erreur désormais explicite sur la cause, sans détail exploitable (le nom du marqueur n'est jamais cité). Aucun refus n'a été assoupli : rien ne le justifie par un test.
+
+| Refus | Usage légitime touché | Message affiché | Politique proposée |
+|---|---|---|---|
+| PDF chiffré (`/Encrypt`) | PDF protégé par mot de passe envoyé par un tiers | « protégé par un mot de passe ou chiffré : retirez la protection » | Garder le refus (non analysable) ; l'utilisateur retire la protection avant l'envoi |
+| `/EmbeddedFile` | Factur-X, PDF/A-3 (XML de facture embarqué) | « contenu actif (script, lancement automatique ou pièce intégrée) » | Si les factures électroniques sont attendues : n'autoriser `/EmbeddedFile` que pour un PDF sans JavaScript, sans `/Launch` ni `/OpenAction`, avec pièce embarquée `text/xml` ; test à écrire avec un Factur-X fictif avant d'ouvrir |
+| Image > 40 millions de pixels | Photos de très haute définition, scans à plus de 600 ppp | « dépasse 40 mégapixels : réduisez sa définition » | Relever `PIXELS_MAX` (par exemple 80 Mpx) si le besoin est constaté ; la bombe reste bornée par Pillow au-delà |
+| ActiveX / feuilles de macros / `vbaProject` | Classeurs `.xlsx` hérités d'un `.xlsm` renommé | « contient des macros : enregistrez-le sans macros » | Garder le refus |
+| Archive > 100 Mo décompressée ou taux > 200 | Gros classeurs très répétitifs | « chiffré ou trop volumineux une fois décompressé » | Ajuster `ZIP_DECOMPRESSE_MAX` si besoin |
+
+## 6. Limites connues et points de coordination
+- **Collision de migration** : `md_locative/0019_controle_du_fichier` porte le même numéro qu'une migration de la branche finance. Je ne renumérote pas : la résolution se fait à la fusion (migration de fusion ou renumérotation par le coordinateur).
+- **Quotas** : `verifier_quota` lit le compteur puis la base écrit ensuite, sans verrou : deux envois simultanés peuvent chacun passer sous la limite et la dépasser ensemble de peu (course lecture-écriture, existante, non corrigée ici). Le compteur `stockage_mo` compte désormais aussi les dépôts de baux et les photos d'états des lieux : **à confirmer** — des agences proches de leur limite de stockage peuvent la dépasser plus tôt qu'avant.
+- **Pillow** : plus aucun réglage global (`Image.MAX_IMAGE_PIXELS` n'est plus touché) ; la limite de 40 Mpx est un contrôle local de l'en-tête.
+- **Antivirus** : chaque verdict « indisponible » est journalisé (`core.antivirus`, niveau WARNING : moteur et type d'erreur seulement). `analyser_fichiers_en_attente` compte à part les fichiers illisibles (« illisibles : N »).
