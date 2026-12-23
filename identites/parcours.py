@@ -11,7 +11,13 @@ from identites import comptes, flux, liaison, session
 from identites import type_compte as types
 from identites.erreurs import ErreurFederation
 from identites.journal import consigner
-from identites.models import FluxAuthentification, IdentiteExterne, Intention, Resultat, TypeEvenement
+from identites.models import (
+    FluxAuthentification,
+    IdentiteExterne,
+    Intention,
+    Resultat,
+    TypeEvenement,
+)
 from identites.profil import Profil
 
 CLE_INSCRIPTION = "identites_inscription"

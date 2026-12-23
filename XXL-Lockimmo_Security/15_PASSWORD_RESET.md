@@ -14,8 +14,9 @@ Périmètre : `accounts/reinitialisation.py`, `accounts/jetons.py`, `accounts/ur
 ## AUTH-03 — Lien valable pour un compte désactivé — Moyenne — FIXED AND VERIFIED
 La vue de confirmation de Django ne contrôle pas `is_active`. RED : lien émis avant désactivation accepté. Correction : `get_user` renvoie `None` pour un compte inactif.
 
-## AUTH-04 — Domaine et schéma du lien — Moyenne — PARTIALLY FIXED
-Le lien utilisait l'hôte de la requête et `http` derrière un proxy sans en-tête de schéma. Désormais : `https` toujours, domaine `DJANGO_DOMAINE_PUBLIC` si configuré (nom de domaine seul : schéma, chemin, joker refusés au démarrage), sinon hôte validé par `ALLOWED_HOSTS` ; `X-Forwarded-Host` ignoré (testé) ; hôte non listé : 400, aucun e-mail (testé). **Reste** : `accounts/utility/function.py::send_email_login` (e-mail d'information, sans jeton) utilise encore `request.get_host()` ; non migré faute de test.
+## AUTH-04 — Domaine et schéma des liens — Moyenne — FIXED AND VERIFIED (2e passage)
+Le lien utilisait l'hôte de la requête. Désormais (`accounts/liens.py`) : domaine = `DJANGO_DOMAINE_PUBLIC` (nom seul ; schéma, chemin, joker refusés au démarrage) ; **obligatoire hors développement** : arrêt au démarrage avec message clair (`src/controle_domaine_public.py`, branché par une ligne de `src/settings.py`) et erreur `accounts.E001` de `check --deploy`. Schéma : https en production ; en développement il suit `request.is_secure()` (http local utilisable). `X-Forwarded-Host` ignoré ; hôte non listé : 400 sans e-mail. Le même domaine sert `send_email_login` (e-mail d'information). Tests : `tests/test_auth_liens_confiance.py` (RED : 8 échecs/erreurs, puis GREEN) ; sous-processus de production sans/avec domaine.
+Impact déploiement : `deploy/local` et `deploy/demo` (compose et `env.example`) exigent maintenant `DJANGO_DOMAINE_PUBLIC` ; les fichiers `.env` réels n'ont pas été touchés : **à renseigner avant tout redéploiement**.
 
 ## AUTH-05 — Sessions après réinitialisation — Moyenne — FIXED AND VERIFIED
 Les sessions anciennes étaient déjà invalides (hachage de session) mais restaient dans le magasin et dans `SessionUtilisateur`. RED : clé encore présente. Correction : `fermer_toutes(user)` après le changement. La réinitialisation n'ouvre pas de session ; les sessions d'un autre compte restent intactes (testé).

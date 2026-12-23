@@ -39,7 +39,7 @@ PDF = b"%PDF-1.4 bail confidentiel"
 def settings_with(extra, names):
     """Lit des réglages dans un processus neuf, comme au démarrage d'un conteneur (production par défaut)."""
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "DJANGO_DEBUG": "false",
-           "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", **extra}
+           "DJANGO_SECRET_KEY": "k" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_DOMAINE_PUBLIC": "exemple.test", **extra}
     code = "import json, src.settings as s; print(json.dumps({n: repr(getattr(s, n, None)) for n in %r}))" % (names,)
     done = subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603 - arguments internes fixes, sans shell
     if done.returncode != 0:

@@ -82,7 +82,7 @@ def public_signup_for(env):
     return done
 
 
-PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test"}
+PROD = {"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60, "DJANGO_ALLOWED_HOSTS": "exemple.test", "DJANGO_DOMAINE_PUBLIC": "exemple.test"}
 
 
 class SignupSettingDefaultsTests(unittest.TestCase):

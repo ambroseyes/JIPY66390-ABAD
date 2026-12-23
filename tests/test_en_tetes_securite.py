@@ -127,7 +127,7 @@ class HstsTests(TestCase):
 
     def _reglages_avec(self, **env):
         base = {k: v for k, v in os.environ.items() if not k.startswith("DJANGO_")}
-        base.update({"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(40), "PYTHONDONTWRITEBYTECODE": "1",
+        base.update({"DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(40), "PYTHONDONTWRITEBYTECODE": "1", "DJANGO_DOMAINE_PUBLIC": "exemple.test",
                      "DJANGO_SETTINGS_MODULE": "src.settings"}, **env)
         code = "from django.conf import settings as s; print(s.SECURE_HSTS_SECONDS, s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD)"
         sortie = subprocess.run([sys.executable, "-c", code], env=base, cwd=RACINE, capture_output=True, text=True, check=True)

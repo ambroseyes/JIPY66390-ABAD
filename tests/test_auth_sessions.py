@@ -51,12 +51,12 @@ class ValeursParDefautTests(TestCase):
         self.assertIn(settings.CSRF_COOKIE_SAMESITE, ("Lax", "Strict"))
 
     def test_production_settings_make_cookies_secure(self):
-        env = {**os.environ, "DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(40), "DJANGO_ALLOWED_HOSTS": "app.exemple.test",
+        env = {**os.environ, "DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": secrets.token_urlsafe(40), "DJANGO_ALLOWED_HOSTS": "app.exemple.test", "DJANGO_DOMAINE_PUBLIC": "app.exemple.test",
                "DJANGO_DATABASE_URL": "sqlite:///:memory:", "DJANGO_SSL_REDIRECT": "false", "DJANGO_SESSION_INACTIVITE_SECONDES": "",
                "DJANGO_SETTINGS_MODULE": "src.settings"}
         code = ("import django.conf as c; s=c.settings; print(s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE, s.SESSION_COOKIE_HTTPONLY, "
                 "s.SESSION_COOKIE_SAMESITE, s.SESSION_INACTIVITE_SECONDES, s.SESSION_COOKIE_AGE)")
-        sortie = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=str(settings.BASE_DIR))
+        sortie = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=False, cwd=str(settings.BASE_DIR))
         self.assertEqual(sortie.returncode, 0, sortie.stderr[-400:])
         self.assertEqual(sortie.stdout.split(), ["True", "True", "True", "Lax", "1800", "43200"])
 

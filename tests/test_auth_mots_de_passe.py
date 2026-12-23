@@ -1,5 +1,6 @@
 """SEC-02 (mots de passe) : longueur, validateurs, choix du hacheur (Argon2id optionnel), chemins de création, fuites."""
 import ast
+import contextlib
 import importlib.util
 import logging
 import secrets
@@ -7,7 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from django.contrib.auth.hashers import PBKDF2PasswordHasher, check_password, make_password
+from django.contrib.auth.hashers import (
+    check_password,
+)
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core import mail
@@ -20,6 +23,8 @@ from src.reglages_mots_de_passe import hacheurs_depuis_env
 
 RACINE = Path(__file__).resolve().parent.parent
 ARGON2 = importlib.util.find_spec("argon2") is not None
+
+HACHEURS_ARGON2 = tuple(hacheurs_depuis_env({"DJANGO_PASSWORD_HASHER": "argon2"}, argon2_disponible=True)) if ARGON2 else ()
 
 
 def _aleatoire(n=14):
@@ -60,14 +65,13 @@ class FuitesTests(TestCase):
 
     def test_the_login_and_register_views_declare_their_password_fields_sensitive(self):
         from django.views.debug import SafeExceptionReporterFilter
+
         from accounts import views
         requete = RequestFactory().post("/", {"password": "p", "password2": "p", "email": "a@b.fr"})
         reponses = []
         for vue in (views.accounts_login, views.AccountsRegisterParticulier.as_view()):
-            try:
+            with contextlib.suppress(Exception):       # la vue peut échouer sans session : seule la déclaration nous intéresse
                 vue(requete)
-            except Exception:       # la vue peut échouer sans session : seule la déclaration nous intéresse
-                pass
             variables = getattr(requete, "sensitive_post_parameters", None)
             reponses.append(variables)
             requete = RequestFactory().post("/", {"password": "p", "password2": "p", "email": "a@b.fr"})
@@ -109,7 +113,7 @@ class ChoixDuHacheurTests(unittest.TestCase):
 
 @unittest.skipUnless(ARGON2, "argon2-cffi absent de l'environnement : dépendance non installée (décision à prendre)")
 class Argon2BoutEnBoutTests(TestCase):
-    HACHEURS = hacheurs_depuis_env({"DJANGO_PASSWORD_HASHER": "argon2"}, argon2_disponible=True) if ARGON2 else []
+    HACHEURS = HACHEURS_ARGON2
 
     def test_a_pbkdf2_hash_is_upgraded_to_argon2_at_login(self):
         mot = _aleatoire()
@@ -154,7 +158,7 @@ class Argon2BoutEnBoutTests(TestCase):
 class ChemindeCreationTests(unittest.TestCase):
     """Garde statique : aucun code applicatif n'écrit un mot de passe sans le hacher (`set_password`, `create_user`, `make_password`)."""
 
-    EXCLUS = {".venv", "tests", "migrations", "node_modules", "docs", "XXL-LOCKIMMO_UI_Premium_V2", "scripts", "staticfiles", ".claude"}
+    EXCLUS = frozenset({".venv", "tests", "migrations", "node_modules", "docs", "XXL-LOCKIMMO_UI_Premium_V2", "scripts", "staticfiles", ".claude"})
 
     def _fichiers(self):
         for chemin in RACINE.rglob("*.py"):
@@ -177,7 +181,7 @@ class ChemindeCreationTests(unittest.TestCase):
         fautifs = []
         for chemin in self._fichiers():
             for noeud in ast.walk(ast.parse(chemin.read_text(encoding="utf-8"))):
-                if isinstance(noeud, ast.Call) and getattr(noeud.func, "attr", "") in {"create", "get_or_create", "update_or_create", "bulk_create"}:
-                    if any(k.arg == "password" for k in noeud.keywords):
-                        fautifs.append(f"{chemin.relative_to(RACINE)}:{noeud.lineno}")
+                est_creation = isinstance(noeud, ast.Call) and getattr(noeud.func, "attr", "") in {"create", "get_or_create", "update_or_create", "bulk_create"}
+                if est_creation and any(k.arg == "password" for k in noeud.keywords):
+                    fautifs.append(f"{chemin.relative_to(RACINE)}:{noeud.lineno}")
         self.assertEqual(fautifs, [])
