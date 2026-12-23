@@ -25,8 +25,11 @@ def agence_de(user) -> Organisation:
 
 def ajouter_membre(organisation: Organisation, nom: str, role: str = Role.COLLABORATEUR):
     user = creer_compte(nom)
+    personnelle = agence_de(user)
     Membre.objects.filter(user=user).update(organisation=organisation, role=role)
-    Organisation.objects.filter(membres__isnull=True).delete()
+    # Seule l'agence personnelle laissée vide est supprimée : balayer toutes les agences sans membre emporterait aussi celles que d'autres
+    # tests (concurrence, sous PostgreSQL) laissent derrière eux, et que des journaux protégés référencent.
+    Organisation.objects.filter(pk=personnelle.pk, membres__isnull=True).delete()
     return get_user_model().objects.get(pk=user.pk)
 
 

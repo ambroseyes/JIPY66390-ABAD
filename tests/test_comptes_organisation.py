@@ -18,6 +18,7 @@ from comptes.transformations import (
 )
 from core.invitations import InvitationInvalideError, accepter_pour_compte_existant
 from core.models import Invitation, Membre, Role
+from tests.support_nettoyage import RetireLesMembresCrees
 from tests.support_comptes import (
     agence_de,
     ajouter_membre,
@@ -255,7 +256,7 @@ class VuesOrganisationTests(VuesBase):
 
 
 @unittest.skipUnless(connection.vendor == "postgresql", "la concurrence réelle ne se prouve que sur PostgreSQL")
-class ConcurrenceOrganisationTests(TransactionTestCase):
+class ConcurrenceOrganisationTests(RetireLesMembresCrees, TransactionTestCase):
     def _fixture_teardown(self):
         pass      # le nettoyage global viderait aussi les journaux immuables : la base de test est détruite en fin de lot
 

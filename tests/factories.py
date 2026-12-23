@@ -69,7 +69,10 @@ def make(model, owner, _depth=0, **overrides):
             values[field.name] = field.choices[0][0]
         elif kind in ("CharField", "TextField", "SlugField", "EmailField"):
             n = next(_unique)
-            values[field.name] = f"u{n}@x.fr" if kind == "EmailField" else f"marqueur{n}"
+            texte = f"u{n}@x.fr" if kind == "EmailField" else f"marqueur{n}"
+            if field.max_length and len(texte) > field.max_length:
+                texte = f"m{n}"[:field.max_length]   # colonne courte (format, extension) : SQLite ignore la taille, PostgreSQL refuse le dépassement
+            values[field.name] = texte
         elif kind in ("FileField", "ImageField"):
             values[field.name] = ContentFile(b"x", name="x.txt")
         elif kind == "DateField":
