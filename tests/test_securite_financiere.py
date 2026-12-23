@@ -10,9 +10,13 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
+from abonnements.formule import evaluer
+from abonnements.models import Abonnement, ChangementFormule
+from abonnements.services import date_du_jour
 from md_finance.models import FICHE_ECHEANCE, FICHE_PRET_IMMOBILIER
 from md_locative.models import FICHE_CONTRAT_BAIL_locat
 from tests.factories import make
+from tests.test_changement_formule import Base
 
 D = decimal.Decimal
 
@@ -84,3 +88,20 @@ class PrixDeModuleTests(TestCase):
         from accounts.models import Module
         with self.assertRaises(IntegrityError), transaction.atomic():
             Module.objects.create(name_module="neg", slug="neg", prix=D("-1.00"))
+
+
+class ChangementDeFormuleSansPrixClientTests(Base):
+    """Un prix, des frais, un statut ou un total envoyés par le navigateur n'ont aucun effet sur un changement de formule (frais calculés par le serveur)."""
+
+    def test_forged_price_fee_status_and_total_fields_are_ignored(self):
+        self.abonner(self.pro)
+        attendu = evaluer(self.agence, self.equipe, date_du_jour()).frais
+        self.assertGreater(attendu, 0)
+        self.client.force_login(self.gerant)
+        reponse = self.client.post(reverse("offre_changer"), {"cible": "equipe", "cle": "k-forge", "confirmer": "1", "frais": "0", "prix": "0",
+                                                              "prix_mensuel": "0", "montant": "0", "total": "0", "remise": "100", "statut": "suspendu",
+                                                              "reglement": "sans_frais"})
+        self.assertEqual(reponse.status_code, 302)
+        changement = ChangementFormule.objects.get()
+        self.assertEqual((changement.frais, changement.reglement), (attendu, ChangementFormule.A_REGLER))
+        self.assertEqual(Abonnement.objects.get().statut, Abonnement.ACTIF)
