@@ -91,6 +91,12 @@ class WebhookSecuriseTests(TestCase):
         self.assertEqual(self.poster(corps, entetes).status_code, 400)
         self.assert_sans_effet()
 
+    def test_a_gigantic_integer_timestamp_is_a_400_not_a_500(self):
+        self.client.raise_request_exception = False
+        corps = ('{"reference": "evt_big", "abonnement_id": %d, "montant": "%s", "devise": "EUR", "emis_le": 1%s}' % (self.abonnement.pk, PRIX, "0" * 400)).encode()
+        self.assertEqual(self.poster(corps, signer(corps)).status_code, 400)
+        self.assert_sans_effet()
+
     def test_a_non_numeric_timestamp_is_refused(self):
         for valeur in ("hier", None, True, 1e400, -1):
             with self.subTest(valeur=valeur):

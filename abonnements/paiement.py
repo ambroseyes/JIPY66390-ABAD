@@ -89,7 +89,7 @@ class FournisseurSigne:
             montant = Decimal(str(donnees["montant"]))
             abonnement_id = int(donnees["abonnement_id"])
             emis_le = _horodatage_valide(donnees["emis_le"])
-        except (ValueError, TypeError, KeyError, InvalidOperation, AttributeError):
+        except (ValueError, TypeError, KeyError, InvalidOperation, AttributeError, OverflowError):
             raise PaiementRefuseError("Notification illisible.") from None
         if not reference or len(reference) > LONGUEUR_MAX_REFERENCE or len(devise) != 3 or not montant.is_finite() or montant <= 0:
             raise PaiementRefuseError("Notification incohérente.")
