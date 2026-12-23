@@ -5,7 +5,9 @@ from src.reglages_session import entier_positif_depuis_env
 
 VARIABLE_MFA = "DJANGO_MFA_ADMIN_OBLIGATOIRE"
 VARIABLE_REAUTH = "DJANGO_ADMIN_REAUTH_OBLIGATOIRE"
-VARIABLE_INACTIVITE_ADMIN = "DJANGO_ADMIN_INACTIVITE_SECONDES"
+VARIABLE_INACTIVITE_ADMIN = "DJANGO_SESSION_INACTIVITE_ADMIN_SECONDES"
+VARIABLE_VALIDITE_MFA = "DJANGO_MFA_VALIDITE_SECONDES"
+VALIDITE_MFA_PAR_DEFAUT = 12 * 3600
 INACTIVITE_ADMIN_PAR_DEFAUT = 15 * 60
 VALEURS_VRAIES = ("1", "true", "yes", "on")
 VALEURS_FAUSSES = ("0", "false", "no", "off")
@@ -38,3 +40,8 @@ def exigence_depuis_env(nom: str, debug: bool, environ=None) -> bool:
 def inactivite_admin_depuis_env(environ=None) -> int:
     """Inactivité maximale d'une session d'administration, en secondes (15 minutes par défaut ; 0 refusé)."""
     return entier_positif_depuis_env(VARIABLE_INACTIVITE_ADMIN, INACTIVITE_ADMIN_PAR_DEFAUT, environ)
+
+
+def validite_mfa_depuis_env(environ=None) -> int:
+    """Durée de validité d'une vérification du second facteur, en secondes (12 h par défaut, alignée sur la session)."""
+    return entier_positif_depuis_env(VARIABLE_VALIDITE_MFA, VALIDITE_MFA_PAR_DEFAUT, environ)

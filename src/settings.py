@@ -328,11 +328,13 @@ if FICHIERS_STOCKAGE == 's3':
 
 # SEC-13 : second facteur (TOTP) obligatoire pour l'administration, ré-authentification pour les opérations sensibles, session administrative courte.
 # Vrais par défaut hors développement ; les désactiver hors développement arrête le démarrage (src/reglages_securite.py).
-from src.reglages_securite import exigence_depuis_env, inactivite_admin_depuis_env, VARIABLE_MFA, VARIABLE_REAUTH
+from src.reglages_securite import exigence_depuis_env, inactivite_admin_depuis_env, validite_mfa_depuis_env, VARIABLE_MFA, VARIABLE_REAUTH
 
 SECURITE_MFA_ADMIN_OBLIGATOIRE = exigence_depuis_env(VARIABLE_MFA, DEBUG)
 SECURITE_ADMIN_REAUTH_OBLIGATOIRE = exigence_depuis_env(VARIABLE_REAUTH, DEBUG)
-SECURITE_ADMIN_INACTIVITE_SECONDES = inactivite_admin_depuis_env()
+SESSION_INACTIVITE_ADMIN_SECONDES = inactivite_admin_depuis_env()      # DJANGO_SESSION_INACTIVITE_ADMIN_SECONDES, 900 par défaut : une seule notion
+SECURITE_ADMIN_INACTIVITE_SECONDES = SESSION_INACTIVITE_ADMIN_SECONDES    # alias, lu depuis le réglage ci-dessus
+SECURITE_MFA_VALIDITE_SECONDES = validite_mfa_depuis_env()
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
