@@ -92,3 +92,7 @@ Devise : EUR implicite pour les loyers (aucune conversion). Abonnements : devise
 ## 5. Ce qui n'est pas prouvé
 
 Paiement réel ; prestataire réel ; sensibilité des tests de concurrence du grand livre et de la notification ; comportement de la migration sur des données de production contenant des négatifs ; `makemigrations --check` signale des écarts préexistants sur le modèle `User` (hors périmètre, non causés par ces changements).
+
+## 6. Preuves (PostgreSQL 16 jetable, détruit après usage)
+
+62 tests verts sous PostgreSQL : migrations de contraintes avec données négatives (message clair), webhook, trace des refus, concurrence (règlement, notification, numérotation), paiements. Non prouvé : migrations sur des données de production ; sensibilité des tests de concurrence du grand livre et de la notification (voir §3).
