@@ -340,17 +340,20 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Durcissement en production (DJANGO_DEBUG=false)
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    CSRF_COOKIE_SAMESITE = 'Lax'
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+    USE_X_FORWARDED_HOST = False  # l'hôte vient de Host et de ALLOWED_HOSTS, jamais d'un en-tête relayé
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = _env_bool('DJANGO_SSL_REDIRECT', 'true')
     # Le contrôle de santé interne arrive en HTTP simple : sans exemption, il serait redirigé et échouerait.
     SECURE_REDIRECT_EXEMPT = [r'^healthz/$']
-    try:
-        SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
-    except ValueError as exc:
-        raise RuntimeError("DJANGO_HSTS_SECONDS doit être un entier (secondes).") from exc
-    # Choix irréversibles (tous les sous-domaines ; liste de préchargement des navigateurs) : jamais par défaut.
+    # Choix irréversibles (tous les sous-domaines ; liste de préchargement des navigateurs) : jamais par défaut, et validés au démarrage.
     SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('DJANGO_HSTS_INCLUDE_SUBDOMAINS', 'false')
     SECURE_HSTS_PRELOAD = _env_bool('DJANGO_HSTS_PRELOAD', 'false')
+    SECURE_HSTS_SECONDS = hsts_depuis_env(os.environ.get('DJANGO_HSTS_SECONDS', '0'), SECURE_HSTS_INCLUDE_SUBDOMAINS, SECURE_HSTS_PRELOAD)
     # Derrière un proxy qui termine le TLS, sans cet en-tête SECURE_SSL_REDIRECT redirige en boucle.
     # Désactivé par défaut : l'en-tête est forgeable si l'application est joignable sans le proxy.
     if BEHIND_TLS_PROXY:

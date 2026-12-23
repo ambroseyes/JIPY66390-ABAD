@@ -1,6 +1,8 @@
 # Serveur local : certificat HTTPS émis par l'autorité INTERNE de Caddy (aucune sortie vers Internet). Le navigateur affichera un avertissement
 # tant que cette autorité n'est pas approuvée : voir docs/ops/DEPLOIEMENT_LOCAL.md (scripts/local.sh certificat).
 {
+	# Interface d'administration de Caddy fermée : elle n'est pas utilisée (redémarrer le conteneur pour recharger la configuration).
+	admin off
 	auto_https disable_redirects
 	# Accès par adresse IP : le client n'envoie pas de SNI, Caddy sert alors le certificat de LOCAL_HOST.
 	default_sni {$LOCAL_HOST:localhost}
@@ -21,10 +23,32 @@
 		max_size 12MB
 	}
 	encode zstd gzip
-	reverse_proxy app:8000
+	# Plafond de taille du corps de requête (SEC-18) : dépôt de document 10 MiB + enveloppe multipart ; au-delà, 413 sans toucher l'application.
+	request_body {
+		max_size 15MB
+	}
+	# Chemins qui ne doivent jamais exister côté web (secrets, dépôt, sauvegardes, rapports, configuration) : 404 au proxy, en plus de l'application.
+	@sensibles path_regexp (?i)(/\.(env|git|github|venv|gitignore|dockerignore)(\.[^/]*)?(/|$)|%2e|^/(backups?|sauvegardes?|reports|htmlcov|deploy|docs|src|scripts|tests|private_media|XXL-Lockimmo_Security)(/|$)|^/(db\.sqlite3|dockerfile|caddyfile|docker-compose[^/]*|requirements[^/]*\.txt|pyproject\.toml|uv\.lock|manage\.py|coverage\.data|\.coverage)$)
+	handle @sensibles {
+		respond 404
+	}
+	# Extensions de sauvegardes, clés et journaux : refusées partout SAUF sous /media/ (fichiers téléversés par les utilisateurs, noms libres) et /static/.
+	@extensions_sensibles {
+		path_regexp (?i)\.(sqlite3?|dump|enc|sql|gz|bak|log|pem|key)$
+		not path /media/* /static/*
+	}
+	handle @extensions_sensibles {
+		respond 404
+	}
+	handle {
+		reverse_proxy app:8000
+	}
 	header {
 		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		Referrer-Policy strict-origin-when-cross-origin
+		# HSTS : NON activé ici. Il se règle dans l'application (DJANGO_HSTS_SECONDS), par paliers décidés : voir XXL-Lockimmo_Security/09_HTTPS_TLS.md.
 		-Server
 	}
 }

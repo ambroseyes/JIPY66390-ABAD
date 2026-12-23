@@ -67,7 +67,7 @@ class CacheDeSessionTests(unittest.TestCase):
         bloc = service("cache")
         self.assertNotIn("ports:", bloc)
         self.assertIn("--requirepass", bloc)
-        self.assertIn("--appendonly yes", bloc)
+        self.assertIn('"--appendonly", "yes"', bloc)
 
     def test_the_application_waits_for_the_cache_and_receives_its_address(self):
         app = service("app")

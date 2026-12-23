@@ -55,7 +55,7 @@ class ProductionSettingsTests(unittest.TestCase):
         """Choix irréversibles (sous-domaines, liste de préchargement des navigateurs) : jamais par défaut."""
         default = load_settings({"DJANGO_HSTS_SECONDS": "3600"})
         self.assertFalse(default["SECURE_HSTS_INCLUDE_SUBDOMAINS"] or default["SECURE_HSTS_PRELOAD"])
-        opted = load_settings({"DJANGO_HSTS_SECONDS": "3600", "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true",
+        opted = load_settings({"DJANGO_HSTS_SECONDS": "31536000", "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true",
                                "DJANGO_HSTS_PRELOAD": "true"})
         self.assertTrue(opted["SECURE_HSTS_INCLUDE_SUBDOMAINS"] and opted["SECURE_HSTS_PRELOAD"])
 
