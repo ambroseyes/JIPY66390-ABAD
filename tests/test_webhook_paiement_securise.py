@@ -155,3 +155,57 @@ class WebhookSecuriseTests(TestCase):
         corps, entetes = notification_signee(self.abonnement.pk, secret="x")
         self.assertEqual(self.poster(corps, entetes).status_code, 400)
         self.assert_sans_effet()
+
+
+@override_settings(ABONNEMENTS_FOURNISSEURS=[SIGNE], ABONNEMENTS_WEBHOOK_SECRET=SECRET)
+class TraceDesRefusTests(TestCase):
+    """Un refus d'une notification AUTHENTIFIÉE laisse une trace persistante (rapprochement) ; ni signature ni corps brut n'y figurent."""
+
+    def setUp(self):
+        self.agence = Organisation.objects.create(nom="A")
+        self.plan = Plan.objects.create(code="pro", nom="Pro", prix_mensuel=PRIX)
+        self.abonnement = Abonnement.objects.create(organisation=self.agence, plan=self.plan, statut=Abonnement.ESSAI, debut=AUJOURDHUI)
+        self.url = reverse("paiement_notification", args=["signe"])
+
+    def poster(self, corps, entetes):
+        return self.client.post(self.url, data=corps, content_type="application/json", headers=entetes)
+
+    def traces(self):
+        from abonnements.models import NotificationRefusee
+        return list(NotificationRefusee.objects.all())
+
+    def test_a_refused_amount_is_recorded_with_its_reason_and_the_refusal_stays_a_400(self):
+        corps, entetes = notification_signee(self.abonnement.pk, reference="evt_trace", montant="12.34")
+        self.assertEqual(self.poster(corps, entetes).status_code, 400)
+        (trace,) = self.traces()
+        self.assertEqual((trace.fournisseur, trace.reference, trace.abonnement_id, trace.montant, trace.devise, trace.motif),
+                         ("signe", "evt_trace", self.abonnement.pk, Decimal("12.34"), "EUR", "montant_inattendu"))
+        self.assertIsNotNone(trace.recu_le)
+        self.assertEqual(PaiementRecu.objects.count(), 0)
+
+    def test_a_refused_currency_and_a_conflicting_replay_are_recorded(self):
+        corps, entetes = notification_signee(self.abonnement.pk, reference="evt_usd", devise="USD")
+        self.poster(corps, entetes)
+        corps, entetes = notification_signee(self.abonnement.pk, reference="evt_ok")
+        self.poster(corps, entetes)
+        corps, entetes = notification_signee(self.abonnement.pk, reference="evt_ok", montant="1.00")
+        self.poster(corps, entetes)
+        self.assertEqual(sorted(t.motif for t in self.traces()), ["devise_inattendue", "reference_rejouee_incoherente"])
+
+    def test_an_unauthenticated_notification_leaves_no_trace(self):
+        corps, _ = notification_signee(self.abonnement.pk, montant="12.34")
+        self.poster(corps, {"X-Signature": "sha256=" + "0" * 64})
+        self.assertEqual(self.traces(), [])
+
+    def test_the_trace_stores_neither_signature_nor_raw_body(self):
+        from abonnements.models import NotificationRefusee
+        champs = {f.name for f in NotificationRefusee._meta.get_fields()}
+        self.assertFalse(champs & {"signature", "corps", "body", "secret", "entetes"})
+
+    def test_a_trace_cannot_be_modified(self):
+        corps, entetes = notification_signee(self.abonnement.pk, montant="12.34")
+        self.poster(corps, entetes)
+        trace = self.traces()[0]
+        trace.motif = "autre"
+        with self.assertRaises(Exception):
+            trace.save()

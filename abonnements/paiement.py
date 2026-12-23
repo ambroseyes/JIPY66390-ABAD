@@ -18,10 +18,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Mapping, Protocol
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.utils.module_loading import import_string
 
-from abonnements.models import Abonnement, AbonnementRefuseError, EvenementAbonnement, PaiementRecu
+from abonnements.models import Abonnement, AbonnementRefuseError, EvenementAbonnement, NotificationRefusee, PaiementRecu
 from core.pannes import traduire_panne_de_base
 
 journal = logging.getLogger(__name__)
@@ -35,7 +35,15 @@ STATUTS_ACTIVABLES_PAR_PAIEMENT = (Abonnement.ESSAI, Abonnement.IMPAYE)      # u
 
 
 class PaiementRefuseError(AbonnementRefuseError):
-    """Notification illisible, non authentifiée ou incohérente. Le message ne contient ni secret ni détail technique."""
+    """Notification illisible, non authentifiée ou incohérente. Le message ne contient ni secret ni détail technique.
+
+    `motif` : renseigné quand la notification était authentifiée et refusée pour son contenu ; elle est alors consignée (`NotificationRefusee`).
+    """
+    motif = ""
+
+    def __init__(self, message="", motif=""):
+        super().__init__(message)
+        self.motif = motif
 
 
 @dataclass(frozen=True)
@@ -115,7 +123,7 @@ def fournisseur(code: str):
 def _rejeu_identique(paiement: PaiementRecu, notification: NotificationPaiement) -> PaiementRecu:
     """Un identifiant d'événement déjà traité ne se rejoue que pour le MÊME paiement : même abonnement, même montant, même devise."""
     if (paiement.abonnement_id, paiement.montant, paiement.devise) != (notification.abonnement_id, notification.montant, notification.devise):
-        raise PaiementRefuseError("Référence déjà utilisée pour un autre paiement.")
+        raise PaiementRefuseError("Référence déjà utilisée pour un autre paiement.", NotificationRefusee.REJEU)
     return paiement
 
 
@@ -123,18 +131,38 @@ def _exiger_montant_et_devise_attendus(abonnement: Abonnement, notification: Not
     """Le montant attendu vient du plan de l'abonnement, côté serveur : jamais de la notification. Refus par défaut en cas de différence."""
     devise = getattr(settings, "ABONNEMENTS_DEVISE", DEVISE_DEFAUT)
     if notification.devise != devise:
-        raise PaiementRefuseError("Devise inattendue.")
+        raise PaiementRefuseError("Devise inattendue.", NotificationRefusee.DEVISE)
     if notification.montant != abonnement.plan.prix_mensuel:
-        raise PaiementRefuseError("Montant inattendu.")
+        raise PaiementRefuseError("Montant inattendu.", NotificationRefusee.MONTANT)
+
+
+def _consigner_refus(notification: NotificationPaiement, code_fournisseur: str, motif: str) -> None:
+    """Trace persistante, HORS de la transaction annulée par le refus. Une panne d'écriture est journalisée : elle ne masque jamais le refus."""
+    try:
+        NotificationRefusee.objects.create(fournisseur=code_fournisseur, reference=notification.reference[:LONGUEUR_MAX_REFERENCE],
+                                           abonnement_id=notification.abonnement_id, montant=notification.montant,
+                                           devise=notification.devise, motif=motif)
+    except (DatabaseError, ValueError, ArithmeticError):      # montant démesuré pour la colonne, base indisponible : le refus reste un refus
+        journal.exception("trace d'une notification refusée impossible (%s)", motif)
 
 
 @panne_de_base
 def confirmer_paiement(notification: NotificationPaiement, code_fournisseur: str) -> PaiementRecu:
+    """Refus par défaut ; un refus de contenu d'une notification authentifiée est consigné (`NotificationRefusee`) puis relevé à l'appelant."""
+    try:
+        return _confirmer(notification, code_fournisseur)
+    except PaiementRefuseError as refus:
+        if refus.motif:
+            _consigner_refus(notification, code_fournisseur, refus.motif)
+        raise
+
+
+def _confirmer(notification: NotificationPaiement, code_fournisseur: str) -> PaiementRecu:
     """Enregistre le paiement et active l'abonnement (essai ou impayé). Idempotent : un paiement déjà reçu ne change rien et n'ajoute aucun événement."""
     with transaction.atomic():
         abonnement = Abonnement.objects.select_for_update().filter(pk=notification.abonnement_id).first()
         if abonnement is None:
-            raise PaiementRefuseError("Abonnement introuvable.")
+            raise PaiementRefuseError("Abonnement introuvable.", NotificationRefusee.INCONNU)
         deja = PaiementRecu.objects.filter(fournisseur=code_fournisseur, reference=notification.reference).first()
         if deja is not None:
             return _rejeu_identique(deja, notification)

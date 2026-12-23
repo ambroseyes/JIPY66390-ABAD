@@ -106,6 +106,29 @@ class PaiementRecu(models.Model):
         constraints = [models.UniqueConstraint(fields=["fournisseur", "reference"], name="paiement_unique_par_fournisseur_et_reference")]
 
 
+class NotificationRefusee(ModeleImmuable):
+    """Trace d'une notification AUTHENTIFIÉE (signature valide) refusée pour son contenu : permet le rapprochement avec le fournisseur.
+
+    Jamais la signature, jamais le corps brut, jamais d'en-tête. Les notifications non authentifiées n'y figurent pas (elles sont journalisées seulement :
+    sinon n'importe qui pourrait remplir la table). Cas légitimes refusés (annuel, prorata, frais de changement de formule, prix modifié) : décision à prendre.
+    """
+    erreur_immuabilite = AbonnementRefuseError
+    MONTANT, DEVISE, REJEU, INCONNU = "montant_inattendu", "devise_inattendue", "reference_rejouee_incoherente", "abonnement_inconnu"
+    MOTIFS = [(MONTANT, "Montant différent du prix du plan"), (DEVISE, "Devise inattendue"),
+              (REJEU, "Référence déjà traitée avec un autre contenu"), (INCONNU, "Abonnement inconnu")]
+
+    fournisseur = models.SlugField("Fournisseur", max_length=40)
+    reference = models.CharField("Référence reçue", max_length=120)
+    abonnement_id = models.PositiveBigIntegerField("Abonnement désigné (sans clé étrangère)", db_index=True)
+    montant = models.DecimalField("Montant reçu", max_digits=14, decimal_places=2)
+    devise = models.CharField("Devise reçue", max_length=3)
+    motif = models.CharField("Motif du refus", max_length=40, choices=MOTIFS)
+    recu_le = models.DateTimeField("Reçu le", auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+
 class ChangementFormule(ModeleImmuable):
     """Journal immuable d'un changement de formule : état avant/après, frais calculés, dépassements constatés. Aucun paiement n'est créé ici.
 
