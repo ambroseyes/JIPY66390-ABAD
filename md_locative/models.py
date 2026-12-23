@@ -169,6 +169,8 @@ class FICHE_CONTRAT_BAIL_locat(RattacheAUneAgence):  # noqa: N801 - nom historiq
                 | models.Q(date_fin__gte=models.F("date_debut")),
                 name="bail_fin_apres_debut"),
             models.CheckConstraint(condition=models.Q(loyer_mensuel__gte=0), name="bail_loyer_positif"),
+            models.CheckConstraint(condition=models.Q(charges_mensuelles__gte=0), name="bail_charges_positives"),
+            models.CheckConstraint(condition=models.Q(depot_garantie__gte=0), name="bail_depot_garantie_positif"),
         ]
 
     def statut(self, aujourd_hui):

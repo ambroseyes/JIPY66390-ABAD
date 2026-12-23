@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from core.scope import fiches_de_l_agence
 from accounts.utility.per_account_unique import PerAccountUniqueMixin
@@ -115,7 +117,34 @@ class PretImmoForm(PerAccountUniqueMixin, forms.ModelForm):
         appliquer_les_styles(self)
 
 
-class EcheanceForm(forms.ModelForm):
+TOTAL_MAXIMUM = Decimal("9999999.999")      # ce que la colonne (10 chiffres, 3 décimales) peut contenir
+
+
+class TotalCalculeParLeServeur:
+    """Le total d'une échéance de prêt est capital + intérêts + assurance, calculé ICI : une valeur postée (champ caché, JSON) ne le remplace jamais.
+
+    Une valeur postée reste validée (format, négatif) mais n'est pas utilisée ; elle peut être omise.
+    """
+
+    def _preparer_total(self):
+        self.fields["echeance"].required = False
+
+    def _total_calcule(self, cleaned):
+        postee = cleaned.get("echeance")
+        if postee is not None and postee < 0:
+            self.add_error("echeance", "Le montant ne peut pas être négatif.")
+            return
+        composants = [cleaned.get(nom) for nom in ("capital", "interet", "assurance")]
+        if any(valeur is None for valeur in composants):
+            return                    # une composante invalide porte déjà son message
+        total = sum(composants, Decimal("0"))
+        if total > TOTAL_MAXIMUM:
+            self.add_error("echeance", "Le total (capital + intérêts + assurance) est trop grand.")
+        else:
+            cleaned["echeance"] = total
+
+
+class EcheanceForm(TotalCalculeParLeServeur, forms.ModelForm):
     date_echeance = forms.DateField(label="Date d'écheance", 
         widget=forms.TextInput(attrs={'type':'date'}))
 
@@ -131,7 +160,13 @@ class EcheanceForm(forms.ModelForm):
         # Le prêt n'est pas un champ du formulaire : sans lui, Django ignorerait la contrainte (prêt, numéro)
         # et un doublon finirait en erreur 500.
         self.pret = pret
+        self._preparer_total()
         appliquer_les_styles(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        self._total_calcule(cleaned)
+        return cleaned
 
     def clean_numero_echeance(self):
         numero = self.cleaned_data["numero_echeance"]
@@ -139,7 +174,7 @@ class EcheanceForm(forms.ModelForm):
             raise forms.ValidationError(MESSAGE_NUMERO_PRIS)
         return numero
 
-class UpdateForm(forms.ModelForm):
+class UpdateForm(TotalCalculeParLeServeur, forms.ModelForm):
     date_echeance = forms.DateField(label="Date d'écheance", 
         widget=forms.TextInput(attrs={'type':'date'}))
 
@@ -155,10 +190,12 @@ class UpdateForm(forms.ModelForm):
         # Sans compte connecté, aucun choix : jamais les objets de tous les comptes (SEC-02).
         loans = fiches_de_l_agence(FICHE_PRET_IMMOBILIER.objects.all(), user)
         self.fields['pret_immo'].queryset = loans if user is not None else loans.none()
+        self._preparer_total()
         appliquer_les_styles(self)
 
     def clean(self):
         cleaned = super().clean()
         if numero_deja_pris(cleaned.get("pret_immo"), cleaned.get("numero_echeance"), exclure_pk=self.instance.pk):
             self.add_error("numero_echeance", MESSAGE_NUMERO_PRIS)
+        self._total_calcule(cleaned)
         return cleaned

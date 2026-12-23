@@ -67,7 +67,9 @@ class InstallmentAmountTests(TestCase):
                 self.assertEqual(self._count(), 0)
 
     def test_the_largest_amount_the_column_holds_is_accepted(self):
-        self.assertEqual(self._create(**{f: LARGEST_AMOUNT for f in AMOUNT_FIELDS}).status_code, 302)
+        # Le total est calculé par le serveur (capital + intérêts + assurance) : il ne tient dans la colonne que si la somme y tient.
+        plus_grand = {"capital": "0", "interet": "0", "assurance": LARGEST_AMOUNT, "echeance": LARGEST_AMOUNT, "capital_restant": LARGEST_AMOUNT}
+        self.assertEqual(self._create(**plus_grand).status_code, 302)
         saved = FICHE_ECHEANCE.objects.get(pret_immo=self.loan)
         self.assertEqual(saved.assurance, D(LARGEST_AMOUNT))
 
