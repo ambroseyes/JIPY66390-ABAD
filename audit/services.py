@@ -10,6 +10,7 @@ import logging
 from django.conf import settings
 
 from audit.models import Action, AuditEvent, Resultat
+from core.journalisation import identifiant_courant
 from core.services import organisation_de
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,11 @@ def adresse_du_client(request):
     return _valid_address(request.META.get("REMOTE_ADDR") or "")
 
 
+def _correlation_id():
+    courant = identifiant_courant()
+    return "" if courant in (None, "-") else str(courant)[:64]
+
+
 def record(action, *, request=None, user=None, objet_type="", objet_id="", resultat=Resultat.SUCCES, details=None):
     """Ajoute un événement ; renvoie l'événement, ou None si l'écriture a échoué (erreur journalisée)."""
     action = Action(action)  # ValueError si inconnue
@@ -67,6 +73,7 @@ def record(action, *, request=None, user=None, objet_type="", objet_id="", resul
             organisation_id=organisation.pk if organisation is not None else None,
             objet_type=str(objet_type), objet_id=str(objet_id),
             adresse_ip=adresse_du_client(request), details=details,
+            correlation_id=_correlation_id(),
         )
     except Exception:  # noqa: BLE001 - toute panne d'écriture est journalisée, jamais propagée à l'utilisateur
         logger.exception("écriture dans la piste d'audit impossible (action=%s)", action)

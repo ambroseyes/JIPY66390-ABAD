@@ -47,4 +47,7 @@ def fermer_toutes(user, sauf_cle=None):
     for session in SessionUtilisateur.objects.filter(user=user).exclude(session_key=sauf_cle or ""):
         fermer(session)
         fermees += 1
+    if fermees:
+        from securite.journal import Action, consigner    # SEC-19 : révocation journalisée (nombre seulement, jamais les clés de session)
+        consigner(Action.SESSIONS_REVOQUEES, objet_type="auth.user", objet_id=user.pk, details={"nombre": fermees})
     return fermees
