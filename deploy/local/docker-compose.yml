@@ -39,8 +39,10 @@ services:
   cache:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --save 60 1"]
+    # Lancé SANS shell : l'entrée de l'image ne bascule vers l'utilisateur `redis` que si le premier argument est `redis-server`.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes", "--save", "60", "1"]
     cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]  # l'entrée (root) rend /data à `redis` puis abaisse ses privilèges
     security_opt: ["no-new-privileges:true"]
     logging: *journalisation
     read_only: true  # racine en lecture seule ; les données sont sur le volume /data

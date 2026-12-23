@@ -306,10 +306,22 @@ class ConteneursTests(unittest.TestCase):
     def test_no_service_is_privileged_and_none_adds_more_than_it_needs(self):
         self.assertNotIn("privileged", COMPOSE)
         self.assertNotRegex(COMPOSE, r"network_mode:\s*host")
-        for nom in ("app", "init", "cache"):
+        for nom in ("app", "init"):
             self.assertNotIn("cap_add", service(nom), nom)
+        # Redis : l'entrée de l'image (root) change le propriétaire de /data puis bascule vers `redis` : exactement ces trois capacités.
+        self.assertRegex(service("cache"), r"cap_add:\s*\[CHOWN, SETGID, SETUID\]")
         self.assertRegex(service("proxy"), r"cap_add:\s*\[NET_BIND_SERVICE\]")
         self.assertNotRegex(service("db"), r"cap_add:.*(SYS_ADMIN|NET_ADMIN|SYS_PTRACE)")
+
+    def test_redis_is_started_directly_so_that_the_image_entrypoint_drops_to_the_redis_user(self):
+        """L'entrée de l'image ne bascule vers `redis` que si le premier argument est `redis-server` : `sh -c` la contourne (Redis en root sans pouvoir écrire dans /data)."""
+        commande = re.search(r"(?m)^    command:\s*(\[.*\])\s*$", service("cache"))
+        self.assertIsNotNone(commande, "commande de Redis introuvable")
+        self.assertRegex(commande.group(1), r'^\["redis-server"')
+        for nom in ("app", "cache", "proxy", "db"):
+            self.assertNotRegex(service(nom), r'(?m)^    (command|entrypoint):.*"(sh|bash)",\s*"-c"', f"{nom} : `sh -c` contourne l'entrée de l'image")
+        self.assertNotIn("$$REDIS_PASSWORD\"", commande.group(1), "sans shell, `$$VAR` ne serait pas remplacé")
+        self.assertIn("${REDIS_PASSWORD}", commande.group(1))
 
     def test_the_stateless_services_have_a_read_only_filesystem_with_tmpfs_for_scratch_space(self):
         for nom in ("app", "init", "proxy", "db"):
