@@ -49,6 +49,8 @@ def portail_document(request, jeton, document_pk):
     document = portail.document_autorise(jeton, document_pk)       # relit l'accès à CHAQUE téléchargement
     if document is None:
         return _protegee(forbidden(request, LIEN_PERIME))
+    if document.statut_controle != "valide":
+        return _protegee(forbidden(request, LIEN_PERIME))
     try:
         fichier = document.fichier.open("rb")
     except (FileNotFoundError, ValueError) as erreur:

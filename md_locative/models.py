@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 
 from core.immuable import ImmuabiliteError, ModeleImmuable
 from md_extranet.models import FICHE_EXTRANET
-from core.models import RattacheAUneAgence
+from core.models import FichierControle, RattacheAUneAgence
 from md_GED.storage import chemin_document, stockage_prive
 
 
@@ -347,7 +347,7 @@ class RelanceLoyer(RattacheAUneAgence):
 #====================================================================================================================================
 #====================== L1 PILOTE (INV-05) : LECTURE D'UN BAIL DÉPOSÉ, VALEURS PROPOSÉES À VALIDER =================================
 #====================================================================================================================================
-class DepotBail(RattacheAUneAgence):
+class DepotBail(RattacheAUneAgence, FichierControle):
     """Un PDF ou un scan de bail déposé dans le stockage privé, relié à un bail existant. Il ne modifie RIEN tant qu'une personne n'a pas confirmé un champ."""
     DEPOSE, ANALYSE, MOTEUR_ABSENT, ECHEC = "depose", "analyse", "moteur_absent", "echec"
     STATUTS = [(DEPOSE, "Déposé"), (ANALYSE, "Lu : valeurs à relire"), (MOTEUR_ABSENT, "Lecture automatique indisponible : saisie à faire"),

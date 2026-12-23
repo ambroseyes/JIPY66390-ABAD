@@ -13,7 +13,7 @@ from audit.models import Action
 from audit.services import record
 from core.autorisation import peut
 from core.catalogue import DONNEES_LIRE
-from core.fichiers import lecture_permise, refuser_lecture, reponse_telechargement
+from core.fichiers import lecture_permise, refuser_lecture, refuser_non_valide, reponse_telechargement
 from core.http import forbidden
 from core.machine import PermissionRefusee, TransitionRefusee
 from core.scope import fiches_de_l_agence
@@ -150,6 +150,8 @@ def photo_etat_lieux(request, pk):
     if not lecture_permise(request.user):
         return refuser_lecture(request, "photo_etat_lieux")
     photo = _ou_404(service.photo_de_l_agence, request.user, pk)
+    if photo.statut_controle != "valide":
+        return refuser_non_valide(request, "photo_etat_lieux")
     try:
         fichier = photo.fichier.open("rb")
     except (FileNotFoundError, ValueError) as erreur:

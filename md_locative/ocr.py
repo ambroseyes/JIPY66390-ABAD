@@ -29,6 +29,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from abonnements.services import AbonnementRefuseError, verifier_stockage
+from core import antivirus
 from core.autorisation import peut
 from core.services import organisation_de
 from core.catalogue import DONNEES_ECRIRE
@@ -322,12 +323,16 @@ def deposer(user, bail_pk, nom, octets) -> tuple:
         verifier_stockage(organisation_de(user), len(octets))
     except AbonnementRefuseError as refus:
         raise DepotRefuse(str(refus)) from None
+    try:
+        statut_controle = antivirus.statut_du_flux(io.BytesIO(octets))
+    except ValidationError as refus:
+        raise DepotRefuse(refus.messages[0]) from None
     pages, moteur, statut, message = _lire(octets, format_)
     propositions = extraire_champs(pages)
     try:
         with transaction.atomic():
             depot = DepotBail(user=user, bail=bail, nom_original=Path(nom).name[:200], format=format_, taille=len(octets), empreinte=empreinte,
-                              statut=statut, moteur=moteur, message=message, nombre_pages=len(pages))
+                              statut=statut, statut_controle=statut_controle, moteur=moteur, message=message, nombre_pages=len(pages))
             depot.fichier.save(f"bail.{format_}", ContentFile(octets), save=False)
             depot.save()
             for champ in CHAMPS:

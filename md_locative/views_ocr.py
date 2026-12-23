@@ -12,7 +12,7 @@ from audit.models import Action
 from audit.services import record
 from core.autorisation import peut
 from core.catalogue import DONNEES_ECRIRE, DONNEES_LIRE
-from core.fichiers import reponse_telechargement
+from core.fichiers import refuser_non_valide, reponse_telechargement
 from core.http import forbidden
 from core.machine import PermissionRefusee
 from core.scope import fiches_de_l_agence
@@ -93,6 +93,8 @@ def telecharger_depot_bail(request, pk):
     if not peut(request.user, DONNEES_LIRE):
         return forbidden(request)
     depot = _depot_de_l_agence(request, pk)
+    if depot.statut_controle != "valide":
+        return refuser_non_valide(request, "md_locative.depotbail")
     try:
         fichier = depot.fichier.open("rb")
     except (FileNotFoundError, ValueError) as erreur:

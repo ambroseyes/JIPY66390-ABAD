@@ -9,7 +9,7 @@ from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from abonnements.services import AbonnementRefuseError, verifier_depot
-from core.fichiers import lecture_permise, refuser_lecture, reponse_telechargement
+from core.fichiers import lecture_permise, refuser_lecture, refuser_non_valide, reponse_telechargement
 from core.pagination import paginer
 from core.services import organisation_de
 from core.scope import fiches_de_l_agence
@@ -202,6 +202,8 @@ def telecharger_document(request, doc_id):
     if not lecture_permise(request.user):
         return refuser_lecture(request, "document")
     document = get_object_or_404(_mes_documents(request), pk=doc_id)
+    if document.statut_controle != "valide":
+        return refuser_non_valide(request, "document")
     try:
         fichier = document.fichier.open("rb")
     except (FileNotFoundError, ValueError) as erreur:

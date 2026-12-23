@@ -52,3 +52,13 @@ def refuser_lecture(request, objet_type: str):
     record(Action.REFUS_ACCES, request=request, resultat=Resultat.REFUS, objet_type=objet_type,
            details={"motif": "lecture_non_autorisee", "route": getattr(request.resolver_match, "url_name", "") or ""})
     return forbidden(request, "Votre rôle ne permet pas de consulter les documents de l'agence.")
+
+
+def refuser_non_valide(request, objet_type: str):
+    """403 + trace d'audit : le fichier est en attente d'analyse ou refusé, il ne sort pas comme un fichier validé."""
+    from audit.models import Action, Resultat
+    from audit.services import record
+    from core.http import forbidden
+    record(Action.REFUS_ACCES, request=request, resultat=Resultat.REFUS, objet_type=objet_type,
+           details={"motif": "fichier_non_valide", "route": getattr(request.resolver_match, "url_name", "") or ""})
+    return forbidden(request, "Ce fichier n'est pas disponible : il est en attente d'analyse ou a été refusé.")
