@@ -7,6 +7,7 @@ import logging
 import secrets
 import time
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
@@ -45,8 +46,12 @@ def marquer_verifie(request) -> None:
 
 
 def est_verifie(request) -> bool:
+    """Vérification en cours de validité : même compte, et pas plus vieille que SECURITE_MFA_VALIDITE_SECONDES (12 h par défaut)."""
     etat = request.session.get(CLE_SESSION)
-    return isinstance(etat, dict) and etat.get("uid") == getattr(request.user, "pk", None)
+    if not isinstance(etat, dict) or etat.get("uid") != getattr(request.user, "pk", None):
+        return False
+    verifie_a = etat.get("a")
+    return isinstance(verifie_a, int) and 0 <= time.time() - verifie_a <= settings.SECURITE_MFA_VALIDITE_SECONDES
 
 
 def oublier_verification(request) -> None:
@@ -81,14 +86,13 @@ def demarrer_enrolement(user) -> str:
 
 def confirmer_enrolement(user, code, *, request=None):
     """Valide le premier code ; renvoie les codes de secours (montrés une seule fois) ou None si le code est refusé."""
-    if limitation.verrouille(NOM_LIMITE, user.pk):
+    if not limitation.reserver(NOM_LIMITE, user.pk):
         consigner(Action.MFA_ECHEC, request=request, user=user, resultat=Resultat.REFUS, details={"etape": "enrolement", "motif": "verrouille"})
         return None
     appareil = AppareilTotp.objects.filter(user=user, confirme=False).first()
     secret = _secret_ou_none(appareil) if appareil else None
     pas = totp.verifier(secret, code) if secret else None
     if pas is None:
-        limitation.noter_echec(NOM_LIMITE, user.pk)
         consigner(Action.MFA_ECHEC, request=request, user=user, resultat=Resultat.ECHEC, details={"etape": "enrolement"})
         return None
     with transaction.atomic():
@@ -138,7 +142,7 @@ def _consommer_code_secours(user, code: str) -> bool:
 
 def verifier(user, code, *, request=None) -> bool:
     """Vérifie un code TOTP ou un code de secours ; compte les échecs, refuse le rejeu, journalise le résultat (jamais le code)."""
-    if limitation.verrouille(NOM_LIMITE, user.pk):
+    if not limitation.reserver(NOM_LIMITE, user.pk):
         consigner(Action.MFA_ECHEC, request=request, user=user, resultat=Resultat.REFUS, details={"motif": "verrouille"})
         return False
     appareil = AppareilTotp.objects.filter(user=user, confirme=True).first()
@@ -153,7 +157,6 @@ def verifier(user, code, *, request=None) -> bool:
         limitation.oublier(NOM_LIMITE, user.pk)
         consigner(Action.MFA_CODE_SECOURS, request=request, user=user, details={"operation": "utilisation"})
         return True
-    limitation.noter_echec(NOM_LIMITE, user.pk)
     consigner(Action.MFA_ECHEC, request=request, user=user, resultat=Resultat.ECHEC)
     return False
 

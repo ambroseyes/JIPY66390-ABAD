@@ -24,3 +24,14 @@ class CodeSecours(models.Model):
 
     def __str__(self):
         return f"Code de secours {self.pk} ({'utilisé' if self.utilise_le else 'disponible'})"
+
+
+class CompteurEchecs(models.Model):
+    """Plafond d'essais en base (survit au redémarrage, partagé entre processus) : une ligne par (nom de plafond, compte)."""
+    nom = models.CharField(max_length=20)
+    user_id = models.PositiveBigIntegerField()
+    nombre = models.PositiveIntegerField(default=0)
+    expire_le = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["nom", "user_id"], name="securite_un_compteur_par_plafond_et_compte")]
