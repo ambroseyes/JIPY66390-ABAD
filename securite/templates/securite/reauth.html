@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Confirmez votre mot de passe</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem">
+<h1>Confirmez votre mot de passe</h1>
+<p>Cette opération est sensible : saisissez de nouveau votre mot de passe.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">{{ formulaire.as_p }}<button type="submit">Confirmer</button></form>
+</body></html>
