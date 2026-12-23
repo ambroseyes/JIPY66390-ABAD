@@ -26,6 +26,9 @@ def main() -> int:
         "DJANGO_BEHIND_TLS_PROXY": "true", "DJANGO_REDIS_URL": f"redis://:{secrets.token_urlsafe(12)}@cache.exemple.test:6379/0",
         "DJANGO_HSTS_SECONDS": "0",
     }
+    if os.environ.get("HSTS_DECIDE") == "true":
+        # Décision prise : HSTS complet (un an, sous-domaines, préchargement) ; plus aucun avertissement n'est toléré.
+        env.update({"DJANGO_HSTS_SECONDS": "31536000", "DJANGO_HSTS_INCLUDE_SUBDOMAINS": "true", "DJANGO_HSTS_PRELOAD": "true"})
     fait = subprocess.run([sys.executable, "manage.py", "check", "--deploy"], cwd=RACINE, env=env, capture_output=True, text=True)  # noqa: S603 - arguments fixes, sans shell
     sortie = fait.stdout + fait.stderr
     if fait.returncode != 0:

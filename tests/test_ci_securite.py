@@ -157,6 +157,13 @@ class VerificationDeProductionTests(unittest.TestCase):
         fait = subprocess.run([sys.executable, str(ROOT / "scripts" / "verifier_production.py")], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603
         self.assertEqual(fait.returncode, 0, fait.stdout + fait.stderr)
 
+    def test_once_the_hsts_decision_is_made_the_check_passes_with_no_tolerated_warning(self):
+        """HSTS_DECIDE=true : la configuration de production porte un HSTS complet et plus aucun avertissement n'est toléré."""
+        env = {"PATH": os.environ.get("PATH", ""), "HSTS_DECIDE": "true"}
+        fait = subprocess.run([sys.executable, str(ROOT / "scripts" / "verifier_production.py")], env=env, cwd=ROOT, capture_output=True, text=True)  # noqa: S603
+        self.assertEqual(fait.returncode, 0, fait.stdout + fait.stderr)
+        self.assertNotIn("security.W004", fait.stdout)
+
 
 class ScriptDeSecuriteTests(unittest.TestCase):
     def test_the_script_is_executable_valid_shell_and_runs_every_control(self):
