@@ -18,7 +18,7 @@ from core.pannes import traduire_panne_de_base
 from core.politiques import InvitationRefuseeError
 
 __all__ = ["AbonnementRefuseError", "QuotaDepasseError", "souscrire_essai", "changer_statut", "acces", "fonctionnalite_active",
-           "verifier_quota", "garde_invitation", "date_du_jour", "verifier_depot"]
+           "verifier_quota", "garde_invitation", "date_du_jour", "verifier_depot", "verifier_stockage"]
 
 journal = logging.getLogger(__name__)
 panne_de_base = traduire_panne_de_base(AbonnementRefuseError, journal)
@@ -157,6 +157,13 @@ def verifier_depot(organisation, octets: int) -> None:
     if organisation is None:
         return
     verifier_quota(organisation, "documents", en_plus=1)
+    verifier_quota(organisation, "stockage_mo", en_plus=-(-octets // (1024 * 1024)))
+
+
+def verifier_stockage(organisation, octets: int) -> None:
+    """Un envoi de `octets` octets qui n'est pas un « document » (dépôt de bail, photo d'état des lieux) : seul le quota de stockage (Mo) s'applique."""
+    if organisation is None:
+        return
     verifier_quota(organisation, "stockage_mo", en_plus=-(-octets // (1024 * 1024)))
 
 

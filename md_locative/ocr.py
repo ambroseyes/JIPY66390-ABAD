@@ -28,7 +28,9 @@ from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from abonnements.services import AbonnementRefuseError, verifier_stockage
 from core.autorisation import peut
+from core.services import organisation_de
 from core.catalogue import DONNEES_ECRIRE
 from core.controle_contenu import controler_contenu, controler_nom
 from core.machine import PermissionRefusee
@@ -316,6 +318,10 @@ def deposer(user, bail_pk, nom, octets) -> tuple:
     existant = DepotBail.objects.filter(bail=bail, empreinte=empreinte).first()
     if existant is not None:
         return existant, False
+    try:
+        verifier_stockage(organisation_de(user), len(octets))
+    except AbonnementRefuseError as refus:
+        raise DepotRefuse(str(refus)) from None
     pages, moteur, statut, message = _lire(octets, format_)
     propositions = extraire_champs(pages)
     try:

@@ -18,7 +18,9 @@ from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from abonnements.services import AbonnementRefuseError, verifier_stockage
 from core.autorisation import peut
+from core.services import organisation_de
 from core.catalogue import DONNEES_ECRIRE
 from core.machine import MachineAEtats, PermissionRefusee, Transition, effectuer_transition
 from core.scope import fiches_de_l_agence
@@ -175,6 +177,10 @@ def ajouter_photo(user, piece_pk, nom, octets):
             existante = piece.photos.filter(empreinte=empreinte).first()
             if existante is not None:
                 return existante, False
+            try:
+                verifier_stockage(organisation_de(user), len(octets))
+            except AbonnementRefuseError as refus:
+                raise EtatDesLieuxRefuse(str(refus)) from None
             photo = PhotoEtatDesLieux(piece=piece, format=format_, taille=len(octets), empreinte=empreinte, ajoutee_par=user)
             photo.fichier.save(f"photo.{format_}", ContentFile(octets), save=False)
             photo.save()
