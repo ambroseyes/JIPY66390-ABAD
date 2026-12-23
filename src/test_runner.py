@@ -31,12 +31,19 @@ def vider_les_caches():
             cache.clear()
 
 
+def oublier_etat_de_module():
+    """Remet à zéro l'état gardé dans des variables de module : le cache de « migrations appliquées » de `/readyz/` (10 s)."""
+    from core import health
+    health.oublier_cache_migrations()
+
+
 def avec_cache_vide(classe_resultat):
     """Dérive une classe de résultat qui vide les caches au début de chaque test."""
 
     class ResultatCacheVide(classe_resultat):
         def startTest(self, test):
             vider_les_caches()
+            oublier_etat_de_module()
             super().startTest(test)
 
     ResultatCacheVide.__name__ = f"{classe_resultat.__name__}CacheVide"
