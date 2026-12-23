@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from accounts import views, views_reacceptation
+from accounts import reinitialisation, views, views_reacceptation
 from accounts.forms import UserPasswordConfirmForm, UserPasswordResetForm
 from identites.limitation import LIMITE_ENTREE, limiter
 
@@ -52,7 +52,7 @@ urlpatterns = [
     ),name='password_reset_done'),
     path(
         'reinitialiser-mot-de-passe/<uidb64>/<token>/', 
-        auth_views.PasswordResetConfirmView.as_view(
+        reinitialisation.ConfirmationReinitialisation.as_view(
             template_name="reset_password/password_reset_confirm.html",
             form_class=UserPasswordConfirmForm
         ), 

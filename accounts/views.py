@@ -8,6 +8,7 @@ from django.core.mail import BadHeaderError
 from django.db import DataError, IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateResponseMixin, View
 
@@ -99,6 +100,7 @@ def _creer_compte(request, form_user, form, acceptation, type_compte=''):
     return new_user, True
 
 
+@sensitive_post_parameters('password', 'password2')   # jamais dans un rapport d'erreur
 def accounts_login(request):
     if request.method == 'POST':
         form = LoginForm(request.POST)
@@ -138,6 +140,7 @@ def accounts_login(request):
 limiter_inscription = method_decorator(limiter("inscription-email", LIMITE_ENTREE, champ_compte="email"), name="post")
 
 
+@method_decorator(sensitive_post_parameters("password", "password2"), name="dispatch")
 @limiter_inscription
 class _InscriptionParType(InscriptionPubliqueRequise, CguRequise, TemplateResponseMixin, View):
     """Inscription publique : tout ce qui est commun aux trois types de compte. Chaque sous-classe ne fixe que son type, ses formulaires et son gabarit."""
