@@ -10,8 +10,16 @@
 		max_size 15MB
 	}
 	# Chemins qui ne doivent jamais exister côté web (secrets, dépôt, sauvegardes, rapports, configuration) : 404 au proxy, en plus de l'application.
-	@sensibles path_regexp (?i)(/\.(env|git|github|venv|gitignore|dockerignore)(\.[^/]*)?(/|$)|%2e|^/(backups?|sauvegardes?|reports|htmlcov|deploy|docs|src|scripts|tests|private_media|XXL-Lockimmo_Security)(/|$)|^/(db\.sqlite3|dockerfile|caddyfile|docker-compose[^/]*|requirements[^/]*\.txt|pyproject\.toml|uv\.lock|manage\.py|coverage\.data|\.coverage)$|\.(sqlite3?|dump|enc|sql|gz|bak|log|pem|key)$)
+	@sensibles path_regexp (?i)(/\.(env|git|github|venv|gitignore|dockerignore)(\.[^/]*)?(/|$)|%2e|^/(backups?|sauvegardes?|reports|htmlcov|deploy|docs|src|scripts|tests|private_media|XXL-Lockimmo_Security)(/|$)|^/(db\.sqlite3|dockerfile|caddyfile|docker-compose[^/]*|requirements[^/]*\.txt|pyproject\.toml|uv\.lock|manage\.py|coverage\.data|\.coverage)$)
 	handle @sensibles {
+		respond 404
+	}
+	# Extensions de sauvegardes, clés et journaux : refusées partout SAUF sous /media/ (fichiers téléversés par les utilisateurs, noms libres) et /static/.
+	@extensions_sensibles {
+		path_regexp (?i)\.(sqlite3?|dump|enc|sql|gz|bak|log|pem|key)$
+		not path /media/* /static/*
+	}
+	handle @extensions_sensibles {
 		respond 404
 	}
 	handle {

@@ -187,7 +187,8 @@ CHEMINS_SENSIBLES = ("/.env", "/.env.local", "/deploy/local/.env", "/.git/config
                      "/reports/coverage.xml", "/coverage.data", "/htmlcov/index.html", "/docker-compose.yml", "/Dockerfile",
                      "/Caddyfile", "/requirements.txt", "/pyproject.toml", "/uv.lock", "/src/settings.py", "/manage.py",
                      "/private_media/bail.pdf", "/.venv/bin/python", "/docs/transformation/04_SECURITY_ASSESSMENT.md", "/.ENV", "/%2eenv", "/.git/")
-CHEMINS_PUBLICS = ("/", "/static/css/xxl.css", "/XXL-IMMO/accueil", "/connexion/", "/healthz/", "/media/logo.png", "/environnement/", "/gitane/")
+CHEMINS_PUBLICS = ("/", "/static/css/xxl.css", "/XXL-IMMO/accueil", "/connexion/", "/healthz/", "/media/logo.png", "/environnement/", "/gitane/",
+                   "/media/documents/rapport-2026.log", "/media/export.sql", "/media/cle.key", "/media/archive.gz", "/static/vendor/lib.js.gz")
 
 
 def bloc_caddy(texte, ouverture):
@@ -203,33 +204,42 @@ def bloc_caddy(texte, ouverture):
     return None
 
 
-def regex_sensible(texte):
+def refus_au_proxy(texte):
+    """Fonction `url -> bool` qui reproduit les deux matchers de refus : chemins et noms sensibles, puis extensions sensibles hors /media/ et /static/."""
     m = re.search(r"(?m)^\s*@sensibles\s+path_regexp\s+(?:\w+\s+)?(\S.*?)\s*$", texte)
-    return re.compile(m.group(1), re.IGNORECASE) if m else None
+    bloc = bloc_caddy(texte, "@extensions_sensibles") or ""
+    e = re.search(r"(?m)^\s*path_regexp\s+(?:\w+\s+)?(\S.*?)\s*$", bloc)
+    exemptes = re.search(r"(?m)^\s*not\s+path\s+(.+?)\s*$", bloc)
+    if not (m and e and exemptes):
+        return None
+    chemins, extensions = re.compile(m.group(1)), re.compile(e.group(1))
+    prefixes = tuple(p.rstrip("*") for p in exemptes.group(1).split())
+    return lambda url: bool(chemins.search(url)) or (bool(extensions.search(url)) and not url.startswith(prefixes))
 
 
 class CaddyfileTests(unittest.TestCase):
     def test_both_caddyfiles_refuse_every_sensitive_path_and_serve_the_normal_ones(self):
         for nom, chemin in CADDYFILES.items():
             texte = chemin.read_text(encoding="utf-8")
-            motif = regex_sensible(texte)
-            self.assertIsNotNone(motif, f"{nom} : matcher @sensibles absent")
+            motif = refus_au_proxy(texte)
+            self.assertIsNotNone(motif, f"{nom} : matchers @sensibles et @extensions_sensibles (avec `not path` pour /media/ et /static/) absents")
             for url in CHEMINS_SENSIBLES:
                 with self.subTest(caddy=nom, url=url):
-                    self.assertTrue(motif.search(url), f"{url} devrait être refusé")
+                    self.assertTrue(motif(url), f"{url} devrait être refusé")
             for url in CHEMINS_PUBLICS:
                 with self.subTest(caddy=nom, public=url):
-                    self.assertFalse(motif.search(url), f"{url} ne doit pas être refusé")
+                    self.assertFalse(motif(url), f"{url} ne doit pas être refusé")
 
     def test_the_sensitive_matcher_answers_404_before_anything_reaches_the_application(self):
         for nom, chemin in CADDYFILES.items():
             texte = chemin.read_text(encoding="utf-8")
             with self.subTest(caddy=nom):
-                refus = bloc_caddy(texte, "handle @sensibles")
-                self.assertIsNotNone(refus, "handle @sensibles absent")
-                self.assertIn("respond 404", refus)
-                self.assertNotIn("reverse_proxy", refus)
-                self.assertLess(texte.index("handle @sensibles"), texte.index("reverse_proxy"))
+                for matcher in ("handle @sensibles", "handle @extensions_sensibles"):
+                    refus = bloc_caddy(texte, matcher)
+                    self.assertIsNotNone(refus, f"{matcher} absent")
+                    self.assertIn("respond 404", refus)
+                    self.assertNotIn("reverse_proxy", refus)
+                    self.assertLess(texte.index(matcher), texte.index("reverse_proxy"))
 
     def test_the_request_body_is_capped_at_the_proxy_above_the_largest_legitimate_upload(self):
         reglage = (ROOT / "src" / "settings.py").read_text(encoding="utf-8")

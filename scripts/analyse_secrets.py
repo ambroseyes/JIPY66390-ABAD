@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-NOM_SECRET = r"[\w.-]*(?:secret|passw(?:or)?d|token|api[_-]?key|private[_-]?key|access[_-]?key)[\w.-]*"
+MOTIF_NOM_SENSIBLE = r"[\w.-]*(?:secret|passw(?:or)?d|token|api[_-]?key|private[_-]?key|access[_-]?key)[\w.-]*"
 REGLES = (
     ("clé privée", re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")),
     ("clé d'accès AWS", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
@@ -24,7 +24,7 @@ REGLES = (
 MOT_DE_PASSE_URL = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s/:@'\"{}$<>]+:(?P<valeur>(?![$<{*%])[^\s/@'\"{}$<>]{6,})@[^\s'\"/]+", re.IGNORECASE)
 # Nom évocateur d'un secret, puis « : » ou « = », puis une valeur entre guillemets (8 caractères au moins, tous caractères admis)
 # ou, hors code Python, une valeur nue d'un seul tenant.
-AFFECTATION = re.compile(rf"""(?ix)\b{NOM_SECRET}["']?\s*[:=]\s*(?:"(?P<dq>[^"\n]{{8,}})"|'(?P<sq>[^'\n]{{8,}})'|(?P<nue>[^\s"'#,;=$<{{(\[][^\s"'#,;]{{7,}}))""")
+AFFECTATION = re.compile(rf"""(?ix)\b{MOTIF_NOM_SENSIBLE}["']?\s*[:=]\s*(?:"(?P<dq>[^"\n]{{8,}})"|'(?P<sq>[^'\n]{{8,}})'|(?P<nue>[^\s"'#,;=$<{{(\[][^\s"'#,;]{{7,}}))""")
 MARQUE = "secret-scan: ok"
 EXTENSIONS_BINAIRES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".pdf", ".zip", ".xlsx", ".docx", ".sqlite3", ".mo"}
 EXTENSIONS_SANS_VALEUR_NUE = {".py", ".js", ".ts", ".html", ".css", ".sh", ".md", ".rst", ".txt"}  # code (`mot_de_passe = autre_variable`) et prose

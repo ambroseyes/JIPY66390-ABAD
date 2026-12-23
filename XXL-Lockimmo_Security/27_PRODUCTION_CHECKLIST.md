@@ -8,7 +8,7 @@ Cases à cocher par un humain sur le serveur ; rien n'a été exécuté sur 192.
 - [x] Cookies Secure/HttpOnly/SameSite, nosniff, `X-Frame-Options: DENY`, redirection HTTPS — `DurcissementNavigateurTests`
 - [x] Pas de contenu mixte dans les gabarits — `ContenuMixteTests`
 - [ ] `docker compose -f deploy/local/docker-compose.yml config` accepté (fait ici, sans `.env`)
-- [ ] `docker compose up` : les cinq services démarrent avec `read_only` et `cap_drop: ALL` (db, proxy, cache à surveiller) — sinon relever la capacité manquante, ne pas retirer la protection globalement
+- [ ] Redis démarre (entrée de l'image + `CHOWN/SETGID/SETUID`), `redis-cli ping` OK, processus sous l'utilisateur `redis` ; `docker compose up` : les cinq services démarrent avec `read_only` et `cap_drop: ALL` (db, proxy, cache à surveiller) — sinon relever la capacité manquante, ne pas retirer la protection globalement
 - [ ] Proxy : `/.env`, `/.git/config`, `/reports/x`, `/x.dump` répondent 404 ; corps > 15 MB répond 413 ; `Server` absent
 - [ ] `curl -sI https://…/` : `X-Frame-Options`, `Permissions-Policy`, `X-Content-Type-Options`, `Cache-Control: no-store` (pages connectées)
 - [ ] Base et cache non joignables depuis l'extérieur de la machine ; seul le port du proxy est publié (`docker ps`)
@@ -24,4 +24,4 @@ Cases à cocher par un humain sur le serveur ; rien n'a été exécuté sur 192.
 - [x] Secrets : `python scripts/analyse_secrets.py .` → 0 trouvaille (historique Git non couvert)
 
 ## Décisions en attente
-Durée HSTS ; plafond de corps 15 MB ; `user: redis` et migration du volume ; épinglage des images par empreinte ; chiffrement du lien PostgreSQL ; durées de conservation des données ; restriction du `.env` du service `init`.
+Durée HSTS ; plafond de corps 15 MB ; épinglage des images par empreinte ; chiffrement du lien PostgreSQL ; durées de conservation des données ; restriction du `.env` du service `init`.
