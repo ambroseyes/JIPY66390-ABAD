@@ -2,7 +2,7 @@
 
 > **Fichier GÉNÉRÉ** par `scripts/generer_chiffres.py --ecrire` : ne pas modifier à la main. `tests/test_chiffres_documentation.py` le compare à la mesure vivante et échoue au moindre écart.
 
-Date : 2026-12-22 · commit mesuré : `00da65d`.
+Date : 2026-12-23 · commit mesuré : `b1a7410`.
 
 | Clé | Valeur | Périmètre de comptage |
 |---|---|---|
